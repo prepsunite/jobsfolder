@@ -228,10 +228,9 @@ export default function HomePage() {
                 <span className="hp-hero-highlight">From Real</span> <em>Drives.</em>
               </h1>
               <p className="hp-hero-sub">
-                Prepare with memory-reconstructed OA papers from TCS, Accenture, Cognizant,
-                Amazon, and top campus recruiters — paired with proctored mock exams, a built-in
-                Coding &amp; DSA IDE, aptitude tracks, and verified fresher jobs. Unlock any
-                specific drive pass from ₹59, or all archives with Pro from ₹129/mo.
+                Actual OA papers from TCS, Accenture, Amazon &amp; more — paired with proctored
+                mocks, a Coding &amp; DSA IDE, and fresher jobs. Start free, or unlock drives from
+                ₹59.
               </p>
               <div className="hp-hero-actions">
                 <Link to="/companies" className="hp-btn-solid">
