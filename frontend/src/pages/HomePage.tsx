@@ -6,6 +6,8 @@ import MeteorsBackground from '@/components/MeteorsBackground';
 import FaqGlobe from '@/components/FaqGlobe';
 import CtaSpotlight from '@/components/CtaSpotlight';
 import InteractiveTargetGrid from '@/components/InteractiveTargetGrid';
+import JobsBeaconGrid from '@/components/JobsBeaconGrid';
+import CompanyLogo from '@/components/CompanyLogo';
 import { useSeo } from '@/hooks/useSeo';
 import { companyService } from '@/services/company.service';
 import { examService } from '@/services/exam.service';
@@ -66,6 +68,30 @@ function normalizeIndustryLabel(industry?: string, category?: 'service' | 'produ
     return category === 'product' ? 'Product & Tech' : 'Campus Recruitment';
   }
   return raw;
+}
+
+function formatCleanLocation(loc?: string): string {
+  if (!loc) return 'India';
+  return loc
+    .replace(/India\s*\(Pan-India\)/gi, 'Pan-India')
+    .replace(/,\s*India$/i, '')
+    .trim();
+}
+
+function getJobTimeBadge(deadline?: string | null, createdAt?: string): { text: string; urgent: boolean } {
+  if (deadline) {
+    const days = Math.ceil((new Date(deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+    if (days >= 0 && days <= 7) {
+      return { text: days <= 1 ? 'Closing soon' : `${days}d left`, urgent: true };
+    }
+  }
+  if (createdAt) {
+    const diffHours = Math.max(1, Math.floor((Date.now() - new Date(createdAt).getTime()) / (1000 * 60 * 60)));
+    if (diffHours < 24) return { text: 'New today', urgent: false };
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays <= 30) return { text: `${diffDays}d ago`, urgent: false };
+  }
+  return { text: 'Active opening', urgent: false };
 }
 
 function makeAbbr(name: string, slug: string): string {
@@ -203,7 +229,24 @@ export default function HomePage() {
     });
   }, [liveJobs, activeJobFilter]);
 
-  const topJobs = useMemo(() => filteredJobs.slice(0, 3), [filteredJobs]);
+  const topJobs = useMemo(() => {
+    if (activeJobFilter !== 'ALL') {
+      return filteredJobs.slice(0, 6);
+    }
+    // Balance full-time jobs and internships in ALL view so it doesn't show only one type
+    const fullTime = filteredJobs.filter((j) => j.type === 'JOB').slice(0, 3);
+    const interns = filteredJobs.filter((j) => j.type === 'INTERNSHIP').slice(0, 3);
+    const balanced: typeof filteredJobs = [];
+    for (let i = 0; i < 3; i++) {
+      if (fullTime[i]) balanced.push(fullTime[i]);
+      if (interns[i]) balanced.push(interns[i]);
+    }
+    for (const j of filteredJobs) {
+      if (balanced.length >= 6) break;
+      if (!balanced.some((b) => b.id === j.id)) balanced.push(j);
+    }
+    return balanced.slice(0, 6);
+  }, [filteredJobs, activeJobFilter]);
 
   const filters: Array<'ALL' | 'IT / Service' | 'Product'> = ['ALL', 'IT / Service', 'Product'];
 
@@ -423,30 +466,30 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* ── FRESHER JOBS HIGHLIGHT BAND ───────────────────── */}
-      <div className="hp-proof-band hp-jobs-band">
-        <div className="hp-jobs-bg-aura" aria-hidden="true" />
-        <div className="hp-jobs-bg-grid" aria-hidden="true" />
+      {/* ── FRESHER JOBS & INTERNSHIPS SHOWCASE ───────────── */}
+      <div className="hp-jobs-band relative overflow-hidden">
+        <JobsBeaconGrid />
 
-        <div className="hp-proof-inner hp-jobs-inner">
-          <div className="hp-jobs-summary">
-            <div className="hp-jobs-pill">
-              <span className="hp-hero-tag-dot" />
-              Live Fresher Board
+        <div className="hp-section relative z-1">
+          <div className="hp-section-hdr">
+            <div>
+              <div className="hp-label-badge hp-live-badge">
+                <span className="hp-hero-tag-dot" />
+                <span>
+                  Live Fresher Board
+                  {liveJobs.length > 0 ? ` · ${liveJobs.length} Active` : ''}
+                </span>
+              </div>
+              <h2 className="hp-section-title">
+                <span className="hp-title-highlight">Fresher Jobs &amp; Internships</span>
+              </h2>
             </div>
-            <div className="hp-proof-stat-num">
-              {liveJobs.length > 0 ? liveJobs.length : 'Jobs'}
-            </div>
-            <div className="hp-proof-stat-label">
-              {liveJobs.length > 0
-                ? 'Active fresher & internship openings with verified eligibility and deadline alerts.'
-                : 'Curated fresher & internship openings with verified eligibility and deadline alerts.'}
-            </div>
-            <div className="hp-proof-tags" style={{ marginTop: '1rem', marginBottom: '1.25rem' }}>
+
+            <div className="hp-filter-strip hp-jobs-filter-strip">
               {(
                 [
-                  { id: 'ALL', label: 'All Openings' },
-                  { id: 'FRESHER', label: 'Fresher Eligible' },
+                  { id: 'ALL', label: 'All' },
+                  { id: 'FRESHER', label: 'Fresher' },
                   { id: 'INTERNSHIP', label: 'Internships' },
                   { id: 'JOB', label: 'Full-Time' },
                   { id: 'REMOTE', label: 'Remote' },
@@ -456,66 +499,74 @@ export default function HomePage() {
                   key={f.id}
                   type="button"
                   onClick={() => setActiveJobFilter(f.id)}
-                  className={`hp-job-filter-btn${activeJobFilter === f.id ? ' active' : ''}`}
+                  className={`hp-filter-btn${activeJobFilter === f.id ? ' active' : ''}`}
                 >
                   {f.label}
                 </button>
               ))}
             </div>
-            <Link to="/jobs" className="hp-btn-solid">
-              Explore All Jobs <ArrowRight size={14} />
-            </Link>
           </div>
 
-          <div className="hp-jobs-cards-col">
-            <div className="hp-jobs-cards-hdr">
-              <span className="hp-label" style={{ marginBottom: 0 }}>
-                {activeJobFilter === 'ALL'
-                  ? 'Latest Fresher Openings'
-                  : `${filteredJobs.length} Matching Openings`}
-              </span>
-              <Link to="/jobs" className="hp-d-link" style={{ marginTop: 0 }}>
-                View All <ArrowRight size={11} />
-              </Link>
-            </div>
+          {topJobs.length > 0 ? (
+            <div className="hp-jobs-grid">
+              {topJobs.map((job) => {
+                const hasSpecificPay =
+                  job.stipend_or_salary &&
+                  !/competitive|market standard|not disclosed/i.test(job.stipend_or_salary);
+                const timeBadge = getJobTimeBadge(job.deadline, job.created_at);
+                return (
+                  <Link to="/jobs" key={job.id} className="hp-job-card">
+                    <div className="hp-co-top">
+                      <CompanyLogo
+                        logoUrl={job.company_logo_url}
+                        companyName={job.company_name}
+                        size="sm"
+                      />
+                      <span className={`hp-co-badge${timeBadge.urgent ? ' urgent' : ''}`}>
+                        {timeBadge.urgent
+                          ? timeBadge.text
+                          : job.type === 'INTERNSHIP'
+                          ? 'Internship'
+                          : 'Full-Time'}
+                      </span>
+                    </div>
 
-            {topJobs.length > 0 ? (
-              <div className="hp-job-list">
-                {topJobs.map((job) => {
-                  const hasSpecificPay =
-                    job.stipend_or_salary &&
-                    !/competitive|market standard|not disclosed/i.test(job.stipend_or_salary);
-                  return (
-                    <Link to="/jobs" key={job.id} className="hp-job-row">
-                      <div className="hp-job-row-top">
-                        <span className="hp-job-company">{job.company_name}</span>
-                        <span className="hp-job-badge">{job.type}</span>
-                      </div>
-                      <div className="hp-job-title">{job.title}</div>
-                      <div className="hp-job-meta">
-                        <span>{job.location}</span>
-                        {hasSpecificPay && <span>· {job.stipend_or_salary}</span>}
-                        {job.experience_min === 0 && <span>· Fresher Eligible</span>}
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : liveJobs.length > 0 ? (
-              <div className="hp-proof-quote">
-                <p className="hp-proof-quote-text" style={{ marginBottom: 0 }}>
-                  No openings match this filter right now. Switch back to All Openings or view the
-                  full Jobs board.
-                </p>
-              </div>
-            ) : (
-              <div className="hp-proof-quote">
-                <p className="hp-proof-quote-text" style={{ marginBottom: 0 }}>
-                  Filter entry-level software engineering, analyst, and internship openings with
-                  fresher eligibility checks and closing-soon deadline badges.
-                </p>
-              </div>
-            )}
+                    <div className="hp-job-card-company">{job.company_name}</div>
+                    <div className="hp-job-card-title">{job.title}</div>
+
+                    <div className="hp-job-card-meta">
+                      <span>{formatCleanLocation(job.location)}</span>
+                      {hasSpecificPay && <span>· {job.stipend_or_salary}</span>}
+                      {!hasSpecificPay && job.experience_min === 0 && <span>· Fresher Eligible</span>}
+                    </div>
+
+                    <div className="hp-co-footer">
+                      <span className="hp-co-papers">{timeBadge.text}</span>
+                      <span className="hp-co-cta">
+                        View Opening <ArrowRight size={11} />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="hp-jobs-empty-box">
+              <p>
+                {liveJobs.length > 0
+                  ? 'No openings match this filter right now. Switch to All or view the full Jobs board.'
+                  : 'Curated fresher software engineering, analyst, and internship openings with verified eligibility and deadline alerts.'}
+              </p>
+            </div>
+          )}
+
+          <div className="hp-see-all">
+            <Link to="/jobs" className="hp-see-all-link">
+              {liveJobs.length > 0
+                ? `Explore All ${liveJobs.length} Openings`
+                : 'Explore All Fresher Openings'}{' '}
+              <ArrowRight size={13} />
+            </Link>
           </div>
         </div>
       </div>
