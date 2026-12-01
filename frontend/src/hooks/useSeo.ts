@@ -10,7 +10,7 @@ interface SeoProps {
 export function useSeo({ title, description, image, url }: SeoProps) {
   useEffect(() => {
     const prevTitle = document.title;
-    const formattedTitle = title.includes('PrepUnite') ? title : `${title} – PrepUnite`;
+    const formattedTitle = title.includes('MockFolder') ? title : `${title} – MockFolder`;
     document.title = formattedTitle;
 
     const setMeta = (attrName: string, attrVal: string, content: string) => {
@@ -33,13 +33,13 @@ export function useSeo({ title, description, image, url }: SeoProps) {
       setMeta('name', 'twitter:description', description);
     }
 
-    const currentUrl = url || (typeof window !== 'undefined' ? window.location.href : 'https://prepunite.com');
+    const currentUrl = url || (typeof window !== 'undefined' ? window.location.href : 'https://mockfolder.in');
     setMeta('property', 'og:url', currentUrl);
 
     if (image) {
       const fullImg = image.startsWith('http')
         ? image
-        : `${typeof window !== 'undefined' ? window.location.origin : 'https://prepunite.com'}${image}`;
+        : `${typeof window !== 'undefined' ? window.location.origin : 'https://mockfolder.in'}${image}`;
       setMeta('property', 'og:image', fullImg);
       setMeta('property', 'og:image:secure_url', fullImg);
       setMeta('name', 'twitter:image', fullImg);

@@ -6,7 +6,7 @@ import FloatingGlassTokens from '@/components/FloatingGlassTokens';
 import ConsentBanner from '@/components/ConsentBanner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { ShieldCheck, Plus, Sun, Moon, LogIn, ArrowRight, Menu, LayoutDashboard, Building2 } from 'lucide-react';
+import { ShieldCheck, Plus, Sun, Moon, LogIn, ArrowRight, Menu, X, LayoutDashboard, Building2, Mail } from 'lucide-react';
 
 import LoadingScreen from '@/components/LoadingScreen';
 import { dataStore } from '@/services/dataStore';
@@ -24,11 +24,12 @@ const PUBLIC_ROUTES = [
 
 const PUBLIC_NAV_ITEMS = [
   { label: 'Home', path: '/', exact: true },
-  { label: 'About', path: '/about' },
   { label: 'Companies', path: '/companies' },
   { label: 'OA Papers', path: '/questions' },
+  { label: 'Coding & DSA', path: '/technical' },
+  { label: 'Mock Exams', path: '/student/exams' },
   { label: 'Pricing', path: '/pricing' },
-  { label: 'Contact', path: '/contact' },
+  { label: 'About', path: '/about' },
 ];
 
 export default function RootLayout() {
@@ -37,6 +38,11 @@ export default function RootLayout() {
   const { theme, toggleTheme } = useTheme();
   const queryClient = useQueryClient();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [mobilePubMenuOpen, setMobilePubMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMobilePubMenuOpen(false);
+  }, [location.pathname]);
 
   // Instant Real-Time Data Synchronization Engine across all Tabs, Pages, and Roles
   useEffect(() => {
@@ -144,8 +150,68 @@ export default function RootLayout() {
                   <span>Sign In</span>
                 </Link>
               )}
+
+              <button
+                type="button"
+                onClick={() => setMobilePubMenuOpen((v) => !v)}
+                className="pub-nav-mobile-btn md:hidden"
+                aria-label={mobilePubMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                aria-expanded={mobilePubMenuOpen}
+              >
+                {mobilePubMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              </button>
             </div>
           </div>
+
+          {mobilePubMenuOpen && (
+            <nav className="pub-nav-mobile-drawer md:hidden" aria-label="Mobile Navigation">
+              <div className="pub-nav-mobile-grid">
+                {PUBLIC_NAV_ITEMS.map((item) => {
+                  const isActive = item.exact
+                    ? currentPath === item.path
+                    : currentPath === item.path || currentPath.startsWith(item.path + '/');
+                  return (
+                    <Link
+                      key={item.label}
+                      to={item.path}
+                      onClick={() => setMobilePubMenuOpen(false)}
+                      className={`pub-nav-mobile-link ${isActive ? 'active' : ''}`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+                <Link
+                  to="/aptitude/arithmetic-aptitude"
+                  onClick={() => setMobilePubMenuOpen(false)}
+                  className="pub-nav-mobile-link"
+                >
+                  Aptitude Practice
+                </Link>
+                <Link
+                  to="/interview-prep"
+                  onClick={() => setMobilePubMenuOpen(false)}
+                  className="pub-nav-mobile-link"
+                >
+                  Interview Prep
+                </Link>
+                <Link
+                  to="/jobs"
+                  onClick={() => setMobilePubMenuOpen(false)}
+                  className="pub-nav-mobile-link"
+                >
+                  Fresher Jobs
+                </Link>
+                <Link
+                  to="/contact"
+                  onClick={() => setMobilePubMenuOpen(false)}
+                  className={`pub-nav-mobile-link ${currentPath === '/contact' ? 'active' : ''}`}
+                >
+                  Contact
+                </Link>
+              </div>
+            </nav>
+          )}
         </header>
 
         {/* PUBLIC CONTENT AREA — no padding for home page full bleed */}
@@ -175,10 +241,10 @@ export default function RootLayout() {
                 India's placement intelligence platform for engineering students preparing for top campus recruiters.
               </p>
               <div className="pub-footer-social">
-                <a href="https://x.com" target="_blank" rel="noopener noreferrer" className="pub-footer-social-btn" title="Follow us on X">X</a>
-                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="pub-footer-social-btn" title="Follow us on LinkedIn">in</a>
-                <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" className="pub-footer-social-btn" title="Subscribe on YouTube">▶</a>
-                <a href="https://instagram.com/mockfolder" target="_blank" rel="noopener noreferrer" className="pub-footer-social-btn" title="Follow us on Instagram">ig</a>
+                <a href="https://instagram.com/mockfolder" target="_blank" rel="noopener noreferrer" className="pub-footer-social-btn" title="Follow @mockfolder on Instagram">ig</a>
+                <a href="mailto:mockfolder@gmail.com" className="pub-footer-social-btn" title="Email MockFolder Support" aria-label="Email MockFolder Support">
+                  <Mail className="w-3.5 h-3.5" />
+                </a>
               </div>
             </div>
 
@@ -187,9 +253,13 @@ export default function RootLayout() {
               <div className="pub-footer-col-title">Platform</div>
               <div className="pub-footer-col-links">
                 <Link to="/companies" className="pub-footer-col-link">Company Blueprints</Link>
-                <Link to="/questions" className="pub-footer-col-link">OA Question Bank</Link>
+                <Link to="/questions" className="pub-footer-col-link">OA Exam Papers</Link>
+                <Link to="/student/exams" className="pub-footer-col-link">Proctored Mock Exams</Link>
+                <Link to="/technical" className="pub-footer-col-link">Coding &amp; DSA Hub</Link>
+                <Link to="/aptitude/arithmetic-aptitude" className="pub-footer-col-link">Aptitude Practice</Link>
+                <Link to="/interview-prep" className="pub-footer-col-link">Interview Prep</Link>
+                <Link to="/jobs" className="pub-footer-col-link">Fresher Jobs</Link>
                 <Link to="/experiences" className="pub-footer-col-link">Interview Experiences</Link>
-                <Link to="/pricing" className="pub-footer-col-link">Pricing & Plans</Link>
               </div>
             </div>
 
@@ -197,8 +267,10 @@ export default function RootLayout() {
             <div className="pub-footer-col">
               <div className="pub-footer-col-title">Company</div>
               <div className="pub-footer-col-links">
+                <Link to="/pricing" className="pub-footer-col-link">Pricing &amp; Plans</Link>
                 <Link to="/about" className="pub-footer-col-link">About Us</Link>
-                <Link to="/contact" className="pub-footer-col-link">Contact Us</Link>
+                <Link to="/contact" className="pub-footer-col-link">Campus / TPO Onboarding</Link>
+                <Link to="/contact" className="pub-footer-col-link">Contact Support</Link>
                 <Link to="/login" className="pub-footer-col-link">Sign In</Link>
               </div>
             </div>

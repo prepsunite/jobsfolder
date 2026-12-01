@@ -400,7 +400,7 @@ export default function PricingPage() {
     },
     {
       q: 'How do the 6-Month and 1-Year passes work?',
-      a: 'Passes are one-time payments for extended access (180 days or 365 days) with massive savings (up to 36% off). There are no unexpected auto-debits or hidden subscriptions.',
+      a: 'Passes are one-time payments for extended access (180 days or 365 days) with built-in multi-month savings (up to 16% off). There are no unexpected auto-debits or hidden subscriptions.',
     },
     {
       q: 'Can I unlock just a single company past paper archive?',
