@@ -24,12 +24,12 @@ const PUBLIC_ROUTES = [
 
 const PUBLIC_NAV_ITEMS = [
   { label: 'Home', path: '/', exact: true },
+  { label: 'About', path: '/about' },
   { label: 'Companies', path: '/companies' },
   { label: 'OA Papers', path: '/questions' },
-  { label: 'Coding & DSA', path: '/technical' },
-  { label: 'Mock Exams', path: '/student/exams' },
+  { label: 'Jobs', path: '/jobs' },
   { label: 'Pricing', path: '/pricing' },
-  { label: 'About', path: '/about' },
+  { label: 'Contact', path: '/contact' },
 ];
 
 export default function RootLayout() {
@@ -182,6 +182,20 @@ export default function RootLayout() {
                   );
                 })}
                 <Link
+                  to="/technical"
+                  onClick={() => setMobilePubMenuOpen(false)}
+                  className="pub-nav-mobile-link"
+                >
+                  Coding &amp; DSA
+                </Link>
+                <Link
+                  to="/student/exams"
+                  onClick={() => setMobilePubMenuOpen(false)}
+                  className="pub-nav-mobile-link"
+                >
+                  Mock Exams
+                </Link>
+                <Link
                   to="/aptitude/arithmetic-aptitude"
                   onClick={() => setMobilePubMenuOpen(false)}
                   className="pub-nav-mobile-link"
@@ -194,20 +208,6 @@ export default function RootLayout() {
                   className="pub-nav-mobile-link"
                 >
                   Interview Prep
-                </Link>
-                <Link
-                  to="/jobs"
-                  onClick={() => setMobilePubMenuOpen(false)}
-                  className="pub-nav-mobile-link"
-                >
-                  Fresher Jobs
-                </Link>
-                <Link
-                  to="/contact"
-                  onClick={() => setMobilePubMenuOpen(false)}
-                  className={`pub-nav-mobile-link ${currentPath === '/contact' ? 'active' : ''}`}
-                >
-                  Contact
                 </Link>
               </div>
             </nav>
