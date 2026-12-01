@@ -366,52 +366,25 @@ export default function HomePage() {
       </div>
 
       {/* ── FRESHER JOBS HIGHLIGHT BAND ───────────────────── */}
-      <div className="hp-proof-band">
-        <div className="hp-proof-inner">
-          <div>
+      <div className="hp-proof-band hp-jobs-band">
+        <div className="hp-jobs-bg-aura" aria-hidden="true" />
+        <div className="hp-jobs-bg-grid" aria-hidden="true" />
+
+        <div className="hp-proof-inner hp-jobs-inner">
+          <div className="hp-jobs-summary">
+            <div className="hp-jobs-pill">
+              <span className="hp-hero-tag-dot" />
+              Live Fresher Board
+            </div>
             <div className="hp-proof-stat-num">
               {liveJobs.length > 0 ? liveJobs.length : 'Jobs'}
-              {liveJobs.length > 0 && <span>+</span>}
             </div>
             <div className="hp-proof-stat-label">
               {liveJobs.length > 0
-                ? 'Active fresher & internship openings with verified eligibility and application deadline alerts'
-                : 'Curated fresher & internship openings with verified eligibility and application deadline alerts'}
+                ? 'Active fresher & internship openings with verified eligibility and deadline alerts.'
+                : 'Curated fresher & internship openings with verified eligibility and deadline alerts.'}
             </div>
-          </div>
-
-          <div>
-            <div className="hp-label" style={{ marginBottom: '0.75rem' }}>
-              Latest Fresher Openings
-            </div>
-            {topJobs.length > 0 ? (
-              <div className="hp-job-list">
-                {topJobs.map((job) => (
-                  <Link to="/jobs" key={job.id} className="hp-job-row">
-                    <div>
-                      <div className="hp-job-title">{job.title}</div>
-                      <div className="hp-job-meta">
-                        {job.company_name} · {job.location}
-                        {job.stipend_or_salary ? ` · ${job.stipend_or_salary}` : ''}
-                      </div>
-                    </div>
-                    <span className="hp-job-badge">{job.type}</span>
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <div className="hp-proof-quote">
-                <p className="hp-proof-quote-text" style={{ marginBottom: 0 }}>
-                  Filter entry-level software engineering, analyst, and internship openings with
-                  fresher eligibility checks and closing-soon deadline badges.
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div>
-            <div className="hp-label" style={{ marginBottom: '1rem' }}>Job Filters &amp; Tracks</div>
-            <div className="hp-proof-tags" style={{ marginBottom: '1.25rem' }}>
+            <div className="hp-proof-tags" style={{ marginTop: '1rem', marginBottom: '1.25rem' }}>
               {[
                 'Fresher Eligible',
                 'Internships',
@@ -425,6 +398,46 @@ export default function HomePage() {
             <Link to="/jobs" className="hp-btn-solid">
               Explore All Jobs <ArrowRight size={14} />
             </Link>
+          </div>
+
+          <div className="hp-jobs-cards-col">
+            <div className="hp-jobs-cards-hdr">
+              <span className="hp-label" style={{ marginBottom: 0 }}>Latest Fresher Openings</span>
+              <Link to="/jobs" className="hp-d-link" style={{ marginTop: 0 }}>
+                View All <ArrowRight size={11} />
+              </Link>
+            </div>
+
+            {topJobs.length > 0 ? (
+              <div className="hp-job-list">
+                {topJobs.map((job) => {
+                  const hasSpecificPay =
+                    job.stipend_or_salary &&
+                    !/competitive|market standard|not disclosed/i.test(job.stipend_or_salary);
+                  return (
+                    <Link to="/jobs" key={job.id} className="hp-job-row">
+                      <div className="hp-job-row-top">
+                        <span className="hp-job-company">{job.company_name}</span>
+                        <span className="hp-job-badge">{job.type}</span>
+                      </div>
+                      <div className="hp-job-title">{job.title}</div>
+                      <div className="hp-job-meta">
+                        <span>{job.location}</span>
+                        {hasSpecificPay && <span>· {job.stipend_or_salary}</span>}
+                        {job.experience_min === 0 && <span>· Fresher Eligible</span>}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="hp-proof-quote">
+                <p className="hp-proof-quote-text" style={{ marginBottom: 0 }}>
+                  Filter entry-level software engineering, analyst, and internship openings with
+                  fresher eligibility checks and closing-soon deadline badges.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
