@@ -222,7 +222,9 @@ export default function RootLayout() {
         {/* ── PREMIUM DARK FOOTER ── */}
         <footer className="pub-footer">
           {/* 3D Floating Glass Tokens & Code Particles (Raycast / Figma Style) */}
-          <FloatingGlassTokens />
+          <div className="opacity-45 pointer-events-none">
+            <FloatingGlassTokens />
+          </div>
 
           <div className="pub-footer-inner">
             {/* Brand column */}
@@ -241,7 +243,13 @@ export default function RootLayout() {
                 India's placement intelligence platform for engineering students preparing for top campus recruiters.
               </p>
               <div className="pub-footer-social">
-                <a href="https://instagram.com/mockfolder" target="_blank" rel="noopener noreferrer" className="pub-footer-social-btn" title="Follow @mockfolder on Instagram">ig</a>
+                <a href="https://instagram.com/mockfolder" target="_blank" rel="noopener noreferrer" className="pub-footer-social-btn" title="Follow @mockfolder on Instagram" aria-label="Follow @mockfolder on Instagram">
+                  <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                  </svg>
+                </a>
                 <a href="mailto:mockfolder@gmail.com" className="pub-footer-social-btn" title="Email MockFolder Support" aria-label="Email MockFolder Support">
                   <Mail className="w-3.5 h-3.5" />
                 </a>
@@ -287,15 +295,15 @@ export default function RootLayout() {
           </div>
 
           {/* DPDP Act 2023 — Grievance Officer notice (Section 13) */}
-          <div className="pub-footer-inner border-t border-[#2a2a2a] pt-4 mt-2">
+          <div className="pub-footer-inner border-t border-[#E9ECEF] dark:border-[#17181F] pt-4 mt-2">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 w-full">
               <div className="flex items-center gap-2.5">
                 <ShieldCheck className="w-4 h-4 text-[#FD4A32] shrink-0" />
                 <div>
-                  <p className="text-[10px] font-display font-bold text-white uppercase tracking-wider">
+                  <p className="text-[10px] font-display font-bold text-[#121417] dark:text-white uppercase tracking-wider">
                     Grievance Officer — DPDP Act, 2023 (Section 13)
                   </p>
-                  <p className="text-[10px] text-[#666666] font-sans">
+                  <p className="text-[10px] text-[#495057] dark:text-[#A1A1AA] font-sans">
                     For data access, correction, erasure, or privacy complaints — response within 7 working days
                   </p>
                 </div>

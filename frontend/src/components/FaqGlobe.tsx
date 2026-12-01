@@ -216,6 +216,9 @@ export default function FaqGlobe() {
     };
 
     let pulseProgress = 0;
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // ── Render Loop ─────────────────────────────────────────
     const render = () => {
@@ -223,11 +226,13 @@ export default function FaqGlobe() {
       const isDark = isDarkTheme();
 
       // Smooth auto-rotation & damping
-      if (!isDragging) {
+      if (!isDragging && !prefersReducedMotion) {
         rotY += autoSpeed;
         rotX += (targetRotX - rotX) * 0.05;
       }
-      pulseProgress += 0.007; // Steady, elegant laser pulse speed
+      if (!prefersReducedMotion) {
+        pulseProgress += 0.007; // Steady, elegant laser pulse speed
+      }
 
       // 1. Outer Atmospheric Rim Glow (No dark core in the middle!)
       const rimGrad = ctx.createRadialGradient(
@@ -377,47 +382,64 @@ export default function FaqGlobe() {
         }
       });
 
-      // 6. Draw Placement Hub Pins & Crystal-Clear Floating Badges
-      companies.forEach((co) => {
-        const v = latLngToXYZ(co.lat, co.lng);
-        const p = project(v.x, v.y, v.z);
+      // 6. Draw Placement Hub Pins & Non-Overlapping Floating Badges
+      const projectedFront = companies
+        .map((co) => {
+          const v = latLngToXYZ(co.lat, co.lng);
+          return { co, p: project(v.x, v.y, v.z) };
+        })
+        .filter((item) => item.p.isFront)
+        .sort((a, b) => b.p.z - a.p.z);
 
-        if (p.isFront) {
-          // Soft outer ripple beacon
-          const beaconSize = 4 + Math.sin(pulseProgress * 10) * 2.5;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, beaconSize, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(253, 74, 50, 0.3)';
-          ctx.fill();
+      const placedBoxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
 
-          // Solid pinpoint
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
-          ctx.fillStyle = '#FD4A32';
-          ctx.fill();
+      projectedFront.forEach(({ co, p }) => {
+        // Soft outer ripple beacon
+        const beaconSize = 4 + Math.sin(pulseProgress * 10) * 2.5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, beaconSize, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(253, 74, 50, 0.3)';
+        ctx.fill();
 
-          // Elegant Floating Badge
-          ctx.font = '700 10.5px var(--font-display), sans-serif';
-          const label = co.name;
-          const textW = ctx.measureText(label).width;
-          const bx = p.x + 8;
-          const by = p.y - 10;
-          const bw = textW + 12;
-          const bh = 19;
+        // Solid pinpoint
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#FD4A32';
+        ctx.fill();
 
-          // Badge Background
-          ctx.beginPath();
-          ctx.roundRect(bx, by, bw, bh, 4);
-          ctx.fillStyle = isDark ? 'rgba(15, 17, 21, 0.92)' : 'rgba(255, 255, 255, 0.95)';
-          ctx.fill();
-          ctx.strokeStyle = isDark ? 'rgba(253, 74, 50, 0.6)' : 'rgba(253, 74, 50, 0.4)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
+        // Elegant Floating Badge (clamped inside canvas & collision-checked)
+        ctx.font = '700 10.5px var(--font-display), sans-serif';
+        const label = co.name;
+        const textW = ctx.measureText(label).width;
+        const bw = textW + 12;
+        const bh = 19;
+        const bx = Math.max(6, Math.min(width - bw - 6, p.x + 8));
+        const by = Math.max(6, Math.min(height - bh - 6, p.y - 10));
 
-          // Badge Text
-          ctx.fillStyle = isDark ? '#FFFFFF' : '#0F172A';
-          ctx.fillText(label, bx + 6, by + 13.5);
-        }
+        const pad = 4;
+        const overlaps = placedBoxes.some(
+          (b) =>
+            bx - pad < b.x2 &&
+            bx + bw + pad > b.x1 &&
+            by - pad < b.y2 &&
+            by + bh + pad > b.y1
+        );
+        if (overlaps) return;
+
+        placedBoxes.push({ x1: bx, y1: by, x2: bx + bw, y2: by + bh });
+
+        // Badge Background
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 4);
+        ctx.fillStyle = isDark ? 'rgba(15, 17, 21, 0.92)' : 'rgba(255, 255, 255, 0.95)';
+        ctx.fill();
+        ctx.strokeStyle = isDark ? 'rgba(253, 74, 50, 0.6)' : 'rgba(253, 74, 50, 0.4)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Badge Text
+        ctx.fillStyle = isDark ? '#FFFFFF' : '#0F172A';
+        ctx.fillText(label, bx + 6, by + 13.5);
       });
 
       animationFrameId = requestAnimationFrame(render);

@@ -20,15 +20,52 @@ import {
 } from '@/constants/homeData';
 
 function classifyCompanyCategory(industry?: string, slug?: string): 'service' | 'product' {
-  const s = (slug || '').toLowerCase();
-  if (['amazon', 'amamzon', 'google', 'microsoft', 'adobe', 'meta', 'apple', 'oracle', 'cisco', 'qualcomm'].includes(s)) {
+  const s = (slug || '').toLowerCase().trim();
+  const serviceSlugs = [
+    'tcs', 'accenture', 'cognizant', 'infosys', 'wipro', 'capgemini', 'ibm',
+    'hcl', 'tech-mahindra', 'ltimindtree', 'mphasis', 'hexaware', 'deloitte',
+    'ey', 'kpmg', 'pwc', 'dxc', 'virtusa', 'coforge', 'persistent',
+  ];
+  if (serviceSlugs.some((k) => s === k || s.includes(k))) {
+    return 'service';
+  }
+  const productSlugs = [
+    'amazon', 'amamzon', 'google', 'microsoft', 'adobe', 'atlassian', 'cisco',
+    'oracle', 'qualcomm', 'meta', 'apple', 'netflix', 'uber', 'flipkart',
+    'paytm', 'razorpay', 'zoho', 'salesforce', 'nvidia', 'intel', 'samsung',
+    'goldman', 'jpmorgan', 'paypal', 'intuit', 'servicenow', 'sap', 'vmware',
+  ];
+  if (productSlugs.some((k) => s === k || s.includes(k))) {
     return 'product';
   }
   const ind = (industry || '').toLowerCase();
-  if (ind.includes('product') || ind.includes('e-commerce') || ind.includes('cloud') || ind.includes('semiconductor')) {
+  if (ind.includes('it services') || ind.includes('consulting') || ind.includes('outsourcing')) {
+    return 'service';
+  }
+  if (
+    ind.includes('product') ||
+    ind.includes('e-commerce') ||
+    ind.includes('cloud') ||
+    ind.includes('semiconductor') ||
+    ind.includes('creative') ||
+    ind.includes('developer') ||
+    ind.includes('networking') ||
+    ind.includes('fintech') ||
+    ind.includes('financial') ||
+    ind.includes('banking') ||
+    ind.includes('software')
+  ) {
     return 'product';
   }
   return 'service';
+}
+
+function normalizeIndustryLabel(industry?: string, category?: 'service' | 'product'): string {
+  const raw = (industry || '').trim();
+  if (!raw || raw.toLowerCase() === 'product') {
+    return category === 'product' ? 'Product & Tech' : 'Campus Recruitment';
+  }
+  return raw;
 }
 
 function makeAbbr(name: string, slug: string): string {
@@ -64,6 +101,7 @@ export default function HomePage() {
   });
 
   const [activeFilter, setActiveFilter] = useState<'ALL' | 'IT / Service' | 'Product'>('ALL');
+  const [activeJobFilter, setActiveJobFilter] = useState<'ALL' | 'INTERNSHIP' | 'JOB' | 'REMOTE' | 'FRESHER'>('ALL');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const { data: liveCompaniesData } = useQuery({
@@ -108,15 +146,18 @@ export default function HomePage() {
     if (liveCompanies.length > 0) {
       return liveCompanies.map((c) => {
         const count = examCountBySlug.get(c.slug.toLowerCase()) || 0;
+        const category = classifyCompanyCategory(c.industry, c.slug);
+        const badge = normalizeIndustryLabel(c.industry, category);
+        const rawDesc = c.description || `${c.name} recruitment pattern, syllabus & OA archives`;
         return {
           slug: c.slug,
           abbr: makeAbbr(c.name, c.slug),
           name: c.name,
-          badge: c.industry || 'Campus Recruitment',
+          badge,
           papers: count > 0 ? `${count} Drive ${count === 1 ? 'Archive' : 'Archives'}` : 'Pattern & Syllabus',
           years: 'Syllabus & OA Questions',
-          sections: c.description || `${c.name} recruitment pattern, syllabus & OA archives`,
-          category: classifyCompanyCategory(c.industry, c.slug),
+          sections: rawDesc.replace(/Delloite/gi, 'Deloitte'),
+          category,
           accent: '#FD4A32',
         };
       });
@@ -136,15 +177,33 @@ export default function HomePage() {
   const chips = useMemo(() => {
     const base =
       liveCompanies.length >= 6
-        ? liveCompanies.slice(0, 14).map((c) => ({
-            name: c.name,
-            papers: c.industry || 'Campus Drive',
-          }))
+        ? liveCompanies.slice(0, 14).map((c) => {
+            const cat = classifyCompanyCategory(c.industry, c.slug);
+            return {
+              name: c.name,
+              papers: normalizeIndustryLabel(c.industry, cat),
+            };
+          })
         : MARQUEE_COMPANIES;
     return [...base, ...base];
   }, [liveCompanies]);
 
-  const topJobs = useMemo(() => liveJobs.slice(0, 3), [liveJobs]);
+  const filteredJobs = useMemo(() => {
+    return liveJobs.filter((j) => {
+      if (activeJobFilter === 'INTERNSHIP') return j.type === 'INTERNSHIP';
+      if (activeJobFilter === 'JOB') return j.type === 'JOB';
+      if (activeJobFilter === 'REMOTE') {
+        return (
+          j.location?.toLowerCase().includes('remote') ||
+          j.tags?.some((t) => t.toLowerCase().includes('remote'))
+        );
+      }
+      if (activeJobFilter === 'FRESHER') return j.experience_min === 0;
+      return true;
+    });
+  }, [liveJobs, activeJobFilter]);
+
+  const topJobs = useMemo(() => filteredJobs.slice(0, 3), [filteredJobs]);
 
   const filters: Array<'ALL' | 'IT / Service' | 'Product'> = ['ALL', 'IT / Service', 'Product'];
 
@@ -385,14 +444,23 @@ export default function HomePage() {
                 : 'Curated fresher & internship openings with verified eligibility and deadline alerts.'}
             </div>
             <div className="hp-proof-tags" style={{ marginTop: '1rem', marginBottom: '1.25rem' }}>
-              {[
-                'Fresher Eligible',
-                'Internships',
-                'Remote',
-                'Closing Soon',
-                'Off-Campus',
-              ].map((t) => (
-                <span key={t} className="hp-proof-tag">{t}</span>
+              {(
+                [
+                  { id: 'ALL', label: 'All Openings' },
+                  { id: 'FRESHER', label: 'Fresher Eligible' },
+                  { id: 'INTERNSHIP', label: 'Internships' },
+                  { id: 'JOB', label: 'Full-Time' },
+                  { id: 'REMOTE', label: 'Remote' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setActiveJobFilter(f.id)}
+                  className={`hp-job-filter-btn${activeJobFilter === f.id ? ' active' : ''}`}
+                >
+                  {f.label}
+                </button>
               ))}
             </div>
             <Link to="/jobs" className="hp-btn-solid">
@@ -402,7 +470,11 @@ export default function HomePage() {
 
           <div className="hp-jobs-cards-col">
             <div className="hp-jobs-cards-hdr">
-              <span className="hp-label" style={{ marginBottom: 0 }}>Latest Fresher Openings</span>
+              <span className="hp-label" style={{ marginBottom: 0 }}>
+                {activeJobFilter === 'ALL'
+                  ? 'Latest Fresher Openings'
+                  : `${filteredJobs.length} Matching Openings`}
+              </span>
               <Link to="/jobs" className="hp-d-link" style={{ marginTop: 0 }}>
                 View All <ArrowRight size={11} />
               </Link>
@@ -429,6 +501,13 @@ export default function HomePage() {
                     </Link>
                   );
                 })}
+              </div>
+            ) : liveJobs.length > 0 ? (
+              <div className="hp-proof-quote">
+                <p className="hp-proof-quote-text" style={{ marginBottom: 0 }}>
+                  No openings match this filter right now. Switch back to All Openings or view the
+                  full Jobs board.
+                </p>
               </div>
             ) : (
               <div className="hp-proof-quote">

@@ -177,7 +177,7 @@ export const DELIVER: HomeDeliverItem[] = [
   },
   {
     num: 'Proctored',
-    numClass: '',
+    numClass: 'g',
     title: 'Blueprint Mock Exams',
     body: 'Timed company-pattern mock tests with sectional navigation, tab-switch shield, instant scorecards, plus 6 Aptitude & 17 Interview Prep tracks.',
     href: '/student/exams',
@@ -185,7 +185,7 @@ export const DELIVER: HomeDeliverItem[] = [
   },
   {
     num: 'From ₹59',
-    numClass: 'g',
+    numClass: 'a',
     title: 'Flexible Passes',
     body: '₹59 unlocks 1 specific drive paper for 30 days. Pro (₹129/mo) & Ultra (₹169/mo) unlock all company archives + blueprint mock exams.',
     href: '/pricing',

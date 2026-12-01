@@ -99,7 +99,7 @@ export default function ConsentBanner() {
 
         {/* Fine print — DPDP Section 6 withdrawal notice */}
         <div className="border-t border-[#F1F3F5] dark:border-[#1C1C1C] px-4 sm:px-6 py-2 max-w-7xl mx-auto">
-          <p className="text-[10px] text-[#ADB5BD] dark:text-[#444444] font-sans">
+          <p className="text-[10px] text-[#495057] dark:text-[#A1A1AA] font-sans">
             You can withdraw your consent at any time by visiting{' '}
             <Link to="/dashboard" className="underline hover:text-[#FD4A32] transition-colors">
               Dashboard → Data &amp; Privacy
