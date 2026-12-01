@@ -12,6 +12,7 @@ import { useSeo } from '@/hooks/useSeo';
 import { companyService } from '@/services/company.service';
 import { examService } from '@/services/exam.service';
 import { jobsService } from '@/services/jobs.service';
+import { isHighPayingOrPremierJob, getJobPackageScore } from '@/utils/jobExperience';
 import '../hp-styles.css';
 
 import {
@@ -127,7 +128,7 @@ export default function HomePage() {
   });
 
   const [activeFilter, setActiveFilter] = useState<'ALL' | 'IT / Service' | 'Product'>('ALL');
-  const [activeJobFilter, setActiveJobFilter] = useState<'ALL' | 'INTERNSHIP' | 'JOB' | 'REMOTE' | 'FRESHER'>('ALL');
+  const [activeJobFilter, setActiveJobFilter] = useState<'ALL' | 'INTERNSHIP' | 'JOB' | 'REMOTE'>('ALL');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const { data: liveCompaniesData } = useQuery({
@@ -215,7 +216,7 @@ export default function HomePage() {
   }, [liveCompanies]);
 
   const filteredJobs = useMemo(() => {
-    return liveJobs.filter((j) => {
+    const filtered = liveJobs.filter((j) => {
       if (activeJobFilter === 'INTERNSHIP') return j.type === 'INTERNSHIP';
       if (activeJobFilter === 'JOB') return j.type === 'JOB';
       if (activeJobFilter === 'REMOTE') {
@@ -224,8 +225,15 @@ export default function HomePage() {
           j.tags?.some((t) => t.toLowerCase().includes('remote'))
         );
       }
-      if (activeJobFilter === 'FRESHER') return j.experience_min === 0;
       return true;
+    });
+
+    // Prioritize high-package & premier roles first across every view
+    return [...filtered].sort((a, b) => {
+      const scoreDiff = getJobPackageScore(b) - getJobPackageScore(a);
+      if (scoreDiff !== 0) return scoreDiff;
+      if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
   }, [liveJobs, activeJobFilter]);
 
@@ -233,19 +241,17 @@ export default function HomePage() {
     if (activeJobFilter !== 'ALL') {
       return filteredJobs.slice(0, 6);
     }
-    // Balance full-time jobs and internships in ALL view so it doesn't show only one type
-    const fullTime = filteredJobs.filter((j) => j.type === 'JOB').slice(0, 3);
-    const interns = filteredJobs.filter((j) => j.type === 'INTERNSHIP').slice(0, 3);
-    const balanced: typeof filteredJobs = [];
-    for (let i = 0; i < 3; i++) {
-      if (fullTime[i]) balanced.push(fullTime[i]);
-      if (interns[i]) balanced.push(interns[i]);
-    }
+    // Showcase top high-package roles first while balancing full-time & internships
+    const fullTime = filteredJobs.filter((j) => j.type === 'JOB').slice(0, 4);
+    const interns = filteredJobs.filter((j) => j.type === 'INTERNSHIP').slice(0, 2);
+    const combined = [...fullTime, ...interns];
     for (const j of filteredJobs) {
-      if (balanced.length >= 6) break;
-      if (!balanced.some((b) => b.id === j.id)) balanced.push(j);
+      if (combined.length >= 6) break;
+      if (!combined.some((b) => b.id === j.id)) combined.push(j);
     }
-    return balanced.slice(0, 6);
+    return combined
+      .sort((a, b) => getJobPackageScore(b) - getJobPackageScore(a))
+      .slice(0, 6);
   }, [filteredJobs, activeJobFilter]);
 
   const filters: Array<'ALL' | 'IT / Service' | 'Product'> = ['ALL', 'IT / Service', 'Product'];
@@ -489,7 +495,6 @@ export default function HomePage() {
               {(
                 [
                   { id: 'ALL', label: 'All' },
-                  { id: 'FRESHER', label: 'Fresher' },
                   { id: 'INTERNSHIP', label: 'Internships' },
                   { id: 'JOB', label: 'Full-Time' },
                   { id: 'REMOTE', label: 'Remote' },
@@ -513,6 +518,7 @@ export default function HomePage() {
                 const hasSpecificPay =
                   job.stipend_or_salary &&
                   !/competitive|market standard|not disclosed/i.test(job.stipend_or_salary);
+                const isHighPay = isHighPayingOrPremierJob(job);
                 const timeBadge = getJobTimeBadge(job.deadline, job.created_at);
                 return (
                   <Link to="/jobs" key={job.id} className="hp-job-card">
@@ -522,22 +528,34 @@ export default function HomePage() {
                         companyName={job.company_name}
                         size="sm"
                       />
-                      <span className={`hp-co-badge${timeBadge.urgent ? ' urgent' : ''}`}>
-                        {timeBadge.urgent
-                          ? timeBadge.text
-                          : job.type === 'INTERNSHIP'
-                          ? 'Internship'
-                          : 'Full-Time'}
-                      </span>
+                      <div className="hp-job-badges">
+                        {isHighPay && (
+                          <span className="hp-co-badge high-ctc">High CTC</span>
+                        )}
+                        <span className={`hp-co-badge${timeBadge.urgent ? ' urgent' : ''}`}>
+                          {timeBadge.urgent
+                            ? timeBadge.text
+                            : job.type === 'INTERNSHIP'
+                            ? 'Internship'
+                            : 'Full-Time'}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="hp-job-card-company">{job.company_name}</div>
                     <div className="hp-job-card-title">{job.title}</div>
 
+                    <div className={`hp-job-card-pay${isHighPay ? ' high' : ''}`}>
+                      {hasSpecificPay
+                        ? job.stipend_or_salary
+                        : isHighPay
+                        ? 'Premier Tier Package'
+                        : 'Fresher Role'}
+                    </div>
+
                     <div className="hp-job-card-meta">
                       <span>{formatCleanLocation(job.location)}</span>
-                      {hasSpecificPay && <span>· {job.stipend_or_salary}</span>}
-                      {!hasSpecificPay && job.experience_min === 0 && <span>· Fresher Eligible</span>}
+                      <span>· {job.type === 'INTERNSHIP' ? 'Internship' : 'Full-Time'}</span>
                     </div>
 
                     <div className="hp-co-footer">

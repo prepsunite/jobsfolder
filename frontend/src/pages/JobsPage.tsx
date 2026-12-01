@@ -15,7 +15,8 @@ import { useAuth, isSuperAdminEmail } from '@/contexts/AuthContext';
 import ContentRenderer from '@/components/ContentRenderer';
 import { prepareJobDescriptionMarkdown } from '@/utils/jobDescription';
 import CompanyLogo from '@/components/CompanyLogo';
-import { verifyFresherEligibility } from '@/utils/jobExperience';
+import { verifyFresherEligibility, isHighPayingOrPremierJob } from '@/utils/jobExperience';
+export { isHighPayingOrPremierJob };
 import type { JobListing, JobListingFilters, JobType, JobSortOption, WorkModeFilter, AdminJobVote } from '@/types/jobs';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -132,92 +133,7 @@ function expMatchesFilter(
   return true;
 }
 
-// ─── High-Paying & Premier Tier Job Intelligence ─────────────────────────────
-
-export function isHighPayingOrPremierJob(
-  job: JobListing | { company_name?: string; stipend_or_salary?: string | null; tags?: string[] } | null | undefined
-): boolean {
-  if (!job) return false;
-
-  // 1. Tags check (HFT, Quant, Frontier AI, High CTC, Premier)
-  const tagsLower = (job.tags || []).map((t) => (t || '').toLowerCase());
-  if (
-    tagsLower.some(
-      (t) =>
-        t.includes('hft') ||
-        t.includes('quant') ||
-        t.includes('frontier ai') ||
-        t.includes('high ctc') ||
-        t.includes('premier ctc') ||
-        t.includes('tier-1')
-    )
-  ) {
-    return true;
-  }
-
-  // 2. Curated Premier Companies (HFT, Quant, Frontier AI labs, Tier-1 Big Tech)
-  const PREMIER_COMPANIES = [
-    'tower research',
-    'jane street',
-    'jump trading',
-    'worldquant',
-    'imc trading',
-    'imc',
-    'point72',
-    'virtu financial',
-    'flow traders',
-    'de shaw',
-    'databricks',
-    'anthropic',
-    'scale ai',
-    'cognition ai',
-    'cognition',
-    'cohere',
-    'brex',
-    'roblox',
-    'lyft',
-    'stripe',
-    'rubrik',
-    'datadog',
-    'nvidia',
-    'google',
-    'microsoft',
-    'amazon',
-    'apple',
-    'meta',
-    'netflix',
-    'salesforce',
-    'adobe',
-    'cisco',
-    'mastercard',
-    'uber',
-    'atlassian',
-    'supabase',
-    'cursor',
-    'perplexity',
-    'goldman sachs',
-    'morgan stanley',
-    'cred',
-    'marvell',
-  ];
-  const compNorm = (job.company_name || '').toLowerCase().trim();
-  if (PREMIER_COMPANIES.some((p) => compNorm.includes(p) || p.includes(compNorm))) {
-    return true;
-  }
-
-  // 3. High Salary check (>= 18 LPA or USD or Crore)
-  const sal = (job.stipend_or_salary || '').toLowerCase();
-  if (sal.includes('$') || sal.includes('usd') || sal.includes('crore') || sal.includes('cr')) {
-    return true;
-  }
-  const lpaMatch = sal.match(/(\d+(?:\.\d+)?)\s*(?:-|to)?\s*(\d+(?:\.\d+)?)?\s*lpa/);
-  if (lpaMatch) {
-    const val = parseFloat(lpaMatch[1]);
-    if (val >= 18) return true;
-  }
-
-  return false;
-}
+// High-paying helper moved to @/utils/jobExperience and re-exported above.
 
 // ─── Location & Geographic Intelligence ──────────────────────────────────────
 

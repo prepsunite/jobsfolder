@@ -140,7 +140,7 @@ html.dark {
   margin-top: 1px;
   white-space: nowrap;
 }
-@media (min-width: 480px) {
+@media (min-width: 1120px) {
   .pub-nav-brand-sub {
     display: block;
   }
@@ -1267,10 +1267,34 @@ html.dark .hp-hero-highlight,
 .hp-job-card:hover .hp-co-cta {
   gap: 0.4rem;
 }
+.hp-job-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+.hp-job-badges .hp-co-badge {
+  max-width: none;
+}
+.hp-co-badge.high-ctc {
+  color: var(--e-amber);
+  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.1);
+}
 .hp-co-badge.urgent {
   color: #FD4A32;
   border-color: rgba(253, 74, 50, 0.35);
   background: rgba(253, 74, 50, 0.08);
+}
+.hp-job-card-pay {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--e-text);
+  letter-spacing: -0.01em;
+}
+.hp-job-card-pay.high {
+  color: var(--e-amber);
 }
 .hp-job-card-company {
   font-family: var(--font-display);

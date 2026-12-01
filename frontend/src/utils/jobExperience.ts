@@ -127,3 +127,128 @@ export function verifyFresherEligibility(job: {
   const maxYears = job.experience_max != null && job.experience_max <= 1 ? job.experience_max : 1;
   return { isFresher: true, minYears, maxYears };
 }
+
+const PREMIER_COMPANIES = [
+  'tower research',
+  'jane street',
+  'jump trading',
+  'worldquant',
+  'imc trading',
+  'imc',
+  'point72',
+  'virtu financial',
+  'flow traders',
+  'de shaw',
+  'databricks',
+  'anthropic',
+  'scale ai',
+  'cognition ai',
+  'cognition',
+  'cohere',
+  'brex',
+  'roblox',
+  'lyft',
+  'stripe',
+  'rubrik',
+  'datadog',
+  'nvidia',
+  'google',
+  'microsoft',
+  'amazon',
+  'apple',
+  'meta',
+  'netflix',
+  'salesforce',
+  'adobe',
+  'cisco',
+  'mastercard',
+  'uber',
+  'atlassian',
+  'supabase',
+  'cursor',
+  'perplexity',
+  'goldman sachs',
+  'morgan stanley',
+  'cred',
+  'marvell',
+];
+
+/**
+ * Determines whether a job belongs to high-CTC / premier-tier fresher hiring.
+ */
+export function isHighPayingOrPremierJob(
+  job: { company_name?: string; stipend_or_salary?: string | null; tags?: string[] } | null | undefined
+): boolean {
+  if (!job) return false;
+
+  const tagsLower = (job.tags || []).map((t) => (t || '').toLowerCase());
+  if (
+    tagsLower.some(
+      (t) =>
+        t.includes('hft') ||
+        t.includes('quant') ||
+        t.includes('frontier ai') ||
+        t.includes('high ctc') ||
+        t.includes('premier ctc') ||
+        t.includes('tier-1')
+    )
+  ) {
+    return true;
+  }
+
+  const compNorm = (job.company_name || '').toLowerCase().trim();
+  if (compNorm && PREMIER_COMPANIES.some((p) => compNorm.includes(p) || p.includes(compNorm))) {
+    return true;
+  }
+
+  const sal = (job.stipend_or_salary || '').toLowerCase();
+  if (sal.includes('$') || sal.includes('usd') || sal.includes('crore') || sal.includes('cr')) {
+    return true;
+  }
+  const lpaMatch = sal.match(/(\d+(?:\.\d+)?)\s*(?:-|to)?\s*(\d+(?:\.\d+)?)?\s*lpa/);
+  if (lpaMatch) {
+    const val = parseFloat(lpaMatch[1]);
+    if (val >= 18) return true;
+  }
+
+  return false;
+}
+
+/**
+ * Returns a comparable numeric score (roughly annualized LPA equivalent) so
+ * high-package roles rank ahead of generic "Competitive / Market standard" entries.
+ */
+export function getJobPackageScore(
+  job: { company_name?: string; stipend_or_salary?: string | null; tags?: string[] } | null | undefined
+): number {
+  if (!job) return 0;
+  const sal = (job.stipend_or_salary || '').toLowerCase().replace(/,/g, '');
+
+  if (sal.includes('crore') || /\bcr\b/.test(sal)) return 100;
+  if (sal.includes('$') || sal.includes('usd')) return 60;
+
+  const lpaMatch = sal.match(/(\d+(?:\.\d+)?)\s*(?:-|to|–)?\s*(\d+(?:\.\d+)?)?\s*lpa/);
+  if (lpaMatch) {
+    const low = parseFloat(lpaMatch[1]);
+    const high = lpaMatch[2] ? parseFloat(lpaMatch[2]) : low;
+    return Math.max(low, high);
+  }
+
+  // Monthly stipend in lakhs (e.g. "1.2L/month", "1L/mo")
+  const lakhMonthMatch = sal.match(/(\d+(?:\.\d+)?)\s*(?:l|lac|lakh)\s*(?:\/|\s*per\s*)?\s*(?:mo|month)/);
+  if (lakhMonthMatch) {
+    return parseFloat(lakhMonthMatch[1]) * 12;
+  }
+
+  // Monthly stipend in thousands (e.g. "80k/month", "50000/month")
+  const kMonthMatch = sal.match(/(\d+(?:\.\d+)?)\s*k\s*(?:\/|\s*per\s*)?\s*(?:mo|month)/);
+  if (kMonthMatch) {
+    return (parseFloat(kMonthMatch[1]) * 12) / 100;
+  }
+  const numMonthMatch = sal.match(/(\d{4,6})\s*(?:\/|\s*per\s*)?\s*(?:mo|month)/);
+  if (numMonthMatch) {
+    return (parseFloat(numMonthMatch[1]) * 12) / 100000;
+  }
+
+  return isHighPayingOrPremierJob(job) ? 18 : 0;
+}
