@@ -95,7 +95,7 @@ export default function AdminBlueprintManager() {
   const handleResetDefaults = async () => {
     const confirmed = await confirmModal({
       title: 'Restore Default Blueprints',
-      message: 'Reset all blueprints to official defaults (TCS NQT 2026/27, Pure Coding OA, Accenture, Cognizant, Infosys, Wipro)?',
+      message: 'Reset all blueprints to official defaults (Aptitude-Only, Technical-Only, TCS NQT New Pattern)?',
       confirmText: 'Reset to Defaults',
       isDanger: false,
     });

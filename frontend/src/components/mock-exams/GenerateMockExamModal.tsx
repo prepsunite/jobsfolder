@@ -94,10 +94,11 @@ export default function GenerateMockExamModal({
     if (selectedTemplateId) {
       return templates.find(t => t.id === selectedTemplateId) || templates[0];
     }
-    // Prefer TCS NQT or Accenture ASE first
+    // Prefer Aptitude-Only, Technical-Only, or TCS NQT New Pattern
     const preferred =
-      templates.find(t => t.id === 'tmpl-tcs-nqt-2026') ||
-      templates.find(t => t.id === 'tmpl-accenture-ase') ||
+      templates.find(t => t.id === 'tmpl-aptitude-only') ||
+      templates.find(t => t.id === 'tmpl-technical-only') ||
+      templates.find(t => t.id === 'tmpl-tcs-nqt-2027') ||
       templates[0];
     return preferred;
   }, [templates, selectedTemplateId]);
