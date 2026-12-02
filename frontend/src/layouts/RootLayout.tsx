@@ -26,7 +26,6 @@ const PUBLIC_NAV_ITEMS = [
   { label: 'Home', path: '/', exact: true },
   { label: 'About', path: '/about' },
   { label: 'Companies', path: '/companies' },
-  { label: 'OA Papers', path: '/questions' },
   { label: 'Jobs', path: '/jobs' },
   { label: 'Pricing', path: '/pricing' },
   { label: 'Contact', path: '/contact' },
