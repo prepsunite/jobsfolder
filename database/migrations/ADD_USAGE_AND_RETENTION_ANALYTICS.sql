@@ -81,7 +81,22 @@ CREATE TABLE IF NOT EXISTS public.user_module_daily_usage (
   CONSTRAINT uq_user_module_daily_usage UNIQUE (usage_date, actor_key, module_id)
 );
 
--- Ensure college_id is TEXT even if table was created earlier with UUID
+-- Ensure all columns & unique constraint exist even if table pre-existed with an older schema
+ALTER TABLE public.user_module_daily_usage ADD COLUMN IF NOT EXISTS usage_date DATE NOT NULL DEFAULT ((NOW() AT TIME ZONE 'Asia/Kolkata')::DATE);
+ALTER TABLE public.user_module_daily_usage ADD COLUMN IF NOT EXISTS actor_key TEXT;
+ALTER TABLE public.user_module_daily_usage ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE public.user_module_daily_usage ADD COLUMN IF NOT EXISTS user_email TEXT;
+ALTER TABLE public.user_module_daily_usage ADD COLUMN IF NOT EXISTS college_id TEXT;
+ALTER TABLE public.user_module_daily_usage ADD COLUMN IF NOT EXISTS is_authenticated BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.user_module_daily_usage ADD COLUMN IF NOT EXISTS module_id TEXT;
+ALTER TABLE public.user_module_daily_usage ADD COLUMN IF NOT EXISTS active_seconds INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE public.user_module_daily_usage ADD COLUMN IF NOT EXISTS visit_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE public.user_module_daily_usage ADD COLUMN IF NOT EXISTS action_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE public.user_module_daily_usage ADD COLUMN IF NOT EXISTS last_path TEXT;
+ALTER TABLE public.user_module_daily_usage ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE public.user_module_daily_usage ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
+-- Ensure college_id is TEXT and unique constraint exists on (usage_date, actor_key, module_id)
 DO $$
 BEGIN
   IF EXISTS (
@@ -93,6 +108,15 @@ BEGIN
   ) THEN
     ALTER TABLE public.user_module_daily_usage
       ALTER COLUMN college_id TYPE TEXT USING college_id::TEXT;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'uq_user_module_daily_usage'
+      AND conrelid = 'public.user_module_daily_usage'::regclass
+  ) THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_user_module_daily_usage_idx
+      ON public.user_module_daily_usage (usage_date, actor_key, module_id);
   END IF;
 END $$;
 
@@ -125,6 +149,13 @@ CREATE TABLE IF NOT EXISTS public.product_milestone_events (
   metadata JSONB NOT NULL DEFAULT '{}'::JSONB,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.product_milestone_events ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE public.product_milestone_events ADD COLUMN IF NOT EXISTS actor_key TEXT;
+ALTER TABLE public.product_milestone_events ADD COLUMN IF NOT EXISTS event_name TEXT;
+ALTER TABLE public.product_milestone_events ADD COLUMN IF NOT EXISTS module_id TEXT;
+ALTER TABLE public.product_milestone_events ADD COLUMN IF NOT EXISTS metadata JSONB NOT NULL DEFAULT '{}'::JSONB;
+ALTER TABLE public.product_milestone_events ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 CREATE INDEX IF NOT EXISTS idx_pme_created_at
   ON public.product_milestone_events (created_at DESC);
@@ -645,12 +676,12 @@ BEGIN
     ),
     tx AS (
       SELECT
-        (created_at AT TIME ZONE 'Asia/Kolkata')::DATE AS tx_date,
-        COALESCE(amount, 0) AS amount,
-        UPPER(COALESCE(NULLIF(item_type, ''), to_jsonb(transactions)->>'plan_type', 'OTHER')) AS plan_code
-      FROM public.transactions
-      WHERE UPPER(COALESCE(status, '')) IN ('SUCCESS', 'CAPTURED')
-        AND created_at >= v_start_ts
+        (t.created_at AT TIME ZONE 'Asia/Kolkata')::DATE AS tx_date,
+        COALESCE(t.amount, 0) AS amount,
+        UPPER(COALESCE(NULLIF(to_jsonb(t)->>'item_type', ''), NULLIF(to_jsonb(t)->>'plan_type', ''), 'OTHER')) AS plan_code
+      FROM public.transactions t
+      WHERE UPPER(COALESCE(t.status, '')) IN ('SUCCESS', 'CAPTURED')
+        AND t.created_at >= v_start_ts
     )
     SELECT
       days.day_date AS date,
@@ -719,12 +750,12 @@ BEGIN
   INTO v_plan_mix
   FROM (
     SELECT
-      UPPER(COALESCE(NULLIF(item_type, ''), to_jsonb(transactions)->>'plan_type', 'OTHER')) AS plan_code,
+      UPPER(COALESCE(NULLIF(to_jsonb(t)->>'item_type', ''), NULLIF(to_jsonb(t)->>'plan_type', ''), 'OTHER')) AS plan_code,
       COUNT(*) AS orders,
-      COALESCE(SUM(amount), 0) AS revenue
-    FROM public.transactions
-    WHERE UPPER(COALESCE(status, '')) IN ('SUCCESS', 'CAPTURED')
-      AND created_at >= v_start_ts
+      COALESCE(SUM(t.amount), 0) AS revenue
+    FROM public.transactions t
+    WHERE UPPER(COALESCE(t.status, '')) IN ('SUCCESS', 'CAPTURED')
+      AND t.created_at >= v_start_ts
     GROUP BY 1
     ORDER BY revenue DESC, orders DESC
   ) pm;
@@ -964,13 +995,13 @@ BEGIN
   ),
   buyer_stats AS (
     SELECT
-      LOWER(user_email) AS email,
+      LOWER(t.user_email) AS email,
       COUNT(*) AS tx_count,
-      MIN(created_at) AS first_purchase_at,
-      BOOL_OR(UPPER(COALESCE(NULLIF(item_type, ''), to_jsonb(transactions)->>'plan_type', '')) IN ('SINGLE_PAPER', 'SINGLE')) AS bought_single,
-      BOOL_OR(UPPER(COALESCE(NULLIF(item_type, ''), to_jsonb(transactions)->>'plan_type', '')) NOT IN ('SINGLE_PAPER', 'SINGLE')) AS bought_pass
-    FROM public.transactions
-    WHERE UPPER(COALESCE(status, '')) IN ('SUCCESS', 'CAPTURED')
+      MIN(t.created_at) AS first_purchase_at,
+      BOOL_OR(UPPER(COALESCE(NULLIF(to_jsonb(t)->>'item_type', ''), NULLIF(to_jsonb(t)->>'plan_type', ''), '')) IN ('SINGLE_PAPER', 'SINGLE')) AS bought_single,
+      BOOL_OR(UPPER(COALESCE(NULLIF(to_jsonb(t)->>'item_type', ''), NULLIF(to_jsonb(t)->>'plan_type', ''), '')) NOT IN ('SINGLE_PAPER', 'SINGLE')) AS bought_pass
+    FROM public.transactions t
+    WHERE UPPER(COALESCE(t.status, '')) IN ('SUCCESS', 'CAPTURED')
     GROUP BY 1
   ),
   ltv_summary AS (
@@ -1020,41 +1051,47 @@ BEGIN
     ),
     enrolled AS (
       SELECT
-        college_id::TEXT AS college_id,
-        COUNT(*) FILTER (WHERE COALESCE(is_deleted, FALSE) = FALSE) AS enrolled_count
-      FROM public.college_students
-      GROUP BY college_id::TEXT
+        cs.college_id::TEXT AS college_id,
+        COUNT(*) FILTER (WHERE COALESCE((to_jsonb(cs)->>'is_deleted')::BOOLEAN, FALSE) = FALSE) AS enrolled_count
+      FROM public.college_students cs
+      GROUP BY cs.college_id::TEXT
     ),
     exams AS (
       SELECT
-        college_id::TEXT AS college_id,
-        COUNT(*) FILTER (WHERE COALESCE(is_deleted, FALSE) = FALSE) AS exams_count
-      FROM public.mock_exams
-      WHERE college_id IS NOT NULL
-      GROUP BY college_id::TEXT
+        me.college_id::TEXT AS college_id,
+        COUNT(*) FILTER (WHERE COALESCE((to_jsonb(me)->>'is_deleted')::BOOLEAN, FALSE) = FALSE) AS exams_count
+      FROM public.mock_exams me
+      WHERE me.college_id IS NOT NULL
+      GROUP BY me.college_id::TEXT
     ),
     attempts AS (
       SELECT
-        college_id::TEXT AS college_id,
-        COUNT(*) FILTER (WHERE status IN ('SUBMITTED', 'GRADED', 'TIMED_OUT', 'TERMINATED_MALPRACTICE')) AS submitted_attempts
-      FROM public.student_exam_attempts
-      WHERE college_id IS NOT NULL
-        AND COALESCE(submitted_at, updated_at, created_at) >= v_start_ts
-      GROUP BY college_id::TEXT
+        a.college_id::TEXT AS college_id,
+        COUNT(*) FILTER (WHERE a.status IN ('SUBMITTED', 'GRADED', 'TIMED_OUT', 'TERMINATED_MALPRACTICE')) AS submitted_attempts
+      FROM public.student_exam_attempts a
+      WHERE a.college_id IS NOT NULL
+        AND COALESCE(
+          NULLIF(to_jsonb(a)->>'submitted_at', '')::TIMESTAMPTZ,
+          NULLIF(to_jsonb(a)->>'started_at', '')::TIMESTAMPTZ,
+          NULLIF(to_jsonb(a)->>'created_at', '')::TIMESTAMPTZ,
+          NOW()
+        ) >= v_start_ts
+      GROUP BY a.college_id::TEXT
     )
     SELECT
       col.id::TEXT AS college_id,
       col.name AS college_name,
-      col.code,
-      COALESCE(col.contract_status, 'ACTIVE') AS contract_status,
-      COALESCE(col.max_licenses, 0) AS max_licenses,
+      COALESCE(to_jsonb(col)->>'code', '') AS code,
+      COALESCE(NULLIF(to_jsonb(col)->>'contract_status', ''), 'ACTIVE') AS contract_status,
+      COALESCE(NULLIF(to_jsonb(col)->>'max_licenses', '')::INTEGER, 0) AS max_licenses,
       COALESCE(en.enrolled_count, 0) AS enrolled_students,
       COALESCE(au.active_students, 0) AS active_students,
       COALESCE(au.study_hours, 0) AS study_hours,
       COALESCE(ex.exams_count, 0) AS exams_conducted,
       COALESCE(att.submitted_attempts, 0) AS exam_submissions,
       CASE
-        WHEN col.valid_until IS NOT NULL THEN EXTRACT(DAY FROM (col.valid_until - NOW()))::INTEGER
+        WHEN NULLIF(to_jsonb(col)->>'valid_until', '') IS NOT NULL
+          THEN EXTRACT(DAY FROM (NULLIF(to_jsonb(col)->>'valid_until', '')::TIMESTAMPTZ - NOW()))::INTEGER
         ELSE NULL
       END AS days_to_expiry
     FROM public.colleges col
@@ -1062,7 +1099,7 @@ BEGIN
     LEFT JOIN active_usage au ON au.college_id = col.id::TEXT
     LEFT JOIN exams ex ON ex.college_id = col.id::TEXT
     LEFT JOIN attempts att ON att.college_id = col.id::TEXT
-    WHERE COALESCE(col.is_deleted, FALSE) = FALSE
+    WHERE COALESCE((to_jsonb(col)->>'is_deleted')::BOOLEAN, FALSE) = FALSE
     ORDER BY active_students DESC, enrolled_students DESC
     LIMIT 30
   ) c;
