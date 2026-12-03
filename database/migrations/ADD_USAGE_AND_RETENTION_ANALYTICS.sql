@@ -469,7 +469,7 @@ BEGIN
 
   -- Total hours & average daily minutes per active user in window
   SELECT
-    COALESCE(ROUND(SUM(active_seconds) / 3600.0, 2), 0),
+    COALESCE(ROUND(SUM(user_day_sec) / 3600.0, 2), 0),
     COALESCE(ROUND(AVG(user_day_sec) / 60.0, 1), 0)
   INTO v_total_hours, v_avg_daily_minutes
   FROM (
