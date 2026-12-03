@@ -15,6 +15,14 @@ import ContentRenderer from '@/components/ContentRenderer';
 import { feedbackService } from '@/services/feedback.service';
 import type { QuestionReport, ContactMessage, ReportStatus, ContactMessageStatus } from '@/types/feedback';
 import CollegesTpoManager from '@/components/admin/CollegesTpoManager';
+import AdminRetentionPanel from '@/components/admin/AdminRetentionPanel';
+import AdminCommercePanel from '@/components/admin/AdminCommercePanel';
+import AdminDeepAnalyticsPanel from '@/components/admin/AdminDeepAnalyticsPanel';
+import {
+  isSuccessfulTransaction,
+  isSinglePaperPlan,
+  resolveTransactionPlanCode,
+} from '@/utils/commerceAnalytics';
 import { tpoService } from '@/services/tpo.service';
 import {
   Building2,
@@ -217,30 +225,36 @@ export default function AdminDashboardPage() {
   // Revenue & Transaction Analytics
   const totalGrossRevenue = useMemo(() => {
     return allTransactionsList
-      .filter((t: any) => t.status === 'captured' || t.status === 'SUCCESS')
+      .filter((t: any) => isSuccessfulTransaction(t))
       .reduce((sum: number, t: any) => sum + (Number(t.amount) || 0), 0);
   }, [allTransactionsList]);
 
   const singlePaperRevenue = useMemo(() => {
     return allTransactionsList
-      .filter((t: any) => (t.status === 'captured' || t.status === 'SUCCESS') && t.plan_type === 'SINGLE_PAPER')
+      .filter((t: any) => isSuccessfulTransaction(t) && isSinglePaperPlan(resolveTransactionPlanCode(t)))
       .reduce((sum: number, t: any) => sum + (Number(t.amount) || 0), 0);
   }, [allTransactionsList]);
 
   const proPassRevenue = useMemo(() => {
     return allTransactionsList
-      .filter((t: any) => (t.status === 'captured' || t.status === 'SUCCESS') && t.plan_type !== 'SINGLE_PAPER')
+      .filter((t: any) => isSuccessfulTransaction(t) && !isSinglePaperPlan(resolveTransactionPlanCode(t)))
       .reduce((sum: number, t: any) => sum + (Number(t.amount) || 0), 0);
   }, [allTransactionsList]);
 
   const companyUnlocks = useMemo(() => {
+    const examById = new Map(allExamsGlobal.map((e: any) => [String(e.id), e]));
     const map: Record<string, number> = {};
     allPurchasesList.forEach((p: any) => {
-      const slug = (p.company_slug || 'tcs').toLowerCase();
+      const matchedExam = p.exam_id ? examById.get(String(p.exam_id)) : undefined;
+      const slug = (
+        p.company_slug ||
+        matchedExam?.companySlug ||
+        (p.exam_id ? String(p.exam_id).split('-')[0] : 'other')
+      ).toLowerCase();
       map[slug] = (map[slug] || 0) + 1;
     });
     return Object.entries(map).sort((a, b) => b[1] - a[1]);
-  }, [allPurchasesList]);
+  }, [allPurchasesList, allExamsGlobal]);
 
   // Invalidate all relevant queries (replaces reloadDataStoreLists)
   const reloadDataStoreLists = (slug: string = selectedCompanySlug) => {
@@ -2263,6 +2277,12 @@ export default function AdminDashboardPage() {
             })}
           </div>
 
+          {/* Usage, Time-Spent & Cohort Retention Analytics */}
+          <AdminRetentionPanel />
+
+          {/* Acquisition, Payment Health/LTV, B2B College Risk, Jobs & Compiler Friction */}
+          <AdminDeepAnalyticsPanel />
+
           {/* Detailed Platform Analytics Tables */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Target Companies & Exams Overview */}
@@ -2324,12 +2344,20 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* 💰 Revenue & Monetization Intelligence */}
+          <AdminCommercePanel
+            transactions={allTransactionsList}
+            purchases={allPurchasesList}
+            subscriptions={allSubscriptionsList}
+            exams={allExamsGlobal}
+            companies={allCompanies}
+          />
+
           <div className="bg-[#ffffff] dark:bg-[#1e1f22] border border-[#E9ECEF] dark:border-[#2b2d31] rounded-[28px] p-6 space-y-5 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E9ECEF] dark:border-[#2b2d31]">
               <div className="flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                 <h3 className="font-display text-base font-bold text-[#1f1b17] dark:text-[#e3e3e3]">
-                  Revenue & Monetization Analytics
+                  All-Time Revenue &amp; Archive Summary
                 </h3>
               </div>
               <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
@@ -2345,7 +2373,7 @@ export default function AdminDashboardPage() {
                   ₹{singlePaperRevenue.toLocaleString('en-IN')}
                 </div>
                 <span className="text-[10px] text-[#747878] dark:text-[#a6adbb]">
-                  {allTransactionsList.filter((t: any) => t.plan_type === 'SINGLE_PAPER').length} purchases
+                  {allTransactionsList.filter((t: any) => isSuccessfulTransaction(t) && isSinglePaperPlan(resolveTransactionPlanCode(t))).length} purchases
                 </span>
               </div>
 
@@ -2355,7 +2383,7 @@ export default function AdminDashboardPage() {
                   ₹{proPassRevenue.toLocaleString('en-IN')}
                 </div>
                 <span className="text-[10px] text-[#747878] dark:text-[#a6adbb]">
-                  {allTransactionsList.filter((t: any) => t.plan_type !== 'SINGLE_PAPER').length} subscriptions
+                  {allTransactionsList.filter((t: any) => isSuccessfulTransaction(t) && !isSinglePaperPlan(resolveTransactionPlanCode(t))).length} subscriptions
                 </span>
               </div>
 

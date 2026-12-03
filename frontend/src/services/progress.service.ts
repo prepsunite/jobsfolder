@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { GUEST_EMAIL } from '@/contexts/AuthContext';
+import { analyticsService } from '@/services/analytics.service';
+import { streakService } from '@/services/streak.service';
 import stringify from 'fast-json-stable-stringify';
 
 export interface QuestionProgressRecord {
@@ -213,6 +215,11 @@ export const progressService = {
       }
     }
 
+    if (isCorrect) {
+      analyticsService.trackMilestone('aptitude_solved', { topicId, categorySlug: categorySlug || null, difficulty }, 'aptitude');
+      void streakService.recordDailyActivity(userEmail);
+    }
+
     return { isCorrect, record: updatedRecord };
   },
 
@@ -227,6 +234,11 @@ export const progressService = {
         localMap[questionId].firstTryCorrect = false;
       }
       saveLocalRecords(localMap, userEmail);
+      analyticsService.trackMilestone(
+        'aptitude_revealed',
+        { questionId, topicId: localMap[questionId].topicId },
+        'aptitude'
+      );
 
       if (userEmail && userEmail !== GUEST_EMAIL) {
         try {

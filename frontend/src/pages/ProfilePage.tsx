@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { tpoService } from '@/services/tpo.service';
+import StudentStreakAndResumeCard from '@/components/StudentStreakAndResumeCard';
 import {
   User,
   Mail,
@@ -203,6 +204,9 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      {/* Universal Daily Practice Streak & Resume */}
+      <StudentStreakAndResumeCard showResume />
 
       {/* TPO Institutional Portal Card (Direct access from Profile) */}
       {(role === 'TPO_ADMIN' || isTpoAdmin) && (

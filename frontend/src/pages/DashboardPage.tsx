@@ -10,6 +10,7 @@ import { progressService } from '@/services/progress.service';
 import { tpoService, isAttemptCompleted, getExamTimingStatus } from '@/services/tpo.service';
 import type { StudentExamAttempt } from '@/types/tpo';
 import StudentAnalyticsHub from '@/components/StudentAnalyticsHub';
+import StudentStreakAndResumeCard from '@/components/StudentStreakAndResumeCard';
 import { useTheme } from '@/contexts/ThemeContext';
 import ContentRenderer from '@/components/ContentRenderer';
 import QuestionRichContent from '@/components/QuestionRichContent';
@@ -682,6 +683,8 @@ export default function DashboardPage() {
       )}
 
       {/* 🎯 Unified Student Analytics Hub (Aptitude, Coding, Interview Prep) */}
+      <StudentStreakAndResumeCard showResume />
+
       <StudentAnalyticsHub
         stats={aptitudeStats}
         isLoading={(isMetaLoading && allQuestionsMeta.length === 0) || isProgressLoading}

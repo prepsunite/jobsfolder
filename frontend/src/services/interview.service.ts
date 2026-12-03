@@ -4,6 +4,8 @@ import type { InterviewQuestion, CoreCsSubject, InterviewCategory, InterviewTopi
 import { ALL_INTERVIEW_TOPICS, CORE_CS_TOPICS, HR_BEHAVIORAL_TOPICS, PROJECT_DEFENSE_TOPICS } from './interviewTopicsData';
 
 import type { InterviewQuestionRow } from '@/lib/database.types';
+import { analyticsService } from '@/services/analytics.service';
+import { streakService } from '@/services/streak.service';
 
 let cachedOfflineSeed: InterviewQuestion[] | null = null;
 async function getOfflineSeedQuestions(): Promise<InterviewQuestion[]> {
@@ -179,6 +181,11 @@ export const interviewService = {
         window.dispatchEvent(new CustomEvent('prepunite-storage-update'));
       }
     } catch {}
+
+    if (isNowMastered) {
+      analyticsService.trackMilestone('interview_mastered', { questionId }, 'interview_prep');
+      void streakService.recordDailyActivity(userEmail);
+    }
 
     if (userEmail && userEmail !== GUEST_EMAIL) {
       if (isNowMastered) {

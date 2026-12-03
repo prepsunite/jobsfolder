@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Lock, CheckCircle2, ShieldCheck, X, CreditCard, ArrowRight, Sparkles } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { analyticsService } from '@/services/analytics.service';
 import {
   PAYWALL_PRICING_TIERS,
   type PaywallOptionType,
@@ -36,6 +37,12 @@ export default function PaywallModal({
   const [paymentResult, setPaymentResult] = useState<PaymentResultData | null>(null);
   const { toast } = useToast();
 
+  useEffect(() => {
+    if (isOpen) {
+      analyticsService.trackMilestone('paywall_viewed', { examId, companyName });
+    }
+  }, [isOpen, examId, companyName]);
+
   if (!isOpen) return null;
 
   const currentTier =
@@ -50,6 +57,7 @@ export default function PaywallModal({
     }
 
     setIsProcessing(true);
+    analyticsService.trackMilestone('checkout_started', { examId, companyName, option, amountINR: PAYWALL_PRICING_TIERS.find((t) => t.id === option)?.amountINR });
 
     const tier = PAYWALL_PRICING_TIERS.find((t) => t.id === option) || PAYWALL_PRICING_TIERS[1];
     const amountINR = tier.amountINR;

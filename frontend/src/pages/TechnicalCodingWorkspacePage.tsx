@@ -56,6 +56,7 @@ import {
   type ExecutionResult,
 } from '@/services/codeExecution.service';
 import { technicalService } from '@/services/technical.service';
+import { analyticsService } from '@/services/analytics.service';
 import audioEffects from '@/utils/audioEffects';
 import { useAuth, GUEST_EMAIL } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -665,6 +666,12 @@ export default function TechnicalCodingWorkspacePage() {
 
       // Check if all test cases passed
       const allPassed = result.passedCount === result.totalCount && result.totalCount > 0 && !result.compileError;
+      const isSqlRun = capturedLang === 'sql' || activeTrack === 'SQL_PRACTICE';
+      analyticsService.trackMilestone(
+        isSqlRun ? 'sql_run' : 'code_run',
+        { problemId: problem?.id, language: capturedLang, passed: result.passedCount, total: result.totalCount, isSubmit },
+        isSqlRun ? 'technical_sql_lab' : 'technical_programming_150'
+      );
 
       // Always persist submission to local cache and Supabase ledger when user formally submits
       if (isSubmit && problem) {
@@ -686,6 +693,11 @@ export default function TechnicalCodingWorkspacePage() {
       if (allPassed) {
         audioEffects.playSuccessChime();
         if (isSubmit) {
+          analyticsService.trackMilestone(
+            isSqlRun ? 'sql_passed' : 'code_accepted',
+            { problemId: problem.id, language: capturedLang },
+            isSqlRun ? 'technical_sql_lab' : 'technical_programming_150'
+          );
           // STRICT GATE: Problem is ONLY marked solved when user clicks SUBMIT and passes ALL 8+ test cases
           setIsSolved(true);
           await technicalService.markProblemSolved(problem.id, user?.email, activeTrack as any);
@@ -711,6 +723,11 @@ export default function TechnicalCodingWorkspacePage() {
     } catch (err: any) {
       console.error('Failed to run code tests:', err);
       if (isCompilerOverloaded(err)) {
+        analyticsService.trackMilestone(
+          'compiler_overloaded',
+          { problemId: problem?.id, language: capturedLang },
+          activeTrack === 'SQL_PRACTICE' ? 'technical_sql_lab' : 'technical_programming_150'
+        );
         setCompilerPackedReason(err?.message || 'High compiler queue congestion');
         setIsCompilerPackedModalOpen(true);
         toast.warning('⚡ The IDE compiler is currently packed. Please retry in a few seconds.');

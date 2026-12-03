@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { dataStore } from '@/services/dataStore';
 import { auditService } from '@/services/audit.service';
 import type { AdminDashboardStats } from '@/types/admin';
+import type { AdminRetentionMetrics, AdminCommerceAnalytics, AdminDeepAnalytics } from '@/types/analytics';
 
 export const adminService = {
   getDashboardStats: async (): Promise<AdminDashboardStats> => {
@@ -59,10 +60,13 @@ export const adminService = {
   getAllPaperPurchases: async () => {
     const { data, error } = await supabase
       .from('user_paper_purchases')
-      .select('*')
-      .order('purchased_at', { ascending: false });
+      .select('*');
     if (error) throw error;
-    return data || [];
+    return (data || []).sort((a: any, b: any) => {
+      const tA = new Date(a.purchased_at || a.created_at || 0).getTime();
+      const tB = new Date(b.purchased_at || b.created_at || 0).getTime();
+      return tB - tA;
+    });
   },
 
   getAllSubscriptions: async () => {
@@ -106,5 +110,29 @@ export const adminService = {
     });
 
     return true;
+  },
+
+  getRetentionMetrics: async (daysBack = 30): Promise<AdminRetentionMetrics | null> => {
+    const { data, error } = await supabase.rpc('get_admin_retention_metrics', {
+      p_days_back: daysBack,
+    });
+    if (error) throw error;
+    return (data as AdminRetentionMetrics) || null;
+  },
+
+  getCommerceAnalytics: async (daysBack = 30): Promise<AdminCommerceAnalytics | null> => {
+    const { data, error } = await supabase.rpc('get_admin_commerce_analytics', {
+      p_days_back: daysBack,
+    });
+    if (error) throw error;
+    return (data as AdminCommerceAnalytics) || null;
+  },
+
+  getDeepAnalytics: async (daysBack = 30): Promise<AdminDeepAnalytics | null> => {
+    const { data, error } = await supabase.rpc('get_admin_deep_analytics', {
+      p_days_back: daysBack,
+    });
+    if (error) throw error;
+    return (data as AdminDeepAnalytics) || null;
   },
 };

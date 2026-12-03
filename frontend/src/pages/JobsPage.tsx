@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { jobsService } from '@/services/jobs.service';
 import { bookmarkStore } from '@/services/stores/bookmarkStore';
+import { analyticsService } from '@/services/analytics.service';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuth, isSuperAdminEmail } from '@/contexts/AuthContext';
 import ContentRenderer from '@/components/ContentRenderer';
@@ -1582,11 +1583,41 @@ export default function JobsPage() {
     return listings.find((j) => j.id === selectedJobId) || null;
   }, [selectedJobId, listings]);
 
+  const lastTrackedJobViewRef = React.useRef<string | null>(null);
+  useEffect(() => {
+    if (selectedJob && lastTrackedJobViewRef.current !== selectedJob.id) {
+      lastTrackedJobViewRef.current = selectedJob.id;
+      analyticsService.trackMilestone(
+        'job_viewed',
+        { jobId: selectedJob.id, company: selectedJob.company_name, title: selectedJob.title, type: selectedJob.type },
+        'jobs_board'
+      );
+    }
+  }, [selectedJob]);
+
+  const lastZeroResultKeyRef = React.useRef<string | null>(null);
+  useEffect(() => {
+    if (isLoading || listings.length === 0) return;
+    const q = (filters.search || '').trim();
+    const loc = (filters.location || '').trim();
+    if (filtered.length === 0 && (q.length >= 2 || loc.length >= 2)) {
+      const key = `${q.toLowerCase()}|${loc.toLowerCase()}`;
+      if (lastZeroResultKeyRef.current === key) return;
+      const timer = setTimeout(() => {
+        lastZeroResultKeyRef.current = key;
+        analyticsService.trackMilestone('jobs_zero_results', { query: q, location: loc }, 'jobs_board');
+      }, 1200);
+      return () => clearTimeout(timer);
+    }
+  }, [isLoading, listings.length, filtered.length, filters.search, filters.location]);
+
   // Option 1: Apply requires authentication
   const handleApply = useCallback((job: JobListing) => {
     if (isAuthenticated && user) {
+      analyticsService.trackMilestone('job_apply_clicked', { jobId: job.id, company: job.company_name, title: job.title, type: job.type }, 'jobs_board');
       window.open(job.apply_url, '_blank', 'noopener,noreferrer');
     } else {
+      analyticsService.trackMilestone('jobs_auth_gate_shown', { action: 'apply', jobId: job.id, company: job.company_name }, 'jobs_board');
       setPendingJobForAuth(job);
       setAuthModalAction('apply');
       setAuthModalOpen(true);
@@ -1598,6 +1629,7 @@ export default function JobsPage() {
     if (e) e.stopPropagation();
     if (!isAuthenticated || !user) {
       const job = listings.find((j) => j.id === jobId) || null;
+      analyticsService.trackMilestone('jobs_auth_gate_shown', { action: 'save', jobId, company: job?.company_name }, 'jobs_board');
       setPendingJobForAuth(job);
       setAuthModalAction('save');
       setAuthModalOpen(true);
@@ -1606,6 +1638,7 @@ export default function JobsPage() {
     const isNowBookmarked = bookmarkStore.toggleBookmarkJob(jobId);
     setBookmarkedIds(new Set(bookmarkStore.getBookmarkedJobIds()));
     if (isNowBookmarked) {
+      analyticsService.trackMilestone('job_saved', { jobId }, 'jobs_board');
       toast.success('Job saved to your bookmarks!');
     } else {
       toast.info('Job removed from bookmarks.');

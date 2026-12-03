@@ -7,6 +7,7 @@ import { examService } from '@/services/exam.service';
 import { dataStore, likeStore, type ExamItem } from '@/services/dataStore';
 import { PaperService } from '@/services/paper.service';
 import { supabasePaymentService } from '@/services/supabasePaymentService';
+import { analyticsService } from '@/services/analytics.service';
 import { useAuth, isSuperAdminEmail } from '@/contexts/AuthContext';
 import RichTextEditor from '@/components/RichTextEditor';
 import ContentRenderer from '@/components/ContentRenderer';
@@ -187,6 +188,18 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
   const [hasOldPapersAccess, setHasOldPapersAccess] = useState<boolean>(false);
   const [accessCheckedExamId, setAccessCheckedExamId] = useState<string | null>(null);
   const autoPromptedDirectExamRef = useRef<string | null>(null);
+  const trackedPaperViewRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (activeTab === 'oldPapers' && currentExam?.id && trackedPaperViewRef.current !== currentExam.id) {
+      trackedPaperViewRef.current = currentExam.id;
+      analyticsService.trackMilestone(
+        'paper_viewed',
+        { examId: currentExam.id, examName: currentExam.name, companySlug: slug },
+        'companies_old_papers'
+      );
+    }
+  }, [activeTab, currentExam?.id, currentExam?.name, slug]);
 
   // Live Supabase entitlement check — re-runs whenever the exam changes
   const checkLiveAccess = useCallback(async () => {

@@ -11,6 +11,7 @@ import { getSqlPracticeTestCases } from './sqlPracticeTestCases';
 
 import type { TechnicalProblemRow, TechnicalMcqRow } from '@/lib/database.types';
 import { auditService } from './audit.service';
+import { streakService } from './streak.service';
 
 export interface TechnicalImportReport {
   success: number;
@@ -294,6 +295,8 @@ export const technicalService = {
           window.dispatchEvent(new CustomEvent('prepunite-storage-update'));
         }
       } catch {}
+
+      void streakService.recordDailyActivity(userEmail);
 
       if (userEmail && userEmail !== GUEST_EMAIL) {
         supabase

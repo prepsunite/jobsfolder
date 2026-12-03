@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { analyticsService } from '@/services/analytics.service';
+import { streakService } from '@/services/streak.service';
 import {
   Clock,
   AlertTriangle,
@@ -1158,6 +1160,7 @@ export default function MockExamTestPage() {
         : Math.max(0, totalSec - elapsedSec);
       setTimeRemainingSeconds(remainingFromDeadline);
       if (attempt.responses) setResponses(attempt.responses);
+      analyticsService.trackMilestone('exam_started', { examId: exam.id, attemptId: attempt.id }, 'mock_exams');
       setTestPhase('IN_PROGRESS');
     } catch (err: any) {
       toast.error(`Could not start exam: ${err.message}`);
@@ -1266,6 +1269,12 @@ export default function MockExamTestPage() {
         setResponses(mergedResponses);
         setFinalGradedAttempt(graded);
         setTestPhase('SUBMITTED');
+        analyticsService.trackMilestone(
+          'exam_submitted',
+          { examId: exam.id, attemptId: graded.id, status: graded.status, scorePct: graded.percentage },
+          'mock_exams'
+        );
+        void streakService.recordDailyActivity(user?.email);
 
         // Invalidate queries so that student portal and TPO views reflect the attempt immediately
         queryClient.invalidateQueries({ queryKey: ['candidate-existing-attempt', exam?.id] });

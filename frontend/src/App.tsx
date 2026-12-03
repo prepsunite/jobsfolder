@@ -7,6 +7,7 @@ import { ConsentProvider } from '@/contexts/ConsentContext'
 import { broadcastQueryClient } from '@tanstack/query-broadcast-client-experimental'
 
 import { ToastProvider } from '@/contexts/ToastContext'
+import ActivityTelemetryHost from '@/components/ActivityTelemetryHost'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -33,6 +34,7 @@ export default function App() {
         <ConsentProvider>
           <AuthProvider>
             <ToastProvider>
+              <ActivityTelemetryHost />
               <RouterProvider router={router} />
             </ToastProvider>
           </AuthProvider>
