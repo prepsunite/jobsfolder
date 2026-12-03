@@ -100,7 +100,7 @@ export default function AdminCommercePanel({
           </h3>
           <p className="text-xs text-[#747878] dark:text-[#a6adbb]">
             Tracks which exact Old Papers are selling most, when purchases spike, plan mix, and checkout conversion.
-            {!isUsingRpc && ' (Live ledger mode — apply SQL migration to also unlock checkout drop-off & paywall demand.)'}
+            {!isUsingRpc && ` (Live ledger mode${(rpcError as any)?.message ? ` — RPC notice: ${String((rpcError as any).message)}` : ''})`}
           </p>
         </div>
 

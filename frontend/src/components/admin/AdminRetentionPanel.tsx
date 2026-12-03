@@ -96,10 +96,15 @@ export default function AdminRetentionPanel() {
           <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div className="space-y-1 text-xs">
             <p className="font-bold text-[#1f1b17] dark:text-[#e3e3e3]">
-              Retention RPC not yet active in Supabase
+              Retention RPC unavailable in Supabase
             </p>
+            {(error as any)?.message && (
+              <p className="font-mono text-[11px] text-rose-700 dark:text-rose-300 bg-rose-500/10 px-2 py-1 rounded">
+                Error: {String((error as any).message)}
+              </p>
+            )}
             <p className="text-[#747878] dark:text-[#a6adbb]">
-              Run <code className="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">database/migrations/ADD_USAGE_AND_RETENTION_ANALYTICS.sql</code> in your Supabase SQL Editor to enable DAU/WAU/MAU, time-spent breakdowns, and D1/D7/D30 cohort tables.
+              Run the latest <code className="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">database/migrations/ADD_USAGE_AND_RETENTION_ANALYTICS.sql</code> in your Supabase SQL Editor (includes <code className="px-1 py-0.5 rounded bg-black/5 dark:bg-white/10">NOTIFY pgrst, &apos;reload schema&apos;;</code> and updated <code className="px-1 py-0.5 rounded bg-black/5 dark:bg-white/10">is_admin()</code>) and click Refresh.
             </p>
           </div>
         </div>

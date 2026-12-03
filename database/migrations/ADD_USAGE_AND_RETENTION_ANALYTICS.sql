@@ -14,6 +14,54 @@
 --   - Admin analytics RPC gated by public.is_admin()
 -- ============================================================================
 
+-- ============================================================================
+-- 0. Ensure public.is_admin() includes all primary Super Admin emails + JWT fallback
+-- ============================================================================
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_jwt_email TEXT := LOWER(TRIM(COALESCE(auth.jwt() ->> 'email', '')));
+BEGIN
+  IF v_uid IS NULL THEN
+    RETURN FALSE;
+  END IF;
+
+  IF v_jwt_email IN (
+    'mockfolder@gmail.com',
+    'venkatmukala9@gmail.com',
+    'venkat.mukala9@gmail.com',
+    'venkatmukala3@gmail.com',
+    'venkat.mukala3@gmail.com',
+    'prepsunite@gmail.com'
+  ) THEN
+    RETURN TRUE;
+  END IF;
+
+  RETURN EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = v_uid
+      AND (
+        LOWER(COALESCE(role, '')) = 'admin'
+        OR LOWER(COALESCE(email, '')) IN (
+          'mockfolder@gmail.com',
+          'venkatmukala9@gmail.com',
+          'venkat.mukala9@gmail.com',
+          'venkatmukala3@gmail.com',
+          'venkat.mukala3@gmail.com',
+          'prepsunite@gmail.com'
+        )
+      )
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated, service_role;
+
 -- 1. Daily Module Usage Rollup (1 row per actor per module per UTC/IST day)
 CREATE TABLE IF NOT EXISTS public.user_module_daily_usage (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -21,7 +69,7 @@ CREATE TABLE IF NOT EXISTS public.user_module_daily_usage (
   actor_key TEXT NOT NULL,
   user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   user_email TEXT,
-  college_id UUID,
+  college_id TEXT,
   is_authenticated BOOLEAN NOT NULL DEFAULT FALSE,
   module_id TEXT NOT NULL,
   active_seconds INTEGER NOT NULL DEFAULT 0 CHECK (active_seconds >= 0),
@@ -32,6 +80,21 @@ CREATE TABLE IF NOT EXISTS public.user_module_daily_usage (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT uq_user_module_daily_usage UNIQUE (usage_date, actor_key, module_id)
 );
+
+-- Ensure college_id is TEXT even if table was created earlier with UUID
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'user_module_daily_usage'
+      AND column_name = 'college_id'
+      AND data_type = 'uuid'
+  ) THEN
+    ALTER TABLE public.user_module_daily_usage
+      ALTER COLUMN college_id TYPE TEXT USING college_id::TEXT;
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_umdu_usage_date_module
   ON public.user_module_daily_usage (usage_date DESC, module_id);
@@ -107,12 +170,13 @@ CREATE POLICY "Users read own streak"
   USING ((SELECT auth.uid()) = user_id OR public.is_admin());
 
 -- 4. Atomic Module Usage Upsert RPC (Called by /api/track-usage via service_role)
+DROP FUNCTION IF EXISTS public.upsert_module_usage(DATE, TEXT, UUID, TEXT, UUID, BOOLEAN, TEXT, INTEGER, INTEGER, INTEGER, TEXT);
 CREATE OR REPLACE FUNCTION public.upsert_module_usage(
   p_usage_date DATE,
   p_actor_key TEXT,
   p_user_id UUID,
   p_user_email TEXT,
-  p_college_id UUID,
+  p_college_id TEXT,
   p_is_authenticated BOOLEAN,
   p_module_id TEXT,
   p_active_seconds INTEGER,
@@ -156,7 +220,7 @@ BEGIN
     TRIM(p_actor_key),
     p_user_id,
     NULLIF(LOWER(TRIM(COALESCE(p_user_email, ''))), ''),
-    p_college_id,
+    NULLIF(TRIM(COALESCE(p_college_id, '')), ''),
     COALESCE(p_is_authenticated, FALSE),
     TRIM(p_module_id),
     v_clamped_seconds,
@@ -179,8 +243,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.upsert_module_usage(DATE, TEXT, UUID, TEXT, UUID, BOOLEAN, TEXT, INTEGER, INTEGER, INTEGER, TEXT) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.upsert_module_usage(DATE, TEXT, UUID, TEXT, UUID, BOOLEAN, TEXT, INTEGER, INTEGER, INTEGER, TEXT) TO service_role;
+REVOKE ALL ON FUNCTION public.upsert_module_usage(DATE, TEXT, UUID, TEXT, TEXT, BOOLEAN, TEXT, INTEGER, INTEGER, INTEGER, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.upsert_module_usage(DATE, TEXT, UUID, TEXT, TEXT, BOOLEAN, TEXT, INTEGER, INTEGER, INTEGER, TEXT) TO service_role;
 
 -- 5. Record Daily Practice Streak RPC (Authenticated user or service_role)
 CREATE OR REPLACE FUNCTION public.record_daily_practice_streak(
@@ -946,40 +1010,40 @@ BEGIN
   FROM (
     WITH active_usage AS (
       SELECT
-        college_id,
+        college_id::TEXT AS college_id,
         COUNT(DISTINCT user_id) FILTER (WHERE user_id IS NOT NULL) AS active_students,
         ROUND(COALESCE(SUM(active_seconds), 0) / 3600.0, 1) AS study_hours
       FROM public.user_module_daily_usage
       WHERE college_id IS NOT NULL
         AND usage_date >= v_start_date
-      GROUP BY college_id
+      GROUP BY college_id::TEXT
     ),
     enrolled AS (
       SELECT
-        college_id,
+        college_id::TEXT AS college_id,
         COUNT(*) FILTER (WHERE COALESCE(is_deleted, FALSE) = FALSE) AS enrolled_count
       FROM public.college_students
-      GROUP BY college_id
+      GROUP BY college_id::TEXT
     ),
     exams AS (
       SELECT
-        college_id,
+        college_id::TEXT AS college_id,
         COUNT(*) FILTER (WHERE COALESCE(is_deleted, FALSE) = FALSE) AS exams_count
       FROM public.mock_exams
       WHERE college_id IS NOT NULL
-      GROUP BY college_id
+      GROUP BY college_id::TEXT
     ),
     attempts AS (
       SELECT
-        college_id,
+        college_id::TEXT AS college_id,
         COUNT(*) FILTER (WHERE status IN ('SUBMITTED', 'GRADED', 'TIMED_OUT', 'TERMINATED_MALPRACTICE')) AS submitted_attempts
       FROM public.student_exam_attempts
       WHERE college_id IS NOT NULL
-        AND created_at >= v_start_ts
-      GROUP BY college_id
+        AND COALESCE(submitted_at, updated_at, created_at) >= v_start_ts
+      GROUP BY college_id::TEXT
     )
     SELECT
-      col.id AS college_id,
+      col.id::TEXT AS college_id,
       col.name AS college_name,
       col.code,
       COALESCE(col.contract_status, 'ACTIVE') AS contract_status,
@@ -994,10 +1058,10 @@ BEGIN
         ELSE NULL
       END AS days_to_expiry
     FROM public.colleges col
-    LEFT JOIN enrolled en ON en.college_id = col.id
-    LEFT JOIN active_usage au ON au.college_id = col.id
-    LEFT JOIN exams ex ON ex.college_id = col.id
-    LEFT JOIN attempts att ON att.college_id = col.id
+    LEFT JOIN enrolled en ON en.college_id = col.id::TEXT
+    LEFT JOIN active_usage au ON au.college_id = col.id::TEXT
+    LEFT JOIN exams ex ON ex.college_id = col.id::TEXT
+    LEFT JOIN attempts att ON att.college_id = col.id::TEXT
     WHERE COALESCE(col.is_deleted, FALSE) = FALSE
     ORDER BY active_students DESC, enrolled_students DESC
     LIMIT 30
@@ -1109,3 +1173,6 @@ $$;
 
 REVOKE ALL ON FUNCTION public.get_admin_deep_analytics(INTEGER) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_admin_deep_analytics(INTEGER) TO authenticated;
+
+-- Reload PostgREST schema cache so new RPCs are immediately callable via /rest/v1/rpc/
+NOTIFY pgrst, 'reload schema';
