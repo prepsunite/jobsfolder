@@ -20,6 +20,7 @@ interface PyodideRunSingleResponse {
   isCompileError: boolean;
   isRuntimeError: boolean;
   isTimeLimitExceeded?: boolean;
+  passed?: boolean;
 }
 
 class PyodideExecutionService {
@@ -38,14 +39,14 @@ class PyodideExecutionService {
       this.worker = new Worker('/pyodide-worker.js');
 
       this.worker.onmessage = (e: MessageEvent) => {
-        const { id, type, stdout, stderr, timeMs, isCompileError, isRuntimeError, success } = e.data || {};
+        const { id, type, stdout, stderr, timeMs, isCompileError, isRuntimeError, passed, success } = e.data || {};
 
         if (type === 'PONG') {
           this.isReady = Boolean(success);
           return;
         }
 
-        if (type === 'RESULT_SINGLE') {
+        if (type === 'RESULT_SINGLE' || type === 'RESULT_SQL_SINGLE') {
           this.isReady = true;
           const cb = this.pendingCallbacks.get(id);
           if (cb) {
@@ -56,6 +57,7 @@ class PyodideExecutionService {
               timeMs: timeMs || 0,
               isCompileError: Boolean(isCompileError),
               isRuntimeError: Boolean(isRuntimeError),
+              passed: typeof passed === 'boolean' ? passed : undefined,
             });
           }
         }
@@ -325,6 +327,197 @@ class PyodideExecutionService {
       compileError: null,
       runtimeError: firstRuntimeError,
       summaryMessage,
+    };
+  }
+
+  /**
+   * Executes a single SQL query against a test schema in-browser via SQLite (Pyodide stdlib sqlite3).
+   */
+  async executeSqlSingle(
+    sourceCode: string,
+    setupSql: string,
+    expectedJson: string = '',
+    timeoutMs: number = 4000
+  ): Promise<PyodideRunSingleResponse> {
+    const w = this.getWorker();
+    const msgId = ++this.messageCounter;
+    const effectiveTimeout = this.isReady ? timeoutMs : Math.max(timeoutMs, 20000);
+
+    return new Promise<PyodideRunSingleResponse>((resolve, reject) => {
+      let isSettled = false;
+
+      const timer = setTimeout(() => {
+        if (!isSettled) {
+          isSettled = true;
+          this.pendingCallbacks.delete(msgId);
+          const wasReady = this.isReady;
+          this.terminateWorker();
+
+          if (!wasReady) {
+            reject(new Error('CDN_DOWNLOAD_TIMEOUT: Pyodide SQLite WebAssembly cold start timed out.'));
+            return;
+          }
+
+          resolve({
+            stdout: '',
+            stderr: 'Time Limit Exceeded (> 4.0s). Check for expensive Cartesian cross-joins or infinite CTE loops.',
+            timeMs: timeoutMs,
+            isCompileError: false,
+            isRuntimeError: false,
+            isTimeLimitExceeded: true,
+            passed: false,
+          });
+        }
+      }, effectiveTimeout);
+
+      this.pendingCallbacks.set(msgId, (res) => {
+        if (!isSettled) {
+          isSettled = true;
+          clearTimeout(timer);
+          if (res.stderr && res.stderr.includes('CDN_LOAD_FAILURE')) {
+            reject(new Error(res.stderr));
+            return;
+          }
+          resolve(res);
+        }
+      });
+
+      w.postMessage({
+        id: msgId,
+        type: 'RUN_SQL_SINGLE',
+        sourceCode,
+        setupSql,
+        expectedJson,
+      });
+    });
+  }
+
+  /**
+   * Evaluates all SQL test cases in-browser using Pyodide sqlite3.
+   */
+  async runSqlTestCases(
+    sourceCode: string,
+    testCases: TestCaseInput[]
+  ): Promise<TestCaseRunResult> {
+    if (!testCases || testCases.length === 0) {
+      return {
+        cases: [],
+        passedCount: 0,
+        totalCount: 0,
+        isTemplateOrEmpty: false,
+        compileError: null,
+        runtimeError: null,
+        summaryMessage: 'No SQL test cases configured.',
+      };
+    }
+
+    const evaluatedCases: EvaluatedTestCase[] = [];
+    let compileErrorEncountered: string | null = null;
+    let firstRuntimeError: string | null = null;
+
+    for (let i = 0; i < testCases.length; i++) {
+      const tc = testCases[i];
+      const setupSql = tc.input || '';
+      const expectedJson = (tc.expected_output || tc.output || tc.expectedOutput || tc.expected || '').trim();
+
+      if (compileErrorEncountered) {
+        evaluatedCases.push({
+          input: setupSql,
+          expected: expectedJson,
+          actual: 'Skipped due to SQL validation error on Test Case 1.',
+          passed: false,
+          status: 'SKIPPED',
+          timeMs: 0,
+          is_hidden: Boolean(tc.is_hidden),
+        });
+        continue;
+      }
+
+      const res = await this.executeSqlSingle(sourceCode, setupSql, expectedJson, 4000);
+
+      if (res.isCompileError) {
+        compileErrorEncountered = res.stderr || 'Invalid SQL query.';
+        evaluatedCases.push({
+          input: setupSql,
+          expected: expectedJson,
+          actual: compileErrorEncountered,
+          passed: false,
+          status: 'COMPILATION_ERROR',
+          timeMs: res.timeMs,
+          error: compileErrorEncountered,
+          is_hidden: Boolean(tc.is_hidden),
+        });
+        continue;
+      }
+
+      if (res.isTimeLimitExceeded) {
+        evaluatedCases.push({
+          input: setupSql,
+          expected: expectedJson,
+          actual: res.stderr || 'Time Limit Exceeded (> 4.0s)',
+          passed: false,
+          status: 'TIME_LIMIT_EXCEEDED',
+          timeMs: res.timeMs,
+          error: res.stderr || 'Time Limit Exceeded',
+          is_hidden: Boolean(tc.is_hidden),
+        });
+        continue;
+      }
+
+      if (res.isRuntimeError) {
+        if (!firstRuntimeError) firstRuntimeError = res.stderr;
+        evaluatedCases.push({
+          input: setupSql,
+          expected: expectedJson,
+          actual: res.stderr || 'SQLite execution error.',
+          passed: false,
+          status: 'RUNTIME_ERROR',
+          timeMs: res.timeMs,
+          error: res.stderr,
+          is_hidden: Boolean(tc.is_hidden),
+        });
+        continue;
+      }
+
+      const passed = Boolean(res.passed);
+      evaluatedCases.push({
+        input: setupSql,
+        expected: expectedJson,
+        actual: res.stdout || '[No output]',
+        passed,
+        status: passed ? 'PASSED' : 'WRONG_ANSWER',
+        timeMs: res.timeMs,
+        error: passed ? undefined : (res.stderr || undefined),
+        is_hidden: Boolean(tc.is_hidden),
+      });
+    }
+
+    if (compileErrorEncountered) {
+      return {
+        cases: evaluatedCases,
+        passedCount: 0,
+        totalCount: evaluatedCases.length,
+        isTemplateOrEmpty: false,
+        compileError: compileErrorEncountered,
+        runtimeError: null,
+        summaryMessage: 'SQL Query Error: Inspect validation message below.',
+      };
+    }
+
+    const passedCount = evaluatedCases.filter(c => c.passed).length;
+    const totalCount = evaluatedCases.length;
+
+    return {
+      cases: evaluatedCases,
+      passedCount,
+      totalCount,
+      isTemplateOrEmpty: false,
+      compileError: null,
+      runtimeError: firstRuntimeError,
+      summaryMessage:
+        passedCount === totalCount
+          ? `All ${totalCount} SQL Test Cases Passed!`
+          : `${passedCount}/${totalCount} SQL Test Cases Passed (SQLite Engine)`,
     };
   }
 

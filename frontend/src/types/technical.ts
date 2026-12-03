@@ -23,15 +23,22 @@ export type ProblemCategory =
   | 'NETWORKING'
   | 'DATA_STRUCTURES'
   | 'PSEUDO_CODE'
+  | 'SQL_SELECT'
+  | 'SQL_AGGREGATION'
+  | 'SQL_JOINS'
+  | 'SQL_SUBQUERIES'
+  | 'SQL_WINDOW_FUNCTIONS'
+  | 'SQL_ADVANCED'
   | (string & {});
 
-export type TechnicalTrack = 'PROGRAMMING_150' | 'CAMPUS_DSA' | 'TECHNICAL_MCQS';
+export type TechnicalTrack = 'PROGRAMMING_150' | 'CAMPUS_DSA' | 'SQL_PRACTICE' | 'TECHNICAL_MCQS';
 
 export interface MultiLanguageSolution {
   java?: string;
   python?: string;
   cpp?: string;
   c?: string;
+  sql?: string;
 }
 
 export interface ProgrammingTopic {
@@ -67,7 +74,7 @@ export interface ProgrammingProblem {
   id: string;
   title: string;
   slug: string;
-  track: 'PROGRAMMING_150' | 'CAMPUS_DSA';
+  track: 'PROGRAMMING_150' | 'CAMPUS_DSA' | 'SQL_PRACTICE';
   level: ProblemLevel;
   category: ProblemCategory;
   categoryLabel?: string;

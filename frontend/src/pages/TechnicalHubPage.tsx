@@ -64,6 +64,7 @@ import { useToast } from '@/contexts/ToastContext';
 import AdSpaceSlot from '@/components/AdSpaceSlot';
 import { useSubscription } from '@/hooks/useSubscription';
 import { getTechnicalTopicIcon, ALL_ADMIN_ICONS } from '@/utils/topicIcons';
+import { SqlResultTable, SqlSetupTablesView } from '@/components/SqlTableView';
 
 const TOPIC_ICON_MAP: Record<string, React.ComponentType<any>> = ALL_ADMIN_ICONS;
 
@@ -78,6 +79,7 @@ export default function TechnicalHubPage() {
 
   const activeTrack: TechnicalTrack = useMemo(() => {
     if (trackParam === 'campus-dsa') return 'CAMPUS_DSA';
+    if (trackParam === 'sql') return 'SQL_PRACTICE';
     if (trackParam === 'mcqs') return 'TECHNICAL_MCQS';
     return 'PROGRAMMING_150';
   }, [trackParam]);
@@ -85,6 +87,7 @@ export default function TechnicalHubPage() {
   const handleTrackChange = (track: TechnicalTrack) => {
     let paramVal = 'programming-150';
     if (track === 'CAMPUS_DSA') paramVal = 'campus-dsa';
+    if (track === 'SQL_PRACTICE') paramVal = 'sql';
     if (track === 'TECHNICAL_MCQS') paramVal = 'mcqs';
     setSearchParams({ track: paramVal });
     setSelectedCategory('ALL');
@@ -107,7 +110,7 @@ export default function TechnicalHubPage() {
   const [expandedSolutions, setExpandedSolutions] = useState<Record<string, boolean>>({});
   const [verifiedMcqAnswers, setVerifiedMcqAnswers] = useState<Record<string, { correctOptionIndex: number; explanation?: string }>>({});
   const [loadedProblemSolutions, setLoadedProblemSolutions] = useState<Record<string, { explanation?: string; solutions?: Record<string, string>; timeComplexity?: string; spaceComplexity?: string }>>({});
-  const [problemLanguages, setProblemLanguages] = useState<Record<string, 'java' | 'python' | 'cpp' | 'c'>>({});
+  const [problemLanguages, setProblemLanguages] = useState<Record<string, 'java' | 'python' | 'cpp' | 'c' | 'sql'>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showBulkModal, setShowBulkModal] = useState<boolean>(false);
 
@@ -204,6 +207,12 @@ export default function TechnicalHubPage() {
     queryFn: () => technicalService.getCampusDsaProblems(),
   });
 
+  // Query SQL Practice Problems (Supabase-first)
+  const { data: sqlProblems = [], refetch: refetchSql } = useQuery({
+    queryKey: ['sql-practice-problems'],
+    queryFn: () => technicalService.getSqlPracticeProblems(),
+  });
+
   // Query Technical MCQs (Supabase-first)
   const { data: mcqs = [], refetch: refetchMcqs } = useQuery({
     queryKey: ['technical-mcqs'],
@@ -214,29 +223,33 @@ export default function TechnicalHubPage() {
   const handleBulkImportSuccess = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['programming-150-problems'] });
     queryClient.invalidateQueries({ queryKey: ['campus-dsa-problems'] });
+    queryClient.invalidateQueries({ queryKey: ['sql-practice-problems'] });
     queryClient.invalidateQueries({ queryKey: ['technical-mcqs'] });
     queryClient.invalidateQueries({ queryKey: ['technical-topic-counts'] });
     refetchP150();
     refetchDsa();
+    refetchSql();
     refetchMcqs();
     refetchCounts();
-  }, [queryClient, refetchP150, refetchDsa, refetchMcqs, refetchCounts]);
+  }, [queryClient, refetchP150, refetchDsa, refetchSql, refetchMcqs, refetchCounts]);
 
   // Listen to cross-tab / local storage updates
   useEffect(() => {
     const handleStorageUpdate = () => {
       queryClient.invalidateQueries({ queryKey: ['programming-150-problems'] });
       queryClient.invalidateQueries({ queryKey: ['campus-dsa-problems'] });
+      queryClient.invalidateQueries({ queryKey: ['sql-practice-problems'] });
       queryClient.invalidateQueries({ queryKey: ['technical-mcqs'] });
       queryClient.invalidateQueries({ queryKey: ['technical-topic-counts'] });
       refetchP150();
       refetchDsa();
+      refetchSql();
       refetchMcqs();
       refetchCounts();
     };
     window.addEventListener('prepunite-storage-update', handleStorageUpdate);
     return () => window.removeEventListener('prepunite-storage-update', handleStorageUpdate);
-  }, [queryClient, refetchP150, refetchDsa, refetchMcqs, refetchCounts]);
+  }, [queryClient, refetchP150, refetchDsa, refetchSql, refetchMcqs, refetchCounts]);
 
   // Hydrate user progress from Supabase on mount / when user changes
   useEffect(() => {
@@ -245,21 +258,25 @@ export default function TechnicalHubPage() {
         setMcqProgress(technicalService.getMcqProgress());
         refetchP150();
         refetchDsa();
+        refetchSql();
       });
     }
-  }, [user?.email, refetchP150, refetchDsa]);
+  }, [user?.email, refetchP150, refetchDsa, refetchSql]);
 
   // Active list based on track
   const currentProblems = useMemo(() => {
-    return activeTrack === 'PROGRAMMING_150' ? p150Problems : dsaProblems;
-  }, [activeTrack, p150Problems, dsaProblems]);
+    if (activeTrack === 'PROGRAMMING_150') return p150Problems;
+    if (activeTrack === 'SQL_PRACTICE') return sqlProblems;
+    return dsaProblems;
+  }, [activeTrack, p150Problems, sqlProblems, dsaProblems]);
 
   // Active track stats for header analytics
   const activeTrackProblems = useMemo(() => {
     if (activeTrack === 'PROGRAMMING_150') return p150Problems;
+    if (activeTrack === 'SQL_PRACTICE') return sqlProblems;
     if (activeTrack === 'CAMPUS_DSA') return dsaProblems;
     return [];
-  }, [activeTrack, p150Problems, dsaProblems]);
+  }, [activeTrack, p150Problems, sqlProblems, dsaProblems]);
 
   const mcqSolvedCount = useMemo(() => {
     return mcqs.filter(m => mcqProgress[m.id]?.solved).length;
@@ -335,6 +352,9 @@ export default function TechnicalHubPage() {
     if (activeTrack === 'CAMPUS_DSA') {
       return ['All Patterns', ...rawClusters];
     }
+    if (activeTrack === 'SQL_PRACTICE') {
+      return ['All SQL Stages', ...rawClusters];
+    }
     return ['All Topics', ...rawClusters];
   }, [currentCategoryTopics, activeTrack]);
 
@@ -350,6 +370,10 @@ export default function TechnicalHubPage() {
       } else if (activeTrack === 'CAMPUS_DSA') {
         if (!selectedStage || !stages.includes(selectedStage)) {
           setSelectedStage('All Patterns');
+        }
+      } else if (activeTrack === 'SQL_PRACTICE') {
+        if (!selectedStage || !stages.includes(selectedStage)) {
+          setSelectedStage('All SQL Stages');
         }
       } else if (activeTrack === 'TECHNICAL_MCQS') {
         if (!selectedStage || !stages.includes(selectedStage)) {
@@ -380,6 +404,7 @@ export default function TechnicalHubPage() {
         selectedStage === 'All Stages' ||
         selectedStage === 'All Topics' ||
         selectedStage === 'All Patterns' ||
+        selectedStage === 'All SQL Stages' ||
         selectedStage === 'ALL';
       if (!isAll && t.cluster !== selectedStage) return false;
       if (searchQuery.trim()) {
@@ -400,12 +425,15 @@ export default function TechnicalHubPage() {
     if (activeTrack === 'CAMPUS_DSA') {
       return dsaProblems.filter(p => p.topicId === activeTopic.id);
     }
+    if (activeTrack === 'SQL_PRACTICE') {
+      return sqlProblems.filter(p => p.topicId === activeTopic.id || p.category === activeTopic.category);
+    }
     return p150Problems.filter(p => 
       p.topicId === activeTopic.id || 
       (activeTopic.subtopicIds && !!p.topicId && activeTopic.subtopicIds.includes(p.topicId)) ||
       (!!p.topicId && STAGE_SUBTOPIC_TO_STAGE_MAP[p.topicId] === activeTopic.id)
     );
-  }, [activeTopic, activeTrack, p150Problems, dsaProblems]);
+  }, [activeTopic, activeTrack, p150Problems, sqlProblems, dsaProblems]);
 
   // Active topic MCQs
   const activeTopicMcqs = useMemo(() => {
@@ -614,7 +642,7 @@ export default function TechnicalHubPage() {
     }));
   };
 
-  const setProblemLanguage = (problemId: string, lang: 'java' | 'python' | 'cpp' | 'c') => {
+  const setProblemLanguage = (problemId: string, lang: 'java' | 'python' | 'cpp' | 'c' | 'sql') => {
     setProblemLanguages(prev => ({
       ...prev,
       [problemId]: lang,
@@ -631,6 +659,7 @@ export default function TechnicalHubPage() {
   const selectTopic = (topicId: string) => {
     let paramVal = 'programming-150';
     if (activeTrack === 'CAMPUS_DSA') paramVal = 'campus-dsa';
+    if (activeTrack === 'SQL_PRACTICE') paramVal = 'sql';
     if (activeTrack === 'TECHNICAL_MCQS') paramVal = 'mcqs';
     setSearchParams({ track: paramVal, topic: topicId });
     setSearchQuery('');
@@ -642,6 +671,7 @@ export default function TechnicalHubPage() {
   const clearSelectedTopic = () => {
     let paramVal = 'programming-150';
     if (activeTrack === 'CAMPUS_DSA') paramVal = 'campus-dsa';
+    if (activeTrack === 'SQL_PRACTICE') paramVal = 'sql';
     if (activeTrack === 'TECHNICAL_MCQS') paramVal = 'mcqs';
     setSearchParams({ track: paramVal });
     setSearchQuery('');
@@ -749,25 +779,35 @@ export default function TechnicalHubPage() {
     if (problem) {
       setEditingProblem({ ...problem });
     } else {
-      const defaultTopic = activeTopic?.id || (topics[0]?.id || (activeTrack === 'CAMPUS_DSA' ? 'stage-1-two-pointers' : 'syntax-operators'));
+      const defaultTopic =
+        activeTopic?.id ||
+        topics[0]?.id ||
+        (activeTrack === 'CAMPUS_DSA'
+          ? 'stage-1-two-pointers'
+          : activeTrack === 'SQL_PRACTICE'
+          ? 'sql-select-basics'
+          : 'syntax-operators');
       setEditingProblem({
         id: `p-${Date.now()}`,
         topicId: defaultTopic,
-        track: activeTrack === 'CAMPUS_DSA' ? 'CAMPUS_DSA' : 'PROGRAMMING_150',
+        track: activeTrack === 'CAMPUS_DSA' ? 'CAMPUS_DSA' : activeTrack === 'SQL_PRACTICE' ? 'SQL_PRACTICE' : 'PROGRAMMING_150',
         title: '',
         level: 'MEDIUM',
-        category: (activeTopic?.category as any) || 'ARRAYS',
-        categoryLabel: activeTopic?.title || 'General Programming',
+        category: (activeTopic?.category as any) || (activeTrack === 'SQL_PRACTICE' ? 'SQL_SELECT' : 'ARRAYS'),
+        categoryLabel: activeTopic?.title || (activeTrack === 'SQL_PRACTICE' ? 'SQL Query Lab' : 'General Programming'),
         description: '',
-        constraints: ['1 <= N <= 10^5'],
+        constraints: activeTrack === 'SQL_PRACTICE' ? ['Write a read-only SELECT / WITH SQLite query.'] : ['1 <= N <= 10^5'],
         sampleInput: '',
         sampleOutput: '',
         explanation: '',
-        solutions: { java: '// Java solution', python: '# Python solution', cpp: '// C++ solution', c: '// C solution' },
-        timeComplexity: 'O(N)',
-        spaceComplexity: 'O(1)',
+        solutions:
+          activeTrack === 'SQL_PRACTICE'
+            ? { sql: 'SELECT * FROM table_name;' }
+            : { java: '// Java solution', python: '# Python solution', cpp: '// C++ solution', c: '// C solution' },
+        timeComplexity: activeTrack === 'SQL_PRACTICE' ? 'SQLite Query' : 'O(N)',
+        spaceComplexity: activeTrack === 'SQL_PRACTICE' ? 'Relational' : 'O(1)',
         hints: [],
-        companyTags: ['Amazon', 'Google', 'TCS Prime'],
+        companyTags: ['TCS', 'Infosys', 'Cognizant', 'Accenture'],
         is_hidden: false,
         leetcodeNumber: undefined,
         leetcodeUrl: '',
@@ -787,13 +827,20 @@ export default function TechnicalHubPage() {
     const res = await technicalService.saveProgrammingProblem({
       ...editingProblem,
       topicId: editingProblem.topicId || activeTopic?.id,
-      track: editingProblem.track || (activeTrack === 'CAMPUS_DSA' ? 'CAMPUS_DSA' : 'PROGRAMMING_150'),
+      track:
+        editingProblem.track ||
+        (activeTrack === 'CAMPUS_DSA'
+          ? 'CAMPUS_DSA'
+          : activeTrack === 'SQL_PRACTICE'
+          ? 'SQL_PRACTICE'
+          : 'PROGRAMMING_150'),
     });
 
     if (res.success) {
       setIsEditingProblem(false);
       setEditingProblem(null);
       if (activeTrack === 'CAMPUS_DSA') refetchDsa();
+      else if (activeTrack === 'SQL_PRACTICE') refetchSql();
       else refetchP150();
       toast.success("Problem saved successfully.");
     } else {
@@ -811,6 +858,7 @@ export default function TechnicalHubPage() {
     if (!confirmed) return;
     await technicalService.deleteProgrammingProblem(problemId);
     if (activeTrack === 'CAMPUS_DSA') refetchDsa();
+    else if (activeTrack === 'SQL_PRACTICE') refetchSql();
     else refetchP150();
     toast.success("Problem deleted successfully.");
   };
@@ -906,6 +954,7 @@ export default function TechnicalHubPage() {
     } else {
       await technicalService.bulkDeleteProgrammingProblems(idsToDelete);
       if (activeTrack === 'CAMPUS_DSA') refetchDsa();
+      else if (activeTrack === 'SQL_PRACTICE') refetchSql();
       else refetchP150();
     }
     setSelectedItemIds(new Set());
@@ -919,6 +968,7 @@ export default function TechnicalHubPage() {
       is_hidden: nextHidden,
     });
     if (activeTrack === 'CAMPUS_DSA') refetchDsa();
+    else if (activeTrack === 'SQL_PRACTICE') refetchSql();
     else refetchP150();
   };
 
@@ -1579,7 +1629,7 @@ export default function TechnicalHubPage() {
                   const globalIdx = (currentPage - 1) * QUESTIONS_PER_PAGE + index;
                   const isSolved = problem.solved;
                   const isExpanded = expandedSolutions[problem.id] ?? false;
-                  const activeLang = problemLanguages[problem.id] || 'java';
+                  const activeLang = problemLanguages[problem.id] || (problem.track === 'SQL_PRACTICE' ? 'sql' : 'java');
                   const isCopied = copiedId === problem.id;
 
                   return (
@@ -1850,16 +1900,28 @@ export default function TechnicalHubPage() {
                                   <span>Test Case #{tcIdx + 1}</span>
                                 </div>
                                 <div>
-                                  <span className="text-[10px] text-[#868E96] block uppercase tracking-wider">Input:</span>
-                                  <pre className="text-gray-800 dark:text-gray-200 text-xs overflow-x-auto whitespace-pre-wrap">
-                                    {tc.input}
-                                  </pre>
+                                  <span className="text-[10px] text-[#868E96] block uppercase tracking-wider mb-1">
+                                    {problem.track === 'SQL_PRACTICE' ? 'Input Tables:' : 'Input:'}
+                                  </span>
+                                  {problem.track === 'SQL_PRACTICE' ? (
+                                    <SqlSetupTablesView setupSql={tc.input} />
+                                  ) : (
+                                    <pre className="text-gray-800 dark:text-gray-200 text-xs overflow-x-auto whitespace-pre-wrap">
+                                      {tc.input}
+                                    </pre>
+                                  )}
                                 </div>
                                 <div>
-                                  <span className="text-[10px] text-[#868E96] block uppercase tracking-wider">Output:</span>
-                                  <pre className="text-emerald-600 dark:text-emerald-400 text-xs font-bold overflow-x-auto whitespace-pre-wrap">
-                                    {tc.output}
-                                  </pre>
+                                  <span className="text-[10px] text-[#868E96] block uppercase tracking-wider mb-1">
+                                    {problem.track === 'SQL_PRACTICE' ? 'Expected Result:' : 'Output:'}
+                                  </span>
+                                  {problem.track === 'SQL_PRACTICE' ? (
+                                    <SqlResultTable raw={tc.output} accent="emerald" />
+                                  ) : (
+                                    <pre className="text-emerald-600 dark:text-emerald-400 text-xs font-bold overflow-x-auto whitespace-pre-wrap">
+                                      {tc.output}
+                                    </pre>
+                                  )}
                                 </div>
                                 {tc.explanation && (
                                   <div className="pt-1 border-t border-[#E9ECEF] dark:border-[#242424] text-[11px] text-gray-500 dark:text-gray-400 font-sans">
@@ -1906,20 +1968,26 @@ export default function TechnicalHubPage() {
                             <div className="mt-3 space-y-3 p-4 bg-[#0C0C0C] dark:bg-[#000000] text-white rounded-xl border border-[#242424] animate-fadeIn">
                               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-[#242424]">
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  {(['java', 'python', 'cpp', 'c'] as const).map(lang => (
-                                    <button
-                                      key={lang}
-                                      type="button"
-                                      onClick={() => setProblemLanguage(problem.id, lang)}
-                                      className={`px-2.5 py-1 rounded text-[11px] font-mono font-bold transition-all border cursor-pointer ${
-                                        activeLang === lang
-                                          ? 'bg-[#FD4A32] text-white border-[#FD4A32] shadow-xs'
-                                          : 'bg-[#1A1A1A] border-[#333333] text-[#AAAAAA] hover:text-white'
-                                      }`}
-                                    >
-                                      {lang === 'cpp' ? 'C++' : lang.toUpperCase()}
-                                    </button>
-                                  ))}
+                                  {(problem.track === 'SQL_PRACTICE'
+                                    ? (['sql'] as const)
+                                    : (['java', 'python', 'cpp', 'c'] as const)
+                                  ).map(lang => {
+                                    const currentTab = problem.track === 'SQL_PRACTICE' ? 'sql' : activeLang;
+                                    return (
+                                      <button
+                                        key={lang}
+                                        type="button"
+                                        onClick={() => setProblemLanguage(problem.id, lang)}
+                                        className={`px-2.5 py-1 rounded text-[11px] font-mono font-bold transition-all border cursor-pointer ${
+                                          currentTab === lang
+                                            ? 'bg-[#FD4A32] text-white border-[#FD4A32] shadow-xs'
+                                            : 'bg-[#1A1A1A] border-[#333333] text-[#AAAAAA] hover:text-white'
+                                        }`}
+                                      >
+                                        {lang === 'cpp' ? 'C++' : lang.toUpperCase()}
+                                      </button>
+                                    );
+                                  })}
                                 </div>
 
                                 <div className="flex items-center gap-2 flex-wrap">
@@ -2059,6 +2127,7 @@ export default function TechnicalHubPage() {
                 <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#121417] dark:text-[#FFFFFF] tracking-tight">
                   {activeTrack === 'PROGRAMMING_150' && 'Programming 150'}
                   {activeTrack === 'CAMPUS_DSA' && 'Campus DSA Roadmap (LeetCode)'}
+                  {activeTrack === 'SQL_PRACTICE' && 'SQL Query Lab & Schema Arena'}
                   {activeTrack === 'TECHNICAL_MCQS' && 'Technical MCQs & Practice'}
                 </h1>
                 <p className="text-xs text-gray-600 dark:text-gray-400 font-sans mt-0.5">
@@ -2066,9 +2135,35 @@ export default function TechnicalHubPage() {
                     'Structured 15-topic syllabus across 6 progressive stages building syntax foundations, loop mechanics, number logic, patterns, arrays, strings, and recursion.'}
                   {activeTrack === 'CAMPUS_DSA' &&
                     'Curated LeetCode DSA roadmap across 10 progressive milestones from Two Pointers to Dynamic Programming and Graphs.'}
+                  {activeTrack === 'SQL_PRACTICE' &&
+                    'Interactive 6-stage placement SQL lab spanning SELECT filtering, GROUP BY aggregations, relational joins, CTEs, window functions, and date/NULL edge cases.'}
                   {activeTrack === 'TECHNICAL_MCQS' &&
                     'Subject-wise campus placement MCQs across C, C++, C#, Java, Database, Networks, OS, and Data Structures.'}
                 </p>
+                {/* Track Switcher Tabs */}
+                <div className="flex items-center gap-1.5 flex-wrap pt-2.5">
+                  {(
+                    [
+                      { id: 'PROGRAMMING_150', label: 'Programming 150' },
+                      { id: 'CAMPUS_DSA', label: 'Campus DSA' },
+                      { id: 'SQL_PRACTICE', label: 'SQL Query Lab' },
+                      { id: 'TECHNICAL_MCQS', label: 'Technical MCQs' },
+                    ] as const
+                  ).map(tab => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => handleTrackChange(tab.id)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-display font-bold transition-all border cursor-pointer ${
+                        activeTrack === tab.id
+                          ? 'bg-[#FD4A32] text-white border-[#FD4A32] shadow-xs'
+                          : 'bg-[#F8F9FA] dark:bg-[#1C1C1C] border-[#E9ECEF] dark:border-[#242424] text-[#495057] dark:text-[#A1A1AA] hover:border-[#FD4A32]/50'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Embedded Donut & Difficulty Progress */}
@@ -2210,6 +2305,12 @@ export default function TechnicalHubPage() {
                   10 Placement Milestones • Master patterns from Two Pointers to Graphs with curated LeetCode problems
                 </span>
               </div>
+            ) : activeTrack === 'SQL_PRACTICE' ? (
+              <div className="flex items-center gap-2 py-1">
+                <span className="text-xs font-display font-bold text-[#868E96] dark:text-[#777777]">
+                  6 SQL Milestones • Practice live SQLite queries from SELECT basics to Window Functions
+                </span>
+              </div>
             ) : (
               <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 max-w-full">
                 {stages.map(st => (
@@ -2239,6 +2340,8 @@ export default function TechnicalHubPage() {
                       ? 'Search stages or topics...'
                       : activeTrack === 'CAMPUS_DSA'
                       ? 'Search stages or patterns...'
+                      : activeTrack === 'SQL_PRACTICE'
+                      ? 'Search SQL topics...'
                       : 'Search MCQ topics...'
                   }
                   value={searchQuery}
@@ -2440,10 +2543,11 @@ export default function TechnicalHubPage() {
                       </div>
                     </div>
                   );
-                } else {
-                  // PROGRAMMING_150: match topic.id or subtopicIds
-                  const topicProblems = p150Problems.filter(p => 
+                } else if (activeTrack === 'SQL_PRACTICE' || activeTrack === 'PROGRAMMING_150') {
+                  const sourceList = activeTrack === 'SQL_PRACTICE' ? sqlProblems : p150Problems;
+                  const topicProblems = sourceList.filter(p => 
                     p.topicId === topic.id || 
+                    (activeTrack === 'SQL_PRACTICE' && p.category === topic.category) ||
                     (topic.subtopicIds && !!p.topicId && topic.subtopicIds.includes(p.topicId))
                   );
                   solvedCount = topicProblems.filter(p => p.solved).length;
@@ -2454,8 +2558,7 @@ export default function TechnicalHubPage() {
                     const subCount = topic.subtopicIds.reduce((sum, sId) => sum + (liveCountMap[sId] ?? 0), 0);
                     if (subCount > totalCount) totalCount = subCount;
                   }
-                  countText = `${totalCount} Problems`;
-                  const stageNum = topic.stageNumber || parseInt(topic.id.replace('stage-', ''), 10) || 1;
+                  countText = activeTrack === 'SQL_PRACTICE' ? `${totalCount} SQL Queries` : `${totalCount} Problems`;
                   const pct = totalCount > 0 ? Math.round((solvedCount / totalCount) * 100) : 0;
 
                   return (
@@ -2693,6 +2796,7 @@ export default function TechnicalHubPage() {
                   >
                     <option value="PROGRAMMING_150">Programming 150</option>
                     <option value="CAMPUS_DSA">Campus DSA</option>
+                    <option value="SQL_PRACTICE">SQL Query Lab</option>
                     <option value="TECHNICAL_MCQS">Technical MCQs</option>
                   </select>
                 </div>
@@ -2818,6 +2922,7 @@ export default function TechnicalHubPage() {
                   >
                     <option value="CAMPUS_DSA">Campus DSA</option>
                     <option value="PROGRAMMING_150">Programming 150</option>
+                    <option value="SQL_PRACTICE">SQL Query Lab</option>
                   </select>
                 </div>
 

@@ -74,7 +74,14 @@ export const LANGUAGE_LABELS: Record<string, string> = {
   c: 'C11 (GCC)',
 };
 
+export const SQL_LANGUAGE_LABELS: Record<string, string> = {
+  sql: 'SQL (SQLite 3)',
+};
+
 export const STARTER_TEMPLATES: Record<string, string> = {
+  sql: `-- Write your read-only SQL query below (SQLite 3 syntax)
+SELECT 
+`,
   python: `import sys
 
 def solve():
@@ -181,6 +188,9 @@ function stripCommentsAndWhitespace(code: string, lang: string): string {
   let cleaned = code.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   if (lang === 'python') {
     cleaned = cleaned.replace(/#.*$/gm, '');
+  } else if (lang === 'sql') {
+    cleaned = cleaned.replace(/\/\*[\s\S]*?\*\//g, '');
+    cleaned = cleaned.replace(/--.*$/gm, '');
   } else {
     // C / C++ / Java
     cleaned = cleaned.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -195,6 +205,7 @@ function stripCommentsAndWhitespace(code: string, lang: string): string {
 export function normalizeLanguageKey(lang?: string): string {
   if (!lang) return 'python';
   const l = lang.toLowerCase().trim();
+  if (l.includes('sql')) return 'sql';
   if (l.includes('python') || l === 'py') return 'python';
   if (l.includes('cpp') || l.includes('c++')) return 'cpp';
   if (l.includes('java')) return 'java';
@@ -256,6 +267,11 @@ function checkIsTemplateForSingleLang(code: string, lang: string): boolean {
       .replace(/[{}\s]/g, '')
       .trim();
     if (withoutBoilerplate.length === 0) return true;
+  } else if (lang === 'sql') {
+    const withoutBoilerplate = strippedUser
+      .replace(/^select\s*;?$/i, '')
+      .trim();
+    if (withoutBoilerplate.length === 0) return true;
   }
 
   return false;
@@ -273,7 +289,7 @@ export function isTemplateOrEmptyCode(code?: string, lang: string = 'python'): b
   if (checkIsTemplateForSingleLang(code, targetLang)) return true;
 
   // Universal Fail-Safe: Check against ALL known starter templates
-  for (const k of ['python', 'cpp', 'java', 'c']) {
+  for (const k of ['python', 'cpp', 'java', 'c', 'sql']) {
     if (k !== targetLang && checkIsTemplateForSingleLang(code, k)) {
       return true;
     }
@@ -761,6 +777,45 @@ export const codeExecutionService = {
     const normLang = normalizeLanguageKey(language);
     const sanitizedStdin = normalizeStdin(stdin);
 
+    // Fast-path: Execute in-browser SQLite via Pyodide ($0 server cost, ~15ms)
+    if (normLang === 'sql') {
+      try {
+        const sqlRes = await pyodideExecutionService.executeSqlSingle(sourceCode, sanitizedStdin, '', 4000);
+        const isErr = Boolean(sqlRes.stderr && sqlRes.stderr.trim().length > 0);
+        return {
+          statusId: isErr ? 11 : 3,
+          statusDescription: sqlRes.isTimeLimitExceeded
+            ? 'Time Limit Exceeded'
+            : (sqlRes.isCompileError ? 'SQL Validation Error' : (sqlRes.isRuntimeError ? 'SQLite Error' : 'Accepted')),
+          stdout: sqlRes.stdout || '',
+          stderr: sqlRes.stderr || '',
+          compileOutput: '',
+          timeMs: sqlRes.timeMs || 0,
+          memoryKb: 0,
+          isSuccess: !isErr,
+          isCompileError: Boolean(sqlRes.isCompileError),
+          isRuntimeError: Boolean(sqlRes.isRuntimeError),
+          isTimeLimitExceeded: Boolean(sqlRes.isTimeLimitExceeded),
+          errorMessage: sqlRes.stderr || undefined,
+        };
+      } catch (sqlErr: any) {
+        return {
+          statusId: 11,
+          statusDescription: 'SQLite Engine Error',
+          stdout: '',
+          stderr: sqlErr?.message || 'Failed to execute SQL query in browser SQLite.',
+          compileOutput: '',
+          timeMs: 0,
+          memoryKb: 0,
+          isSuccess: false,
+          isCompileError: false,
+          isRuntimeError: true,
+          isTimeLimitExceeded: false,
+          errorMessage: sqlErr?.message,
+        };
+      }
+    }
+
     // Fast-path: Execute in-browser via Pyodide for Python ($0 server cost, ~20ms)
     if (normLang === 'python') {
       try {
@@ -924,6 +979,11 @@ export const codeExecutionService = {
       };
     }
 
+    // 1b. High-speed In-Browser SQLite Engine for SQL ($0 server cost, ~15ms per dataset)
+    if (language === 'sql' && testCases && testCases.length > 0) {
+      return await pyodideExecutionService.runSqlTestCases(sourceCode, testCases);
+    }
+
     // 2. High-speed In-Browser WebAssembly Pyodide Engine for Python
     // $0 server cost, ~20ms latency, infinite scalability across 50,000+ candidates
     if (language === 'python' && testCases && testCases.length > 0) {
@@ -1024,6 +1084,28 @@ export const codeExecutionService = {
   ): Promise<{ stdout: string; stderr: string; status: string; timeMs: number; isServerOverloaded?: boolean; serverOverloadReason?: string }> {
     const normLang = normalizeLanguageKey(language);
     const sanitizedStdin = normalizeStdin(customStdin);
+
+    // Fast-path: Execute in-browser SQLite via Pyodide ($0 server cost, ~15ms)
+    if (normLang === 'sql') {
+      try {
+        const sqlRes = await pyodideExecutionService.executeSqlSingle(sourceCode, sanitizedStdin, '', 4000);
+        return {
+          stdout: sqlRes.stdout || '',
+          stderr: sqlRes.stderr || '',
+          status: sqlRes.isTimeLimitExceeded
+            ? 'Time Limit Exceeded'
+            : (sqlRes.isCompileError ? 'SQL Validation Error' : (sqlRes.isRuntimeError ? 'SQLite Error' : 'Accepted')),
+          timeMs: sqlRes.timeMs || 0,
+        };
+      } catch (sqlErr: any) {
+        return {
+          stdout: '',
+          stderr: sqlErr?.message || 'Failed to execute SQL query in browser SQLite.',
+          status: 'SQLite Engine Error',
+          timeMs: 0,
+        };
+      }
+    }
 
     // Fast-path: Execute in-browser via Pyodide for Python ($0 server cost, ~20ms)
     if (normLang === 'python') {

@@ -39,6 +39,7 @@ import {
 import Editor from '@monaco-editor/react';
 import QuestionRichContent from '@/components/QuestionRichContent';
 import HackerRankProblemView from '@/components/HackerRankProblemView';
+import { SqlResultTable, SqlSetupTablesView } from '@/components/SqlTableView';
 import CompilerOverloadedModal from '@/components/technical/CompilerOverloadedModal';
 import {
   codeExecutionService,
@@ -47,6 +48,7 @@ import {
   isCompilerOverloaded,
   STARTER_TEMPLATES,
   LANGUAGE_LABELS,
+  SQL_LANGUAGE_LABELS,
   normalizeStdin,
   isTemplateOrEmptyCode,
   type TestCaseInput,
@@ -64,6 +66,7 @@ const MONACO_LANGUAGE_MAP: Record<string, string> = {
   cpp: 'cpp',
   java: 'java',
   c: 'c',
+  sql: 'sql',
 };
 
 interface TestCaseItem {
@@ -92,9 +95,21 @@ export default function TechnicalCodingWorkspacePage() {
 
   // Query track problems list to enable Prev/Next navigation
   const activeTrack = problem?.track || 'PROGRAMMING_150';
+  const isSqlProblem = activeTrack === 'SQL_PRACTICE';
   const { data: trackProblems = [] } = useQuery<ProgrammingProblem[]>({
-    queryKey: [activeTrack === 'CAMPUS_DSA' ? 'campus-dsa-problems' : 'programming-150-problems'],
-    queryFn: () => (activeTrack === 'CAMPUS_DSA' ? technicalService.getCampusDsaProblems() : technicalService.getProgramming150Problems()),
+    queryKey: [
+      activeTrack === 'CAMPUS_DSA'
+        ? 'campus-dsa-problems'
+        : activeTrack === 'SQL_PRACTICE'
+        ? 'sql-practice-problems'
+        : 'programming-150-problems',
+    ],
+    queryFn: () =>
+      activeTrack === 'CAMPUS_DSA'
+        ? technicalService.getCampusDsaProblems()
+        : activeTrack === 'SQL_PRACTICE'
+        ? technicalService.getSqlPracticeProblems()
+        : technicalService.getProgramming150Problems(),
     enabled: !!problem,
   });
 
@@ -124,14 +139,14 @@ export default function TechnicalCodingWorkspacePage() {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
-  // Background Preload In-Browser engines when Python or C is active
+  // Background Preload In-Browser engines when Python, SQL (Pyodide SQLite), or C is active
   useEffect(() => {
-    if (selectedLanguage === 'python') {
+    if (selectedLanguage === 'python' || selectedLanguage === 'sql' || isSqlProblem) {
       pyodideExecutionService.preload();
     } else if (selectedLanguage === 'c') {
       cExecutionService.preload();
     }
-  }, [selectedLanguage]);
+  }, [selectedLanguage, isSqlProblem]);
 
   // Execution & Testing State
   const [isRunningTests, setIsRunningTests] = useState(false);
@@ -350,12 +365,27 @@ export default function TechnicalCodingWorkspacePage() {
     runRevisionRef.current += 1;
 
     const hydrateProblemCode = async () => {
+      const targetLang =
+        problem.track === 'SQL_PRACTICE'
+          ? 'sql'
+          : selectedLanguage === 'sql'
+          ? 'python'
+          : selectedLanguage;
+      if (targetLang !== selectedLanguage) {
+        setSelectedLanguage(targetLang);
+      }
+
       // 1. Check for past saved submission (from Supabase or local cache)
       const pastSubmission = await technicalService.getUserLatestSubmission(problem.id, user?.email);
       if (!isMounted) return;
 
-      if (pastSubmission && pastSubmission.sourceCode && pastSubmission.sourceCode.trim().length > 0) {
-        const subLang = pastSubmission.language || 'python';
+      if (
+        pastSubmission &&
+        pastSubmission.sourceCode &&
+        pastSubmission.sourceCode.trim().length > 0 &&
+        (problem.track !== 'SQL_PRACTICE' || pastSubmission.language === 'sql')
+      ) {
+        const subLang = problem.track === 'SQL_PRACTICE' ? 'sql' : (pastSubmission.language || 'python');
         setSelectedLanguage(subLang);
         isProgrammaticUpdateRef.current = true;
         setCode(pastSubmission.sourceCode);
@@ -367,7 +397,7 @@ export default function TechnicalCodingWorkspacePage() {
         isProgrammaticUpdateRef.current = false;
       } else {
         // 2. Check for local draft for current or default language
-        const draftKey = getDraftKey(problem.id, selectedLanguage);
+        const draftKey = getDraftKey(problem.id, targetLang);
         const savedDraft = typeof window !== 'undefined' ? localStorage.getItem(draftKey) : null;
         if (savedDraft && savedDraft.trim().length > 0) {
           isProgrammaticUpdateRef.current = true;
@@ -380,7 +410,7 @@ export default function TechnicalCodingWorkspacePage() {
           isProgrammaticUpdateRef.current = false;
         } else {
           // 3. Fallback to starter boilerplate template
-          const template = STARTER_TEMPLATES[selectedLanguage] || STARTER_TEMPLATES.python;
+          const template = STARTER_TEMPLATES[targetLang] || STARTER_TEMPLATES.python;
           isProgrammaticUpdateRef.current = true;
           setCode(template);
           if (editorRef.current && editorRef.current.getValue() !== template) {
@@ -661,6 +691,8 @@ export default function TechnicalCodingWorkspacePage() {
           await technicalService.markProblemSolved(problem.id, user?.email, activeTrack as any);
           queryClient.invalidateQueries({ queryKey: ['programming-150-problems'] });
           queryClient.invalidateQueries({ queryKey: ['campus-dsa-problems'] });
+          queryClient.invalidateQueries({ queryKey: ['sql-practice-problems'] });
+          queryClient.invalidateQueries({ queryKey: ['technical-topic-counts'] });
           setShowCelebration(true);
           toast.success(`🎉 All ${result.totalCount} Test Cases Passed! Solution accepted and marked as completed.`);
         } else {
@@ -786,12 +818,30 @@ export default function TechnicalCodingWorkspacePage() {
         {/* Left: Brand, Back & Problem Title */}
         <div className="flex items-center gap-3 min-w-0">
           <Link
-            to="/technical"
+            to={
+              activeTrack === 'SQL_PRACTICE'
+                ? '/technical?track=sql'
+                : activeTrack === 'CAMPUS_DSA'
+                ? '/technical?track=campus-dsa'
+                : '/technical'
+            }
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-[#8b949e] hover:text-white hover:bg-[#21262d] transition-colors shrink-0"
-            title="Return to Programming 150 Hub"
+            title={
+              activeTrack === 'SQL_PRACTICE'
+                ? 'Return to SQL Query Lab'
+                : activeTrack === 'CAMPUS_DSA'
+                ? 'Return to Campus DSA Hub'
+                : 'Return to Programming 150 Hub'
+            }
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Programming 150</span>
+            <span className="hidden sm:inline">
+              {activeTrack === 'SQL_PRACTICE'
+                ? 'SQL Query Lab'
+                : activeTrack === 'CAMPUS_DSA'
+                ? 'Campus DSA'
+                : 'Programming 150'}
+            </span>
           </Link>
 
           <span className="text-gray-600 hidden sm:inline">/</span>
@@ -1047,7 +1097,7 @@ export default function TechnicalCodingWorkspacePage() {
                 onChange={(e) => handleLanguageChange(e.target.value)}
                 className="bg-[#21262d] border border-[#30363d] text-white text-xs font-bold rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-[#FD4A32] cursor-pointer"
               >
-                {Object.entries(LANGUAGE_LABELS).map(([key, label]) => (
+                {Object.entries(isSqlProblem ? SQL_LANGUAGE_LABELS : LANGUAGE_LABELS).map(([key, label]) => (
                   <option key={key} value={key}>
                     {label}
                   </option>
@@ -1223,14 +1273,20 @@ export default function TechnicalCodingWorkspacePage() {
                 {/* Custom Input Toggle */}
                 <button
                   type="button"
-                  onClick={() => setShowCustomInput(!showCustomInput)}
+                  onClick={() => {
+                    const next = !showCustomInput;
+                    if (next && isSqlProblem && !customStdin.trim() && sampleCases[0]?.input) {
+                      setCustomStdin(sampleCases[0].input);
+                    }
+                    setShowCustomInput(next);
+                  }}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer border ${
                     showCustomInput
                       ? 'bg-[#21262d] text-white border-[#388bfd]'
                       : 'bg-[#161b22] text-[#8b949e] border-[#30363d] hover:text-white'
                   }`}
                 >
-                  Custom Test
+                  {isSqlProblem ? 'SQL Sandbox' : 'Custom Test'}
                 </button>
 
                 {/* View Mode Switcher (Grid vs Tabs) */}
@@ -1304,7 +1360,9 @@ export default function TechnicalCodingWorkspacePage() {
               {showCustomInput && (
                 <div className="p-3.5 bg-[#161b22] rounded-xl border border-[#30363d] space-y-2.5 animate-fadeIn">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#8b949e] uppercase text-[10px]">Custom Stdin Input:</span>
+                    <span className="font-bold text-[#8b949e] uppercase text-[10px]">
+                      {isSqlProblem ? 'Custom SQL Setup Script (CREATE TABLE / INSERT):' : 'Custom Stdin Input:'}
+                    </span>
                     <button
                       type="button"
                       onClick={handleRunCustomInput}
@@ -1312,14 +1370,18 @@ export default function TechnicalCodingWorkspacePage() {
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#238636] hover:bg-[#2ea043] text-white text-xs font-bold transition-all disabled:opacity-50 cursor-pointer"
                     >
                       {isRunningCustom ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3 fill-current" />}
-                      <span>Run Custom</span>
+                      <span>{isSqlProblem ? 'Run Query' : 'Run Custom'}</span>
                     </button>
                   </div>
                   <textarea
                     value={customStdin}
                     onChange={(e) => setCustomStdin(e.target.value)}
-                    placeholder="Enter inputs here (e.g. 5, 2 7 11 15, etc.)..."
-                    rows={2}
+                    placeholder={
+                      isSqlProblem
+                        ? 'CREATE TABLE ...; INSERT INTO ...;'
+                        : 'Enter inputs here (e.g. 5, 2 7 11 15, etc.)...'
+                    }
+                    rows={isSqlProblem ? 4 : 2}
                     className="w-full p-2.5 rounded-lg bg-[#0d1117] border border-[#30363d] text-white font-mono text-xs focus:outline-none focus:ring-1 focus:ring-[#FD4A32]"
                   />
 
@@ -1340,10 +1402,16 @@ export default function TechnicalCodingWorkspacePage() {
                         </pre>
                       )}
                       <div>
-                        <span className="text-[#8b949e] block text-[10px] uppercase font-bold">Standard Output:</span>
-                        <pre className="p-2 rounded bg-[#161b22] text-emerald-400 text-xs overflow-x-auto whitespace-pre-wrap border border-[#21262d] mt-1">
-                          {customResult.stdout || '<No output returned>'}
-                        </pre>
+                        <span className="text-[#8b949e] block text-[10px] uppercase font-bold mb-1">
+                          {isSqlProblem ? 'Query Output Table:' : 'Standard Output:'}
+                        </span>
+                        {isSqlProblem ? (
+                          <SqlResultTable raw={customResult.stdout} darkSurface />
+                        ) : (
+                          <pre className="p-2 rounded bg-[#161b22] text-emerald-400 text-xs overflow-x-auto whitespace-pre-wrap border border-[#21262d] mt-1">
+                            {customResult.stdout || '<No output returned>'}
+                          </pre>
+                        )}
                       </div>
                     </div>
                   )}
@@ -1358,9 +1426,18 @@ export default function TechnicalCodingWorkspacePage() {
                     <span>No Solution Code Implemented</span>
                   </div>
                   <p className="text-[11px] leading-relaxed text-amber-200/90 font-sans">
-                    You ran tests on unmodified template code. Please write your algorithm logic inside{' '}
-                    <code className="px-1.5 py-0.5 rounded bg-black/40 text-amber-300 font-mono">solve()</code> or{' '}
-                    <code className="px-1.5 py-0.5 rounded bg-black/40 text-amber-300 font-mono">main()</code> before checking test cases.
+                    {isSqlProblem ? (
+                      <>
+                        You ran tests on an unmodified SQL starter template. Write your{' '}
+                        <code className="px-1.5 py-0.5 rounded bg-black/40 text-amber-300 font-mono">SELECT</code> query before running tests.
+                      </>
+                    ) : (
+                      <>
+                        You ran tests on unmodified template code. Please write your algorithm logic inside{' '}
+                        <code className="px-1.5 py-0.5 rounded bg-black/40 text-amber-300 font-mono">solve()</code> or{' '}
+                        <code className="px-1.5 py-0.5 rounded bg-black/40 text-amber-300 font-mono">main()</code> before checking test cases.
+                      </>
+                    )}
                   </p>
                 </div>
               )}
@@ -1589,36 +1666,71 @@ export default function TechnicalCodingWorkspacePage() {
                     </div>
                   </div>
 
-                  <div>
-                    <span className="text-[#8b949e] block text-[10px] uppercase font-bold">Standard Input (stdin):</span>
-                    <div className="p-2 rounded bg-[#0d1117] text-[#e6edf3] whitespace-pre-wrap mt-0.5 border border-[#21262d] max-h-24 overflow-y-auto custom-scrollbar">
-                      {displayGridCases[activeTestTab].input || '<No input provided>'}
-                    </div>
-                  </div>
+                  {isSqlProblem ? (
+                    <>
+                      <SqlSetupTablesView setupSql={displayGridCases[activeTestTab].input} darkSurface />
 
-                  <div>
-                    <span className="text-[#8b949e] block text-[10px] uppercase font-bold">Expected Output:</span>
-                    <div className="p-2 rounded bg-[#0d1117] text-emerald-400 whitespace-pre-wrap mt-0.5 border border-[#21262d] max-h-24 overflow-y-auto custom-scrollbar">
-                      {displayGridCases[activeTestTab].expected || '<Empty>'}
-                    </div>
-                  </div>
+                      <div>
+                        <span className="text-[#8b949e] block text-[10px] uppercase font-bold mb-1">Expected Query Output:</span>
+                        <SqlResultTable raw={displayGridCases[activeTestTab].expected} accent="emerald" darkSurface />
+                      </div>
 
-                  <div>
-                    <span className="text-[#8b949e] block text-[10px] uppercase font-bold">Your Program Output:</span>
-                    <div
-                      className={`p-2 rounded bg-[#0d1117] whitespace-pre-wrap mt-0.5 border max-h-24 overflow-y-auto custom-scrollbar ${
-                        testResults && testResults.cases[activeTestTab]
-                          ? testResults.cases[activeTestTab].passed
-                            ? 'text-emerald-400 border-emerald-950'
-                            : 'text-rose-400 border-rose-950'
-                          : 'text-gray-400 italic border-[#21262d]'
-                      }`}
-                    >
-                      {testResults && testResults.cases[activeTestTab]
-                        ? testResults.cases[activeTestTab].actual
-                        : 'Click "Run & Submit" (Ctrl+Enter) to evaluate your code against this test case.'}
-                    </div>
-                  </div>
+                      <div>
+                        <span className="text-[#8b949e] block text-[10px] uppercase font-bold mb-1">Your Query Output:</span>
+                        {testResults && testResults.cases[activeTestTab] ? (
+                          <div className="space-y-2">
+                            {testResults.cases[activeTestTab].error && (
+                              <div className="p-2 rounded bg-rose-950/50 border border-rose-800/70 text-rose-300 text-[11px] font-mono">
+                                {testResults.cases[activeTestTab].error}
+                              </div>
+                            )}
+                            <SqlResultTable
+                              raw={testResults.cases[activeTestTab].actual}
+                              accent={testResults.cases[activeTestTab].passed ? 'emerald' : 'rose'}
+                              darkSurface
+                            />
+                          </div>
+                        ) : (
+                          <div className="p-2 rounded bg-[#0d1117] text-gray-400 italic border border-[#21262d]">
+                            Click &quot;Run &amp; Submit&quot; (Ctrl+Enter) to evaluate your SQL query against this dataset.
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <span className="text-[#8b949e] block text-[10px] uppercase font-bold">Standard Input (stdin):</span>
+                        <div className="p-2 rounded bg-[#0d1117] text-[#e6edf3] whitespace-pre-wrap mt-0.5 border border-[#21262d] max-h-24 overflow-y-auto custom-scrollbar">
+                          {displayGridCases[activeTestTab].input || '<No input provided>'}
+                        </div>
+                      </div>
+
+                      <div>
+                        <span className="text-[#8b949e] block text-[10px] uppercase font-bold">Expected Output:</span>
+                        <div className="p-2 rounded bg-[#0d1117] text-emerald-400 whitespace-pre-wrap mt-0.5 border border-[#21262d] max-h-24 overflow-y-auto custom-scrollbar">
+                          {displayGridCases[activeTestTab].expected || '<Empty>'}
+                        </div>
+                      </div>
+
+                      <div>
+                        <span className="text-[#8b949e] block text-[10px] uppercase font-bold">Your Program Output:</span>
+                        <div
+                          className={`p-2 rounded bg-[#0d1117] whitespace-pre-wrap mt-0.5 border max-h-24 overflow-y-auto custom-scrollbar ${
+                            testResults && testResults.cases[activeTestTab]
+                              ? testResults.cases[activeTestTab].passed
+                                ? 'text-emerald-400 border-emerald-950'
+                                : 'text-rose-400 border-rose-950'
+                              : 'text-gray-400 italic border-[#21262d]'
+                          }`}
+                        >
+                          {testResults && testResults.cases[activeTestTab]
+                            ? testResults.cases[activeTestTab].actual
+                            : 'Click "Run & Submit" (Ctrl+Enter) to evaluate your code against this test case.'}
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 

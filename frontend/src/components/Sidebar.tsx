@@ -215,6 +215,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
   const technicalTracks = [
     { name: 'Programming 150', href: '/technical?track=programming-150', track: 'programming-150', icon: Code2, badge: '150' },
     { name: 'Campus DSA Roadmap', href: '/technical?track=campus-dsa', track: 'campus-dsa', icon: Flame, badge: 'LeetCode' },
+    { name: 'SQL Query Lab', href: '/technical?track=sql', track: 'sql', icon: Database, badge: 'SQL' },
     { name: 'Technical MCQs', href: '/technical?track=mcqs', track: 'mcqs', icon: HelpCircle, badge: 'OA' },
   ];
 
@@ -562,9 +563,10 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                 <div className="pt-2 border-t border-[#E9ECEF] dark:border-[#17181F] space-y-1">
                   {technicalTracks.map((item) => {
                     const ItemIcon = item.icon;
+                    const currentTrackParam = new URLSearchParams(location.search).get('track');
                     const isItemActive =
                       location.pathname === '/technical' &&
-                      (location.search.includes(item.track) || (!location.search && item.track === 'programming-150'));
+                      (currentTrackParam === item.track || (!currentTrackParam && item.track === 'programming-150'));
                     return (
                       <Link
                         key={item.name}
@@ -814,9 +816,10 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                     <div className="space-y-0.5 pt-1.5 animate-fadeIn">
                       {technicalTracks.map((item) => {
                         const ItemIcon = item.icon;
+                        const currentTrackParam = new URLSearchParams(location.search).get('track');
                         const isItemActive =
                           location.pathname === '/technical' &&
-                          (location.search.includes(item.track) || (!location.search && item.track === 'programming-150'));
+                          (currentTrackParam === item.track || (!currentTrackParam && item.track === 'programming-150'));
                         return (
                           <Link
                             key={item.name}

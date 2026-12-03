@@ -10,6 +10,7 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import QuestionRichContent from '@/components/QuestionRichContent';
+import { SqlResultTable, SqlSetupTablesView } from '@/components/SqlTableView';
 import type { ProgrammingProblem } from '@/types/technical';
 
 interface TestCaseItem {
@@ -63,15 +64,19 @@ export default function HackerRankProblemView({
   const [copiedKeys, setCopiedKeys] = useState<Record<string, boolean>>({});
 
   // Accordion drawer states
+  const isSqlProblem = problem?.track === 'SQL_PRACTICE';
   const [isIntuitionOpen, setIsIntuitionOpen] = useState(false);
   const [isHintsOpen, setIsHintsOpen] = useState(false);
   const [isSolutionOpen, setIsSolutionOpen] = useState(false);
-  const [solutionViewLang, setSolutionViewLang] = useState<'python' | 'java' | 'cpp' | 'c'>('python');
+  const [solutionViewLang, setSolutionViewLang] = useState<'python' | 'java' | 'cpp' | 'c' | 'sql'>(
+    isSqlProblem ? 'sql' : 'python'
+  );
 
   // Reset tab when problem changes
   useEffect(() => {
     setActiveExampleTab(0);
-  }, [problem?.id]);
+    setSolutionViewLang(problem?.track === 'SQL_PRACTICE' ? 'sql' : 'python');
+  }, [problem?.id, problem?.track]);
 
   const visibleCases = maxVisibleCases ? sampleCases.slice(0, maxVisibleCases) : sampleCases;
   const safeIndex = Math.min(activeExampleTab, Math.max(0, visibleCases.length - 1));
@@ -124,7 +129,7 @@ export default function HackerRankProblemView({
       </div>
 
       {/* 2. Example Section (HackerRank Flow) */}
-      {firstSample && (
+      {firstSample && !isSqlProblem && (
         <div className="space-y-2 pt-1">
           <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white tracking-tight">
             Example
@@ -147,17 +152,19 @@ export default function HackerRankProblemView({
         </div>
       )}
 
-      {/* 3. Input Format */}
-      <div className="space-y-2 pt-1">
-        <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white tracking-tight">
-          Input Format
-        </h3>
-        <div className="space-y-1.5 text-xs sm:text-sm text-gray-700 dark:text-gray-300 font-sans leading-relaxed">
-          {inputFormatLines.map((line, idx) => (
-            <p key={idx}>{line}</p>
-          ))}
+      {/* 3. Input Format (Hidden on SQL problems since schema tables render explicitly) */}
+      {!isSqlProblem && (
+        <div className="space-y-2 pt-1">
+          <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white tracking-tight">
+            Input Format
+          </h3>
+          <div className="space-y-1.5 text-xs sm:text-sm text-gray-700 dark:text-gray-300 font-sans leading-relaxed">
+            {inputFormatLines.map((line, idx) => (
+              <p key={idx}>{line}</p>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* 4. Constraints */}
       {problem.constraints && problem.constraints.length > 0 && (
@@ -226,14 +233,18 @@ export default function HackerRankProblemView({
           {/* Unified Compact Example Card */}
           <div className="p-3.5 bg-gray-50 dark:bg-[#121315] rounded-xl border border-gray-200 dark:border-[#2d3036] space-y-3 font-mono text-xs sm:text-sm animate-fadeIn">
             {/* Input */}
-            <div className="space-y-1">
-              <span className="text-[11px] uppercase font-bold text-gray-500 dark:text-gray-400 tracking-wider font-sans">
-                Input
-              </span>
-              <pre className="p-2.5 rounded-lg bg-white dark:bg-[#0d1117] border border-gray-200 dark:border-[#21262d] text-gray-900 dark:text-gray-100 whitespace-pre-wrap leading-relaxed overflow-x-auto font-mono">
-                {currentCase.input || '<Empty>'}
-              </pre>
-            </div>
+            {isSqlProblem ? (
+              <SqlSetupTablesView setupSql={currentCase.input} />
+            ) : (
+              <div className="space-y-1">
+                <span className="text-[11px] uppercase font-bold text-gray-500 dark:text-gray-400 tracking-wider font-sans">
+                  Input
+                </span>
+                <pre className="p-2.5 rounded-lg bg-white dark:bg-[#0d1117] border border-gray-200 dark:border-[#21262d] text-gray-900 dark:text-gray-100 whitespace-pre-wrap leading-relaxed overflow-x-auto font-mono">
+                  {currentCase.input || '<Empty>'}
+                </pre>
+              </div>
+            )}
 
             {/* Expected Output */}
             {(currentCase.output || currentCase.expected_output) && (
@@ -255,9 +266,16 @@ export default function HackerRankProblemView({
                     <span className="text-[11px]">{copiedKeys[`output_${safeIndex}`] ? 'Copied' : 'Copy'}</span>
                   </button>
                 </div>
-                <pre className="p-2.5 rounded-lg bg-white dark:bg-[#0d1117] border border-gray-200 dark:border-[#21262d] text-emerald-600 dark:text-emerald-400 whitespace-pre-wrap leading-relaxed overflow-x-auto font-mono font-semibold">
-                  {currentCase.output || currentCase.expected_output}
-                </pre>
+                {isSqlProblem ? (
+                  <SqlResultTable
+                    raw={currentCase.output || currentCase.expected_output}
+                    accent="emerald"
+                  />
+                ) : (
+                  <pre className="p-2.5 rounded-lg bg-white dark:bg-[#0d1117] border border-gray-200 dark:border-[#21262d] text-emerald-600 dark:text-emerald-400 whitespace-pre-wrap leading-relaxed overflow-x-auto font-mono font-semibold">
+                    {currentCase.output || currentCase.expected_output}
+                  </pre>
+                )}
               </div>
             )}
 
@@ -346,7 +364,7 @@ export default function HackerRankProblemView({
               <div className="p-3.5 bg-[#0d1117] text-white space-y-3 border-t border-[#30363d]">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-1">
-                    {(['python', 'java', 'cpp', 'c'] as const).map(lang => (
+                    {(isSqlProblem ? (['sql'] as const) : (['python', 'java', 'cpp', 'c'] as const)).map(lang => (
                       <button
                         key={lang}
                         type="button"

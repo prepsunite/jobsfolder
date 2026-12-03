@@ -2,10 +2,12 @@ import { supabase } from '@/lib/supabase';
 import { GUEST_EMAIL } from '@/contexts/AuthContext';
 import type { ProgrammingProblem, TechnicalMcq, TechnicalMcqProgress, ProblemLevel, ProblemCategory, ProgrammingTopic, TechnicalTrack, CampusDsaStage, CampusDsaProblem } from '@/types/technical';
 import { PROGRAMMING_TOPICS, PROGRAMMING_150_STAGES, CAMPUS_DSA_TOPICS, TECHNICAL_MCQ_TOPICS, STAGE_SUBTOPIC_TO_STAGE_MAP } from './programmingTopicsData';
+import { SQL_PRACTICE_TOPICS } from './sqlTopicsData';
 import { CAMPUS_DSA_ROADMAP_STAGES } from './campusDsaRoadmapData';
 import { computeSha256Hex } from '@/utils/questionParser';
 import { enrichCodingProblemForExam } from './campusDsaExamDataset';
 import { getProgramming150TestCases } from './programming150TestCases';
+import { getSqlPracticeTestCases } from './sqlPracticeTestCases';
 
 import type { TechnicalProblemRow, TechnicalMcqRow } from '@/lib/database.types';
 import { auditService } from './audit.service';
@@ -60,6 +62,8 @@ const normalizeDbProblem = (rawD: RawDbProblem, solvedSet: Set<string>): Program
 
   const p150Bundle = (d.track === 'PROGRAMMING_150' || !d.track)
     ? getProgramming150TestCases(d.id, rawTestCases)
+    : d.track === 'SQL_PRACTICE'
+    ? getSqlPracticeTestCases(d.id, rawTestCases)
     : null;
 
   const resolvedSampleCases = p150Bundle
@@ -85,7 +89,7 @@ const normalizeDbProblem = (rawD: RawDbProblem, solvedSet: Set<string>): Program
     id: d.id,
     title: d.title,
     slug: d.slug || d.title?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
-    track: (d.track as 'PROGRAMMING_150' | 'CAMPUS_DSA') || 'PROGRAMMING_150',
+    track: (d.track as 'PROGRAMMING_150' | 'CAMPUS_DSA' | 'SQL_PRACTICE') || 'PROGRAMMING_150',
     level: d.level === 'BASIC' ? 'BASIC' : ((d.level as ProblemLevel) || 'MEDIUM'),
     category: (d.category as ProblemCategory) || 'SYNTAX_BASICS',
     categoryLabel: resolvedCategoryLabel,
@@ -771,6 +775,7 @@ export const technicalService = {
     }
 
     if (track === 'TECHNICAL_MCQS') return TECHNICAL_MCQ_TOPICS;
+    if (track === 'SQL_PRACTICE') return SQL_PRACTICE_TOPICS;
     return PROGRAMMING_150_STAGES;
   },
 
@@ -802,7 +807,7 @@ export const technicalService = {
       }
     } catch {}
 
-    return [...PROGRAMMING_TOPICS, ...CAMPUS_DSA_TOPICS, ...TECHNICAL_MCQ_TOPICS];
+    return [...PROGRAMMING_TOPICS, ...CAMPUS_DSA_TOPICS, ...SQL_PRACTICE_TOPICS, ...TECHNICAL_MCQ_TOPICS];
   },
 
   async saveTopic(topic: Partial<ProgrammingTopic>): Promise<{ success: boolean; error?: string }> {
@@ -898,6 +903,40 @@ export const technicalService = {
       }
     } catch (e) {
       console.error('Failed to query technical_problems from Supabase:', e);
+    }
+
+    return [];
+  },
+
+  async getSqlPracticeProblems(): Promise<ProgrammingProblem[]> {
+    await this.syncPendingLocalStorageToSupabase();
+    const solvedSet = this.getSolvedProblemIds();
+
+    try {
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('get_practice_technical_problems', {
+        p_track: 'SQL_PRACTICE',
+        p_category: null,
+      });
+      if (!rpcErr && Array.isArray(rpcData) && rpcData.length > 0) {
+        return rpcData.map((d: any) => normalizeDbProblem(d, solvedSet));
+      }
+    } catch {}
+
+    try {
+      const { data, error } = await supabase
+        .from('technical_problems')
+        .select(TECHNICAL_PROBLEM_COLUMNS)
+        .eq('track', 'SQL_PRACTICE')
+        .or('is_deleted.is.null,is_deleted.eq.false')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+      if (data && data.length > 0) {
+        return data.map(d => normalizeDbProblem(d, solvedSet));
+      }
+    } catch (e) {
+      console.error('Failed to query SQL practice problems from Supabase:', e);
     }
 
     return [];
@@ -1013,12 +1052,20 @@ export const technicalService = {
     const foundDsa = dsa.find(p => p.id === problemIdOrSlug || p.slug === problemIdOrSlug);
     if (foundDsa) return foundDsa;
 
+    // Check SQL Practice
+    const sqlProbs = await this.getSqlPracticeProblems();
+    const foundSql = sqlProbs.find(p => p.id === problemIdOrSlug || p.slug === problemIdOrSlug);
+    if (foundSql) return foundSql;
+
     return null;
   },
 
   async getProblemsByTopic(topicId: string): Promise<ProgrammingProblem[]> {
-    const all = await this.getProgramming150Problems();
-    return all.filter(p => p.topicId === topicId);
+    const [p150, sqlProbs] = await Promise.all([
+      this.getProgramming150Problems(),
+      this.getSqlPracticeProblems(),
+    ]);
+    return [...p150, ...sqlProbs].filter(p => p.topicId === topicId);
   },
 
   async saveProgrammingProblem(p: Partial<ProgrammingProblem>): Promise<{ success: boolean; error?: string }> {
@@ -1144,7 +1191,7 @@ export const technicalService = {
 
   async importProgrammingProblems(
     newProblems: Partial<ProgrammingProblem>[],
-    track: 'PROGRAMMING_150' | 'CAMPUS_DSA' = 'PROGRAMMING_150'
+    track: 'PROGRAMMING_150' | 'CAMPUS_DSA' | 'SQL_PRACTICE' = 'PROGRAMMING_150'
   ): Promise<TechnicalImportReport> {
     const report: TechnicalImportReport = {
       success: 0,
@@ -1664,6 +1711,8 @@ export const technicalService = {
       } else {
         const problems = track === 'PROGRAMMING_150'
           ? await this.getProgramming150Problems()
+          : track === 'SQL_PRACTICE'
+          ? await this.getSqlPracticeProblems()
           : await this.getCampusDsaProblems();
 
         problems.forEach(p => {
