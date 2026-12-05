@@ -680,6 +680,72 @@ export const TECHNICAL_MCQ_TOPICS: ProgrammingTopic[] = [
       'Draw recursion trees on paper to track return values and static/global variable updates.'
     ],
   },
+
+  // ── COMPANY ASSESSMENT SPECIALTIES ──
+  {
+    id: 'mcq-behavioral-sjt',
+    title: 'Behavioral & Situational Judgment',
+    name: 'Behavioral & Situational Judgment',
+    cluster: 'Company Assessment Specialties',
+    description: 'Amazon Leadership Principles & Work Simulation trade-offs, Accenture behavioral consistency, Capgemini Power Skills, and IBM Learning Agility.',
+    iconName: 'ShieldCheck',
+    category: 'BEHAVIORAL_SJT',
+    order: 11,
+    sort_order: 11,
+    track: 'TECHNICAL_MCQS',
+    tips: [
+      'Prioritize customer impact, early defect escalation transparency, and root-cause verification.',
+      'Keep psychometric choices aligned around ownership, structured communication, and teamwork.'
+    ],
+  },
+  {
+    id: 'mcq-cloud-security-office',
+    title: 'Cloud, Security & MS Office',
+    name: 'Cloud, Security & MS Office',
+    cluster: 'Company Assessment Specialties',
+    description: 'IaaS/PaaS/SaaS, Docker/Kubernetes, Shared Responsibility, OWASP XSS/CSRF, and Excel VLOOKUP/Pivot/Office essentials.',
+    iconName: 'Cloud',
+    category: 'CLOUD_SECURITY_OFFICE',
+    order: 12,
+    sort_order: 12,
+    track: 'TECHNICAL_MCQS',
+    tips: [
+      'Revise Excel $A$1 absolute references, VLOOKUP vs INDEX/MATCH, and COUNTIF syntax.',
+      'Compare CIA triad, XSS vs CSRF cookie mitigations (HttpOnly, SameSite), and containers vs VMs.'
+    ],
+  },
+  {
+    id: 'mcq-embedded-vlsi-arch',
+    title: 'Embedded C, Digital & Architecture',
+    name: 'Embedded C, Digital & Architecture',
+    cluster: 'Company Assessment Specialties',
+    description: 'Volatile/ISR reentrancy, struct alignment padding, SPI/I2C/CAN automotive buses, flip-flop timing, cache mapping, and pipeline hazards.',
+    iconName: 'Cpu',
+    category: 'EMBEDDED_VLSI_ARCH',
+    order: 13,
+    sort_order: 13,
+    track: 'TECHNICAL_MCQS',
+    tips: [
+      'Master bit-masking in C, volatile register semantics, struct alignment rules, and little/big endianness.',
+      'Practice 4-way cache Tag/Index/Offset bit splits, AMAT, and Setup/Hold timing equations.'
+    ],
+  },
+  {
+    id: 'mcq-quant-math',
+    title: 'Engineering Quant Math',
+    name: 'Engineering Quant Math',
+    cluster: 'Company Assessment Specialties',
+    description: 'Conditional probability, Bayes theorem, random variables, Markov chains, eigenvalues/trace/rank, partial derivatives, and limits.',
+    iconName: 'Calculator',
+    category: 'QUANT_MATH',
+    order: 14,
+    sort_order: 14,
+    track: 'TECHNICAL_MCQS',
+    tips: [
+      'Memorize Var(aX + bY) = a^2 Var(X) + b^2 Var(Y) for independent variables and Markov expected-toss equations.',
+      'Remember Trace = sum of eigenvalues and Determinant = product of eigenvalues.'
+    ],
+  },
 ];
 
 export const PROGRAMMING_150_EXPANDED_SEED: ProgrammingProblem[] = [];

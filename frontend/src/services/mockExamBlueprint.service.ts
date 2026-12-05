@@ -316,6 +316,10 @@ export const TECHNICAL_MCQ_SUBJECTS = [
   { id: 'mcq-computer-networks', name: 'Computer Networks', category: 'NETWORKING', cluster: 'Core CS Subjects' },
   { id: 'mcq-data-structures', name: 'Data Structures & Algorithms', category: 'DATA_STRUCTURES', cluster: 'Data Structures & Logic' },
   { id: 'mcq-pseudo-code', name: 'Campus OA Pseudo-Code', category: 'PSEUDO_CODE', cluster: 'Data Structures & Logic' },
+  { id: 'mcq-behavioral-sjt', name: 'Behavioral & Situational Judgment', category: 'BEHAVIORAL_SJT', cluster: 'Company Assessment Specialties' },
+  { id: 'mcq-cloud-security-office', name: 'Cloud, Security & MS Office', category: 'CLOUD_SECURITY_OFFICE', cluster: 'Company Assessment Specialties' },
+  { id: 'mcq-embedded-vlsi-arch', name: 'Embedded C, Digital & Architecture', category: 'EMBEDDED_VLSI_ARCH', cluster: 'Company Assessment Specialties' },
+  { id: 'mcq-quant-math', name: 'Engineering Quant Math', category: 'QUANT_MATH', cluster: 'Company Assessment Specialties' },
 ];
 
 export const CODING_CATEGORIES = [

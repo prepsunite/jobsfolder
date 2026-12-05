@@ -426,6 +426,10 @@ export const TOPIC_ALIAS_FAMILIES: Readonly<Record<string, string[]>> = Object.f
   'mcq-computer-networks': ['mcq-computer-networks', 'networks', 'computer-networks', 'NETWORKING', 'cn', 'cloud-networking-basics'],
   'mcq-data-structures': ['mcq-data-structures', 'dsa', 'data-structures', 'DATA_STRUCTURES', 'dsa-logic', 'data structures'],
   'mcq-pseudo-code': ['mcq-pseudo-code', 'pseudo-code', 'pseudocode', 'PSEUDO_CODE', 'pseudocode-tracing'],
+  'mcq-behavioral-sjt': ['mcq-behavioral-sjt', 'behavioral-sjt', 'BEHAVIORAL_SJT', 'work-style', 'situational-judgment'],
+  'mcq-cloud-security-office': ['mcq-cloud-security-office', 'cloud-security-office', 'CLOUD_SECURITY_OFFICE', 'ms-office', 'cloud-security'],
+  'mcq-embedded-vlsi-arch': ['mcq-embedded-vlsi-arch', 'embedded-vlsi-arch', 'EMBEDDED_VLSI_ARCH', 'embedded-c', 'vlsi-arch'],
+  'mcq-quant-math': ['mcq-quant-math', 'quant-math', 'QUANT_MATH', 'engineering-math', 'quant-strats'],
 
   // Verbal Reasoning (Complete Set: Strict 1-to-1)
   'classification': ['classification', 'verbal-classification', 'verbal classification'],
