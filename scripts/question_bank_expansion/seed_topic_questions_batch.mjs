@@ -57,7 +57,8 @@ export function validateQuestionItems(items, expectedTopicIds) {
       Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex <= 3,
       `${tag} invalid correctIndex: ${q.correctIndex}`
     );
-    assert.ok(q.explanation && q.explanation.trim().length >= 12, `${tag} explanation too short`);
+    assert.ok(q.explanation && q.explanation.trim().length >= 25, `${tag} explanation too short (<25 chars)`);
+    assert.ok(!/\b(TODO|TBD|FIXME)\b|\?\?\?/.test(q.statement + ' ' + q.explanation), `${tag} placeholder text found`);
     assert.ok(['EASY', 'MEDIUM', 'HARD'].includes(q.difficulty), `${tag} invalid difficulty: ${q.difficulty}`);
 
     if (q.structured?.finalAnswer !== undefined) {
@@ -77,6 +78,7 @@ export function validateQuestionItems(items, expectedTopicIds) {
 export async function runTopicSeeder({ modulePath, apply = false }) {
   const mod = await import(modulePath);
   const items = mod.QUESTIONS || mod.default;
+  const slotStartByTopic = mod.SLOT_START_BY_TOPIC || {};
   assert.ok(Array.isArray(items) && items.length > 0, 'Module must export QUESTIONS array');
 
   const env = loadEnv();
@@ -108,11 +110,15 @@ export async function runTopicSeeder({ modulePath, apply = false }) {
     if (exErr) throw exErr;
 
     const existingStmts = new Set((existing || []).map((e) => normStmt(e.statement)));
+    const usedQNums = new Set();
     let nextNum = (existing || []).reduce((mx, r) => Math.max(mx, r.question_number || 0), 0) + 1;
+    const slotBase = Number.isInteger(slotStartByTopic[topicId]) ? slotStartByTopic[topicId] : 1;
 
     for (let idx = 0; idx < list.length; idx++) {
       const q = list[idx];
-      const qNum = idx + 1;
+      const qNum = Number.isInteger(q.questionNumber) ? q.questionNumber : slotBase + idx;
+      assert.ok(!usedQNums.has(qNum), `Duplicate questionNumber ${qNum} for ${topicId}`);
+      usedQNums.add(qNum);
       const id = detUuid(topicId, qNum);
       const alreadyHasId = (existing || []).some((e) => e.id === id);
       if (!alreadyHasId && existingStmts.has(normStmt(q.statement))) {
