@@ -141,6 +141,59 @@ function CodeBlockSnippet({
   );
 }
 
+const SECTION_LABEL_RE =
+  /^(?:\*\*)?(?:Statements?|Conclusions?|Arguments?|Assumptions?|Inferences?|Passage|Paragraph|Opening|Closing|Directions?|Rule|Example|Note|Sample\s+(?:Input|Output)|Input|Output)\s*:(?:\*\*)?$/i;
+
+function formatPlainProseLines(segment: string): string {
+  const lines = segment.replace(/\r\n/g, '\n').split('\n');
+  const out: string[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i];
+    // Convert literal Unicode bullet lines "• text" to Markdown "- text" for clean hanging indents
+    if (/^\s*•\s+/.test(line)) {
+      line = line.replace(/^\s*•\s+/, '- ');
+    }
+
+    const trimmed = line.trim();
+    const prevTrimmed = i > 0 ? lines[i - 1].trim() : '';
+    const nextRaw = i + 1 < lines.length ? lines[i + 1] : null;
+    const nextTrimmed = nextRaw !== null ? nextRaw.trim() : '';
+
+    // Ensure blank line before standalone section headings (Statements:, Conclusions:, etc.)
+    if (SECTION_LABEL_RE.test(trimmed) && prevTrimmed !== '' && out.length > 0 && out[out.length - 1] !== '') {
+      out.push('');
+    }
+
+    const isBlockSyntax = (s: string) =>
+      s === '' ||
+      /^#{1,6}\s/.test(s) ||
+      /^[-*+]\s/.test(s) ||
+      /^•\s/.test(s) ||
+      /^\d+\.\s/.test(s) ||
+      /^\|/.test(s) ||
+      /^</.test(s) ||
+      /^\$\$/.test(s) ||
+      /^>\s/.test(s);
+
+    // Preserve single line breaks between prose/label lines (e.g. I./II., P:/Q:/R:/S:, A:/B:/C:)
+    if (
+      nextRaw !== null &&
+      trimmed !== '' &&
+      nextTrimmed !== '' &&
+      !isBlockSyntax(trimmed) &&
+      !isBlockSyntax(nextTrimmed) &&
+      !SECTION_LABEL_RE.test(nextTrimmed)
+    ) {
+      out.push(line.endsWith('  ') ? line : `${line}  `);
+    } else {
+      out.push(line);
+    }
+  }
+
+  return out.join('\n');
+}
+
 function preprocessMarkdown(raw: string): string {
   if (!raw) return '';
   let text = raw;
@@ -157,7 +210,11 @@ function preprocessMarkdown(raw: string): string {
   text = text.replace(/([^\n])\n?(```[a-z0-9_-]*)/gi, '$1\n\n$2');
   text = text.replace(/(```)\n?([^\n\s`])/gi, '$1\n\n$2');
 
-  return text;
+  // 4. Preserve multi-line readability outside fenced code blocks & raw HTML blocks
+  const parts = text.split(/(```[\s\S]*?```|<svg[\s\S]*?<\/svg>|<table[\s\S]*?<\/table>|<pre[\s\S]*?<\/pre>)/gi);
+  return parts
+    .map((part, idx) => (idx % 2 === 1 ? part : formatPlainProseLines(part)))
+    .join('');
 }
 
 function MarkdownBody({
