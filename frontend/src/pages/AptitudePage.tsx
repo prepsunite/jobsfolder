@@ -73,7 +73,6 @@ export default function AptitudePage() {
         cluster: d.cluster,
         description: d.description,
         icon_name: d.icon_name,
-        icon: getTopicIcon(d.id, d.icon_name),
         formulas: d.formulas || [],
         is_hidden: d.is_hidden
       }));
@@ -85,88 +84,129 @@ export default function AptitudePage() {
 
   // Fetch category question stats via atomic RPC with resilient direct-table aggregation fallback
   const { data: categoryStatsData, isLoading: isCatLoading } = useQuery({
-    queryKey: ['category-questions-stats', categorySlug, currentCategoryTopics.map(t => t.id).join(',')],
+    queryKey: [
+      'category-questions-stats',
+      categorySlug,
+      isAdmin ? 'admin' : 'user',
+      currentCategoryTopics.map(t => `${t.id}:${t.is_hidden ? 1 : 0}`).join(','),
+    ],
     queryFn: async () => {
-      // Stage 1: Attempt high-performance atomic Supabase RPC with strict timeout guard
+      const fetchDirectTopicStats = async (targetTopicIds: string[]) => {
+        const allVariants = expandTopicAliases(targetTopicIds);
+        const variantChunks: string[][] = [];
+        for (let i = 0; i < allVariants.length; i += 80) {
+          variantChunks.push(allVariants.slice(i, i + 80));
+        }
+
+        const chunkRows = await Promise.all(
+          variantChunks.map(async (chunk) => {
+            const collected: Array<{ topic_id: string; difficulty: string | null }> = [];
+            for (let page = 0; page < 10; page++) {
+              const { data, error } = await supabase
+                .from('topic_questions')
+                .select('topic_id, difficulty')
+                .in('topic_id', chunk)
+                .or('is_deleted.is.null,is_deleted.eq.false')
+                .range(page * 1000, (page + 1) * 1000 - 1);
+              if (error || !data || data.length === 0) break;
+              collected.push(...(data as Array<{ topic_id: string; difficulty: string | null }>));
+              if (data.length < 1000) break;
+            }
+            return collected;
+          })
+        );
+
+        const allQRows = chunkRows.flat();
+        const countMap: Record<string, number> = {};
+        let easyTotal = 0;
+        let medTotal = 0;
+        let hardTotal = 0;
+
+        allQRows.forEach((row) => {
+          const rawTid = (row.topic_id || '').trim();
+          if (rawTid) {
+            const resolved = resolveTopicSlug(rawTid, rawTid);
+            const key = resolved || rawTid;
+            countMap[key] = (countMap[key] || 0) + 1;
+          }
+          const diff = (row.difficulty || 'MEDIUM').toUpperCase();
+          if (diff === 'EASY') easyTotal++;
+          else if (diff === 'HARD') hardTotal++;
+          else medTotal++;
+        });
+
+        return {
+          total_questions: allQRows.length,
+          easy_total: easyTotal,
+          medium_total: medTotal,
+          hard_total: hardTotal,
+          topic_counts: countMap,
+        };
+      };
+
+      // Stage 1: Attempt high-performance atomic Supabase RPC with generous timeout guard
       try {
         const rpcPromise = supabase.rpc('get_aptitude_category_stats', {
           p_category_slug: categorySlug,
         });
-        const timeoutPromise = new Promise<{ data: null; error: Error }>((_, reject) =>
-          setTimeout(() => reject(new Error('RPC query timeout')), 800)
-        );
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
+        const timeoutPromise = new Promise<{ data: null; error: Error }>((_, reject) => {
+          timeoutId = setTimeout(() => reject(new Error('RPC query timeout')), 8000);
+        });
 
-        const { data, error } = (await Promise.race([rpcPromise, timeoutPromise])) as any;
+        const { data, error } = (await Promise.race([rpcPromise, timeoutPromise]).finally(() => {
+          if (timeoutId) clearTimeout(timeoutId);
+        })) as any;
 
         if (!error && data && (data.total_questions > 0 || (data.topic_counts && Object.keys(data.topic_counts).length > 0))) {
-          return data as {
-            category_slug: string;
-            total_questions: number;
-            easy_total: number;
-            medium_total: number;
-            hard_total: number;
-            topic_counts: Record<string, number>;
+          let mergedCounts = { ...(data.topic_counts || {}) };
+          let totalQuestions = Number(data.total_questions || 0);
+          let easyTotal = Number(data.easy_total || 0);
+          let mediumTotal = Number(data.medium_total || 0);
+          let hardTotal = Number(data.hard_total || 0);
+
+          // RPC filters out is_hidden topics; backfill hidden topic counts for Admin cards
+          if (isAdmin) {
+            const hiddenTopicIds = currentCategoryTopics.filter(t => t.is_hidden).map(t => t.id);
+            if (hiddenTopicIds.length > 0) {
+              try {
+                const hiddenStats = await fetchDirectTopicStats(hiddenTopicIds);
+                mergedCounts = { ...mergedCounts, ...hiddenStats.topic_counts };
+                totalQuestions += hiddenStats.total_questions;
+                easyTotal += hiddenStats.easy_total;
+                mediumTotal += hiddenStats.medium_total;
+                hardTotal += hiddenStats.hard_total;
+              } catch {
+                // Keep non-hidden RPC counts if direct backfill fails
+              }
+            }
+          }
+
+          return {
+            category_slug: data.category_slug || categorySlug,
+            total_questions: totalQuestions,
+            easy_total: easyTotal,
+            medium_total: mediumTotal,
+            hard_total: hardTotal,
+            topic_counts: mergedCounts,
           };
         }
         if (error) {
           console.warn('[AptitudePage] Supabase RPC get_aptitude_category_stats notice:', error.message);
         }
-      } catch (rpcErr) {
-        // Fast fallback to parallel table chunk fetch
+      } catch {
+        // Fallback to chunked table aggregation
       }
 
-      // Stage 2: Direct Supabase table aggregation fallback (parallel chunk fetch for maximum speed)
-      // Uses full alias expansion so topic_ids like "Profit and Loss" or
-      // "profit_and_loss" map correctly to their canonical slug.
+      // Stage 2: Direct Supabase table aggregation fallback (chunked to stay within URL/row limits)
       const topicIds = currentCategoryTopics.map(t => t.id);
       if (topicIds.length > 0) {
         try {
-          // Expand every canonical slug into all known alias variants
-          const allVariants = expandTopicAliases(topicIds);
-
-          // Fetch chunks in parallel (typically under 300-400ms across 4000 rows)
-          const pages = [0, 1, 2, 3];
-          const results = await Promise.all(
-            pages.map(page =>
-              supabase
-                .from('topic_questions')
-                .select('topic_id, difficulty')
-                .in('topic_id', allVariants)
-                .or('is_deleted.is.null,is_deleted.eq.false')
-                .range(page * 1000, (page + 1) * 1000 - 1)
-            )
-          );
-
-          const allQRows = results.flatMap(r => r.data || []);
-
-          if (allQRows.length > 0) {
-            const countMap: Record<string, number> = {};
-            let easyTotal = 0;
-            let medTotal = 0;
-            let hardTotal = 0;
-
-            allQRows.forEach((row: any) => {
-              const rawTid = (row.topic_id || '').trim();
-              if (rawTid) {
-                // Resolve variant → canonical slug
-                const resolved = resolveTopicSlug(rawTid, rawTid);
-                // Always accumulate under the canonical slug
-                const key = resolved || rawTid;
-                countMap[key] = (countMap[key] || 0) + 1;
-              }
-              const diff = (row.difficulty || 'MEDIUM').toUpperCase();
-              if (diff === 'EASY') easyTotal++;
-              else if (diff === 'HARD') hardTotal++;
-              else medTotal++;
-            });
-
+          const directStats = await fetchDirectTopicStats(topicIds);
+          if (directStats.total_questions > 0) {
             return {
               category_slug: categorySlug,
-              total_questions: allQRows.length,
-              easy_total: easyTotal,
-              medium_total: medTotal,
-              hard_total: hardTotal,
-              topic_counts: countMap,
+              ...directStats,
             };
           }
         } catch (tableErr) {
@@ -196,7 +236,7 @@ export default function AptitudePage() {
       };
     },
     enabled: currentCategoryTopics.length > 0,
-    staleTime: 10 * 60 * 1000,
+    staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
   });
 

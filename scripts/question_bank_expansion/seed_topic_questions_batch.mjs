@@ -162,7 +162,14 @@ export async function runTopicSeeder({ modulePath, apply = false }) {
     const { error } = await sb.from('topic_questions').upsert(chunk, { onConflict: 'id' });
     if (error) throw new Error(`Upsert failed: ${error.message}`);
   }
-  console.log(`SUCCESS: Upserted ${rowsToUpsert.length} verified rows into topic_questions.`);
+  const seededTopicIds = [...byTopic.keys()];
+  const { error: unhideErr } = await sb
+    .from('aptitude_topics')
+    .update({ is_hidden: false })
+    .in('id', seededTopicIds);
+  if (unhideErr) throw new Error(`Unhide aptitude_topics failed: ${unhideErr.message}`);
+
+  console.log(`SUCCESS: Upserted ${rowsToUpsert.length} verified rows into topic_questions and ensured ${seededTopicIds.length} topics are visible.`);
 }
 
 if (process.argv[1] && process.argv[1].endsWith('seed_topic_questions_batch.mjs')) {

@@ -18,7 +18,10 @@ function loadEnv(filePath) {
   );
 }
 
-const env = loadEnv('.env');
+const env = {
+  ...(fs.existsSync('frontend/.env') ? loadEnv('frontend/.env') : {}),
+  ...loadEnv('.env'),
+};
 const sb = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false },
 });
@@ -44,7 +47,7 @@ async function runTests() {
   console.log('=== Verifying Full Question Bank Topic Completeness (Step 1) ===');
 
   const [aptTopics, topicQs, techMcqs, techTopics] = await Promise.all([
-    fetchAll('aptitude_topics', 'id,name,category_slug'),
+    fetchAll('aptitude_topics', 'id,name,category_slug,is_hidden'),
     fetchAll('topic_questions', 'id,topic_id,options,correct_answer,explanation,is_deleted,is_hidden', (q) =>
       q.or('is_deleted.is.null,is_deleted.eq.false').or('is_hidden.is.null,is_hidden.eq.false')
     ),
@@ -54,11 +57,18 @@ async function runTests() {
     fetchAll('technical_topics', 'id,track,category,name', (q) => q.eq('track', 'TECHNICAL_MCQS')),
   ]);
 
-  // 1. Check ALL aptitude_topics have >= 12 active questions (zero 0-question gaps!)
+  // 1. Check ALL aptitude_topics are visible and have >= 12 active questions (zero 0-question gaps!)
   const qCounts = new Map();
   for (const q of topicQs) {
     qCounts.set(q.topic_id, (qCounts.get(q.topic_id) || 0) + 1);
   }
+
+  const hiddenTopics = aptTopics.filter((t) => Boolean(t.is_hidden));
+  assert.equal(
+    hiddenTopics.length,
+    0,
+    `Found populated aptitude_topics still marked is_hidden=true: ${hiddenTopics.map((t) => t.id).join(', ')}`
+  );
 
   const zeroOrLow = [];
   for (const t of aptTopics) {
@@ -69,6 +79,28 @@ async function runTests() {
     zeroOrLow.length,
     0,
     `Found aptitude topics with < 12 questions: ${zeroOrLow.join(', ')}`
+  );
+
+  // 1b. Check live get_aptitude_category_stats RPC reports >= 12 for EVERY topic
+  const sbAnon = createClient(
+    env.SUPABASE_URL || env.VITE_SUPABASE_URL,
+    env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY,
+    { auth: { persistSession: false } }
+  );
+  const categories = [...new Set(aptTopics.map((t) => t.category_slug))];
+  const rpcCountsAll = {};
+  for (const cat of categories) {
+    const { data: rpcStats, error: rpcErr } = await sbAnon.rpc('get_aptitude_category_stats', {
+      p_category_slug: cat,
+    });
+    assert.ifError(rpcErr);
+    Object.assign(rpcCountsAll, rpcStats?.topic_counts || {});
+  }
+  const zeroRpc = aptTopics.filter((t) => Number(rpcCountsAll[t.id] || 0) < 12).map((t) => `${t.id}:${rpcCountsAll[t.id] || 0}`);
+  assert.equal(
+    zeroRpc.length,
+    0,
+    `Found aptitude topics with < 12 questions in get_aptitude_category_stats RPC: ${zeroRpc.join(', ')}`
   );
 
   // 2. Check ALL 14 Technical MCQ subjects exist in both technical_topics and technical_mcqs with >= 15 Qs
