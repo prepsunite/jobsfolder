@@ -61,20 +61,17 @@ async function runTests() {
     assert.ok(!hashes.has(hash), `Duplicate exam content hash found on ${comp.slug}`);
     hashes.add(hash);
 
-    // Structural & DOMPurify safety checks
+    // Structural & DOMPurify safety checks (zero outbound external links)
     assert.ok(content.includes('<h1>'), `Missing <h1> for ${comp.slug}`);
     assert.ok(content.includes('<table><thead>'), `Missing section/stage tables for ${comp.slug}`);
-    assert.ok(content.includes('<h2>Sources &amp; References</h2>'), `Missing Sources section for ${comp.slug}`);
+    assert.ok(content.includes('Section-Wise Online Test Pattern'), `Missing pattern table heading for ${comp.slug}`);
     assert.ok(!/style="/i.test(content), `Inline style attribute should not exist for ${comp.slug}`);
-    assert.ok(!content.includes('vertexaisearch.cloud.google.com'), `Unresolved redirect URL found for ${comp.slug}`);
-
-    // Source link verification (>= 2 distinct https:// links)
-    const links = [...content.matchAll(/<a href="(https:\/\/[^"]+)"/g)].map((m) => m[1]);
-    assert.ok(links.length >= 2, `Expected >= 2 verified HTTPS source links for ${comp.slug}, got ${links.length}`);
-    assert.equal(new Set(links).size, links.length, `Duplicate source links in ${comp.slug}`);
+    assert.ok(!/<a\b/i.test(content), `Unexpected anchor tag / external link found for ${comp.slug}`);
+    assert.ok(!/https?:\/\//i.test(content), `Unexpected external URL found in content for ${comp.slug}`);
+    assert.ok(!content.includes('Sources &amp; References'), `Unexpected Sources heading found for ${comp.slug}`);
   }
 
-  // Verify anon RPC compatibility across sample companies + full sweep
+  // Verify anon RPC compatibility across full sweep
   for (const comp of companies) {
     const { data: rpcRows, error: rpcErr } = await sbAnon.rpc('get_secure_exams_by_company', {
       p_company_slug: comp.slug,
@@ -82,11 +79,17 @@ async function runTests() {
     });
     assert.ifError(rpcErr);
     assert.ok(rpcRows && rpcRows.length >= 1, `Anon RPC returned no rows for ${comp.slug}`);
-    const rpcMatch = rpcRows.find((r) => !r.is_deleted && r.content && r.content.includes('Sources &amp; References'));
-    assert.ok(rpcMatch, `Anon RPC redacted or missed updated pattern content for ${comp.slug}`);
+    const rpcMatch = rpcRows.find(
+      (r) =>
+        !r.is_deleted &&
+        r.content &&
+        r.content.includes('Section-Wise Online Test Pattern') &&
+        !/<a\b/i.test(r.content)
+    );
+    assert.ok(rpcMatch, `Anon RPC redacted, missed updated pattern, or still contains external links for ${comp.slug}`);
   }
 
-  console.log(`PASS: All ${companies.length} companies have unique, source-verified exam patterns accessible via live anon RPC.`);
+  console.log(`PASS: All ${companies.length} companies have unique exam patterns with zero outbound external links via live anon RPC.`);
 }
 
 runTests().catch((err) => {

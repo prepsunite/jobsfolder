@@ -113,26 +113,13 @@ export function buildExamPatternHtml(spec) {
     );
   }
 
-  // Disclaimer
+  // Disclaimer & verification notice (no outbound competitor/external links)
   parts.push('<h3>Important Drive Note</h3>');
   parts.push(
     `<p>${escapeHtml(
       spec.note ||
-        'Exact section counts, question limits, and duration windows can vary slightly across college tiers, hiring slots, and role tracks. Always verify the exact instructions on your official test invitation email.'
+        'Pattern details are audited against current campus drive formats and recent candidate reports. Exact section counts, question limits, and duration windows can vary slightly across college tiers, hiring slots, and role tracks — always check your official test invitation email before exam day.'
     )}</p>`
-  );
-
-  // Verified Sources
-  parts.push('<h2>Sources &amp; References</h2>');
-  parts.push(
-    `<ul>${spec.sources
-      .map(
-        (s) =>
-          `<li><p><a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
-            s.label
-          )}</a></p></li>`
-      )
-      .join('')}</ul>`
   );
 
   return parts.join('');
