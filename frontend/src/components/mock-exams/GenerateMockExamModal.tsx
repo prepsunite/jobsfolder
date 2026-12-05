@@ -13,23 +13,36 @@ import {
   ArrowRight,
   ShieldCheck,
   Building2,
+  Search,
+  Play,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { tpoService } from '@/services/tpo.service';
 import { mockExamSubscriptionService } from '@/services/mockExamSubscription.service';
+import {
+  COMPANY_BLUEPRINT_META,
+  getBlueprintForCompany,
+  type CompanyBlueprintCluster,
+} from '@/services/mockExamBlueprint.service';
 import type { MockExamTemplate, MockExam } from '@/types/tpo';
 
 interface GenerateMockExamModalProps {
   isOpen: boolean;
   onClose: () => void;
   onExamCreated?: (exam: MockExam) => void;
+  initialCompanySlug?: string | null;
+  initialTemplateId?: string | null;
+  navigateOnCreate?: boolean;
 }
 
 export default function GenerateMockExamModal({
   isOpen,
   onClose,
   onExamCreated,
+  initialCompanySlug = null,
+  initialTemplateId = null,
+  navigateOnCreate = false,
 }: GenerateMockExamModalProps) {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -69,6 +82,50 @@ export default function GenerateMockExamModal({
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
   const [customTitle, setCustomTitle] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
+  const [blueprintSearch, setBlueprintSearch] = useState<string>('');
+  const [clusterFilter, setClusterFilter] = useState<'ALL' | 'GENERAL' | CompanyBlueprintCluster>('ALL');
+
+  const clusterByTemplateId = useMemo(() => {
+    const map = new Map<string, CompanyBlueprintCluster>();
+    COMPANY_BLUEPRINT_META.forEach(m => map.set(m.blueprintId, m.cluster));
+    return map;
+  }, []);
+
+  // Pre-select company or template when opened from Company Detail / "Write Mock by Company"
+  useEffect(() => {
+    if (!isOpen) return;
+    setBlueprintSearch('');
+    setClusterFilter('ALL');
+    if (initialTemplateId) {
+      setSelectedTemplateId(initialTemplateId);
+      const found = templates.find(t => t.id === initialTemplateId);
+      if (found) setCustomTitle(`${found.name} - Blueprint Practice`);
+      return;
+    }
+    if (initialCompanySlug) {
+      const matched = getBlueprintForCompany(initialCompanySlug);
+      if (matched) {
+        setSelectedTemplateId(matched.id);
+        setCustomTitle(`${matched.name} - Blueprint Practice`);
+      }
+    }
+  }, [isOpen, initialCompanySlug, initialTemplateId, templates]);
+
+  const filteredTemplates = useMemo(() => {
+    const q = blueprintSearch.trim().toLowerCase();
+    return templates.filter(t => {
+      const cl = clusterByTemplateId.get(t.id);
+      if (clusterFilter === 'GENERAL' && cl) return false;
+      if (clusterFilter !== 'ALL' && clusterFilter !== 'GENERAL' && cl !== clusterFilter) return false;
+      if (!q) return true;
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.target_company.toLowerCase().includes(q) ||
+        (t.badge || '').toLowerCase().includes(q) ||
+        (t.description || '').toLowerCase().includes(q)
+      );
+    });
+  }, [templates, blueprintSearch, clusterFilter, clusterByTemplateId]);
 
   // Default live dates (from now until 7 days later)
   const defaultDates = useMemo(() => {
@@ -152,6 +209,9 @@ export default function GenerateMockExamModal({
         onExamCreated(generated);
       }
       onClose();
+      if (navigateOnCreate && generated?.id) {
+        navigate(`/exam/${generated.id}`);
+      }
     } catch (err: any) {
       toast.error(err.message || 'Failed to generate mock exam. Please try again.');
     } finally {
@@ -249,18 +309,68 @@ export default function GenerateMockExamModal({
             <label className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5">
                 <Building2 className="w-4 h-4 text-[#FD4A32]" />
-                1. Select Exam Pattern / Blueprint
+                1. Select Company or Exam Pattern
               </span>
               <span className="text-[11px] font-normal text-gray-500">
-                {templates.length} patterns available
+                {filteredTemplates.length} of {templates.length} patterns
               </span>
             </label>
 
+            {/* Search & Company Cluster Filters */}
+            <div className="space-y-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={blueprintSearch}
+                  onChange={e => setBlueprintSearch(e.target.value)}
+                  placeholder="Search company (TCS, Accenture, Amazon, Wipro, Zoho, SQL, Essay)..."
+                  className="w-full pl-8 pr-8 py-1.5 rounded-xl bg-white dark:bg-[#18191c] border border-gray-200 dark:border-[#27292e] text-xs text-gray-900 dark:text-white placeholder-gray-400 focus:outline-hidden focus:border-[#FD4A32]"
+                />
+                {blueprintSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setBlueprintSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                {[
+                  { id: 'ALL', label: 'All Companies' },
+                  { id: 'IT_SERVICES', label: 'IT Services' },
+                  { id: 'PRODUCT_FAANG', label: 'Product & FAANG' },
+                  { id: 'FINTECH_SAAS', label: 'FinTech & SaaS' },
+                  { id: 'CORE_EMBEDDED', label: 'Core & Embedded' },
+                  { id: 'GENERAL', label: 'General Practice' },
+                ].map(pill => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setClusterFilter(pill.id as any)}
+                    className={`px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                      clusterFilter === pill.id
+                        ? 'bg-[#FD4A32] text-white'
+                        : 'bg-gray-100 dark:bg-[#202227] text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#27292e]'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {isTemplatesLoading ? (
               <div className="py-8 text-center text-xs text-gray-400">Loading exam blueprints...</div>
+            ) : filteredTemplates.length === 0 ? (
+              <div className="py-6 text-center text-xs text-gray-400 border border-dashed border-gray-200 dark:border-[#27292e] rounded-xl">
+                No matching company pattern found for "{blueprintSearch}".
+              </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {templates.map(tmpl => {
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
+                {filteredTemplates.map(tmpl => {
                   const isSelected = activeTemplate?.id === tmpl.id;
                   const qCount = tmpl.sections.reduce((acc, s) => acc + (Number(s.question_count) || 0), 0);
                   return (
@@ -432,8 +542,12 @@ export default function GenerateMockExamModal({
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Generate {activeTemplate?.duration_minutes || 90}-Min Exam</span>
+                  {navigateOnCreate ? <Play className="w-3.5 h-3.5 fill-current" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  <span>
+                    {navigateOnCreate
+                      ? `Generate & Start (${activeTemplate?.duration_minutes || 90}m)`
+                      : `Generate ${activeTemplate?.duration_minutes || 90}-Min Exam`}
+                  </span>
                 </>
               )}
             </button>

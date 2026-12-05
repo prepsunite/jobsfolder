@@ -52,7 +52,12 @@ import { supabase } from '@/lib/supabase';
 import { dataStore } from '@/services/dataStore';
 import { tpoService, isAttemptCompleted, getExamTimingStatus, canReviewSolutions, isStudentEligibleForExam } from '@/services/tpo.service';
 import { mockExamSubscriptionService } from '@/services/mockExamSubscription.service';
-import { mockExamBlueprintService } from '@/services/mockExamBlueprint.service';
+import {
+  mockExamBlueprintService,
+  BUILTIN_BLUEPRINTS,
+  COMPANY_BLUEPRINT_META,
+  type CompanyBlueprintCluster,
+} from '@/services/mockExamBlueprint.service';
 import { questionBankService, type TopicInventoryItem } from '@/services/questionBank.service';
 import type { MockExam, StudentExamAttempt } from '@/types/tpo';
 
@@ -118,7 +123,40 @@ export default function StudentExamsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCompanyFilter, setSelectedCompanyFilter] = useState<string>('ALL');
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
+  const [modalInitialCompanySlug, setModalInitialCompanySlug] = useState<string | null>(null);
+  const [companyMockSearch, setCompanyMockSearch] = useState('');
+  const [companyClusterFilter, setCompanyClusterFilter] = useState<'ALL' | CompanyBlueprintCluster>('ALL');
+  const [isCompanyPickerOpen, setIsCompanyPickerOpen] = useState<boolean>(true);
   const [isCreatePublicModalOpen, setIsCreatePublicModalOpen] = useState(false);
+
+  // Sync deep-link ?company=<slug> (e.g. from "Write Mock Test" on CompanyDetailPage)
+  useEffect(() => {
+    const companyParam = searchParams.get('company');
+    if (companyParam && companyParam.trim()) {
+      setModalInitialCompanySlug(companyParam.trim());
+      setIsGenerateModalOpen(true);
+    }
+  }, [searchParams]);
+
+  const companyCardsList = useMemo(() => {
+    const bpById = new Map(BUILTIN_BLUEPRINTS.map(b => [b.id, b]));
+    const q = companyMockSearch.trim().toLowerCase();
+    return COMPANY_BLUEPRINT_META.map(meta => {
+      const bp = bpById.get(meta.blueprintId);
+      const qCount = bp ? bp.sections.reduce((acc, s) => acc + (Number(s.question_count) || 0), 0) : 0;
+      return { meta, bp, qCount };
+    }).filter(item => {
+      if (!item.bp) return false;
+      if (companyClusterFilter !== 'ALL' && item.meta.cluster !== companyClusterFilter) return false;
+      if (!q) return true;
+      return (
+        item.meta.companyName.toLowerCase().includes(q) ||
+        item.meta.slug.toLowerCase().includes(q) ||
+        (item.bp.badge || '').toLowerCase().includes(q) ||
+        item.bp.sections.some(s => s.name.toLowerCase().includes(q) || String(s.section_type || '').toLowerCase().includes(q))
+      );
+    });
+  }, [companyMockSearch, companyClusterFilter]);
   const [selectedShareExam, setSelectedShareExam] = useState<MockExam | null>(null);
   const [isInstitutionalHeaderExpanded, setIsInstitutionalHeaderExpanded] = useState<boolean>(() => {
     try {
@@ -584,6 +622,122 @@ export default function StudentExamsPage() {
           )}
         </div>
       )}
+
+      {/* ── WRITE MOCK BY COMPANY (39 AUTHENTIC PATTERNS) ── */}
+      <div className="rounded-2xl border border-gray-200 dark:border-[#24262c] bg-white dark:bg-[#131417] p-4 sm:p-5 shadow-2xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-sm sm:text-base font-display font-black text-gray-900 dark:text-white flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#FD4A32]" />
+                <span>Write Mock by Company</span>
+              </h2>
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#FD4A32]/10 text-[#FD4A32]">
+                39 Companies Ready
+              </span>
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Select any target company to generate a realistic timed mock matching its official test rounds, topics, coding/SQL labs, and essay prompts.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsCompanyPickerOpen(prev => !prev)}
+            className="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-[#27292e] text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#1c1d22] cursor-pointer"
+          >
+            <span>{isCompanyPickerOpen ? 'Hide Companies' : 'Browse 39 Companies'}</span>
+            {isCompanyPickerOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+
+        {isCompanyPickerOpen && (
+          <div className="space-y-3 pt-1">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                {[
+                  { id: 'ALL', label: 'All (39)' },
+                  { id: 'IT_SERVICES', label: 'IT Services' },
+                  { id: 'PRODUCT_FAANG', label: 'Product & FAANG' },
+                  { id: 'FINTECH_SAAS', label: 'FinTech & SaaS' },
+                  { id: 'CORE_EMBEDDED', label: 'Core & Embedded' },
+                ].map(pill => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setCompanyClusterFilter(pill.id as any)}
+                    className={`px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                      companyClusterFilter === pill.id
+                        ? 'bg-[#FD4A32] text-white'
+                        : 'bg-gray-100 dark:bg-[#1c1d22] text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#25272d]'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+              <div className="relative w-full md:w-64">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="text"
+                  value={companyMockSearch}
+                  onChange={e => setCompanyMockSearch(e.target.value)}
+                  placeholder="Filter company or skill (SQL, Essay)..."
+                  className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-gray-200 dark:border-[#24262c] bg-gray-50/70 dark:bg-[#0e0f12] text-xs text-gray-900 dark:text-white focus:outline-hidden focus:border-[#FD4A32]"
+                />
+                {companyMockSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setCompanyMockSearch('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {companyCardsList.length === 0 ? (
+              <div className="py-6 text-center text-xs text-gray-400">No companies match "{companyMockSearch}".</div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 max-h-72 overflow-y-auto pr-1 custom-scrollbar">
+                {companyCardsList.map(({ meta, bp, qCount }) => (
+                  <button
+                    key={meta.slug}
+                    type="button"
+                    onClick={() => {
+                      setModalInitialCompanySlug(meta.slug);
+                      setIsGenerateModalOpen(true);
+                    }}
+                    className="group text-left p-3 rounded-xl border border-gray-200 dark:border-[#24262c] bg-gray-50/50 dark:bg-[#17181c] hover:border-[#FD4A32]/60 hover:bg-[#FD4A32]/[0.03] transition-all cursor-pointer flex flex-col justify-between gap-2"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-display font-bold text-xs text-gray-900 dark:text-white group-hover:text-[#FD4A32] transition-colors truncate">
+                          {meta.companyName}
+                        </span>
+                        {bp?.badge && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#FD4A32]/10 text-[#FD4A32] shrink-0">
+                            {bp.badge}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-gray-500 dark:text-gray-400 line-clamp-1">
+                        {bp?.sections.map(s => s.section_type || 'MCQ').filter((v, i, a) => a.indexOf(v) === i).join(' • ')}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-1.5 border-t border-gray-200/60 dark:border-[#22242a] text-[10px] font-mono text-gray-500 dark:text-gray-400">
+                      <span>{bp?.duration_minutes}m • {qCount} Qs</span>
+                      <span className="font-sans font-bold text-[#FD4A32] inline-flex items-center gap-0.5">
+                        Write Mock <ArrowRight className="w-3 h-3" />
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* ── FILTER & TABS BAR ── */}
       <div className="space-y-4">
@@ -1712,7 +1866,17 @@ export default function StudentExamsPage() {
       {/* ── GENERATE BLUEPRINT MOCK EXAM MODAL ── */}
       <GenerateMockExamModal
         isOpen={isGenerateModalOpen}
-        onClose={() => setIsGenerateModalOpen(false)}
+        initialCompanySlug={modalInitialCompanySlug}
+        navigateOnCreate={Boolean(modalInitialCompanySlug)}
+        onClose={() => {
+          setIsGenerateModalOpen(false);
+          setModalInitialCompanySlug(null);
+          if (searchParams.get('company')) {
+            const nextParams = new URLSearchParams(searchParams);
+            nextParams.delete('company');
+            setSearchParams(nextParams, { replace: true });
+          }
+        }}
         onExamCreated={() => {
           refetchExams();
           refetchUsage();

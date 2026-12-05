@@ -8,6 +8,7 @@ import { dataStore, likeStore, type ExamItem } from '@/services/dataStore';
 import { PaperService } from '@/services/paper.service';
 import { supabasePaymentService } from '@/services/supabasePaymentService';
 import { analyticsService } from '@/services/analytics.service';
+import { getBlueprintForCompany } from '@/services/mockExamBlueprint.service';
 import { useAuth, isSuperAdminEmail } from '@/contexts/AuthContext';
 import RichTextEditor from '@/components/RichTextEditor';
 import ContentRenderer from '@/components/ContentRenderer';
@@ -37,6 +38,7 @@ import {
   Share2,
   Eye,
   EyeOff,
+  Play,
 } from 'lucide-react';
 
 type TabType = 'aboutCompany' | 'aboutExam' | 'oldPapers';
@@ -700,7 +702,17 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {getBlueprintForCompany(slug || companyName) && (
+              <Link
+                to={`/student/exams?company=${encodeURIComponent(slug || companyName)}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#FD4A32] hover:bg-[#e03f29] text-white font-display font-bold text-xs uppercase tracking-wider shadow-xs transition-all shrink-0 cursor-pointer"
+              >
+                <Play className="w-3 h-3 fill-current" />
+                <span>Write Mock Test</span>
+              </Link>
+            )}
+
             {isAdmin && (
               <>
                 <button
@@ -1189,15 +1201,46 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
                   }}
                 />
               ) : (
-                <ContentRenderer
-                  content={
-                    activeTab === 'aboutCompany'
-                      ? (currentCompanyStoreItem.aboutCompany || '')
-                      : (currentExam.content || '')
-                  }
-                  emptyText="No details added yet."
-                  className="prose-headings:font-display prose-h3:text-[#FD4A32] dark:prose-h3:text-[#FD4A32]"
-                />
+                <>
+                  {activeTab === 'aboutExam' && (() => {
+                    const companyBlueprint = getBlueprintForCompany(slug || companyName);
+                    if (!companyBlueprint) return null;
+                    const qCount = companyBlueprint.sections.reduce((acc, s) => acc + (Number(s.question_count) || 0), 0);
+                    return (
+                      <div className="mb-5 p-4 rounded-xl bg-gradient-to-r from-[#FD4A32]/10 via-orange-50/70 to-transparent dark:from-[#FD4A32]/15 dark:via-[#1b1514] dark:to-transparent border border-[#FD4A32]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-[10px] font-display font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#FD4A32] text-white">
+                              Simulated Mock Available
+                            </span>
+                            <span className="text-xs font-mono font-bold text-gray-700 dark:text-gray-300">
+                              {companyBlueprint.duration_minutes} mins · {qCount} Qs · {companyBlueprint.sections.length} Sections
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-600 dark:text-gray-300">
+                            {companyBlueprint.description}
+                          </p>
+                        </div>
+                        <Link
+                          to={`/student/exams?company=${encodeURIComponent(slug || companyName)}`}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#FD4A32] hover:bg-[#e03f29] text-white text-xs font-display font-bold uppercase tracking-wider shadow-sm shrink-0 transition-all"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <span>Start {companyName} Mock</span>
+                        </Link>
+                      </div>
+                    );
+                  })()}
+                  <ContentRenderer
+                    content={
+                      activeTab === 'aboutCompany'
+                        ? (currentCompanyStoreItem.aboutCompany || '')
+                        : (currentExam.content || '')
+                    }
+                    emptyText="No details added yet."
+                    className="prose-headings:font-display prose-h3:text-[#FD4A32] dark:prose-h3:text-[#FD4A32]"
+                  />
+                </>
               )}
             </div>
           ) : (

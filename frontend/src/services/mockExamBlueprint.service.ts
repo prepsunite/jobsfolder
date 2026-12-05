@@ -1,9 +1,18 @@
 import { supabase } from '../lib/supabase';
 import type { MockExamTemplate } from '../types/tpo';
+import {
+  COMPANY_BLUEPRINT_META,
+  COMPANY_SPECIFIC_BLUEPRINTS,
+  type CompanyBlueprintCluster,
+  type CompanyBlueprintMeta,
+} from './companyMockBlueprints';
+
+export { COMPANY_BLUEPRINT_META, COMPANY_SPECIFIC_BLUEPRINTS };
+export type { CompanyBlueprintCluster, CompanyBlueprintMeta };
 
 const BLUEPRINTS_STORAGE_KEY = 'prepunite_mock_exam_blueprints';
 
-export const BUILTIN_BLUEPRINTS: MockExamTemplate[] = [
+const CORE_BUILTIN_BLUEPRINTS: MockExamTemplate[] = [
   {
     id: 'tmpl-aptitude-only',
     name: 'Aptitude-Only Full Mock Test (Quant, Reasoning, DI & Verbal)',
@@ -292,6 +301,35 @@ export const BUILTIN_BLUEPRINTS: MockExamTemplate[] = [
     ],
   },
 ];
+
+export const BUILTIN_BLUEPRINTS: MockExamTemplate[] = [
+  ...CORE_BUILTIN_BLUEPRINTS,
+  ...COMPANY_SPECIFIC_BLUEPRINTS,
+];
+
+export function getBlueprintForCompany(slugOrName?: string | null): MockExamTemplate | null {
+  if (!slugOrName) return null;
+  const clean = String(slugOrName).trim().toLowerCase();
+  if (!clean) return null;
+  const meta = COMPANY_BLUEPRINT_META.find(
+    (m) =>
+      m.slug.toLowerCase() === clean ||
+      m.companyName.toLowerCase() === clean ||
+      m.blueprintId.toLowerCase() === clean ||
+      m.companyName.toLowerCase().replace(/[^a-z0-9]/g, '') === clean.replace(/[^a-z0-9]/g, '')
+  );
+  if (meta) {
+    return BUILTIN_BLUEPRINTS.find((b) => b.id === meta.blueprintId) || null;
+  }
+  return (
+    BUILTIN_BLUEPRINTS.find(
+      (b) =>
+        b.id.toLowerCase() === clean ||
+        b.target_company.toLowerCase() === clean ||
+        b.target_company.toLowerCase().includes(clean)
+    ) || null
+  );
+}
 
 export const EXAM_PRESET_TEMPLATES = BUILTIN_BLUEPRINTS;
 
