@@ -340,6 +340,7 @@ export function sanitizeExamQuestionRow(row, kind) {
 
     return {
       id: row.id,
+      track: row.track || null,
       title: row.title,
       statement: row.description,
       description: row.description,
@@ -351,6 +352,7 @@ export function sanitizeExamQuestionRow(row, kind) {
       sample_output: row.sample_output,
       test_cases: visibleSamples,
       isCodingProblem: true,
+      isSqlProblem: row.track === 'SQL_PRACTICE',
     };
   }
 

@@ -93,12 +93,16 @@ export default function StudentExamReviewModal({
   const categorizedQuestions = useMemo(() => {
     return questions.map((q, idx) => {
       const resp = responses[q.id];
-      const isCoding = q.isCodingProblem;
+      const isEssay = Boolean(q.isEssayPrompt || String(q.id || '').startsWith('essay-'));
+      const isCoding = !isEssay && Boolean(q.isCodingProblem || q.isSqlProblem);
       
       let isCorrect = false;
       let isAnswered = false;
 
-      if (isCoding) {
+      if (isEssay) {
+        isAnswered = Boolean(resp?.essay_text && resp.essay_text.trim());
+        isCorrect = Boolean(resp?.is_correct);
+      } else if (isCoding) {
         isAnswered = Boolean(resp?.code_solution && resp.code_solution.trim());
         isCorrect = Boolean(resp?.test_cases_passed && resp.total_test_cases && resp.test_cases_passed === resp.total_test_cases);
       } else {
@@ -114,6 +118,7 @@ export default function StudentExamReviewModal({
         isAnswered,
         isCorrect,
         isCoding,
+        isEssay,
       };
     });
   }, [questions, responses]);
@@ -382,7 +387,7 @@ export default function StudentExamReviewModal({
                   </div>
 
                   {/* Options List (for MCQs) */}
-                  {!currentItem.isCoding && currentItem.question.options && (
+                  {!currentItem.isCoding && !currentItem.isEssay && currentItem.question.options && (
                     <div className="space-y-2.5 pt-1">
                       {currentItem.question.options.map((opt: string, optIdx: number) => {
                         const isStudentPick = currentItem.response?.selected_option !== null && currentItem.response?.selected_option !== undefined && Number(currentItem.response.selected_option) === optIdx;
@@ -433,6 +438,43 @@ export default function StudentExamReviewModal({
                           </div>
                         );
                       })}
+                    </div>
+                  )}
+
+                  {/* Essay / Written Communication Candidate Review */}
+                  {currentItem.isEssay && (
+                    <div className="space-y-4 pt-2 text-xs">
+                      <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                        <div>
+                          <span className="text-[10px] font-bold text-slate-400 uppercase block">Word Count &amp; Marks</span>
+                          <strong className="text-sm text-slate-900 dark:text-white">
+                            {currentItem.response?.word_count ?? 0} words • {currentItem.response?.marks_earned ?? 0} Marks
+                          </strong>
+                        </div>
+                        <span className={`px-3 py-1 rounded-xl text-xs font-bold ${currentItem.isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                          {currentItem.isCorrect ? 'Threshold Met' : 'Needs Improvement'}
+                        </span>
+                      </div>
+
+                      {Array.isArray(currentItem.response?.essay_feedback) && currentItem.response.essay_feedback.length > 0 && (
+                        <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/50 space-y-1 text-indigo-900 dark:text-indigo-200">
+                          <span className="text-[10px] font-bold uppercase block">Automated Rubric Feedback:</span>
+                          <ul className="list-disc pl-4 space-y-0.5">
+                            {currentItem.response.essay_feedback.map((fb: string, fIdx: number) => (
+                              <li key={fIdx}>{fb}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                          Your Submitted Written Response:
+                        </span>
+                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 whitespace-pre-wrap leading-relaxed">
+                          {currentItem.response?.essay_text || 'No response submitted.'}
+                        </div>
+                      </div>
                     </div>
                   )}
 

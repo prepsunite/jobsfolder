@@ -327,6 +327,299 @@ export async function resolveServerTestCases(supabaseAdmin, problemId) {
   }
 }
 
+function stripSqlCommentsAndStrings(sqlText) {
+  let out = '';
+  let i = 0;
+  const n = sqlText.length;
+  while (i < n) {
+    const ch = sqlText[i];
+    if (ch === '-' && i + 1 < n && sqlText[i + 1] === '-') {
+      while (i < n && sqlText[i] !== '\n') i++;
+      out += ' ';
+      continue;
+    }
+    if (ch === '/' && i + 1 < n && sqlText[i + 1] === '*') {
+      i += 2;
+      while (i + 1 < n && !(sqlText[i] === '*' && sqlText[i + 1] === '/')) i++;
+      i += 2;
+      out += ' ';
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      const quote = ch;
+      i++;
+      while (i < n) {
+        if (sqlText[i] === quote) {
+          if (i + 1 < n && sqlText[i + 1] === quote) {
+            i += 2;
+            continue;
+          }
+          i++;
+          break;
+        }
+        i++;
+      }
+      out += ' ';
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+function normSqlVal(v) {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'boolean') return v ? 1 : 0;
+  if (typeof v === 'number' || typeof v === 'bigint') {
+    const num = Number(v);
+    if (!Number.isFinite(num)) return String(v);
+    return Number.isInteger(num) ? Math.trunc(num) : Math.round(num * 1e6) / 1e6;
+  }
+  return String(v).trim();
+}
+
+function sqlRowsEqual(actualCols, actualRows, expCols, expRows, ordered = false) {
+  if (actualCols.length !== expCols.length) {
+    return {
+      ok: false,
+      reason: `Column count mismatch: expected ${expCols.length} column(s) ${JSON.stringify(expCols)}, got ${actualCols.length} ${JSON.stringify(actualCols)}.`,
+    };
+  }
+  const lowerAct = actualCols.map((c) => String(c).trim().toLowerCase());
+  const lowerExp = expCols.map((c) => String(c).trim().toLowerCase());
+  if (lowerAct.some((c, i) => c !== lowerExp[i])) {
+    return {
+      ok: false,
+      reason: `Column mismatch: expected ${JSON.stringify(expCols)}, got ${JSON.stringify(actualCols)}. Check column order and AS aliases.`,
+    };
+  }
+
+  const normAct = actualRows.map((row) => row.map(normSqlVal));
+  const normExp = expRows.map((row) => row.map(normSqlVal));
+  if (normAct.length !== normExp.length) {
+    return {
+      ok: false,
+      reason: `Row count mismatch: expected ${normExp.length} row(s), got ${normAct.length}.`,
+    };
+  }
+
+  const cellEq = (a, b) => {
+    if (a === null || b === null) return a === b;
+    if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 1e-4;
+    return a === b;
+  };
+  const rowEq = (r1, r2) => r1.every((val, idx) => cellEq(val, r2[idx]));
+
+  if (ordered) {
+    for (let idx = 0; idx < normAct.length; idx++) {
+      if (!rowEq(normAct[idx], normExp[idx])) {
+        return { ok: false, reason: `Row ${idx + 1} mismatch (ordering matters for this query).` };
+      }
+    }
+    return { ok: true, reason: '' };
+  }
+
+  const matched = new Array(normExp.length).fill(false);
+  for (const ra of normAct) {
+    let found = false;
+    for (let j = 0; j < normExp.length; j++) {
+      if (!matched[j] && rowEq(ra, normExp[j])) {
+        matched[j] = true;
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      return { ok: false, reason: 'Result rows do not match expected output rows.' };
+    }
+  }
+  return { ok: true, reason: '' };
+}
+
+async function executeSqlTestCasesServer({
+  sourceCode,
+  testCases,
+  supabaseAdmin,
+  problemId,
+  userEmail,
+  attemptId,
+  examMode,
+  isSubmit,
+}) {
+  let DatabaseSync;
+  try {
+    ({ DatabaseSync } = await import('node:sqlite'));
+  } catch {
+    return { status: 'SQL_SERVER_UNAVAILABLE' };
+  }
+
+  const rawQ = String(sourceCode || '').trim();
+  const makeCompileFail = (msg) => ({
+    status: 'COMPILATION_ERROR',
+    passedCount: 0,
+    totalCount: testCases.length,
+    isAllPassed: false,
+    compileError: msg,
+    cases: testCases.map((tc, i) => ({
+      caseIndex: i + 1,
+      isHidden: Boolean(tc.is_hidden),
+      status: i === 0 ? 'COMPILATION_ERROR' : 'SKIPPED',
+      passed: false,
+      error: i === 0 ? msg : undefined,
+      timeMs: 0,
+    })),
+    verdictToken: null,
+  });
+
+  if (!rawQ) return makeCompileFail('Query is empty.');
+
+  const noComments = rawQ
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/--[^\n]*/g, ' ')
+    .trim()
+    .replace(/;+$/, '')
+    .trim();
+  const strippedLiterals = stripSqlCommentsAndStrings(rawQ).trim().replace(/;+$/, '').trim();
+  if (strippedLiterals.includes(';')) {
+    return makeCompileFail('Please submit a single SELECT or WITH query (multiple SQL statements are not allowed).');
+  }
+
+  const firstWord = (noComments.match(/^([A-Za-z_]+)/)?.[1] || '').toUpperCase();
+  if (firstWord !== 'SELECT' && firstWord !== 'WITH') {
+    return makeCompileFail('Only read-only SELECT / WITH queries are permitted in the SQL workspace.');
+  }
+
+  const forbiddenMatch = strippedLiterals.match(
+    /\b(DROP|DELETE|UPDATE|INSERT|ALTER|ATTACH|DETACH|PRAGMA|VACUUM|REPLACE|CREATE)\b/i
+  );
+  if (forbiddenMatch) {
+    return makeCompileFail(
+      `Disallowed SQL keyword '${forbiddenMatch[1].toUpperCase()}' detected. Write a read-only SELECT / WITH query.`
+    );
+  }
+
+  const cleanExec = rawQ.replace(/\/\*[\s\S]*?\*\//g, ' ').trim().replace(/;+$/, '').trim();
+  const isMockExamEval = Boolean(attemptId || examMode);
+  const evaluatedCases = [];
+  let passedCount = 0;
+  let overallStatus = 'ACCEPTED';
+  let maxRuntimeMs = 0;
+
+  for (let i = 0; i < testCases.length; i++) {
+    const tc = testCases[i] || {};
+    const isHidden = Boolean(tc.is_hidden);
+    const setupSql = String(tc.input || '');
+    const expectedJson = String(tc.expected_output || tc.output || tc.expectedOutput || tc.expected || '').trim();
+    const t0 = Date.now();
+    let db = null;
+
+    try {
+      db = new DatabaseSync(':memory:');
+      if (setupSql.trim()) db.exec(setupSql);
+      const stmt = db.prepare(cleanExec);
+      const cols = stmt.columns().map((c) => c.name);
+      const objRows = stmt.all();
+      const rows = objRows.map((r) => cols.map((c) => r[c]));
+      const timeMs = Date.now() - t0;
+      maxRuntimeMs = Math.max(maxRuntimeMs, timeMs);
+
+      const actualJson = JSON.stringify({ columns: cols, rows });
+      let ok = true;
+      let reason = '';
+      if (expectedJson) {
+        const expObj = JSON.parse(expectedJson);
+        const ordered = setupSql.toLowerCase().includes('-- @ordered') || Boolean(expObj.ordered);
+        const cmp = sqlRowsEqual(cols, rows, expObj.columns || [], expObj.rows || [], ordered);
+        ok = cmp.ok;
+        reason = cmp.reason;
+      }
+
+      if (ok) {
+        passedCount++;
+        evaluatedCases.push({
+          caseIndex: i + 1,
+          isHidden,
+          status: 'PASSED',
+          passed: true,
+          ...(isHidden ? {} : { input: setupSql, expected: expectedJson, actual: actualJson }),
+          timeMs,
+        });
+      } else {
+        if (overallStatus === 'ACCEPTED') overallStatus = 'WRONG_ANSWER';
+        evaluatedCases.push({
+          caseIndex: i + 1,
+          isHidden,
+          status: 'WRONG_ANSWER',
+          passed: false,
+          error: isHidden ? 'Output mismatch on hidden dataset.' : reason,
+          ...(isHidden ? {} : { input: setupSql, expected: expectedJson, actual: actualJson }),
+          timeMs,
+        });
+        if (isSubmit && !isMockExamEval) break;
+      }
+    } catch (sqlErr) {
+      if (overallStatus === 'ACCEPTED') overallStatus = 'RUNTIME_ERROR';
+      evaluatedCases.push({
+        caseIndex: i + 1,
+        isHidden,
+        status: 'RUNTIME_ERROR',
+        passed: false,
+        error: isHidden ? 'SQLite runtime error on hidden test case.' : `SQLite Error: ${sqlErr?.message || sqlErr}`,
+        ...(isHidden ? {} : { input: setupSql, expected: expectedJson, actual: `SQLite Error: ${sqlErr?.message || sqlErr}` }),
+        timeMs: Date.now() - t0,
+      });
+    } finally {
+      try {
+        db?.close();
+      } catch {}
+    }
+  }
+
+  let submissionRecord = null;
+  if ((isSubmit || isMockExamEval) && problemId && userEmail && supabaseAdmin) {
+    try {
+      const { data: rpcRes, error: rpcErr } = await supabaseAdmin.rpc('record_verified_coding_submission', {
+        p_user_email: userEmail,
+        p_problem_id: problemId,
+        p_language: 'sql',
+        p_source_code: sourceCode,
+        p_status: overallStatus,
+        p_runtime_ms: maxRuntimeMs,
+        p_memory_kb: 0,
+        p_passed_cases: passedCount,
+        p_total_cases: testCases.length,
+        p_error_output: null,
+      });
+      if (!rpcErr) submissionRecord = rpcRes;
+    } catch {}
+  }
+
+  const verdictToken =
+    attemptId && problemId && userEmail
+      ? signCodingVerdict({
+          attemptId,
+          problemId,
+          langKey: 'sql',
+          sourceCode,
+          passedCount,
+          totalCount: testCases.length,
+          userEmail,
+        })
+      : null;
+
+  return {
+    status: overallStatus,
+    passedCount,
+    totalCount: testCases.length,
+    isAllPassed: passedCount === testCases.length && testCases.length > 0,
+    compileError: null,
+    cases: evaluatedCases,
+    submission: submissionRecord,
+    verdictToken,
+  };
+}
+
 export async function executeProblemAgainstDb({
   supabaseAdmin,
   problemId,
@@ -374,6 +667,19 @@ export async function executeProblemAgainstDb({
       cases: [],
       verdictToken: null,
     };
+  }
+
+  if (langKey === 'sql') {
+    return await executeSqlTestCasesServer({
+      sourceCode,
+      testCases,
+      supabaseAdmin,
+      problemId,
+      userEmail,
+      attemptId,
+      examMode,
+      isSubmit,
+    });
   }
 
   const executeOne = (stdinText) => executeJudge0WithFallback(stdinText, sourceCode, langId, hosts);
@@ -656,6 +962,13 @@ export default async function handler(req, res) {
 
     if (result?.isCustom) {
       return res.status(200).json(result);
+    }
+
+    if (result?.status === 'SQL_SERVER_UNAVAILABLE') {
+      return res.status(501).json({
+        error: 'Server SQLite runtime unavailable; execute in browser SQLite sandbox.',
+        status: 'SQL_SERVER_UNAVAILABLE',
+      });
     }
 
     if (result?.status === 'NO_TEST_CASES') {

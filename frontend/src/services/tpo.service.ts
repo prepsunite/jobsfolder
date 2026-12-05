@@ -19,6 +19,13 @@ import {
   isProblemTestable,
   CAMPUS_DSA_EXAM_PROBLEMS,
 } from './campusDsaExamDataset';
+import {
+  ESSAY_PROMPTS,
+  evaluateEssayResponse,
+  getEssayPromptById,
+  sanitizeEssayPromptForExam,
+} from './essayPromptsData';
+import { getSqlPracticeTestCases } from './sqlPracticeTestCases';
 import type {
   College,
   CollegeBatch,
@@ -486,9 +493,9 @@ async function resolveCategoryTopicIds(categorySlug: string): Promise<string[]> 
 async function poolQuestionsForExamSection(
   sec: {
     name?: string;
-    section_type?: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ';
+    section_type?: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ' | 'SQL' | 'ESSAY';
     category?: string;
-    coding_track?: 'PROGRAMMING_150' | 'CAMPUS_DSA';
+    coding_track?: 'PROGRAMMING_150' | 'CAMPUS_DSA' | 'SQL_PRACTICE';
     difficulty?: string;
     topic_ids?: string[];
   },
@@ -498,13 +505,33 @@ async function poolQuestionsForExamSection(
 ): Promise<{
   questionIds: string[];
   isCodingSection: boolean;
+  isSqlSection?: boolean;
+  isEssaySection?: boolean;
   isTechnicalMcq: boolean;
 }> {
   const questionIds: string[] = [];
   const topicIds = sec.topic_ids || [];
   const nameLower = (sec.name || '').toLowerCase();
-  const isCodingSection = sec.section_type === 'CODING' || sec.category === 'coding';
+  const isEssaySection =
+    sec.section_type === 'ESSAY' ||
+    sec.category === 'essay' ||
+    sec.category === 'written-communication' ||
+    nameLower.includes('essay writing') ||
+    nameLower.includes('written communication') ||
+    nameLower.includes('email writing');
+  const isSqlSection =
+    !isEssaySection &&
+    (sec.section_type === 'SQL' ||
+      sec.coding_track === 'SQL_PRACTICE' ||
+      sec.category === 'sql' ||
+      topicIds.some(t => String(t).toUpperCase().startsWith('SQL_')) ||
+      nameLower.includes('sql query') ||
+      nameLower.includes('sql coding'));
+  const isCodingSection =
+    !isEssaySection &&
+    (isSqlSection || sec.section_type === 'CODING' || sec.category === 'coding');
   const isExplicitTechMcq =
+    !isEssaySection &&
     !isCodingSection &&
     (sec.section_type === 'TECHNICAL_MCQ' ||
       sec.category === 'technical-mcqs' ||
@@ -512,6 +539,7 @@ async function poolQuestionsForExamSection(
       topicIds.some(t => t.startsWith('mcq-')) ||
       nameLower.includes('technical mcq'));
   const isTechAptitudeOrPseudo =
+    !isEssaySection &&
     !isCodingSection &&
     !isExplicitTechMcq &&
     (sec.category === 'technical-aptitude' ||
@@ -522,8 +550,49 @@ async function poolQuestionsForExamSection(
       nameLower.includes('pseudocode') ||
       nameLower.includes('pseudo-code'));
 
+  if (isEssaySection) {
+    const targetDiff = (sec.difficulty || 'ALL').toUpperCase();
+    const catFiltered =
+      topicIds.length > 0
+        ? ESSAY_PROMPTS.filter(p =>
+            topicIds.some(t => String(t).toUpperCase() === p.category.toUpperCase() || t === p.id)
+          )
+        : ESSAY_PROMPTS;
+    const basePool = catFiltered.length > 0 ? catFiltered : ESSAY_PROMPTS;
+    const diffFiltered =
+      targetDiff !== 'ALL'
+        ? basePool.filter(p => String(p.difficulty || '').toUpperCase() === targetDiff)
+        : basePool;
+    const finalPool = diffFiltered.length > 0 ? diffFiltered : basePool;
+
+    for (const p of fisherYatesShuffle(finalPool)) {
+      if (!usedQuestionIds.has(p.id)) {
+        usedQuestionIds.add(p.id);
+        questionIds.push(p.id);
+        if (questionIds.length >= neededCount) break;
+      }
+    }
+    if (questionIds.length < neededCount) {
+      for (const p of fisherYatesShuffle(ESSAY_PROMPTS)) {
+        if (!usedQuestionIds.has(p.id)) {
+          usedQuestionIds.add(p.id);
+          questionIds.push(p.id);
+          if (questionIds.length >= neededCount) break;
+        }
+      }
+    }
+    return {
+      questionIds,
+      isCodingSection: false,
+      isSqlSection: false,
+      isEssaySection: true,
+      isTechnicalMcq: false,
+    };
+  }
+
   if (isCodingSection) {
     try {
+      const effectiveTrack = isSqlSection ? 'SQL_PRACTICE' : sec.coding_track;
       const CODING_TOPIC_TO_DB_CATEGORIES: Record<string, string[]> = {
         'TWO_POINTERS': ['POINTERS_ARRAYS', 'TWO_POINTERS'],
         'SLIDING_WINDOW': ['POINTERS_ARRAYS', 'SLIDING_WINDOW'],
@@ -548,6 +617,13 @@ async function poolQuestionsForExamSection(
         'RECURSION': ['RECURSION', 'EXHAUSTIVE_SEARCH_DP'],
         'BIT_MANIPULATION': ['BIT_MANIPULATION'],
         'SEARCHING': ['SEARCHING', 'SEARCH_INTERVALS', 'SEARCHING_SORTING'],
+        'SQL_SELECT': ['SQL_SELECT'],
+        'SQL_AGGREGATION': ['SQL_AGGREGATION'],
+        'SQL_JOINS': ['SQL_JOINS'],
+        'SQL_SUBQUERIES': ['SQL_SUBQUERIES'],
+        'SQL_WINDOW_FUNCTIONS': ['SQL_WINDOW_FUNCTIONS'],
+        'SQL_ADVANCED': ['SQL_ADVANCED'],
+        'SQL': ['SQL_SELECT', 'SQL_AGGREGATION', 'SQL_JOINS', 'SQL_SUBQUERIES', 'SQL_WINDOW_FUNCTIONS', 'SQL_ADVANCED'],
       };
       const CODING_TOPIC_TITLE_KEYWORDS: Record<string, string[]> = {
         'LINKED_LISTS': ['list', 'linked list', 'node', 'cycle', 'reverse list', 'sort list', 'merge list', 'reorder list'],
@@ -559,12 +635,15 @@ async function poolQuestionsForExamSection(
         'SEARCHING_SORTING': ['search', 'binary search', 'sort', 'rotated', 'median', 'peak', 'find minimum'],
       };
 
-      const { data: dbCodingRows } = await supabase
+      let tpQuery = supabase
         .from('technical_problems')
         .select('id, title, category, topic_id, track, level, test_cases, sample_cases, sample_input, sample_output')
         .or('is_deleted.is.null,is_deleted.eq.false')
-        .or('is_hidden.is.null,is_hidden.eq.false')
-        .limit(500);
+        .or('is_hidden.is.null,is_hidden.eq.false');
+      if (effectiveTrack) {
+        tpQuery = tpQuery.eq('track', effectiveTrack);
+      }
+      const { data: dbCodingRows } = await tpQuery.limit(1000);
 
       let allProblems: any[] = Array.isArray(dbCodingRows) && dbCodingRows.length > 0 ? dbCodingRows : [];
 
@@ -572,7 +651,7 @@ async function poolQuestionsForExamSection(
       if (allProblems.length === 0) {
         try {
           const { data: rpcProbs } = await supabase.rpc('get_practice_technical_problems', {
-            p_track: null,
+            p_track: effectiveTrack || null,
             p_category: null,
           });
           if (Array.isArray(rpcProbs) && rpcProbs.length > 0) {
@@ -4650,7 +4729,15 @@ export const tpoService = {
           );
           sec.question_ids = pooled.questionIds;
           if (!sec.section_type) {
-            sec.section_type = pooled.isCodingSection ? 'CODING' : pooled.isTechnicalMcq ? 'TECHNICAL_MCQ' : 'MCQ';
+            sec.section_type = pooled.isEssaySection
+              ? 'ESSAY'
+              : pooled.isSqlSection
+                ? 'SQL'
+                : pooled.isCodingSection
+                  ? 'CODING'
+                  : pooled.isTechnicalMcq
+                    ? 'TECHNICAL_MCQ'
+                    : 'MCQ';
           }
           updatedSections[i] = sec;
         }
@@ -5029,7 +5116,7 @@ export const tpoService = {
       },
       template.sections.map(s => ({
         name: s.name,
-        section_type: s.section_type || (s.category === 'coding' ? 'CODING' : 'MCQ'),
+        section_type: s.section_type || (s.category === 'coding' ? 'CODING' : s.category === 'sql' ? 'SQL' : s.category === 'essay' ? 'ESSAY' : 'MCQ'),
         question_count: s.question_count,
         marks_per_correct: s.marks_per_correct,
         negative_marking: s.negative_marking,
@@ -5098,7 +5185,7 @@ export const tpoService = {
       },
       template.sections.map(s => ({
         name: s.name,
-        section_type: s.section_type || (s.category === 'coding' ? 'CODING' : 'MCQ'),
+        section_type: s.section_type || (s.category === 'coding' ? 'CODING' : s.category === 'sql' ? 'SQL' : s.category === 'essay' ? 'ESSAY' : 'MCQ'),
         question_count: s.question_count,
         marks_per_correct: s.marks_per_correct,
         negative_marking: s.negative_marking,
@@ -5180,14 +5267,14 @@ export const tpoService = {
     examData: Omit<MockExam, 'id' | 'created_at'>,
     sectionConfigs: {
       name: string;
-      section_type?: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ';
+      section_type?: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ' | 'SQL' | 'ESSAY';
       topic_ids: string[];
       question_count: number;
       difficulty?: string;
       marks_per_correct: number;
       negative_marking: number;
       duration_minutes?: number;
-      coding_track?: 'PROGRAMMING_150' | 'CAMPUS_DSA';
+      coding_track?: 'PROGRAMMING_150' | 'CAMPUS_DSA' | 'SQL_PRACTICE';
       category?: string;
       random_sampling?: boolean;
     }[]
@@ -5239,7 +5326,15 @@ export const tpoService = {
         mock_exam_id: examId,
         name: sec.name,
         section_order: idx + 1,
-        section_type: pooled.isCodingSection ? 'CODING' : pooled.isTechnicalMcq ? 'TECHNICAL_MCQ' : 'MCQ',
+        section_type: pooled.isEssaySection
+          ? 'ESSAY'
+          : pooled.isSqlSection
+            ? 'SQL'
+            : pooled.isCodingSection
+              ? 'CODING'
+              : pooled.isTechnicalMcq
+                ? 'TECHNICAL_MCQ'
+                : 'MCQ',
         category: sec.category,
         coding_track: sec.coding_track,
         difficulty: (sec.difficulty as 'ALL' | 'EASY' | 'MEDIUM' | 'HARD' | undefined) || undefined,
@@ -6238,22 +6333,29 @@ export const tpoService = {
       try {
         const { data: codingData } = await supabase
           .from('technical_problems')
-          .select('id, title, description, constraints, sample_input, sample_output, sample_cases, test_cases, level, category')
+          .select('id, track, title, description, constraints, sample_input, sample_output, sample_cases, test_cases, level, category')
           .in('id', missingIds);
 
         if (codingData && codingData.length > 0) {
           codingData.forEach((p: any) => {
+            const isSqlProblem = p.track === 'SQL_PRACTICE';
             let parsedTc = Array.isArray(p.sample_cases) && p.sample_cases.length > 0 ? p.sample_cases : p.test_cases;
             if (typeof parsedTc === 'string' && parsedTc.trim().startsWith('[')) {
               try { parsedTc = JSON.parse(parsedTc); } catch {}
             }
-            const visibleOnly = Array.isArray(parsedTc) ? parsedTc.filter((tc: any) => !tc?.is_hidden) : [];
-            const enriched = enrichCodingProblemForExam({
-              ...p,
-              test_cases: visibleOnly,
-            });
+            const sqlSuite = isSqlProblem ? getSqlPracticeTestCases(p.id, Array.isArray(parsedTc) ? parsedTc : []) : null;
+            const visibleOnly = isSqlProblem
+              ? (sqlSuite?.sampleCases || []).map((tc: any) => ({ ...tc, is_hidden: false }))
+              : (Array.isArray(parsedTc) ? parsedTc.filter((tc: any) => !tc?.is_hidden) : []);
+            const enriched = isSqlProblem
+              ? { ...p, test_cases: visibleOnly }
+              : enrichCodingProblemForExam({
+                  ...p,
+                  test_cases: visibleOnly,
+                });
             rawQuestions.push({
               id: enriched.id,
+              track: p.track || null,
               title: enriched.title,
               statement: enriched.statement || enriched.description,
               description: enriched.description,
@@ -6266,6 +6368,7 @@ export const tpoService = {
               test_cases: visibleOnly,
               testCases: visibleOnly,
               isCodingProblem: true,
+              isSqlProblem,
             });
           });
         }
@@ -6369,6 +6472,16 @@ export const tpoService = {
           }
         });
       } catch {}
+    }
+
+    // 1d-2. Curated Essay & Written Communication prompts ('essay-*')
+    foundIds = new Set(rawQuestions.map(q => q.id));
+    missingIds = questionIds.filter(id => !foundIds.has(id) && String(id).startsWith('essay-'));
+    if (missingIds.length > 0) {
+      missingIds.forEach(mId => {
+        const ep = getEssayPromptById(mId);
+        if (ep) rawQuestions.push(sanitizeEssayPromptForExam(ep, false));
+      });
     }
 
     // 1e. Fallback: Check dataStore.getTopicQuestions() for any still unresolved Aptitude MCQs
@@ -6809,7 +6922,23 @@ export const tpoService = {
         totalQuestions++;
 
         const resp = responses[qId];
-        const isCodingSection = section.section_type === 'CODING' || section.category === 'coding';
+        const isEssaySection =
+          section.section_type === 'ESSAY' ||
+          section.category === 'essay' ||
+          section.category === 'written-communication' ||
+          String(qId).startsWith('essay-');
+        const isCodingSection =
+          !isEssaySection &&
+          (section.section_type === 'CODING' ||
+            section.section_type === 'SQL' ||
+            section.category === 'coding' ||
+            section.category === 'sql');
+        const essayText =
+          typeof resp?.essay_text === 'string'
+            ? resp.essay_text
+            : typeof resp?.selected_text === 'string'
+              ? resp.selected_text
+              : '';
         const hasCodeSubmitted = Boolean(
           (resp?.code_solution &&
           !isTemplateOrEmptyCode(resp.code_solution, resp.code_language)) ||
@@ -6817,7 +6946,40 @@ export const tpoService = {
         );
         const hasSelected = resp && resp.selected_option !== null && resp.selected_option !== undefined && (resp.selected_option as unknown) !== '';
 
-        if (isCodingSection || hasCodeSubmitted) {
+        if (isEssaySection) {
+          if (essayText.trim()) {
+            secAttempted++;
+            totalAttempted++;
+            const promptObj = getEssayPromptById(qId);
+            const evalRes = evaluateEssayResponse(promptObj, essayText, marksPerQ);
+            secScore += evalRes.marksEarned;
+            if (evalRes.isPassed) {
+              secCorrect++;
+              totalCorrect++;
+            } else {
+              secIncorrect++;
+              totalIncorrect++;
+            }
+            gradedResponses[qId] = {
+              ...resp,
+              essay_text: essayText,
+              word_count: evalRes.wordCount,
+              essay_feedback: evalRes.feedback,
+              marks_earned: evalRes.marksEarned,
+              is_correct: evalRes.isPassed,
+            };
+          } else {
+            secUnattempted++;
+            totalUnattempted++;
+            gradedResponses[qId] = {
+              ...resp,
+              essay_text: '',
+              word_count: 0,
+              marks_earned: 0,
+              is_correct: false,
+            };
+          }
+        } else if (isCodingSection || hasCodeSubmitted) {
           if (hasCodeSubmitted) {
             secAttempted++;
             totalAttempted++;
@@ -7016,6 +7178,8 @@ export const tpoService = {
         selected_text: resp.selected_text,
         code_solution: resp.code_solution,
         code_language: resp.code_language,
+        essay_text: resp.essay_text,
+        word_count: resp.word_count,
         verdictToken: resp.verdictToken,
         time_spent_sec: Number(resp.time_spent_sec || 0),
         marked_review: Boolean(resp.marked_review),
@@ -7269,13 +7433,14 @@ export const tpoService = {
       try {
         const { data: codingData } = await supabase
           .from('technical_problems')
-          .select('id, title, description, constraints, sample_input, sample_output, explanation, test_cases, solutions, level, category')
+          .select('id, track, title, description, constraints, sample_input, sample_output, explanation, test_cases, solutions, level, category')
           .in('id', missingIds);
 
         if (codingData && codingData.length > 0) {
           codingData.forEach(p => {
             questions.push({
               id: p.id,
+              track: p.track || null,
               title: p.title,
               statement: p.description,
               description: p.description,
@@ -7289,11 +7454,19 @@ export const tpoService = {
               test_cases: p.test_cases,
               solutions: p.solutions,
               isCodingProblem: true,
+              isSqlProblem: p.track === 'SQL_PRACTICE',
             });
           });
         }
       } catch {}
     }
+
+    // Hydrate essay prompts in solution review fallback
+    const foundPostSql = new Set(questions.map(q => q.id));
+    questionIds.filter(id => !foundPostSql.has(id) && String(id).startsWith('essay-')).forEach(id => {
+      const ep = getEssayPromptById(id);
+      if (ep) questions.push(sanitizeEssayPromptForExam(ep, true));
+    });
 
     // Check technical MCQs
     const stillFound = new Set(questions.map(q => q.id));
@@ -7407,13 +7580,14 @@ export const tpoService = {
       try {
         const { data: codingData } = await supabase
           .from('technical_problems')
-          .select('id, title, description, constraints, sample_input, sample_output, explanation, test_cases, solutions, level, category')
+          .select('id, track, title, description, constraints, sample_input, sample_output, explanation, test_cases, solutions, level, category')
           .in('id', missingCoding);
 
         if (codingData && codingData.length > 0) {
           codingData.forEach(p => {
             questions.push({
               id: p.id,
+              track: p.track || null,
               title: p.title,
               statement: p.description,
               description: p.description,
@@ -7427,11 +7601,19 @@ export const tpoService = {
               test_cases: p.test_cases,
               solutions: p.solutions,
               isCodingProblem: true,
+              isSqlProblem: p.track === 'SQL_PRACTICE',
             });
           });
         }
       } catch {}
     }
+
+    // Hydrate essay prompts in full exam paper fallback
+    const foundBeforeEssay = new Set(questions.map(q => q.id));
+    allQIds.filter(id => !foundBeforeEssay.has(id) && String(id).startsWith('essay-')).forEach(id => {
+      const ep = getEssayPromptById(id);
+      if (ep) questions.push(sanitizeEssayPromptForExam(ep, true));
+    });
 
     // 3. Technical MCQs
     const stillFound = new Set(questions.map(q => q.id));

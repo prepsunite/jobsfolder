@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Code2,
+  Database,
   Terminal,
   Play,
   RotateCcw,
@@ -20,6 +21,7 @@ import {
   FileCode,
 } from 'lucide-react';
 import QuestionRichContent from '@/components/QuestionRichContent';
+import { SqlResultTable, SqlSetupTablesView } from '@/components/SqlTableView';
 import CompilerOverloadedModal from '@/components/technical/CompilerOverloadedModal';
 import type { StudentExamResponse } from '@/types/tpo';
 import {
@@ -29,17 +31,20 @@ import {
   normalizeStdin,
   STARTER_TEMPLATES,
   LANGUAGE_LABELS,
+  SQL_LANGUAGE_LABELS,
   type TestCaseRunResult,
   type EvaluatedTestCase,
 } from '@/services/codeExecution.service';
 import Editor from '@monaco-editor/react';
 import { getCampusDsaExamProblem } from '@/services/campusDsaExamDataset';
+import { getSqlPracticeTestCases } from '@/services/sqlPracticeTestCases';
 
 const MONACO_LANGUAGE_MAP: Record<string, string> = {
   python: 'python',
   cpp: 'cpp',
   java: 'java',
   c: 'c',
+  sql: 'sql',
 };
 
 interface TestCaseItem {
@@ -70,6 +75,9 @@ interface MockExamCodingWorkspaceProps {
     testCases?: TestCaseItem[];
     solutions?: Record<string, string>;
     difficulty?: string;
+    track?: string | null;
+    topic_id?: string;
+    isSqlProblem?: boolean;
   };
   sectionName?: string;
   questionIndex: number;
@@ -124,7 +132,16 @@ export default function MockExamCodingWorkspace({
   disableQuestionCopy = true,
   onExternalPasteBlocked,
 }: MockExamCodingWorkspaceProps) {
-  const initialLang = savedResponse?.code_language || 'python';
+  const isSqlProblem = Boolean(
+    question.isSqlProblem ||
+    question.track === 'SQL_PRACTICE' ||
+    String(question.id || '').startsWith('sql-') ||
+    String(question.topic_id || '').toUpperCase().startsWith('SQL_') ||
+    sectionName?.toLowerCase().includes('sql')
+  );
+  const initialLang = isSqlProblem
+    ? 'sql'
+    : (savedResponse?.code_language === 'sql' ? 'python' : savedResponse?.code_language || 'python');
   const [selectedLanguage, setSelectedLanguage] = useState<string>(initialLang);
   const [code, setCode] = useState<string>(
     savedResponse?.code_solution || STARTER_TEMPLATES[initialLang] || STARTER_TEMPLATES.python
@@ -236,10 +253,12 @@ export default function MockExamCodingWorkspace({
     };
   }, [isPaletteOpen, mobileTab]);
 
-  // Sync state if savedResponse changes (e.g. Navigating between questions)
+  // Sync state if savedResponse or question changes (e.g. Navigating between questions)
   useEffect(() => {
     runRevisionRef.current += 1;
-    const lang = savedResponse?.code_language || 'python';
+    const lang = isSqlProblem
+      ? 'sql'
+      : (savedResponse?.code_language === 'sql' ? 'python' : savedResponse?.code_language || 'python');
     selectedLanguageRef.current = lang;
     setSelectedLanguage(lang);
     const initialCode = savedResponse?.code_solution || STARTER_TEMPLATES[lang] || STARTER_TEMPLATES.python;
@@ -251,10 +270,11 @@ export default function MockExamCodingWorkspace({
     }
     setTestResults(null);
     setActiveTestTab(0);
-  }, [question.id]);
+  }, [question.id, isSqlProblem]);
 
   // Handle language switch
   const handleLanguageChange = (newLang: string) => {
+    if (isSqlProblem && newLang !== 'sql') return;
     runRevisionRef.current += 1;
     const prevLang = selectedLanguageRef.current;
     selectedLanguageRef.current = newLang;
@@ -292,13 +312,44 @@ export default function MockExamCodingWorkspace({
     setTestResults(null);
   };
 
-  // Parse test cases
+  // Parse test cases (preserving raw SQL DDL/INSERT schemas untouched for SQL_PRACTICE)
   const testCases = useMemo<TestCaseItem[]>(() => {
     const explicitCases = (question.test_cases && question.test_cases.length > 0)
       ? question.test_cases
       : (question.testCases && question.testCases.length > 0)
         ? question.testCases
         : null;
+
+    if (isSqlProblem) {
+      const sqlSuite = getSqlPracticeTestCases(question.id, explicitCases || []);
+      if (sqlSuite) {
+        const flattened = [
+          ...(sqlSuite.sampleCases || []).map((tc: any) => ({ ...tc, is_hidden: false })),
+          ...(sqlSuite.hiddenCases || []).map((tc: any) => ({ ...tc, is_hidden: true })),
+        ];
+        if (flattened.length > 0) {
+          return flattened.map((tc: any) => ({
+            ...tc,
+            input: String(tc.input || ''),
+            expected_output: String(tc.expected_output || tc.output || ''),
+            output: String(tc.output || tc.expected_output || ''),
+          }));
+        }
+      }
+      if (explicitCases && explicitCases.length > 0) {
+        return explicitCases.map((tc: any) => ({
+          ...tc,
+          input: String(tc.input || ''),
+          expected_output: String(tc.expected_output || tc.output || ''),
+          output: String(tc.output || tc.expected_output || ''),
+        }));
+      }
+      const sIn = question.sample_input || question.sampleInput;
+      const sOut = question.sample_output || question.sampleOutput;
+      return sIn || sOut
+        ? [{ input: String(sIn || ''), expected_output: String(sOut || ''), output: String(sOut || ''), is_hidden: false }]
+        : [];
+    }
 
     if (explicitCases && explicitCases.length >= 4) {
       return explicitCases.map((tc: any) => ({
@@ -343,7 +394,7 @@ export default function MockExamCodingWorkspace({
     }
 
     return sampleCases;
-  }, [question]);
+  }, [question, isSqlProblem]);
 
   const displayConstraints = useMemo(() => {
     const raw = question.constraints || question.passage;
@@ -424,7 +475,7 @@ export default function MockExamCodingWorkspace({
 
     const currentRevision = ++runRevisionRef.current;
     const capturedCode = code;
-    const capturedLang = selectedLanguage;
+    const capturedLang = isSqlProblem ? 'sql' : selectedLanguage;
     const capturedQId = question.id;
 
     setIsRunningTests(true);
@@ -435,6 +486,7 @@ export default function MockExamCodingWorkspace({
         attemptId,
         language: capturedLang,
         sourceCode: capturedCode,
+        fallbackTestCases: testCases,
       });
 
       // Discard async results if code, language, or question changed while tests were running
@@ -513,10 +565,17 @@ export default function MockExamCodingWorkspace({
       {/* Question Header */}
       <div className="px-4 sm:px-5 py-2.5 sm:py-3 border-b border-gray-200 dark:border-[#25262a] flex items-center justify-between bg-gray-50/70 dark:bg-[#18191c] shrink-0">
         <div className="flex items-center gap-2 sm:gap-3">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-            <Code2 className="w-3.5 h-3.5" />
-            Coding Challenge {questionIndex + 1}
-          </span>
+          {isSqlProblem ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+              <Database className="w-3.5 h-3.5" />
+              SQL Query Challenge {questionIndex + 1}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+              <Code2 className="w-3.5 h-3.5" />
+              Coding Challenge {questionIndex + 1}
+            </span>
+          )}
           <span className="text-xs text-gray-500 dark:text-gray-400 font-bold hidden sm:inline">
             {displaySectionName}
           </span>
@@ -599,49 +658,64 @@ export default function MockExamCodingWorkspace({
             </div>
           )}
 
-          {/* Sample Input / Output */}
+          {/* Sample Input / Output (Structured SQL Tables for SQL_PRACTICE) */}
           {(displaySampleInput || displaySampleOutput) && (
             <div className="space-y-3">
               <h4 className="text-[11px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-500">
-                Sample Test Case
+                {isSqlProblem ? 'Sample Schema & Expected Result' : 'Sample Test Case'}
               </h4>
 
               {displaySampleInput && (
-                <div className="rounded-xl border border-gray-200 dark:border-[#2d3036] overflow-hidden">
-                  <div className="px-3 py-1.5 bg-gray-100 dark:bg-[#1f2125] flex items-center justify-between text-[11px] font-bold text-gray-600 dark:text-gray-300">
-                    <span>Sample Input</span>
-                    <button
-                      type="button"
-                      onClick={() => copyToClipboard(displaySampleInput, 'input')}
-                      className="inline-flex items-center gap-1 text-[10px] text-gray-500 hover:text-gray-900 dark:hover:text-white"
-                    >
-                      {copiedInput ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                      <span>{copiedInput ? 'Copied' : 'Copy'}</span>
-                    </button>
+                isSqlProblem ? (
+                  <div className="rounded-xl border border-gray-200 dark:border-[#2d3036] p-3 bg-gray-50/70 dark:bg-[#121315]">
+                    <SqlSetupTablesView setupSql={displaySampleInput} />
                   </div>
-                  <pre className="p-3 bg-gray-50 dark:bg-[#121315] font-mono text-xs text-gray-800 dark:text-gray-200 overflow-x-auto whitespace-pre-wrap">
-                    {displaySampleInput}
-                  </pre>
-                </div>
+                ) : (
+                  <div className="rounded-xl border border-gray-200 dark:border-[#2d3036] overflow-hidden">
+                    <div className="px-3 py-1.5 bg-gray-100 dark:bg-[#1f2125] flex items-center justify-between text-[11px] font-bold text-gray-600 dark:text-gray-300">
+                      <span>Sample Input</span>
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(displaySampleInput, 'input')}
+                        className="inline-flex items-center gap-1 text-[10px] text-gray-500 hover:text-gray-900 dark:hover:text-white"
+                      >
+                        {copiedInput ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                        <span>{copiedInput ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+                    <pre className="p-3 bg-gray-50 dark:bg-[#121315] font-mono text-xs text-gray-800 dark:text-gray-200 overflow-x-auto whitespace-pre-wrap">
+                      {displaySampleInput}
+                    </pre>
+                  </div>
+                )
               )}
 
               {displaySampleOutput && (
-                <div className="rounded-xl border border-gray-200 dark:border-[#2d3036] overflow-hidden">
-                  <div className="px-3 py-1.5 bg-gray-100 dark:bg-[#1f2125] flex items-center justify-between text-[11px] font-bold text-gray-600 dark:text-gray-300">
-                    <span>Sample Output</span>
-                    <button
-                      type="button"
-                      onClick={() => copyToClipboard(displaySampleOutput, 'output')}
-                      className="inline-flex items-center gap-1 text-[10px] text-gray-500 hover:text-gray-900 dark:hover:text-white"
-                    >
-                      {copiedOutput ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                      <span>{copiedOutput ? 'Copied' : 'Copy'}</span>
-                    </button>
+                isSqlProblem ? (
+                  <div className="rounded-xl border border-gray-200 dark:border-[#2d3036] overflow-hidden p-3 bg-gray-50/70 dark:bg-[#121315] space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                      Expected Result Table
+                    </div>
+                    <SqlResultTable raw={displaySampleOutput} accent="emerald" />
                   </div>
-                  <pre className="p-3 bg-gray-50 dark:bg-[#121315] font-mono text-xs text-emerald-600 dark:text-emerald-400 overflow-x-auto whitespace-pre-wrap">
-                    {displaySampleOutput}
-                  </pre>
-                </div>
+                ) : (
+                  <div className="rounded-xl border border-gray-200 dark:border-[#2d3036] overflow-hidden">
+                    <div className="px-3 py-1.5 bg-gray-100 dark:bg-[#1f2125] flex items-center justify-between text-[11px] font-bold text-gray-600 dark:text-gray-300">
+                      <span>Sample Output</span>
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(displaySampleOutput, 'output')}
+                        className="inline-flex items-center gap-1 text-[10px] text-gray-500 hover:text-gray-900 dark:hover:text-white"
+                      >
+                        {copiedOutput ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                        <span>{copiedOutput ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+                    <pre className="p-3 bg-gray-50 dark:bg-[#121315] font-mono text-xs text-emerald-600 dark:text-emerald-400 overflow-x-auto whitespace-pre-wrap">
+                      {displaySampleOutput}
+                    </pre>
+                  </div>
+                )
               )}
 
               {question.explanation && (
@@ -676,9 +750,10 @@ export default function MockExamCodingWorkspace({
               <select
                 value={selectedLanguage}
                 onChange={(e) => handleLanguageChange(e.target.value)}
-                className="bg-[#21262d] border border-[#30363d] text-white text-xs font-bold rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-[#FD4A32] cursor-pointer"
+                disabled={isSqlProblem}
+                className="bg-[#21262d] border border-[#30363d] text-white text-xs font-bold rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-[#FD4A32] cursor-pointer disabled:opacity-90 disabled:cursor-default"
               >
-                {Object.entries(LANGUAGE_LABELS).map(([key, label]) => (
+                {Object.entries(isSqlProblem ? SQL_LANGUAGE_LABELS : LANGUAGE_LABELS).map(([key, label]) => (
                   <option key={key} value={key}>
                     {label}
                   </option>
@@ -810,9 +885,16 @@ export default function MockExamCodingWorkspace({
                       <span>No Solution Code Implemented</span>
                     </div>
                     <p className="text-[11px] leading-relaxed text-amber-200/90 font-sans">
-                      You ran tests on unmodified template code. Please write your algorithm logic inside{' '}
-                      <code className="px-1.5 py-0.5 rounded bg-black/40 text-amber-300 font-mono">solve()</code> or{' '}
-                      <code className="px-1.5 py-0.5 rounded bg-black/40 text-amber-300 font-mono">main()</code> before checking test cases.
+                      You ran tests on unmodified template code.{' '}
+                      {isSqlProblem ? (
+                        <>Please write a valid read-only <code className="px-1.5 py-0.5 rounded bg-black/40 text-amber-300 font-mono">SELECT</code> / <code className="px-1.5 py-0.5 rounded bg-black/40 text-amber-300 font-mono">WITH</code> SQL query before checking datasets.</>
+                      ) : (
+                        <>
+                          Please write your algorithm logic inside{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-black/40 text-amber-300 font-mono">solve()</code> or{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-black/40 text-amber-300 font-mono">main()</code> before checking test cases.
+                        </>
+                      )}
                     </p>
                   </div>
                 )}
@@ -889,30 +971,58 @@ export default function MockExamCodingWorkspace({
                     </div>
 
                     <div>
-                      <span className="text-[#8b949e] block text-[10px] uppercase font-bold">Standard Input (stdin):</span>
-                      <div className="p-2 rounded bg-[#0d1117] text-[#e6edf3] whitespace-pre-wrap mt-0.5 border border-[#21262d]">
-                        {testResults.cases[activeTestTab].input || '<No input provided>'}
-                      </div>
+                      <span className="text-[#8b949e] block text-[10px] uppercase font-bold">
+                        {isSqlProblem ? 'Input Database Schema:' : 'Standard Input (stdin):'}
+                      </span>
+                      {isSqlProblem && !testResults.cases[activeTestTab].is_hidden ? (
+                        <div className="mt-1">
+                          <SqlSetupTablesView setupSql={testResults.cases[activeTestTab].input} darkSurface />
+                        </div>
+                      ) : (
+                        <div className="p-2 rounded bg-[#0d1117] text-[#e6edf3] whitespace-pre-wrap mt-0.5 border border-[#21262d]">
+                          {testResults.cases[activeTestTab].input || '<No input provided>'}
+                        </div>
+                      )}
                     </div>
 
                     <div>
-                      <span className="text-[#8b949e] block text-[10px] uppercase font-bold">Expected Output:</span>
-                      <div className="p-2 rounded bg-[#0d1117] text-emerald-400 whitespace-pre-wrap mt-0.5 border border-[#21262d]">
-                        {testResults.cases[activeTestTab].expected || '<Empty>'}
-                      </div>
+                      <span className="text-[#8b949e] block text-[10px] uppercase font-bold">
+                        {isSqlProblem ? 'Expected Query Result:' : 'Expected Output:'}
+                      </span>
+                      {isSqlProblem && !testResults.cases[activeTestTab].is_hidden ? (
+                        <div className="mt-1">
+                          <SqlResultTable raw={testResults.cases[activeTestTab].expected} accent="emerald" darkSurface />
+                        </div>
+                      ) : (
+                        <div className="p-2 rounded bg-[#0d1117] text-emerald-400 whitespace-pre-wrap mt-0.5 border border-[#21262d]">
+                          {testResults.cases[activeTestTab].expected || '<Empty>'}
+                        </div>
+                      )}
                     </div>
 
                     <div>
-                      <span className="text-[#8b949e] block text-[10px] uppercase font-bold">Your Program Output:</span>
-                      <div
-                        className={`p-2 rounded bg-[#0d1117] whitespace-pre-wrap mt-0.5 border ${
-                          testResults.cases[activeTestTab].passed
-                            ? 'text-emerald-400 border-emerald-950'
-                            : 'text-rose-400 border-rose-950'
-                        }`}
-                      >
-                        {testResults.cases[activeTestTab].actual}
-                      </div>
+                      <span className="text-[#8b949e] block text-[10px] uppercase font-bold">
+                        {isSqlProblem ? 'Your Query Result:' : 'Your Program Output:'}
+                      </span>
+                      {isSqlProblem && !testResults.cases[activeTestTab].is_hidden ? (
+                        <div className="mt-1">
+                          <SqlResultTable
+                            raw={testResults.cases[activeTestTab].actual}
+                            accent={testResults.cases[activeTestTab].passed ? 'emerald' : 'rose'}
+                            darkSurface
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          className={`p-2 rounded bg-[#0d1117] whitespace-pre-wrap mt-0.5 border ${
+                            testResults.cases[activeTestTab].passed
+                              ? 'text-emerald-400 border-emerald-950'
+                              : 'text-rose-400 border-rose-950'
+                          }`}
+                        >
+                          {testResults.cases[activeTestTab].actual}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

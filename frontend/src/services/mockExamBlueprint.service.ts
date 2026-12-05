@@ -346,6 +346,13 @@ export const CODING_CATEGORIES = [
   { id: 'TREES_BINARY_TREES', name: 'Trees & Binary Search Trees', track: 'CAMPUS_DSA' },
   { id: 'DYNAMIC_PROGRAMMING', name: 'Dynamic Programming', track: 'CAMPUS_DSA' },
   { id: 'SEARCHING_SORTING', name: 'Searching & Sorting Algorithms', track: 'PROGRAMMING_150' },
+  // SQL Practice Track Categories (6 Stages)
+  { id: 'SQL_SELECT', name: 'SQL: SELECT, Filtering & Sorting', track: 'SQL_PRACTICE' },
+  { id: 'SQL_AGGREGATION', name: 'SQL: Aggregations, GROUP BY & HAVING', track: 'SQL_PRACTICE' },
+  { id: 'SQL_JOINS', name: 'SQL: Joins, Self-Joins & Multi-Table', track: 'SQL_PRACTICE' },
+  { id: 'SQL_SUBQUERIES', name: 'SQL: Subqueries, EXISTS & CTEs', track: 'SQL_PRACTICE' },
+  { id: 'SQL_WINDOW_FUNCTIONS', name: 'SQL: Window Functions (RANK, LAG, Running Totals)', track: 'SQL_PRACTICE' },
+  { id: 'SQL_ADVANCED', name: 'SQL: Advanced Cohort & Reporting Challenges', track: 'SQL_PRACTICE' },
 ];
 
 export const FALLBACK_APTITUDE_TOPICS = [

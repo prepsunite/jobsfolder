@@ -17,6 +17,8 @@ import {
   Check,
   Code2,
   Cpu,
+  Database,
+  FileText,
   BookOpen,
   Terminal,
   ChevronUp,
@@ -39,6 +41,7 @@ import {
   CODING_CATEGORIES,
   FALLBACK_APTITUDE_TOPICS,
 } from '@/services/mockExamBlueprint.service';
+import { ESSAY_PROMPT_CATEGORIES } from '@/services/essayPromptsData';
 
 interface CreateMockExamModalProps {
   isOpen: boolean;
@@ -49,14 +52,14 @@ interface CreateMockExamModalProps {
 
 interface SectionDraft {
   name: string;
-  section_type?: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ';
+  section_type?: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ' | 'SQL' | 'ESSAY';
   topic_ids: string[];
   question_count: number;
   marks_per_correct: number;
   negative_marking: number;
   duration_minutes?: number;
   category?: string;
-  coding_track?: 'PROGRAMMING_150' | 'CAMPUS_DSA';
+  coding_track?: 'PROGRAMMING_150' | 'CAMPUS_DSA' | 'SQL_PRACTICE';
   difficulty?: 'ALL' | 'EASY' | 'MEDIUM' | 'HARD';
   random_sampling?: boolean;
 }
@@ -353,11 +356,24 @@ export default function CreateMockExamModal({
 
     setSections(
       tmpl.sections.map(s => {
+        const isEssay =
+          s.section_type === 'ESSAY' ||
+          s.category === 'essay' ||
+          s.category === 'written-communication';
+        const isSql =
+          !isEssay &&
+          (s.section_type === 'SQL' ||
+            s.coding_track === 'SQL_PRACTICE' ||
+            s.category === 'sql');
         const isCoding =
-          s.section_type === 'CODING' ||
-          s.category === 'coding' ||
-          s.coding_track !== undefined;
+          !isEssay &&
+          !isSql &&
+          (s.section_type === 'CODING' ||
+            s.category === 'coding' ||
+            s.coding_track !== undefined);
         const isTech =
+          !isEssay &&
+          !isSql &&
           !isCoding &&
           (s.section_type === 'TECHNICAL_MCQ' ||
             s.category === 'technical-mcqs' ||
@@ -371,7 +387,11 @@ export default function CreateMockExamModal({
             s.name.toLowerCase().includes('pseudocode') ||
             s.name.toLowerCase().includes('pseudo-code') ||
             s.name.toLowerCase().includes('data structure'));
-        const type: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ' = isCoding
+        const type: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ' | 'SQL' | 'ESSAY' = isEssay
+          ? 'ESSAY'
+          : isSql
+          ? 'SQL'
+          : isCoding
           ? 'CODING'
           : isTech
           ? 'TECHNICAL_MCQ'
@@ -487,12 +507,12 @@ export default function CreateMockExamModal({
     }
   };
 
-  const handleAddSection = (type: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ' = 'MCQ') => {
+  const handleAddSection = (type: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ' | 'SQL' | 'ESSAY' = 'MCQ') => {
     let defaultName = `Section ${sections.length + 1}: Aptitude & Reasoning`;
     let defaultCount = 20;
     let defaultMarks = 1;
     let defaultCategory: string | undefined = 'arithmetic-aptitude';
-    let defaultTrack: 'PROGRAMMING_150' | 'CAMPUS_DSA' | undefined = undefined;
+    let defaultTrack: 'PROGRAMMING_150' | 'CAMPUS_DSA' | 'SQL_PRACTICE' | undefined = undefined;
 
     if (type === 'CODING') {
       defaultName = `Section ${sections.length + 1}: Hands-on Coding Assessment`;
@@ -500,6 +520,17 @@ export default function CreateMockExamModal({
       defaultMarks = 25;
       defaultCategory = 'coding';
       defaultTrack = 'CAMPUS_DSA';
+    } else if (type === 'SQL') {
+      defaultName = `Section ${sections.length + 1}: SQL Query Assessment`;
+      defaultCount = 2;
+      defaultMarks = 15;
+      defaultCategory = 'sql';
+      defaultTrack = 'SQL_PRACTICE';
+    } else if (type === 'ESSAY') {
+      defaultName = `Section ${sections.length + 1}: Essay & Written Communication`;
+      defaultCount = 1;
+      defaultMarks = 20;
+      defaultCategory = 'essay';
     } else if (type === 'TECHNICAL_MCQ') {
       defaultName = `Section ${sections.length + 1}: Core CS Technical MCQs`;
       defaultCount = 20;
@@ -541,11 +572,33 @@ export default function CreateMockExamModal({
     });
   };
 
-  const handleSectionTypeChange = (index: number, newType: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ') => {
+  const handleSectionTypeChange = (index: number, newType: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ' | 'SQL' | 'ESSAY') => {
     setSections(prev => {
       return prev.map((s, i) => {
         if (i !== index) return s;
-        if (newType === 'CODING') {
+        if (newType === 'SQL') {
+          return {
+            ...s,
+            section_type: 'SQL',
+            name: `Section ${i + 1}: SQL Query Assessment`,
+            question_count: s.question_count > 5 ? 2 : Math.max(1, s.question_count),
+            marks_per_correct: s.marks_per_correct === 1 ? 15 : s.marks_per_correct,
+            category: 'sql',
+            coding_track: 'SQL_PRACTICE',
+            topic_ids: [],
+          };
+        } else if (newType === 'ESSAY') {
+          return {
+            ...s,
+            section_type: 'ESSAY',
+            name: `Section ${i + 1}: Essay & Written Communication`,
+            question_count: 1,
+            marks_per_correct: s.marks_per_correct === 1 ? 20 : s.marks_per_correct,
+            category: 'essay',
+            coding_track: undefined,
+            topic_ids: [],
+          };
+        } else if (newType === 'CODING') {
           const isVerbalOrAptitude = /verbal|reading|aptitude|quant|numerical|reasoning|technical/i.test(s.name);
           const shouldRename = s.name.startsWith('Section') || isVerbalOrAptitude || !/coding/i.test(s.name);
           return {
@@ -2001,6 +2054,20 @@ export default function CreateMockExamModal({
                         >
                           <Code2 className="w-3.5 h-3.5 text-purple-600" /> + Coding Problem
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAddSection('SQL')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 hover:bg-cyan-100 transition-colors"
+                        >
+                          <Database className="w-3.5 h-3.5 text-cyan-600" /> + SQL Query
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAddSection('ESSAY')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition-colors"
+                        >
+                          <FileText className="w-3.5 h-3.5 text-indigo-600" /> + Essay / Email
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -2009,8 +2076,10 @@ export default function CreateMockExamModal({
                   <div className="space-y-4">
                     {sections.map((sec, idx) => {
                       const isCoding = sec.section_type === 'CODING';
+                      const isSql = sec.section_type === 'SQL' || sec.coding_track === 'SQL_PRACTICE';
+                      const isEssay = sec.section_type === 'ESSAY';
                       const isTech = sec.section_type === 'TECHNICAL_MCQ';
-                      const isAptitude = !isCoding && !isTech;
+                      const isAptitude = !isCoding && !isSql && !isEssay && !isTech;
 
                       const currentCategoryFilter = sectionCategoryFilters[idx] || 'all';
                       const currentSearch = (sectionSearchTerms[idx] || '').toLowerCase();
@@ -2035,6 +2104,16 @@ export default function CreateMockExamModal({
                               {isCoding && (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-100 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
                                   <Code2 className="w-3 h-3 text-purple-500" /> Hands-on Coding
+                                </span>
+                              )}
+                              {isSql && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-cyan-100 dark:bg-cyan-950/50 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800">
+                                  <Database className="w-3 h-3 text-cyan-500" /> SQL Query Lab
+                                </span>
+                              )}
+                              {isEssay && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-100 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                  <FileText className="w-3 h-3 text-indigo-500" /> Essay / Written
                                 </span>
                               )}
                               {isTech && (
@@ -2089,7 +2168,7 @@ export default function CreateMockExamModal({
                             <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500">
                               Section Discipline Format *
                             </label>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
                               <button
                                 type="button"
                                 onClick={() => handleSectionTypeChange(idx, 'MCQ')}
@@ -2141,6 +2220,42 @@ export default function CreateMockExamModal({
                                 <div className="min-w-0 flex-1">
                                   <div className="text-xs font-bold leading-tight">Hands-on Coding</div>
                                   <div className="text-[10px] opacity-70 truncate">Monaco IDE & Test Cases</div>
+                                </div>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleSectionTypeChange(idx, 'SQL')}
+                                className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
+                                  isSql
+                                    ? 'border-cyan-500 bg-cyan-50/70 dark:bg-cyan-950/30 text-cyan-900 dark:text-cyan-200 ring-2 ring-cyan-500/20 shadow-sm'
+                                    : 'border-gray-200 dark:border-[#2e3035] bg-gray-50/50 dark:bg-[#202225] text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#26282c]'
+                                }`}
+                              >
+                                <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${isSql ? 'bg-cyan-600 text-white' : 'bg-gray-200 dark:bg-gray-800 text-gray-600 dark:text-gray-400'}`}>
+                                  <Database className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-xs font-bold leading-tight">SQL Query</div>
+                                  <div className="text-[10px] opacity-70 truncate">SQLite 3 Schema IDE</div>
+                                </div>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleSectionTypeChange(idx, 'ESSAY')}
+                                className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
+                                  isEssay
+                                    ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/30 text-indigo-900 dark:text-indigo-200 ring-2 ring-indigo-500/20 shadow-sm'
+                                    : 'border-gray-200 dark:border-[#2e3035] bg-gray-50/50 dark:bg-[#202225] text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#26282c]'
+                                }`}
+                              >
+                                <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${isEssay ? 'bg-indigo-600 text-white' : 'bg-gray-200 dark:bg-gray-800 text-gray-600 dark:text-gray-400'}`}>
+                                  <FileText className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-xs font-bold leading-tight">Essay Writing</div>
+                                  <div className="text-[10px] opacity-70 truncate">Essay &amp; Business Email</div>
                                 </div>
                               </button>
                             </div>
@@ -2393,70 +2508,72 @@ export default function CreateMockExamModal({
                             </div>
                           )}
 
-                          {/* Case C: Hands-on Coding */}
-                          {isCoding && (
-                            <div className="p-3.5 rounded-xl border border-purple-200/70 dark:border-purple-900/40 bg-purple-50/30 dark:bg-purple-950/20 space-y-3">
+                          {/* Case C: Hands-on Coding & SQL Queries */}
+                          {(isCoding || isSql) && (
+                            <div className={`p-3.5 rounded-xl border ${isSql ? 'border-cyan-200/70 dark:border-cyan-900/40 bg-cyan-50/30 dark:bg-cyan-950/20' : 'border-purple-200/70 dark:border-purple-900/40 bg-purple-50/30 dark:bg-purple-950/20'} space-y-3`}>
                               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div className="text-xs font-bold text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-                                  <Code2 className="w-3.5 h-3.5 text-purple-600" />
-                                  Hands-on Programming Track & Problem Domains
+                                  {isSql ? <Database className="w-3.5 h-3.5 text-cyan-600" /> : <Code2 className="w-3.5 h-3.5 text-purple-600" />}
+                                  {isSql ? 'SQL Query Practice Topics (SQLite 3)' : 'Hands-on Programming Track & Problem Domains'}
                                 </div>
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateSection(idx, { topic_ids: [] })}
-                                  className="text-[10px] font-bold text-purple-600 hover:underline"
+                                  className={`text-[10px] font-bold hover:underline ${isSql ? 'text-cyan-600' : 'text-purple-600'}`}
                                 >
                                   {sec.topic_ids.length === 0 ? '✓ Auto-Sampling All Problem Types' : 'Clear Domain Filter'}
                                 </button>
                               </div>
 
-                              {/* Track Selection */}
-                              <div className="flex flex-wrap gap-1.5">
-                                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider self-center mr-1">
-                                  Track:
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleUpdateSection(idx, { coding_track: 'CAMPUS_DSA' })}
-                                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                                    sec.coding_track === 'CAMPUS_DSA'
-                                      ? 'bg-purple-600 text-white shadow-sm'
-                                      : 'bg-white dark:bg-[#151618] text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-[#383a40]'
-                                  }`}
-                                >
-                                  🗺️ Campus DSA Roadmap
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleUpdateSection(idx, { coding_track: 'PROGRAMMING_150' })}
-                                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                                    sec.coding_track === 'PROGRAMMING_150'
-                                      ? 'bg-purple-600 text-white shadow-sm'
-                                      : 'bg-white dark:bg-[#151618] text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-[#383a40]'
-                                  }`}
-                                >
-                                  🧱 Programming 150 Foundation
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleUpdateSection(idx, { coding_track: undefined })}
-                                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                                    !sec.coding_track
-                                      ? 'bg-purple-600 text-white shadow-sm'
-                                      : 'bg-white dark:bg-[#151618] text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-[#383a40]'
-                                  }`}
-                                >
-                                  🌐 All Tracks (Mixed)
-                                </button>
-                              </div>
+                              {/* Track Selection (Coding vs SQL) */}
+                              {isCoding && (
+                                <div className="flex flex-wrap gap-1.5">
+                                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider self-center mr-1">
+                                    Track:
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateSection(idx, { coding_track: 'CAMPUS_DSA' })}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                                      sec.coding_track === 'CAMPUS_DSA'
+                                        ? 'bg-purple-600 text-white shadow-sm'
+                                        : 'bg-white dark:bg-[#151618] text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-[#383a40]'
+                                    }`}
+                                  >
+                                    🗺️ Campus DSA Roadmap
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateSection(idx, { coding_track: 'PROGRAMMING_150' })}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                                      sec.coding_track === 'PROGRAMMING_150'
+                                        ? 'bg-purple-600 text-white shadow-sm'
+                                        : 'bg-white dark:bg-[#151618] text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-[#383a40]'
+                                    }`}
+                                  >
+                                    🧱 Programming 150 Foundation
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateSection(idx, { coding_track: undefined })}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                                      !sec.coding_track
+                                        ? 'bg-purple-600 text-white shadow-sm'
+                                        : 'bg-white dark:bg-[#151618] text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-[#383a40]'
+                                    }`}
+                                  >
+                                    🌐 All Coding Tracks
+                                  </button>
+                                </div>
+                              )}
 
                               {/* Problem Categories Chips */}
                               <div className="space-y-1.5">
                                 <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500">
-                                  Select Target Problem Domains (Optional)
+                                  {isSql ? 'Select SQL Stages / Categories (Optional)' : 'Select Target Problem Domains (Optional)'}
                                 </label>
                                 <div className="flex flex-wrap gap-1.5">
-                                  {CODING_CATEGORIES.map(cat => {
+                                  {CODING_CATEGORIES.filter(cat => isSql ? cat.track === 'SQL_PRACTICE' : cat.track !== 'SQL_PRACTICE').map(cat => {
                                     const isChosen = sec.topic_ids.includes(cat.id);
                                     return (
                                       <button
@@ -2482,10 +2599,64 @@ export default function CreateMockExamModal({
                                 </div>
                               </div>
 
-                              <div className="p-2 rounded-lg bg-purple-100/50 dark:bg-purple-950/40 text-[11px] text-purple-800 dark:text-purple-300 flex items-start gap-1.5">
-                                <Terminal className="w-3.5 h-3.5 text-purple-600 shrink-0 mt-0.5" />
+                              <div className={`p-2 rounded-lg text-[11px] flex items-start gap-1.5 ${isSql ? 'bg-cyan-100/50 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-300' : 'bg-purple-100/50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300'}`}>
+                                {isSql ? <Database className="w-3.5 h-3.5 text-cyan-600 shrink-0 mt-0.5" /> : <Terminal className="w-3.5 h-3.5 text-purple-600 shrink-0 mt-0.5" />}
                                 <span>
-                                  Students will solve coding problems in the integrated Monaco IDE (supporting C, C++, Java, Python, and JavaScript) with live test-case validation.
+                                  {isSql
+                                    ? 'Students will write read-only SQLite 3 queries in the integrated SQL Lab with visual input schema previews and multi-dataset validation.'
+                                    : 'Students will solve coding problems in the integrated Monaco IDE (supporting C, C++, Java, and Python) with live test-case validation.'}
+                                </span>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Case D: Essay & Written Communication */}
+                          {isEssay && (
+                            <div className="p-3.5 rounded-xl border border-indigo-200/70 dark:border-indigo-900/40 bg-indigo-50/30 dark:bg-indigo-950/20 space-y-3">
+                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div className="text-xs font-bold text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
+                                  <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                                  Essay &amp; Business Email Communication Domains
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateSection(idx, { topic_ids: [] })}
+                                  className="text-[10px] font-bold text-indigo-600 hover:underline"
+                                >
+                                  {sec.topic_ids.length === 0 ? '✓ Auto-Sampling All Writing Prompts' : 'Clear Filter'}
+                                </button>
+                              </div>
+
+                              <div className="flex flex-wrap gap-1.5">
+                                {ESSAY_PROMPT_CATEGORIES.map(cat => {
+                                  const isChosen = sec.topic_ids.includes(cat.id);
+                                  return (
+                                    <button
+                                      key={cat.id}
+                                      type="button"
+                                      onClick={() => {
+                                        const next = isChosen
+                                          ? sec.topic_ids.filter(id => id !== cat.id)
+                                          : [...sec.topic_ids, cat.id];
+                                        handleUpdateSection(idx, { topic_ids: next });
+                                      }}
+                                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all ${
+                                        isChosen
+                                          ? 'bg-indigo-600 text-white font-bold shadow-sm'
+                                          : 'bg-white dark:bg-[#151618] text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-[#383a40] hover:bg-gray-100'
+                                      }`}
+                                    >
+                                      {isChosen && <Check className="w-3 h-3" />}
+                                      {cat.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              <div className="p-2 rounded-lg bg-indigo-100/50 dark:bg-indigo-950/40 text-[11px] text-indigo-800 dark:text-indigo-300 flex items-start gap-1.5">
+                                <FileText className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5" />
+                                <span>
+                                  Students compose structured essays or business emails with real-time word-count tracking and deterministic multi-criterion rubric scoring.
                                 </span>
                               </div>
                             </div>
@@ -2526,12 +2697,12 @@ export default function CreateMockExamModal({
                               {/* Question Count */}
                               <div>
                                 <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
-                                  {isCoding ? 'Problem Count *' : 'Question Count *'}
+                                  {isCoding || isSql ? 'Problem Count *' : 'Question Count *'}
                                 </label>
                                 <input
                                   type="number"
                                   min="1"
-                                  max={isCoding ? 10 : 100}
+                                  max={isCoding || isSql || isEssay ? 10 : 100}
                                   value={sec.question_count}
                                   onChange={e =>
                                     handleUpdateSection(idx, {
@@ -2541,7 +2712,7 @@ export default function CreateMockExamModal({
                                   className="w-full px-3 py-1.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#151618] text-xs font-bold text-center"
                                 />
                                 <div className="flex items-center gap-1 mt-1">
-                                  {(isCoding ? [1, 2, 3, 5] : [5, 10, 15, 20, 25, 30]).map(cnt => (
+                                  {(isCoding || isSql || isEssay ? [1, 2, 3, 5] : [5, 10, 15, 20, 25, 30]).map(cnt => (
                                     <button
                                       key={cnt}
                                       type="button"
@@ -2566,7 +2737,7 @@ export default function CreateMockExamModal({
                                 <input
                                   type="number"
                                   min="1"
-                                  max={isCoding ? 100 : 20}
+                                  max={isCoding || isSql || isEssay ? 100 : 20}
                                   value={sec.marks_per_correct}
                                   onChange={e =>
                                     handleUpdateSection(idx, {
@@ -2576,7 +2747,7 @@ export default function CreateMockExamModal({
                                   className="w-full px-3 py-1.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#151618] text-xs font-bold text-center"
                                 />
                                 <div className="flex items-center gap-1 mt-1">
-                                  {(isCoding ? [10, 25, 50] : [1, 2, 3, 5]).map(m => (
+                                  {(isCoding || isSql || isEssay ? [10, 15, 20, 25] : [1, 2, 3, 5]).map(m => (
                                     <button
                                       key={m}
                                       type="button"
@@ -2684,6 +2855,20 @@ export default function CreateMockExamModal({
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 hover:bg-purple-100 transition-colors"
                       >
                         <Plus className="w-3.5 h-3.5" /> Coding Round
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAddSection('SQL')}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 hover:bg-cyan-100 transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> SQL Round
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAddSection('ESSAY')}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Essay Round
                       </button>
                     </div>
                   </div>
@@ -2886,6 +3071,10 @@ export default function CreateMockExamModal({
                                   <span>
                                     {s.section_type === 'CODING'
                                       ? '⚡ Coding'
+                                      : s.section_type === 'SQL'
+                                      ? '🗄️ SQL Query'
+                                      : s.section_type === 'ESSAY'
+                                      ? '✍️ Essay / Email'
                                       : s.section_type === 'TECHNICAL_MCQ'
                                       ? '💻 Tech MCQs'
                                       : '📝 Aptitude'}

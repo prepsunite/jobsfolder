@@ -40,6 +40,7 @@ import { tpoService, getExamTimingStatus, isAttemptCompleted, canReviewSolutions
 import { normalizeQuestionOptions } from '@/utils/questionParser';
 import QuestionRichContent from '@/components/QuestionRichContent';
 import MockExamCodingWorkspace from '@/components/mock-exams/MockExamCodingWorkspace';
+import MockExamEssayWorkspace from '@/components/mock-exams/MockExamEssayWorkspace';
 import { isTemplateOrEmptyCode, codeExecutionService } from '@/services/codeExecution.service';
 import { enrichCodingProblemForExam } from '@/services/campusDsaExamDataset';
 import type {
@@ -1217,12 +1218,20 @@ export default function MockExamTestPage() {
 
           for (const qId of codingQIds) {
             const resp = autoEvaluatedResponses[qId];
+            const qData = questionsMap[qId];
             try {
+              const effectiveLang =
+                qData?.isSqlProblem ||
+                qData?.track === 'SQL_PRACTICE' ||
+                String(qId).startsWith('sql-')
+                  ? 'sql'
+                  : (resp.code_language || 'python');
               const runResult = await codeExecutionService.runExamTestCases({
                 problemId: qId,
                 attemptId: aId,
-                language: resp.code_language || 'python',
+                language: effectiveLang,
                 sourceCode: resp.code_solution!,
+                fallbackTestCases: qData?.test_cases || qData?.testCases,
               });
               autoEvaluatedResponses[qId] = {
                 ...resp,
@@ -1932,6 +1941,29 @@ export default function MockExamTestPage() {
     });
   };
 
+  const handleUpdateEssay = (essayText: string, wordCount: number) => {
+    if (!currentQuestionId) return;
+    setResponses(prev => {
+      const existing = prev[currentQuestionId];
+      const updated: Record<string, StudentExamResponse> = {
+        ...prev,
+        [currentQuestionId]: {
+          selected_option: existing?.selected_option ?? null,
+          essay_text: essayText,
+          word_count: wordCount,
+          marked_review: existing?.marked_review || false,
+          time_spent_sec: (existing?.time_spent_sec || 0) + 1,
+        },
+      };
+      if (typeof window !== 'undefined' && examId) {
+        try {
+          localStorage.setItem(getExamStorageKey('prepunite_active_responses', examId, userStorageKey), JSON.stringify(updated));
+        } catch {}
+      }
+      return updated;
+    });
+  };
+
   const handleClearResponse = () => {
     if (!currentQuestionId) return;
     setResponses(prev => {
@@ -1940,6 +1972,8 @@ export default function MockExamTestPage() {
         [currentQuestionId]: {
           selected_option: null,
           code_solution: '',
+          essay_text: '',
+          word_count: 0,
           test_cases_passed: 0,
           verdictToken: undefined,
           marked_review: prev[currentQuestionId]?.marked_review || false,
@@ -1958,6 +1992,7 @@ export default function MockExamTestPage() {
   const isQuestionAnswered = (r?: StudentExamResponse) => {
     if (!r) return false;
     if (r.selected_option !== null && r.selected_option !== undefined && (r.selected_option as unknown) !== '') return true;
+    if (r.essay_text && r.essay_text.trim().length > 0) return true;
     if (Number(r.test_cases_passed) > 0) return true;
     if (r.code_solution && !isTemplateOrEmptyCode(r.code_solution, r.code_language)) return true;
     return false;
@@ -2476,11 +2511,22 @@ export default function MockExamTestPage() {
   if (testPhase === 'IN_PROGRESS') {
     const isLastSection = currentSectionIndex === (sections.length || 1) - 1;
     const isLastQuestionInSection = currentQuestionIndex === currentSectionQIds.length - 1;
+    const isEssayProblem = Boolean(
+      currentQuestion?.isEssayPrompt ||
+      currentSection?.section_type === 'ESSAY' ||
+      currentSection?.category === 'essay' ||
+      currentSection?.category === 'written-communication' ||
+      String(currentQuestion?.id || '').startsWith('essay-')
+    );
     const isCodingProblem = Boolean(
-      currentQuestion?.isCodingProblem ||
-      currentSection?.section_type === 'CODING' ||
-      currentSection?.category === 'coding' ||
-      (currentQuestion?.test_cases && currentQuestion.test_cases.length > 0)
+      !isEssayProblem &&
+      (currentQuestion?.isCodingProblem ||
+        currentQuestion?.isSqlProblem ||
+        currentSection?.section_type === 'CODING' ||
+        currentSection?.section_type === 'SQL' ||
+        currentSection?.category === 'coding' ||
+        currentSection?.category === 'sql' ||
+        (currentQuestion?.test_cases && currentQuestion.test_cases.length > 0))
     );
 
     const totalAnsweredCount = Object.values(responses).filter(isQuestionAnswered).length;
@@ -3045,14 +3091,14 @@ export default function MockExamTestPage() {
           {/* 2. Right Area: Main Question Examination Area */}
           <div
             className={`flex-1 min-w-0 min-h-0 ${
-              isCodingProblem
+              isCodingProblem || isEssayProblem
                 ? 'h-full flex flex-col overflow-hidden p-2 sm:p-3'
                 : 'p-4 sm:p-6 overflow-y-auto space-y-6'
             }`}
           >
             
-            {/* Section Banner on Mobile (only for non-coding questions to conserve vertical space) */}
-            {!isCodingProblem && (
+            {/* Section Banner on Mobile (only for MCQ questions to conserve vertical space) */}
+            {!isCodingProblem && !isEssayProblem && (
               <div className="md:hidden flex items-center justify-between bg-white dark:bg-[#151618] p-3 rounded-xl border border-gray-200 dark:border-[#25262a] text-xs">
                 <span className="font-bold text-[#FD4A32]">{getSanitizedSectionName(currentSection)}</span>
                 <span className="text-gray-400">
@@ -3062,7 +3108,52 @@ export default function MockExamTestPage() {
             )}
 
             {currentQuestion ? (
-              isCodingProblem ? (
+              isEssayProblem ? (
+                <MockExamEssayWorkspace
+                  question={currentQuestion}
+                  sectionName={getSanitizedSectionName(currentSection)}
+                  questionIndex={currentQuestionIndex}
+                  totalQuestions={currentSectionQIds.length}
+                  marksPerCorrect={currentSection?.marks_per_correct || 10}
+                  negativeMarking={currentSection?.negative_marking || 0}
+                  savedResponse={responses[currentQuestionId]}
+                  onUpdateEssay={handleUpdateEssay}
+                  onClearEssay={handleClearResponse}
+                  onToggleReview={handleToggleReview}
+                  isMarkedReview={Boolean(responses[currentQuestionId]?.marked_review)}
+                  onPrev={() => {
+                    if (currentQuestionIndex > 0) {
+                      setCurrentQuestionIndex(prev => prev - 1);
+                    } else if (!isSectionalLockActive && currentSectionIndex > 0) {
+                      const prevSec = sections[currentSectionIndex - 1];
+                      const prevQCount = (sectionAssignedMap[currentSectionIndex - 1] || prevSec?.question_ids || []).length || 1;
+                      setCurrentSectionIndex(prev => prev - 1);
+                      setCurrentQuestionIndex(Math.max(0, prevQCount - 1));
+                    }
+                  }}
+                  onNext={() => {
+                    if (!isLastQuestionInSection) {
+                      setCurrentQuestionIndex(prev => prev + 1);
+                    } else if (!isLastSection) {
+                      setCurrentSectionIndex(prev => prev + 1);
+                      setCurrentQuestionIndex(0);
+                    } else {
+                      setShowSubmitConfirm(true);
+                    }
+                  }}
+                  onSubmitExam={() => setShowSubmitConfirm(true)}
+                  disableContextMenu={!isAdminOrTpo}
+                  disableExternalPaste={!isAdminOrTpo}
+                  disableQuestionCopy={!isAdminOrTpo}
+                  onExternalPasteBlocked={() =>
+                    toast.warning('External copy-paste is disabled during proctored mock exams. Type your response directly.')
+                  }
+                  isFirstQuestion={isSectionalLockActive ? currentQuestionIndex === 0 : (currentSectionIndex === 0 && currentQuestionIndex === 0)}
+                  isLastQuestion={isLastQuestionInSection}
+                  isLastSection={isLastSection}
+                  nextSectionName={getSanitizedSectionName(sections[currentSectionIndex + 1])}
+                />
+              ) : isCodingProblem ? (
                 <MockExamCodingWorkspace
                   question={currentQuestion}
                   attemptId={attemptId}

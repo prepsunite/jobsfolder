@@ -11,6 +11,11 @@ import {
   verifyCodingVerdict,
 } from './_examSecurity.js';
 import { poolSectionQuestionsServer } from './_examPooling.js';
+import {
+  evaluateEssayResponse,
+  getEssayPromptById,
+  sanitizeEssayPromptForExam,
+} from './_essayPrompts.js';
 import { executeProblemAgainstDb } from './execute-code.js';
 
 export default async function handler(req, res) {
@@ -656,6 +661,7 @@ export default async function handler(req, res) {
                 : [];
           byId.set(row.id, {
             id: row.id,
+            track: row.track || null,
             title: row.title,
             statement: row.description,
             description: row.description,
@@ -670,9 +676,20 @@ export default async function handler(req, res) {
             explanation: row.explanation,
             solutions: row.solutions,
             isCodingProblem: true,
+            isSqlProblem: row.track === 'SQL_PRACTICE',
           });
         } else {
           byId.set(row.id, sanitizeExamQuestionRow(row, 'technical_problems'));
+        }
+      }
+
+      // Hydrate curated Essay & Written Communication prompts ('essay-*')
+      for (const qId of slice) {
+        if (!byId.has(qId) && String(qId).startsWith('essay-')) {
+          const promptObj = getEssayPromptById(qId);
+          if (promptObj) {
+            byId.set(qId, sanitizeEssayPromptForExam(promptObj, includeSolutions));
+          }
         }
       }
     }
@@ -1810,6 +1827,7 @@ export default async function handler(req, res) {
         const tqCorrectMap = new Map();
         const tmCorrectMap = new Map();
         const codingProblemSet = new Set();
+        const codingProblemTrackMap = new Map();
 
         const UUID_RE_GRADE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
         for (let i = 0; i < allQIds.length; i += 200) {
@@ -1820,11 +1838,14 @@ export default async function handler(req, res) {
               ? supabaseService.from('topic_questions').select('id, correct_answer').in('id', uuidSlice)
               : Promise.resolve({ data: [] }),
             supabaseService.from('technical_mcqs').select('id, correct_option_index').in('id', slice),
-            supabaseService.from('technical_problems').select('id').in('id', slice),
+            supabaseService.from('technical_problems').select('id, track').in('id', slice),
           ]);
           for (const row of tqRes.data || []) tqCorrectMap.set(row.id, parseCorrectAnswerIndex(row.correct_answer));
           for (const row of tmRes.data || []) tmCorrectMap.set(row.id, parseCorrectAnswerIndex(row.correct_option_index));
-          for (const row of tpRes.data || []) codingProblemSet.add(row.id);
+          for (const row of tpRes.data || []) {
+            codingProblemSet.add(row.id);
+            codingProblemTrackMap.set(row.id, row.track || null);
+          }
         }
 
         const ownerEmail = (dbAttempt.student_email || userEmail).toLowerCase();
@@ -1859,23 +1880,79 @@ export default async function handler(req, res) {
             const markedReview = Boolean(resp?.marked_for_review ?? resp?.marked_review);
             const timeSpent = Math.max(0, Number(resp?.time_spent_seconds ?? resp?.time_spent_sec ?? 0));
 
-            const isCoding =
-              sec.section_type === 'CODING' ||
-              sec.category === 'coding' ||
-              codingProblemSet.has(qId) ||
-              qId.startsWith('lc-') ||
-              qId.startsWith('p150-') ||
-              qId.startsWith('custom-');
+            const isEssay =
+              sec.section_type === 'ESSAY' ||
+              sec.category === 'essay' ||
+              sec.category === 'written-communication' ||
+              String(qId).startsWith('essay-');
 
-            if (isCoding) {
+            const isCoding =
+              !isEssay &&
+              (sec.section_type === 'CODING' ||
+                sec.section_type === 'SQL' ||
+                sec.category === 'coding' ||
+                sec.category === 'sql' ||
+                codingProblemSet.has(qId) ||
+                qId.startsWith('lc-') ||
+                qId.startsWith('p150-') ||
+                qId.startsWith('sql-') ||
+                qId.startsWith('custom-'));
+
+            if (isEssay) {
+              const essayText =
+                typeof resp?.essay_text === 'string'
+                  ? resp.essay_text
+                  : typeof resp?.selected_text === 'string'
+                    ? resp.selected_text
+                    : '';
+              if (essayText.trim()) {
+                secAttempted += 1;
+                totalAttempted += 1;
+                const promptObj = getEssayPromptById(qId);
+                const evalRes = evaluateEssayResponse(promptObj, essayText, marksPerQ);
+                secScore += evalRes.marksEarned;
+                if (evalRes.isPassed) {
+                  secCorrect += 1;
+                  totalCorrect += 1;
+                } else {
+                  secIncorrect += 1;
+                  totalIncorrect += 1;
+                }
+                gradedResponses[qId] = {
+                  question_id: qId,
+                  essay_text: essayText,
+                  word_count: evalRes.wordCount,
+                  essay_feedback: evalRes.feedback,
+                  is_correct: evalRes.isPassed,
+                  marks_earned: evalRes.marksEarned,
+                  marked_for_review: markedReview,
+                  time_spent_seconds: timeSpent,
+                };
+              } else {
+                gradedResponses[qId] = {
+                  question_id: qId,
+                  essay_text: '',
+                  word_count: 0,
+                  marked_for_review: markedReview,
+                  time_spent_seconds: timeSpent,
+                  is_correct: false,
+                  marks_earned: 0,
+                };
+              }
+            } else if (isCoding) {
               const codeSol = typeof resp?.code_solution === 'string' ? resp.code_solution : '';
+              const isSqlProblem =
+                codingProblemTrackMap.get(qId) === 'SQL_PRACTICE' ||
+                sec.section_type === 'SQL' ||
+                sec.coding_track === 'SQL_PRACTICE' ||
+                String(qId).startsWith('sql-');
               if (codeSol.trim()) {
                 secAttempted += 1;
                 totalAttempted += 1;
 
                 let verifiedPassed = 0;
                 let verifiedTotal = 1;
-                const langKey = String(resp?.code_language || 'python').toLowerCase();
+                const langKey = isSqlProblem ? 'sql' : String(resp?.code_language || 'python').toLowerCase();
 
                 const tokenCheck = verifyCodingVerdict(resp?.verdictToken, {
                   attemptId: dbAttempt.id,
@@ -2533,7 +2610,8 @@ export default async function handler(req, res) {
 
         const tqCorrectMap = new Map();
         const tmCorrectMap = new Map();
-        const codingProblemSet = new Set();
+          const tpTrackMap = new Map();
+          const codingProblemSet = new Set();
 
         const UUID_RE_GRADE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
         for (let i = 0; i < allQIds.length; i += 200) {
@@ -2544,11 +2622,14 @@ export default async function handler(req, res) {
               ? supabaseService.from('topic_questions').select('id, correct_answer').in('id', uuidSlice)
               : Promise.resolve({ data: [] }),
             supabaseService.from('technical_mcqs').select('id, correct_option_index').in('id', slice),
-            supabaseService.from('technical_problems').select('id').in('id', slice),
+            supabaseService.from('technical_problems').select('id, track').in('id', slice),
           ]);
           for (const row of tqRes.data || []) tqCorrectMap.set(row.id, parseCorrectAnswerIndex(row.correct_answer));
           for (const row of tmRes.data || []) tmCorrectMap.set(row.id, parseCorrectAnswerIndex(row.correct_option_index));
-          for (const row of tpRes.data || []) codingProblemSet.add(row.id);
+          for (const row of tpRes.data || []) {
+            codingProblemSet.add(row.id);
+            tpTrackMap.set(row.id, row.track || null);
+          }
         }
 
         const ownerEmail = (dbAttempt.student_email || userEmail).toLowerCase();
@@ -2583,23 +2664,75 @@ export default async function handler(req, res) {
             const markedReview = Boolean(resp?.marked_for_review ?? resp?.marked_review);
             const timeSpent = Math.max(0, Number(resp?.time_spent_seconds ?? resp?.time_spent_sec ?? 0));
 
-            const isCoding =
-              sec.section_type === 'CODING' ||
-              sec.category === 'coding' ||
-              codingProblemSet.has(qId) ||
-              qId.startsWith('lc-') ||
-              qId.startsWith('p150-') ||
-              qId.startsWith('custom-');
+            const isEssay =
+              sec.section_type === 'ESSAY' ||
+              sec.category === 'essay' ||
+              sec.category === 'written-communication' ||
+              String(qId).startsWith('essay-');
 
-            if (isCoding) {
+            const isCoding =
+              !isEssay &&
+              (sec.section_type === 'CODING' ||
+                sec.section_type === 'SQL' ||
+                sec.category === 'coding' ||
+                sec.category === 'sql' ||
+                codingProblemSet.has(qId) ||
+                qId.startsWith('lc-') ||
+                qId.startsWith('p150-') ||
+                qId.startsWith('sql-') ||
+                qId.startsWith('custom-'));
+
+            if (isEssay) {
+              const essayText =
+                typeof resp?.essay_text === 'string'
+                  ? resp.essay_text
+                  : typeof resp?.selected_text === 'string'
+                    ? resp.selected_text
+                    : '';
+              if (essayText.trim()) {
+                secAttempted += 1;
+                totalAttempted += 1;
+                const promptObj = getEssayPromptById(qId);
+                const evalRes = evaluateEssayResponse(promptObj, essayText, marksPerQ);
+                secScore += evalRes.marksEarned;
+                if (evalRes.isPassed) {
+                  secCorrect += 1;
+                  totalCorrect += 1;
+                } else {
+                  secIncorrect += 1;
+                  totalIncorrect += 1;
+                }
+                gradedResponses[qId] = {
+                  essay_text: essayText,
+                  word_count: evalRes.wordCount,
+                  essay_feedback: evalRes.feedback,
+                  is_correct: evalRes.isPassed,
+                  marks_earned: evalRes.marksEarned,
+                  marked_review: markedReview,
+                  time_spent_sec: timeSpent,
+                };
+              } else if (markedReview || timeSpent > 0) {
+                gradedResponses[qId] = {
+                  essay_text: '',
+                  word_count: 0,
+                  marked_review: markedReview,
+                  time_spent_sec: timeSpent,
+                };
+              }
+            } else if (isCoding) {
               const codeSol = typeof resp?.code_solution === 'string' ? resp.code_solution : '';
+              const isSqlProblem =
+                tpTrackMap.get(qId) === 'SQL_PRACTICE' ||
+                sec.section_type === 'SQL' ||
+                sec.coding_track === 'SQL_PRACTICE' ||
+                String(qId).startsWith('sql-');
               if (codeSol.trim()) {
                 secAttempted += 1;
                 totalAttempted += 1;
 
                 let verifiedPassed = 0;
                 let verifiedTotal = 1;
-                const langKey = String(resp?.code_language || 'python').toLowerCase();
+                const langKey = isSqlProblem ? 'sql' : String(resp?.code_language || 'python').toLowerCase();
 
                 // 1. Cryptographic HMAC verdict verification
                 const tokenCheck = verifyCodingVerdict(resp?.verdictToken, {
@@ -2900,7 +3033,15 @@ export default async function handler(req, res) {
           const actualServeCount = Math.min(serveCount, resPool.questionIds.length);
           pooledSections.push({
             ...sec,
-            section_type: resPool.isCodingSection ? 'CODING' : resPool.isTechnicalMcq ? 'TECHNICAL_MCQ' : 'MCQ',
+            section_type: resPool.isEssaySection
+              ? 'ESSAY'
+              : resPool.isSqlSection
+                ? 'SQL'
+                : resPool.isCodingSection
+                  ? 'CODING'
+                  : resPool.isTechnicalMcq
+                    ? 'TECHNICAL_MCQ'
+                    : 'MCQ',
             question_ids: resPool.questionIds,
             question_count: actualServeCount,
             serve_count: actualServeCount,
@@ -2940,7 +3081,15 @@ export default async function handler(req, res) {
             const actualServeCount = Math.min(serveCount, resPool.questionIds.length);
             cleanExamPayload.sections[idx] = {
               ...s,
-              section_type: resPool.isCodingSection ? 'CODING' : resPool.isTechnicalMcq ? 'TECHNICAL_MCQ' : 'MCQ',
+              section_type: resPool.isEssaySection
+              ? 'ESSAY'
+              : resPool.isSqlSection
+                ? 'SQL'
+                : resPool.isCodingSection
+                  ? 'CODING'
+                  : resPool.isTechnicalMcq
+                    ? 'TECHNICAL_MCQ'
+                    : 'MCQ',
               question_ids: resPool.questionIds,
               question_count: actualServeCount,
               serve_count: actualServeCount,

@@ -109,7 +109,13 @@ export default function AdminBlueprintManager() {
     }
   };
 
-  const getSectionDomain = (sec: TemplateSectionDraft): 'MCQ' | 'TECHNICAL_MCQ' | 'CODING' => {
+  const getSectionDomain = (sec: TemplateSectionDraft): 'MCQ' | 'TECHNICAL_MCQ' | 'CODING' | 'SQL' | 'ESSAY' => {
+    if (sec.section_type === 'ESSAY' || sec.category === 'essay' || sec.category === 'written-communication') {
+      return 'ESSAY';
+    }
+    if (sec.section_type === 'SQL' || sec.coding_track === 'SQL_PRACTICE' || sec.category === 'sql') {
+      return 'SQL';
+    }
     if (sec.section_type === 'CODING' || sec.category === 'coding') {
       return 'CODING';
     }
@@ -201,7 +207,8 @@ export default function AdminBlueprintManager() {
               (acc, s) => acc + (Number(s.question_count) || 0) * (Number(s.marks_per_correct) || 1),
               0
             );
-            const hasCoding = bp.sections.some(s => s.section_type === 'CODING' || s.category === 'coding');
+            const hasCoding = bp.sections.some(s => s.section_type === 'CODING' || s.section_type === 'SQL' || s.category === 'coding' || s.category === 'sql');
+            const hasEssay = bp.sections.some(s => s.section_type === 'ESSAY' || s.category === 'essay');
             const hasTechnicalMcq = bp.sections.some(
               s =>
                 s.section_type === 'TECHNICAL_MCQ' ||
@@ -234,7 +241,12 @@ export default function AdminBlueprintManager() {
                         )}
                         {hasCoding && (
                           <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 flex items-center gap-1">
-                            <Code2 className="w-2.5 h-2.5" /> Coding
+                            <Code2 className="w-2.5 h-2.5" /> Coding / SQL
+                          </span>
+                        )}
+                        {hasEssay && (
+                          <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 flex items-center gap-1">
+                            <BookOpen className="w-2.5 h-2.5" /> Essay
                           </span>
                         )}
                       </div>
@@ -256,7 +268,8 @@ export default function AdminBlueprintManager() {
                     <div className="flex flex-wrap gap-1.5">
                       {bp.sections.map((sec, sIdx) => {
                         const d = getSectionDomain(sec);
-                        const isCoding = d === 'CODING';
+                        const isCoding = d === 'CODING' || d === 'SQL';
+                        const isEssay = d === 'ESSAY';
                         const isTechnical = d === 'TECHNICAL_MCQ';
                         return (
                           <span
@@ -264,6 +277,8 @@ export default function AdminBlueprintManager() {
                             className={`text-[10px] font-medium px-2 py-0.5 rounded-md border flex items-center gap-1 ${
                               isCoding
                                 ? 'bg-blue-500/5 text-blue-600 dark:text-blue-400 border-blue-500/20'
+                                : isEssay
+                                ? 'bg-indigo-500/5 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
                                 : isTechnical
                                 ? 'bg-violet-500/5 text-violet-600 dark:text-violet-400 border-violet-500/20'
                                 : 'bg-gray-50 dark:bg-[#1c1d22] text-gray-700 dark:text-gray-300 border-gray-200 dark:border-[#2c2f38]'
@@ -405,7 +420,8 @@ export default function AdminBlueprintManager() {
               <div className="space-y-2.5 max-h-[42vh] overflow-y-auto pr-1 custom-scrollbar">
                 {inspectingBlueprint.sections.map((sec, idx) => {
                   const domain = getSectionDomain(sec);
-                  const isCoding = domain === 'CODING';
+                  const isCoding = domain === 'CODING' || domain === 'SQL';
+                  const isEssay = domain === 'ESSAY';
                   const isTech = domain === 'TECHNICAL_MCQ';
 
                   return (
@@ -416,7 +432,7 @@ export default function AdminBlueprintManager() {
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                         <div className="flex items-center gap-2">
                           <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white ${
-                            isCoding ? 'bg-blue-600' : isTech ? 'bg-violet-600' : 'bg-amber-600'
+                            isCoding ? 'bg-blue-600' : isEssay ? 'bg-indigo-600' : isTech ? 'bg-violet-600' : 'bg-amber-600'
                           }`}>
                             {idx + 1}
                           </span>

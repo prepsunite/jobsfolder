@@ -8,6 +8,8 @@ import { supabase } from '@/lib/supabase';
 import { pyodideExecutionService } from './pyodideExecution.service';
 import { cExecutionService } from './cExecution.service';
 
+import { getSqlPracticeTestCases } from './sqlPracticeTestCases';
+
 export interface TestCaseInput {
   input: string;
   expected_output?: string;
@@ -682,6 +684,7 @@ export const codeExecutionService = {
     attemptId?: string;
     language: string;
     sourceCode: string;
+    fallbackTestCases?: TestCaseInput[];
   }): Promise<TestCaseRunResult> {
     const normLang = normalizeLanguageKey(params.language);
     if (!params.sourceCode || !params.sourceCode.trim()) {
@@ -694,30 +697,65 @@ export const codeExecutionService = {
       };
     }
 
+    const resolveFlatSqlCases = (): TestCaseInput[] => {
+      const suite = getSqlPracticeTestCases(params.problemId, params.fallbackTestCases || []);
+      if (suite) {
+        return [
+          ...(suite.sampleCases || []).map((tc) => ({ ...tc, is_hidden: false })),
+          ...(suite.hiddenCases || []).map((tc) => ({ ...tc, is_hidden: true })),
+        ];
+      }
+      return Array.isArray(params.fallbackTestCases) ? params.fallbackTestCases : [];
+    };
+
     const { data: sessionData } = await supabase.auth.getSession();
     const token = sessionData?.session?.access_token;
+
     if (!token) {
+      if (normLang === 'sql') {
+        const sqlCases = resolveFlatSqlCases();
+        if (sqlCases.length > 0) {
+          return await pyodideExecutionService.runSqlTestCases(params.sourceCode, sqlCases);
+        }
+      }
       throw new Error('Authentication session required to verify mock exam code.');
     }
 
-    const response = await fetch('/api/execute-code', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        problemId: params.problemId,
-        attemptId: params.attemptId || undefined,
-        examMode: true,
-        isSubmit: true,
-        language: normLang,
-        sourceCode: params.sourceCode,
-      }),
-    });
+    let response: Response | null = null;
+    try {
+      response = await fetch('/api/execute-code', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          problemId: params.problemId,
+          attemptId: params.attemptId || undefined,
+          examMode: true,
+          isSubmit: true,
+          language: normLang,
+          sourceCode: params.sourceCode,
+        }),
+      });
+    } catch (fetchErr) {
+      if (normLang === 'sql') {
+        const sqlCases = resolveFlatSqlCases();
+        if (sqlCases.length > 0) {
+          return await pyodideExecutionService.runSqlTestCases(params.sourceCode, sqlCases);
+        }
+      }
+      throw fetchErr;
+    }
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
+      if (normLang === 'sql' && (response.status === 501 || response.status === 404 || data?.status === 'SQL_SERVER_UNAVAILABLE')) {
+        const sqlCases = resolveFlatSqlCases();
+        if (sqlCases.length > 0) {
+          return await pyodideExecutionService.runSqlTestCases(params.sourceCode, sqlCases);
+        }
+      }
       if (response.status === 429 || response.status === 503) {
         return {
           cases: [],

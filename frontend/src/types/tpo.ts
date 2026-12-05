@@ -89,9 +89,9 @@ export interface MockExamSection {
   mock_exam_id?: string;
   name: string;
   section_order: number;
-  section_type?: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ';
+  section_type?: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ' | 'SQL' | 'ESSAY';
   category?: string;
-  coding_track?: 'PROGRAMMING_150' | 'CAMPUS_DSA';
+  coding_track?: 'PROGRAMMING_150' | 'CAMPUS_DSA' | 'SQL_PRACTICE';
   difficulty?: 'ALL' | 'EASY' | 'MEDIUM' | 'HARD';
   random_sampling?: boolean;
   duration_minutes?: number;
@@ -126,6 +126,9 @@ export interface StudentExamResponse {
   selected_text?: string;
   code_solution?: string;
   code_language?: string;
+  essay_text?: string;
+  word_count?: number;
+  essay_feedback?: string[];
   verdictToken?: string;
   test_cases_passed?: number;
   total_test_cases?: number;
@@ -254,14 +257,14 @@ export interface TpoDashboardStats {
 
 export interface TemplateSectionDraft {
   name: string;
-  section_type?: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ';
+  section_type?: 'MCQ' | 'CODING' | 'TECHNICAL_MCQ' | 'SQL' | 'ESSAY';
   question_count: number;
   marks_per_correct: number;
   negative_marking: number;
   duration_minutes?: number;
   topic_ids?: string[];
-  category?: 'arithmetic-aptitude' | 'logical-reasoning' | 'verbal-reasoning' | 'data-interpretation' | 'verbal-ability' | 'nonverbal-reasoning' | 'non-verbal-reasoning' | 'technical-aptitude' | 'technical-mcqs' | 'coding' | 'all' | (string & {});
-  coding_track?: 'PROGRAMMING_150' | 'CAMPUS_DSA';
+  category?: 'arithmetic-aptitude' | 'logical-reasoning' | 'verbal-reasoning' | 'data-interpretation' | 'verbal-ability' | 'nonverbal-reasoning' | 'non-verbal-reasoning' | 'technical-aptitude' | 'technical-mcqs' | 'coding' | 'sql' | 'essay' | 'all' | (string & {});
+  coding_track?: 'PROGRAMMING_150' | 'CAMPUS_DSA' | 'SQL_PRACTICE';
   difficulty?: 'ALL' | 'EASY' | 'MEDIUM' | 'HARD';
   random_sampling?: boolean;
 }
