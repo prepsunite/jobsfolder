@@ -36,9 +36,9 @@ const supabaseAdmin = createClient(supabaseUrl, supabaseKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-console.log('=== Verifying All 39 Company Mock Blueprints Against Live Supabase ===');
+console.log('=== Verifying All 51 Company Mock Blueprints Against Live Supabase ===');
 
-// 1. Check all 39 active companies in DB (having exams) map cleanly via getBlueprintForCompany
+// 1. Check all 51 active companies in DB (having exams) map cleanly via getBlueprintForCompany
 const { data: dbCompanies, error: compErr } = await supabaseAdmin
   .from('companies')
   .select('id, name, slug, is_hidden')
@@ -52,14 +52,14 @@ const { data: dbExams } = await supabaseAdmin
 const companiesWithExams = new Set((dbExams || []).map((e) => e.company_id));
 
 const activeRealCompanies = dbCompanies.filter((c) => companiesWithExams.has(c.id));
-assert.equal(activeRealCompanies.length, 39, `Expected 39 active companies with exams, found ${activeRealCompanies.length}`);
-assert.equal(COMPANY_BLUEPRINT_META.length, 39, `Expected 39 entries in COMPANY_BLUEPRINT_META, found ${COMPANY_BLUEPRINT_META.length}`);
+assert.equal(activeRealCompanies.length, 51, `Expected 51 active companies with exams, found ${activeRealCompanies.length}`);
+assert.equal(COMPANY_BLUEPRINT_META.length, 51, `Expected 51 entries in COMPANY_BLUEPRINT_META, found ${COMPANY_BLUEPRINT_META.length}`);
 
 for (const c of activeRealCompanies) {
   const bp = getBlueprintForCompany(c.slug) || getBlueprintForCompany(c.name);
   assert(bp, `Missing mock blueprint mapping for company "${c.name}" (${c.slug})`);
 }
-console.log(`PASS [1/2]: All ${activeRealCompanies.length}/39 active companies resolve cleanly to a curated blueprint (${BUILTIN_BLUEPRINTS.length} total built-ins).`);
+console.log(`PASS [1/2]: All ${activeRealCompanies.length}/51 active companies resolve cleanly to a curated blueprint (${BUILTIN_BLUEPRINTS.length} total built-ins).`);
 
 // 2. Dry-run server pooling for every single section of every company blueprint
 const failures = [];
@@ -87,5 +87,5 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`PASS [2/2]: All ${totalSectionsTested} sections across 39 company blueprints pooled 100% of target questions cleanly.`);
+console.log(`PASS [2/2]: All ${totalSectionsTested} sections across 51 company blueprints pooled 100% of target questions cleanly.`);
 console.log('\nVERDICT: PASS');
