@@ -1,5 +1,28 @@
 import { supabase } from '../lib/supabase';
-import type { MockExamTemplate } from '../types/tpo';
+import type { MockExamTemplate, TemplateSectionDraft } from '../types/tpo';
+
+export type BlueprintSectionDomain = 'MCQ' | 'TECHNICAL_MCQ' | 'CODING' | 'SQL' | 'ESSAY';
+
+export function getBlueprintSectionDomain(sec: TemplateSectionDraft): BlueprintSectionDomain {
+  if (sec.section_type === 'ESSAY' || sec.category === 'essay' || sec.category === 'written-communication') {
+    return 'ESSAY';
+  }
+  if (sec.section_type === 'SQL' || sec.coding_track === 'SQL_PRACTICE' || sec.category === 'sql') {
+    return 'SQL';
+  }
+  if (sec.section_type === 'CODING' || sec.category === 'coding') {
+    return 'CODING';
+  }
+  if (
+    sec.section_type === 'TECHNICAL_MCQ' ||
+    sec.category === 'technical-mcqs' ||
+    sec.category?.startsWith('mcq-') ||
+    (sec.topic_ids && sec.topic_ids.some(t => t.startsWith('mcq-')))
+  ) {
+    return 'TECHNICAL_MCQ';
+  }
+  return 'MCQ';
+}
 import {
   COMPANY_BLUEPRINT_META,
   COMPANY_SPECIFIC_BLUEPRINTS,

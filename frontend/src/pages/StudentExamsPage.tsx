@@ -39,9 +39,13 @@ import {
   Globe,
   ChevronDown,
   ChevronUp,
+  Code2,
+  Cpu,
 } from 'lucide-react';
 import LogoLoader from '@/components/LogoLoader';
+import CompanyLogo from '@/components/CompanyLogo';
 import GenerateMockExamModal from '@/components/mock-exams/GenerateMockExamModal';
+import BlueprintInspectModal from '@/components/mock-exams/BlueprintInspectModal';
 import StudentExamReviewModal from '@/components/mock-exams/StudentExamReviewModal';
 import AdminBlueprintManager from '@/components/admin/AdminBlueprintManager';
 import AdminQuestionBankPage from '@/pages/AdminQuestionBankPage';
@@ -50,16 +54,18 @@ import ShareMockExamModal from '@/components/tpo/ShareMockExamModal';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { dataStore } from '@/services/dataStore';
+import { companyService } from '@/services/company.service';
 import { tpoService, isAttemptCompleted, getExamTimingStatus, canReviewSolutions, isStudentEligibleForExam } from '@/services/tpo.service';
 import { mockExamSubscriptionService } from '@/services/mockExamSubscription.service';
 import {
   mockExamBlueprintService,
+  getBlueprintSectionDomain,
   BUILTIN_BLUEPRINTS,
   COMPANY_BLUEPRINT_META,
   type CompanyBlueprintCluster,
 } from '@/services/mockExamBlueprint.service';
 import { questionBankService, type TopicInventoryItem } from '@/services/questionBank.service';
-import type { MockExam, StudentExamAttempt } from '@/types/tpo';
+import type { MockExam, MockExamTemplate, StudentExamAttempt } from '@/types/tpo';
 
 type ExamFilterTab = 'ACTIVE' | 'COMPLETED' | 'UPCOMING' | 'ALL';
 
@@ -127,7 +133,41 @@ export default function StudentExamsPage() {
   const [companyMockSearch, setCompanyMockSearch] = useState('');
   const [companyClusterFilter, setCompanyClusterFilter] = useState<'ALL' | CompanyBlueprintCluster>('ALL');
   const [isCompanyPickerOpen, setIsCompanyPickerOpen] = useState<boolean>(true);
+  const [showAllCompanyBlueprints, setShowAllCompanyBlueprints] = useState<boolean>(false);
+  const [inspectingCompanyBp, setInspectingCompanyBp] = useState<{ slug: string; bp: MockExamTemplate } | null>(null);
   const [isCreatePublicModalOpen, setIsCreatePublicModalOpen] = useState(false);
+
+  // Company logos lookup for blueprint cards
+  const { data: liveCompaniesList = [] } = useQuery({
+    queryKey: ['live-companies'],
+    queryFn: async () => {
+      const res = await companyService.getCompanies(undefined, 0, 100);
+      return res.content || [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const companyLogoBySlug = useMemo(() => {
+    const map = new Map<string, string>();
+    liveCompaniesList.forEach(c => {
+      if (c.slug && c.logoUrl) map.set(c.slug.toLowerCase(), c.logoUrl);
+    });
+    return map;
+  }, [liveCompaniesList]);
+
+  const clusterCounts = useMemo(() => {
+    const counts: Record<'ALL' | CompanyBlueprintCluster, number> = {
+      ALL: COMPANY_BLUEPRINT_META.length,
+      IT_SERVICES: 0,
+      PRODUCT_FAANG: 0,
+      FINTECH_SAAS: 0,
+      CORE_EMBEDDED: 0,
+    };
+    COMPANY_BLUEPRINT_META.forEach(m => {
+      counts[m.cluster] += 1;
+    });
+    return counts;
+  }, []);
 
   // Sync deep-link ?company=<slug> (e.g. from "Write Mock Test" on CompanyDetailPage)
   useEffect(() => {
@@ -623,51 +663,54 @@ export default function StudentExamsPage() {
         </div>
       )}
 
-      {/* ── WRITE MOCK BY COMPANY (39 AUTHENTIC PATTERNS) ── */}
-      <div className="rounded-2xl border border-gray-200 dark:border-[#24262c] bg-white dark:bg-[#131417] p-4 sm:p-5 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm sm:text-base font-display font-black text-gray-900 dark:text-white flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#FD4A32]" />
-                <span>Write Mock by Company</span>
-              </h2>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#FD4A32]/10 text-[#FD4A32]">
-                39 Companies Ready
-              </span>
+      {/* ── WRITE MOCK BY COMPANY (BLUEPRINT CATALOG) ── */}
+      <div className="rounded-2xl border border-gray-200 dark:border-[#24262c] bg-white dark:bg-[#131417] p-5 shadow-2xs space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FD4A32]/10 text-[#FD4A32] text-[10px] font-display font-bold uppercase tracking-wider">
+              <Layers className="w-3 h-3" />
+              <span>{COMPANY_BLUEPRINT_META.length} Official Company Blueprints</span>
             </div>
+            <h2 className="text-base sm:text-lg font-display font-black text-gray-900 dark:text-white flex items-center gap-2">
+              <span>Write Mock by Company</span>
+            </h2>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Select any target company to generate a realistic timed mock matching its official test rounds, topics, coding/SQL labs, and essay prompts.
+              Select any target company to inspect its exact rounds or generate a timed mock matching its official test blueprint.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setIsCompanyPickerOpen(prev => !prev)}
-            className="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-[#27292e] text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#1c1d22] cursor-pointer"
+            className="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 dark:border-[#27292e] text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#1c1d22] transition-colors cursor-pointer shrink-0"
           >
-            <span>{isCompanyPickerOpen ? 'Hide Companies' : 'Browse 39 Companies'}</span>
+            <span>{isCompanyPickerOpen ? 'Collapse Catalog' : `Browse ${COMPANY_BLUEPRINT_META.length} Blueprints`}</span>
             {isCompanyPickerOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
 
         {isCompanyPickerOpen && (
-          <div className="space-y-3 pt-1">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          <div className="space-y-4 pt-1 border-t border-gray-100 dark:border-[#22242a]">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3">
               <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
-                {[
-                  { id: 'ALL', label: 'All (39)' },
-                  { id: 'IT_SERVICES', label: 'IT Services' },
-                  { id: 'PRODUCT_FAANG', label: 'Product & FAANG' },
-                  { id: 'FINTECH_SAAS', label: 'FinTech & SaaS' },
-                  { id: 'CORE_EMBEDDED', label: 'Core & Embedded' },
-                ].map(pill => (
+                {(
+                  [
+                    { id: 'ALL', label: `All (${clusterCounts.ALL})` },
+                    { id: 'IT_SERVICES', label: `IT Services (${clusterCounts.IT_SERVICES})` },
+                    { id: 'PRODUCT_FAANG', label: `Product & FAANG (${clusterCounts.PRODUCT_FAANG})` },
+                    { id: 'FINTECH_SAAS', label: `FinTech & SaaS (${clusterCounts.FINTECH_SAAS})` },
+                    { id: 'CORE_EMBEDDED', label: `Core & Embedded (${clusterCounts.CORE_EMBEDDED})` },
+                  ] as const
+                ).map(pill => (
                   <button
                     key={pill.id}
                     type="button"
-                    onClick={() => setCompanyClusterFilter(pill.id as any)}
-                    className={`px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                    onClick={() => {
+                      setCompanyClusterFilter(pill.id);
+                      setShowAllCompanyBlueprints(false);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer ${
                       companyClusterFilter === pill.id
-                        ? 'bg-[#FD4A32] text-white'
+                        ? 'bg-[#FD4A32] text-white shadow-xs shadow-[#FD4A32]/20'
                         : 'bg-gray-100 dark:bg-[#1c1d22] text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#25272d]'
                     }`}
                   >
@@ -675,65 +718,207 @@ export default function StudentExamsPage() {
                   </button>
                 ))}
               </div>
-              <div className="relative w-full md:w-64">
+              <div className="relative w-full lg:w-72">
                 <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type="text"
                   value={companyMockSearch}
                   onChange={e => setCompanyMockSearch(e.target.value)}
-                  placeholder="Filter company or skill (SQL, Essay)..."
-                  className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-gray-200 dark:border-[#24262c] bg-gray-50/70 dark:bg-[#0e0f12] text-xs text-gray-900 dark:text-white focus:outline-hidden focus:border-[#FD4A32]"
+                  placeholder="Search company or skill (SQL, Coding, Essay)..."
+                  className="w-full pl-8 pr-8 py-2 rounded-xl border border-gray-200 dark:border-[#24262c] bg-gray-50/70 dark:bg-[#0e0f12] text-xs text-gray-900 dark:text-white placeholder-gray-400 focus:outline-hidden focus:border-[#FD4A32]"
                 />
                 {companyMockSearch && (
                   <button
                     type="button"
                     onClick={() => setCompanyMockSearch('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
             </div>
 
             {companyCardsList.length === 0 ? (
-              <div className="py-6 text-center text-xs text-gray-400">No companies match "{companyMockSearch}".</div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 max-h-72 overflow-y-auto pr-1 custom-scrollbar">
-                {companyCardsList.map(({ meta, bp, qCount }) => (
-                  <button
-                    key={meta.slug}
-                    type="button"
-                    onClick={() => {
-                      setModalInitialCompanySlug(meta.slug);
-                      setIsGenerateModalOpen(true);
-                    }}
-                    className="group text-left p-3 rounded-xl border border-gray-200 dark:border-[#24262c] bg-gray-50/50 dark:bg-[#17181c] hover:border-[#FD4A32]/60 hover:bg-[#FD4A32]/[0.03] transition-all cursor-pointer flex flex-col justify-between gap-2"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="font-display font-bold text-xs text-gray-900 dark:text-white group-hover:text-[#FD4A32] transition-colors truncate">
-                          {meta.companyName}
-                        </span>
-                        {bp?.badge && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#FD4A32]/10 text-[#FD4A32] shrink-0">
-                            {bp.badge}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[10px] text-gray-500 dark:text-gray-400 line-clamp-1">
-                        {bp?.sections.map(s => s.section_type || 'MCQ').filter((v, i, a) => a.indexOf(v) === i).join(' • ')}
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between pt-1.5 border-t border-gray-200/60 dark:border-[#22242a] text-[10px] font-mono text-gray-500 dark:text-gray-400">
-                      <span>{bp?.duration_minutes}m • {qCount} Qs</span>
-                      <span className="font-sans font-bold text-[#FD4A32] inline-flex items-center gap-0.5">
-                        Write Mock <ArrowRight className="w-3 h-3" />
-                      </span>
-                    </div>
-                  </button>
-                ))}
+              <div className="py-10 text-center text-xs text-gray-400 rounded-xl border border-dashed border-gray-200 dark:border-[#27292e]">
+                No company blueprints match "{companyMockSearch}".
               </div>
+            ) : (
+              <>
+                {(() => {
+                  const isFiltering = companyClusterFilter !== 'ALL' || companyMockSearch.trim().length > 0;
+                  const visibleCards =
+                    isFiltering || showAllCompanyBlueprints
+                      ? companyCardsList
+                      : companyCardsList.slice(0, 9);
+
+                  return (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {visibleCards.map(({ meta, bp, qCount }) => {
+                        if (!bp) return null;
+                        const hasCoding = bp.sections.some(s => getBlueprintSectionDomain(s) === 'CODING');
+                        const hasSql = bp.sections.some(s => getBlueprintSectionDomain(s) === 'SQL');
+                        const hasEssay = bp.sections.some(s => getBlueprintSectionDomain(s) === 'ESSAY');
+                        const hasTechnicalMcq = bp.sections.some(s => getBlueprintSectionDomain(s) === 'TECHNICAL_MCQ');
+
+                        return (
+                          <div
+                            key={meta.slug}
+                            className="p-5 rounded-2xl bg-gray-50/50 dark:bg-[#17181c] border border-gray-200 dark:border-[#27292e] hover:border-[#FD4A32]/50 hover:shadow-md transition-all flex flex-col justify-between gap-4"
+                          >
+                            <div className="space-y-3">
+                              {/* Top Identity & Domain Badges */}
+                              <div className="flex items-start gap-3">
+                                <CompanyLogo
+                                  logoUrl={companyLogoBySlug.get(meta.slug)}
+                                  companyName={meta.companyName}
+                                  size="sm"
+                                />
+                                <div className="min-w-0 flex-1 space-y-1">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <h3 className="font-display font-bold text-sm text-gray-900 dark:text-white truncate">
+                                      {meta.companyName}
+                                    </h3>
+                                    {bp.badge && (
+                                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#FD4A32]/10 text-[#FD4A32]">
+                                        {bp.badge}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-1 flex-wrap">
+                                    {hasTechnicalMcq && (
+                                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-violet-500/10 text-violet-500 inline-flex items-center gap-1">
+                                        <Cpu className="w-2.5 h-2.5" /> Tech MCQs
+                                      </span>
+                                    )}
+                                    {hasCoding && (
+                                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 inline-flex items-center gap-1">
+                                        <Code2 className="w-2.5 h-2.5" /> Coding
+                                      </span>
+                                    )}
+                                    {hasSql && (
+                                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 inline-flex items-center gap-1">
+                                        <Database className="w-2.5 h-2.5" /> SQL
+                                      </span>
+                                    )}
+                                    {hasEssay && (
+                                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 inline-flex items-center gap-1">
+                                        <BookOpen className="w-2.5 h-2.5" /> Essay
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed">
+                                {bp.description || 'Official multi-section campus assessment blueprint.'}
+                              </p>
+
+                              {/* Section Breakdown Chips */}
+                              <div className="space-y-1.5 pt-2.5 border-t border-gray-200/70 dark:border-[#24262c]">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                  Sections ({bp.sections.length})
+                                </span>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {bp.sections.map((sec, sIdx) => {
+                                    const d = getBlueprintSectionDomain(sec);
+                                    const isCoding = d === 'CODING' || d === 'SQL';
+                                    const isEssay = d === 'ESSAY';
+                                    const isTechnical = d === 'TECHNICAL_MCQ';
+                                    return (
+                                      <span
+                                        key={sIdx}
+                                        className={`text-[10px] font-medium px-2 py-0.5 rounded-md border inline-flex items-center gap-1 ${
+                                          isCoding
+                                            ? 'bg-blue-500/5 text-blue-600 dark:text-blue-400 border-blue-500/20'
+                                            : isEssay
+                                            ? 'bg-indigo-500/5 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
+                                            : isTechnical
+                                            ? 'bg-violet-500/5 text-violet-600 dark:text-violet-400 border-violet-500/20'
+                                            : 'bg-white dark:bg-[#1c1d22] text-gray-700 dark:text-gray-300 border-gray-200 dark:border-[#2c2f38]'
+                                        }`}
+                                      >
+                                        {isCoding ? (
+                                          <Code2 className="w-2.5 h-2.5 shrink-0" />
+                                        ) : isTechnical ? (
+                                          <Cpu className="w-2.5 h-2.5 shrink-0" />
+                                        ) : (
+                                          <BookOpen className="w-2.5 h-2.5 shrink-0" />
+                                        )}
+                                        <span>
+                                          {sec.name.split(':')[0].substring(0, 18)} ({sec.question_count} Qs)
+                                        </span>
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Footer Metrics & Actions */}
+                            <div className="pt-3 border-t border-gray-200/70 dark:border-[#24262c] flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5 text-[11px] font-mono text-gray-500 dark:text-gray-400">
+                                <span className="flex items-center gap-1 font-bold text-[#FD4A32]">
+                                  <Clock className="w-3 h-3" />
+                                  {bp.duration_minutes}m
+                                </span>
+                                <span>{qCount} Qs</span>
+                                <span>Pass {bp.passing_percentage}%</span>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setInspectingCompanyBp({ slug: meta.slug, bp })}
+                                  title="Inspect Pattern Breakdown"
+                                  className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#202228] border border-gray-200 dark:border-[#2c2f38] hover:border-gray-300 dark:hover:border-[#3c404a] text-gray-700 dark:text-gray-200 text-xs font-semibold transition-colors inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>Inspect</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setModalInitialCompanySlug(meta.slug);
+                                    setIsGenerateModalOpen(true);
+                                  }}
+                                  className="px-3 py-1.5 rounded-lg bg-[#FD4A32] hover:bg-[#e03e28] text-white text-xs font-bold transition-colors inline-flex items-center gap-1 cursor-pointer shadow-xs"
+                                >
+                                  <span>Write Mock</span>
+                                  <ArrowRight className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+
+                {companyClusterFilter === 'ALL' &&
+                  !companyMockSearch.trim() &&
+                  companyCardsList.length > 9 && (
+                    <div className="flex justify-center pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowAllCompanyBlueprints(prev => !prev)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gray-200 dark:border-[#27292e] bg-gray-50 dark:bg-[#17181c] hover:border-[#FD4A32]/50 text-xs font-bold text-gray-700 dark:text-gray-200 transition-colors cursor-pointer"
+                      >
+                        <span>
+                          {showAllCompanyBlueprints
+                            ? 'Show Fewer Companies'
+                            : `Show All ${companyCardsList.length} Company Blueprints`}
+                        </span>
+                        {showAllCompanyBlueprints ? (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  )}
+              </>
             )}
           </div>
         )}
@@ -1903,6 +2088,20 @@ export default function StudentExamsPage() {
           }}
         />
       )}
+
+      {/* ── INSPECT COMPANY BLUEPRINT MODAL ── */}
+      <BlueprintInspectModal
+        blueprint={inspectingCompanyBp?.bp || null}
+        onClose={() => setInspectingCompanyBp(null)}
+        primaryActionLabel="Write This Mock"
+        onPrimaryAction={() => {
+          if (!inspectingCompanyBp) return;
+          const slug = inspectingCompanyBp.slug;
+          setInspectingCompanyBp(null);
+          setModalInitialCompanySlug(slug);
+          setIsGenerateModalOpen(true);
+        }}
+      />
 
       {/* ── SHARE MOCK EXAM MODAL ── */}
       {selectedShareExam && (
