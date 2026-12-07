@@ -37,7 +37,7 @@ const mapCompany = (c: any): Company => {
 };
 
 export const companyService = {
-  getCompanies: async (search?: string, page = 0, size = 50): Promise<PageResponse<Company>> => {
+  getCompanies: async (search?: string, page = 0, size = 200): Promise<PageResponse<Company>> => {
     let query = supabase
       .from('companies')
       .select('*', { count: 'exact' })

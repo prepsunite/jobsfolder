@@ -25,7 +25,7 @@ export default function SubmitExperiencePage() {
 
   const { data: companiesData } = useQuery({
     queryKey: ['companies-dropdown'],
-    queryFn: () => companyService.getCompanies('', 0, 50),
+    queryFn: () => companyService.getCompanies('', 0, 200),
   });
 
   const companies = companiesData?.content || [
