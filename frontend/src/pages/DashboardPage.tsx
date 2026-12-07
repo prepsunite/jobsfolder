@@ -537,7 +537,7 @@ export default function DashboardPage() {
     <div className="space-y-8 animate-fadeIn max-w-6xl mx-auto">
       {/* 🏛️ Campus Placement & Mock Exams Strip (Clean & Compact) */}
       {(enrolledCollege || campusExams.length > 0) && (
-        <div className="rounded-2xl p-4 sm:p-5 border border-gray-200/90 dark:border-[#24262c] bg-white dark:bg-[#141518] shadow-xs space-y-3.5">
+        <div className="rounded-2xl p-4 sm:p-5 border border-slate-300 dark:border-[#24262c] bg-white dark:bg-[#141518] shadow-xs space-y-3.5">
           {/* Row 1: Title + Pass Status + Primary CTA */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -601,7 +601,7 @@ export default function DashboardPage() {
                   <span>Pro Pass Active</span>
                 </span>
               ) : (
-                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 dark:bg-[#1e2025] dark:text-gray-300 border border-gray-200 dark:border-[#2a2d34] flex items-center gap-1.5">
+                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-gray-700 dark:bg-[#1e2025] dark:text-gray-300 border border-slate-300 dark:border-[#2a2d34] flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5" />
                   <span>Free Tier</span>
                 </span>
@@ -628,8 +628,8 @@ export default function DashboardPage() {
           </div>
 
           {/* Row 2: Slim 4-Metric Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2.5 border-t border-gray-100 dark:border-[#202228]">
-            <div className="flex items-center justify-between sm:block px-3 py-2 rounded-xl bg-gray-50/80 dark:bg-[#191a1f]">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2.5 border-t border-slate-200 dark:border-[#202228]">
+            <div className="flex items-center justify-between sm:block px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#191a1f] border border-slate-200 dark:border-transparent">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 block">
                 Assigned
               </span>
@@ -638,7 +638,7 @@ export default function DashboardPage() {
               </span>
             </div>
 
-            <div className="flex items-center justify-between sm:block px-3 py-2 rounded-xl bg-gray-50/80 dark:bg-[#191a1f]">
+            <div className="flex items-center justify-between sm:block px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#191a1f] border border-slate-200 dark:border-transparent">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 block">
                 Completed
               </span>
@@ -647,7 +647,7 @@ export default function DashboardPage() {
               </span>
             </div>
 
-            <div className="flex items-center justify-between sm:block px-3 py-2 rounded-xl bg-gray-50/80 dark:bg-[#191a1f]">
+            <div className="flex items-center justify-between sm:block px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#191a1f] border border-slate-200 dark:border-transparent">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 block">
                 Mock Avg
               </span>
@@ -656,7 +656,7 @@ export default function DashboardPage() {
               </span>
             </div>
 
-            <div className="flex items-center justify-between sm:block px-3 py-2 rounded-xl bg-gray-50/80 dark:bg-[#191a1f]">
+            <div className="flex items-center justify-between sm:block px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#191a1f] border border-slate-200 dark:border-transparent">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 block">
                 Readiness
               </span>
@@ -691,14 +691,14 @@ export default function DashboardPage() {
       />
 
       {/* Navigation Tabs for Profile */}
-      <div className="flex items-center justify-between border-b border-[#E9ECEF] dark:border-[#17181F] pb-2">
+      <div className="flex items-center justify-between border-b border-slate-300 dark:border-[#17181F] pb-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             onClick={() => setActiveTab('jobs')}
             className={`group flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-display font-bold uppercase tracking-wider transition-all cursor-pointer ${
               activeTab === 'jobs'
                 ? 'bg-[#121417] text-white dark:bg-[#FD4A32]/15 dark:text-white border border-[#121417] dark:border-[#FD4A32]/40 shadow-xs dark:shadow-[0_0_12px_rgba(253,74,50,0.15)] font-bold'
-                : 'bg-white dark:bg-[#0D0E12] border border-[#E9ECEF] dark:border-[#17181F] text-[#868E96] dark:text-[#A1A1AA] hover:text-[#121417] dark:hover:text-white hover:dark:bg-[#13141A]'
+                : 'bg-white dark:bg-[#0D0E12] border border-slate-300 dark:border-[#17181F] text-[#495057] dark:text-[#A1A1AA] hover:text-[#121417] dark:hover:text-white hover:bg-slate-50 hover:dark:bg-[#13141A]'
             }`}
           >
             <Briefcase className={`w-3.5 h-3.5 transition-colors ${activeTab === 'jobs' ? 'text-[#FD4A32]' : 'text-[#868E96] group-hover:text-[#FD4A32]'}`} />
@@ -710,7 +710,7 @@ export default function DashboardPage() {
             className={`group flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-display font-bold uppercase tracking-wider transition-all cursor-pointer ${
               activeTab === 'exams'
                 ? 'bg-[#121417] text-white dark:bg-[#FD4A32]/15 dark:text-white border border-[#121417] dark:border-[#FD4A32]/40 shadow-xs dark:shadow-[0_0_12px_rgba(253,74,50,0.15)] font-bold'
-                : 'bg-white dark:bg-[#0D0E12] border border-[#E9ECEF] dark:border-[#17181F] text-[#868E96] dark:text-[#A1A1AA] hover:text-[#121417] dark:hover:text-white hover:dark:bg-[#13141A]'
+                : 'bg-white dark:bg-[#0D0E12] border border-slate-300 dark:border-[#17181F] text-[#495057] dark:text-[#A1A1AA] hover:text-[#121417] dark:hover:text-white hover:bg-slate-50 hover:dark:bg-[#13141A]'
             }`}
           >
             <Building2 className={`w-3.5 h-3.5 transition-colors ${activeTab === 'exams' ? 'text-[#FD4A32]' : 'text-[#868E96] group-hover:text-[#FD4A32]'}`} />
@@ -722,7 +722,7 @@ export default function DashboardPage() {
             className={`group flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-display font-bold uppercase tracking-wider transition-all cursor-pointer ${
               activeTab === 'questions'
                 ? 'bg-[#121417] text-white dark:bg-[#FD4A32]/15 dark:text-white border border-[#121417] dark:border-[#FD4A32]/40 shadow-xs dark:shadow-[0_0_12px_rgba(253,74,50,0.15)] font-bold'
-                : 'bg-white dark:bg-[#0D0E12] border border-[#E9ECEF] dark:border-[#17181F] text-[#868E96] dark:text-[#A1A1AA] hover:text-[#121417] dark:hover:text-white hover:dark:bg-[#13141A]'
+                : 'bg-white dark:bg-[#0D0E12] border border-slate-300 dark:border-[#17181F] text-[#495057] dark:text-[#A1A1AA] hover:text-[#121417] dark:hover:text-white hover:bg-slate-50 hover:dark:bg-[#13141A]'
             }`}
           >
             <BookOpen className={`w-3.5 h-3.5 transition-colors ${activeTab === 'questions' ? 'text-[#FD4A32]' : 'text-[#868E96] group-hover:text-[#FD4A32]'}`} />
@@ -734,7 +734,7 @@ export default function DashboardPage() {
             className={`group flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-display font-bold uppercase tracking-wider transition-all cursor-pointer ${
               activeTab === 'experiences'
                 ? 'bg-[#121417] text-white dark:bg-[#FD4A32]/15 dark:text-white border border-[#121417] dark:border-[#FD4A32]/40 shadow-xs dark:shadow-[0_0_12px_rgba(253,74,50,0.15)] font-bold'
-                : 'bg-white dark:bg-[#0D0E12] border border-[#E9ECEF] dark:border-[#17181F] text-[#868E96] dark:text-[#A1A1AA] hover:text-[#121417] dark:hover:text-white hover:dark:bg-[#13141A]'
+                : 'bg-white dark:bg-[#0D0E12] border border-slate-300 dark:border-[#17181F] text-[#495057] dark:text-[#A1A1AA] hover:text-[#121417] dark:hover:text-white hover:bg-slate-50 hover:dark:bg-[#13141A]'
             }`}
           >
             <Layers className={`w-3.5 h-3.5 transition-colors ${activeTab === 'experiences' ? 'text-[#FD4A32]' : 'text-[#868E96] group-hover:text-[#FD4A32]'}`} />
@@ -758,7 +758,7 @@ export default function DashboardPage() {
                 return (
                   <div
                     key={job.id}
-                    className="p-5 rounded-xl border border-[#E9ECEF] dark:border-[#17181F] bg-white dark:bg-[#0D0E12] hover:border-[#121417] dark:hover:border-[#383838] transition-all duration-200 hover:shadow-sm space-y-3.5 flex flex-col justify-between"
+                    className="p-5 rounded-xl border border-slate-300 dark:border-[#17181F] bg-white dark:bg-[#0D0E12] shadow-xs hover:border-[#121417] dark:hover:border-[#383838] transition-all duration-200 hover:shadow-sm space-y-3.5 flex flex-col justify-between"
                   >
                     <div className="space-y-3">
                       {/* Top Header: Logo + Title + Trash button */}
@@ -823,7 +823,7 @@ export default function DashboardPage() {
                     </div>
 
                     {/* Bottom Action Buttons */}
-                    <div className="pt-3 border-t border-[#E9ECEF] dark:border-[#242424] flex items-center gap-2">
+                    <div className="pt-3 border-t border-slate-200 dark:border-[#242424] flex items-center gap-2">
                       <Link
                         to={`/jobs?jobId=${job.id}`}
                         className="flex-1 py-1.5 px-3 bg-[#121417] hover:bg-[#FD4A32] dark:bg-white dark:hover:bg-[#FD4A32] text-white dark:text-black font-display font-bold rounded-md text-xs uppercase tracking-wider text-center transition-colors shadow-xs"
@@ -848,7 +848,7 @@ export default function DashboardPage() {
             </div>
           ) : (
             <div className={`p-12 text-center rounded-[28px] border space-y-4 ${
-              isDarkMode ? 'bg-[#0D0E12]/80 border-[#17181F] shadow-lg' : 'bg-[#F8F9FA] border-[#E9ECEF]'
+              isDarkMode ? 'bg-[#0D0E12]/80 border-[#17181F] shadow-lg' : 'bg-white border-slate-300 shadow-xs'
             }`}>
               <BookmarkCheck className="w-12 h-12 text-[#747878] dark:text-[#a6adbb] mx-auto opacity-50" />
               <div className="space-y-1">
@@ -880,7 +880,7 @@ export default function DashboardPage() {
               {bookmarkedExams.map((exam) => (
                 <div
                   key={exam.id}
-                  className="p-5 rounded-lg border border-[#E9ECEF] dark:border-[#17181F] bg-white dark:bg-[#0D0E12] hover:border-[#121417] dark:hover:border-[#383838] transition-all duration-200 hover:shadow-sm space-y-3.5 flex flex-col justify-between"
+                  className="p-5 rounded-lg border border-slate-300 dark:border-[#17181F] bg-white dark:bg-[#0D0E12] shadow-xs hover:border-[#121417] dark:hover:border-[#383838] transition-all duration-200 hover:shadow-sm space-y-3.5 flex flex-col justify-between"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2.5">
@@ -922,7 +922,7 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-[#E9ECEF] dark:border-[#242424] flex items-center gap-2">
+                  <div className="pt-3 border-t border-slate-200 dark:border-[#242424] flex items-center gap-2">
                     <Link
                       to={`/companies/${exam.companySlug}?examId=${exam.id}`}
                       className="flex-1 py-1.5 px-3 bg-[#121417] hover:bg-[#FD4A32] dark:bg-white dark:hover:bg-[#FD4A32] text-white dark:text-black font-display font-bold rounded-md text-xs uppercase tracking-wider text-center transition-colors shadow-xs"
@@ -944,7 +944,7 @@ export default function DashboardPage() {
             </div>
           ) : (
             <div className={`p-12 text-center rounded-[28px] border space-y-4 ${
-              isDarkMode ? 'bg-[#0D0E12]/80 border-[#17181F] shadow-lg' : 'bg-[#F8F9FA] border-[#E9ECEF]'
+              isDarkMode ? 'bg-[#0D0E12]/80 border-[#17181F] shadow-lg' : 'bg-white border-slate-300 shadow-xs'
             }`}>
               <BookmarkCheck className="w-12 h-12 text-[#747878] dark:text-[#a6adbb] mx-auto opacity-50" />
               <div className="space-y-1">
@@ -983,11 +983,11 @@ export default function DashboardPage() {
                   <div
                     key={q.id}
                     className={`p-6 rounded-[24px] border transition-all space-y-4 relative shadow-2xs ${
-                      isDarkMode ? 'bg-[#0D0E12] border-[#17181F] text-[#e3e3e3]' : 'bg-white border-[#E9ECEF] text-[#121417]'
+                      isDarkMode ? 'bg-[#0D0E12] border-[#17181F] text-[#e3e3e3]' : 'bg-white border-slate-300 text-[#121417] shadow-xs'
                     }`}
                   >
                     {/* Header Row: Topic Badge + Subtopic + Question Number + Difficulty + Action Links */}
-                    <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-[#E9ECEF] dark:border-[#17181F]">
+                    <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-200 dark:border-[#17181F]">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="px-2.5 py-0.5 rounded-full bg-[#FD4A32]/10 text-[#FD4A32] dark:bg-[#FD4A32]/10 dark:text-[#FD4A32] font-extrabold text-[10px] uppercase tracking-wider border border-[#FD4A32]/20 flex items-center gap-1">
                           <Layers className="w-3 h-3 text-[#FD4A32]" />
@@ -1068,7 +1068,7 @@ export default function DashboardPage() {
                     })()}
 
                     {/* Toggle Explanation Button */}
-                    <div className="pt-2 border-t border-[#E9ECEF] dark:border-[#17181F] flex items-center justify-between">
+                    <div className="pt-2 border-t border-slate-200 dark:border-[#17181F] flex items-center justify-between">
                       <button
                         onClick={() => toggleExplanation(q.id)}
                         className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 ${
@@ -1191,7 +1191,7 @@ export default function DashboardPage() {
             </div>
           ) : (
             <div className={`p-12 text-center rounded-[28px] border space-y-4 ${
-              isDarkMode ? 'bg-[#0D0E12]/80 border-[#17181F] shadow-lg' : 'bg-[#F8F9FA] border-[#E9ECEF]'
+              isDarkMode ? 'bg-[#0D0E12]/80 border-[#17181F] shadow-lg' : 'bg-white border-slate-300 shadow-xs'
             }`}>
               <BookOpen className="w-12 h-12 text-[#747878] dark:text-[#a6adbb] mx-auto opacity-50" />
               <div className="space-y-1">
@@ -1224,7 +1224,7 @@ export default function DashboardPage() {
                 <div
                   key={exp.id}
                   className={`p-6 rounded-[24px] border transition-all space-y-4 relative ${
-                    isDarkMode ? 'bg-[#1e1f22] border-[#2b2d31]' : 'bg-white border-[#E9ECEF]'
+                    isDarkMode ? 'bg-[#1e1f22] border-[#2b2d31]' : 'bg-white border-slate-300 shadow-xs'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3 pr-12">
@@ -1261,7 +1261,7 @@ export default function DashboardPage() {
                   </div>
 
                   {exp.rounds && exp.rounds.length > 0 && (
-                    <div className="relative pl-6 space-y-4 pt-4 border-t border-[#E9ECEF] dark:border-[#17181F] before:absolute before:left-2.5 before:top-5 before:bottom-2 before:w-[2px] before:bg-gradient-to-b before:from-[#FD4A32] before:via-gray-300 dark:before:via-[#333333] before:to-transparent">
+                    <div className="relative pl-6 space-y-4 pt-4 border-t border-slate-200 dark:border-[#17181F] before:absolute before:left-2.5 before:top-5 before:bottom-2 before:w-[2px] before:bg-gradient-to-b before:from-[#FD4A32] before:via-gray-300 dark:before:via-[#333333] before:to-transparent">
                       {exp.rounds.map((rd, idx) => (
                         <div key={idx} className="relative group space-y-1.5">
                           <div className="absolute -left-6 top-0.5 flex items-center justify-center w-5 h-5 rounded-full bg-[#121417] dark:bg-white text-white dark:text-black text-[10px] font-display font-extrabold shadow-sm ring-2 ring-white dark:ring-[#1e1f22]">
@@ -1298,7 +1298,7 @@ export default function DashboardPage() {
             </div>
           ) : (
             <div className={`p-12 text-center rounded-[28px] border space-y-4 ${
-              isDarkMode ? 'bg-[#0D0E12]/80 border-[#17181F] shadow-lg' : 'bg-[#F8F9FA] border-[#E9ECEF]'
+              isDarkMode ? 'bg-[#0D0E12]/80 border-[#17181F] shadow-lg' : 'bg-white border-slate-300 shadow-xs'
             }`}>
               <Layers className="w-12 h-12 text-[#747878] dark:text-[#a6adbb] mx-auto opacity-50" />
               <div className="space-y-1">

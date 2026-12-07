@@ -41,7 +41,7 @@ export default function StudentStreakAndResumeCard({ showResume = true }: Studen
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       {/* Universal Daily Streak & 7-Day Calendar */}
-      <div className="lg:col-span-2 rounded-2xl p-4 sm:p-5 border border-gray-200/90 dark:border-[#24262c] bg-white dark:bg-[#141518] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="lg:col-span-2 rounded-2xl p-4 sm:p-5 border border-slate-300 dark:border-[#24262c] bg-white dark:bg-[#141518] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div
             className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${
@@ -95,8 +95,8 @@ export default function StudentStreakAndResumeCard({ showResume = true }: Studen
                       : day.isToday
                         ? 'bg-[#FD4A32]/10 text-[#FD4A32] border-2 border-[#FD4A32]'
                         : day.isFuture
-                          ? 'bg-gray-100/70 dark:bg-[#1b1c20] text-gray-400 dark:text-gray-600'
-                          : 'bg-gray-100 dark:bg-[#1e2025] text-gray-500 dark:text-gray-400'
+                          ? 'bg-slate-100 dark:bg-[#1b1c20] border border-slate-300/70 dark:border-transparent text-gray-500 dark:text-gray-600'
+                          : 'bg-slate-100 dark:bg-[#1e2025] border border-slate-300/80 dark:border-transparent text-gray-600 dark:text-gray-400'
                   }`}
                 >
                   {day.dayName}
@@ -109,7 +109,7 @@ export default function StudentStreakAndResumeCard({ showResume = true }: Studen
 
       {/* Continue Where You Left Off Card */}
       {showResume && (
-        <div className="rounded-2xl p-4 sm:p-5 border border-gray-200/90 dark:border-[#24262c] bg-white dark:bg-[#141518] shadow-xs flex flex-col justify-between gap-3">
+        <div className="rounded-2xl p-4 sm:p-5 border border-slate-300 dark:border-[#24262c] bg-white dark:bg-[#141518] shadow-xs flex flex-col justify-between gap-3">
           <div className="space-y-1">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#FD4A32]">
               Continue Learning

@@ -309,11 +309,11 @@ export default function RootLayout() {
 
   // INTERNAL APP WORKSPACE LAYOUT (WITH RESPONSIVE SIDEBAR)
   return (
-    <div className="min-h-screen bg-white dark:bg-[#000000] text-[#121417] dark:text-[#FFFFFF] flex flex-col md:flex-row font-sans selection:bg-[#FD4A32] selection:text-white transition-colors">
+    <div className="min-h-screen bg-[#F4F6F9] dark:bg-[#000000] text-[#121417] dark:text-[#FFFFFF] flex flex-col md:flex-row font-sans selection:bg-[#FD4A32] selection:text-white transition-colors">
       <ScrollRestoration />
       <ConsentBanner />
       {/* Mobile Workspace Top Header Bar (< md) */}
-      <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-[#E9ECEF] dark:border-[#17181F] bg-[#F8F9FA] dark:bg-[#08080B] sticky top-0 z-30">
+      <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-[#D0D5DD] dark:border-[#17181F] bg-[#F4F5F7] dark:bg-[#08080B] sticky top-0 z-30">
         <button
           onClick={() => setSidebarOpen(true)}
           className="p-1.5 -ml-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/5 text-[#121417] dark:text-white cursor-pointer"
@@ -392,7 +392,7 @@ export default function RootLayout() {
           <Outlet />
         </main>
         
-        <footer className="border-t border-[#E9ECEF] dark:border-[#17181F] bg-[#F8F9FA] dark:bg-[#08080B] py-4 px-8 text-xs text-[#868E96] dark:text-[#555555] flex flex-col sm:flex-row items-center justify-between gap-4 transition-colors">
+        <footer className="border-t border-[#D0D5DD] dark:border-[#17181F] bg-[#F4F5F7] dark:bg-[#08080B] py-4 px-8 text-xs text-[#868E96] dark:text-[#555555] flex flex-col sm:flex-row items-center justify-between gap-4 transition-colors">
           <p>© 2026 MockFolder · Placement Intelligence Operating System.</p>
           <div className="flex flex-wrap items-center gap-4 font-semibold text-[#495057] dark:text-[#999999]">
             <Link to="/about" className="hover:text-[#FD4A32] dark:hover:text-[#FD4A32]">About Us</Link>

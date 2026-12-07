@@ -238,7 +238,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
 
       {/* Main Sidebar */}
       <aside
-        className={`bg-[#F8F9FA] dark:bg-[#08080B] border-r border-[#E9ECEF] dark:border-[#17181F] flex flex-col justify-between h-screen fixed md:sticky top-0 left-0 shrink-0 z-50 md:z-40 transition-all duration-300 ease-in-out ${
+        className={`bg-white dark:bg-[#08080B] border-r border-slate-300 dark:border-[#17181F] shadow-2xs flex flex-col justify-between h-screen fixed md:sticky top-0 left-0 shrink-0 z-50 md:z-40 transition-all duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         } ${
           isCollapsed ? 'w-64 md:w-16' : 'w-64 md:w-64'
@@ -347,7 +347,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
               />
             </div>
           ) : (
-            <div className="p-2 rounded-md bg-white dark:bg-[#0D0E12] border border-[#E9ECEF] dark:border-[#17181F] text-xs flex items-center justify-between">
+            <div className="p-2 rounded-md bg-slate-50 dark:bg-[#0D0E12] border border-slate-300 dark:border-[#17181F] text-xs flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
@@ -436,7 +436,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                 </nav>
 
                 {/* College Info & Capacity Badge */}
-                <div className="p-3 rounded-lg bg-white dark:bg-[#0D0E12] border border-[#E9ECEF] dark:border-[#17181F] space-y-2 text-xs">
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0D0E12] border border-slate-300 dark:border-[#17181F] space-y-2 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="text-[9px] font-bold uppercase text-[#868E96] dark:text-[#555555]">
                       Institutional CRT
@@ -454,7 +454,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                 </div>
 
                 {/* Support & Platform Links for Placement Officers */}
-                <div className="pt-2 border-t border-[#E9ECEF] dark:border-[#17181F] space-y-0.5">
+                <div className="pt-2 border-t border-slate-200 dark:border-[#17181F] space-y-0.5">
                   <span className="text-[9px] font-bold text-[#868E96] dark:text-[#555555] uppercase tracking-wider block px-2.5 mb-1 font-display">
                     Platform &amp; Help
                   </span>
@@ -478,7 +478,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
 
                 {/* Admin Quick Return for Super Admins */}
                 {isAdmin && (
-                  <div className="pt-2 border-t border-[#E9ECEF] dark:border-[#17181F] space-y-1">
+                  <div className="pt-2 border-t border-slate-200 dark:border-[#17181F] space-y-1">
                     <span className="text-[9px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider block px-2.5 mb-1 font-display">
                       Control Center
                     </span>
@@ -544,7 +544,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                 </nav>
 
                 {/* Aptitude Rail Icon */}
-                <div className="pt-2 border-t border-[#E9ECEF] dark:border-[#17181F]">
+                <div className="pt-2 border-t border-slate-200 dark:border-[#17181F]">
                   <Link
                     to="/aptitude/arithmetic-aptitude"
                     onClick={onClose}
@@ -560,7 +560,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                 </div>
 
                 {/* Technical & Coding Tracks Rail Icons */}
-                <div className="pt-2 border-t border-[#E9ECEF] dark:border-[#17181F] space-y-1">
+                <div className="pt-2 border-t border-slate-200 dark:border-[#17181F] space-y-1">
                   {technicalTracks.map((item) => {
                     const ItemIcon = item.icon;
                     const currentTrackParam = new URLSearchParams(location.search).get('track');
@@ -586,7 +586,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                 </div>
 
                 {/* Interview Prep Categories Rail Icons */}
-                <div className="pt-2 border-t border-[#E9ECEF] dark:border-[#17181F] space-y-1">
+                <div className="pt-2 border-t border-slate-200 dark:border-[#17181F] space-y-1">
                   {interviewCategories.map((item) => {
                     const ItemIcon = item.icon;
                     const isItemActive =
@@ -612,7 +612,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
 
                 {/* Admin Rail Icons */}
                 {isAdmin && (
-                  <div className="pt-2 border-t border-[#E9ECEF] dark:border-[#17181F] space-y-1">
+                  <div className="pt-2 border-t border-slate-200 dark:border-[#17181F] space-y-1">
                     <Link
                       to="/admin"
                       onClick={onClose}
@@ -756,7 +756,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                 </nav>
 
                 {/* Collapsible Aptitude Categories */}
-                <div className="pt-2.5 pb-1 border-t border-[#E9ECEF] dark:border-[#17181F]">
+                <div className="pt-2.5 pb-1 border-t border-slate-200 dark:border-[#17181F]">
                   <button
                     type="button"
                     onClick={() => setIsAptitudeExpanded(!isAptitudeExpanded)}
@@ -798,7 +798,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                 </div>
 
                 {/* Collapsible Technical & Coding */}
-                <div className="pt-2.5 pb-1 border-t border-[#E9ECEF] dark:border-[#17181F]">
+                <div className="pt-2.5 pb-1 border-t border-slate-200 dark:border-[#17181F]">
                   <button
                     type="button"
                     onClick={() => setIsTechnicalExpanded(!isTechnicalExpanded)}
@@ -852,7 +852,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                 </div>
 
                 {/* Collapsible Interview Preparation */}
-                <div className="pt-2.5 pb-1 border-t border-[#E9ECEF] dark:border-[#17181F]">
+                <div className="pt-2.5 pb-1 border-t border-slate-200 dark:border-[#17181F]">
                   <button
                     type="button"
                     onClick={() => setIsInterviewExpanded(!isInterviewExpanded)}
@@ -906,7 +906,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
 
                 {/* Admin Control Panel Section */}
                 {isAdmin && (
-                  <div className="pt-3 border-t border-[#E9ECEF] dark:border-[#17181F] space-y-1">
+                  <div className="pt-3 border-t border-slate-200 dark:border-[#17181F] space-y-1">
                     <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider block px-2.5 mb-1 font-display">
                       Control Center
                     </span>
@@ -1061,7 +1061,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
         </div>
 
         {/* Bottom User Account Section */}
-        <div ref={profileMenuRef} className={`relative border-t border-[#E9ECEF] dark:border-[#17181F] bg-white dark:bg-[#08080B] ${isCollapsed ? 'p-2' : 'p-3'}`}>
+        <div ref={profileMenuRef} className={`relative border-t border-slate-200 dark:border-[#17181F] bg-white dark:bg-[#08080B] ${isCollapsed ? 'p-2' : 'p-3'}`}>
           {/* ChatGPT-style Profile Popover Menu */}
           {isProfileMenuOpen && (
             <div
@@ -1069,7 +1069,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                 isCollapsed
                   ? 'bottom-2 left-full ml-3 w-64'
                   : 'bottom-full mb-2 left-2 right-2 w-[calc(100%-1rem)]'
-              } rounded-2xl border border-[#E9ECEF] dark:border-[#1F212B] bg-white dark:bg-[#0D0E12] text-[#121417] dark:text-[#E3E3E3] shadow-2xl p-1.5`}
+              } rounded-2xl border border-slate-300 dark:border-[#1F212B] bg-white dark:bg-[#0D0E12] text-[#121417] dark:text-[#E3E3E3] shadow-2xl p-1.5`}
             >
               {/* Header: User Profile preview row */}
               <Link
@@ -1102,7 +1102,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                 <ChevronRight className="w-4 h-4 text-neutral-400 transition-transform group-hover:translate-x-0.5" />
               </Link>
 
-              <div className="border-t border-[#E9ECEF] dark:border-[#17181F] my-1" />
+              <div className="border-t border-slate-200 dark:border-[#17181F] my-1" />
 
               {/* Pricing & Passes */}
               <Link
@@ -1146,7 +1146,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                 <span>Settings</span>
               </Link>
 
-              <div className="border-t border-[#E9ECEF] dark:border-[#17181F] my-1" />
+              <div className="border-t border-slate-200 dark:border-[#17181F] my-1" />
 
               {/* Help */}
               <Link
@@ -1235,7 +1235,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
                   type="button"
                   onClick={() => setIsProfileMenuOpen(prev => !prev)}
                   className={`flex items-center justify-between p-2 rounded-xl transition-all w-full text-left cursor-pointer border ${
-                    isProfileMenuOpen ? 'bg-neutral-100 dark:bg-[#0D0E12] border-neutral-300 dark:border-[#1F212B]' : 'bg-[#F8F9FA] dark:bg-[#0D0E12] hover:bg-neutral-100 dark:hover:bg-[#13141A] border-[#E9ECEF] dark:border-[#17181F]'
+                    isProfileMenuOpen ? 'bg-slate-100 dark:bg-[#0D0E12] border-slate-400 dark:border-[#1F212B]' : 'bg-slate-50 dark:bg-[#0D0E12] hover:bg-slate-100 dark:hover:bg-[#13141A] border-slate-300 dark:border-[#17181F]'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">

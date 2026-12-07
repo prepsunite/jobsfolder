@@ -8,10 +8,10 @@
 /* ── Light Mode (Default) ───────────────────────────────── */
 :root {
   --e-bg:          #FFFFFF;
-  --e-surface:     #F8F9FA;
-  --e-surface-2:   #F1F3F5;
-  --e-border:      #E9ECEF;
-  --e-border-2:    #DEE2E6;
+  --e-surface:     #F4F5F7;
+  --e-surface-2:   #EAECEF;
+  --e-border:      #D0D5DD;
+  --e-border-2:    #B4BCC8;
   --e-text:        #121417;
   --e-text-2:      #495057;
   --e-text-3:      #868E96;
@@ -19,11 +19,20 @@
   --e-green-dim:   #E0351D;
   --e-amber:       #D97706;
   --e-nav-bg:      #FFFFFF;
-  --e-footer-bg:   #F8F9FA;
-  --e-chip-bg:     #F1F3F5;
+  --e-footer-bg:   #F4F5F7;
+  --e-chip-bg:     #EAECEF;
   --e-cta-text:    #FFFFFF;
   --e-invert-btn-bg: #121417;
   --e-invert-btn-text: #FFFFFF;
+}
+
+:root:not(.dark) .hp-mock-card,
+:root:not(.dark) .hp-deliver-grid,
+:root:not(.dark) .hp-co-grid,
+:root:not(.dark) .hp-jobs-grid,
+:root:not(.dark) .hp-filter-strip,
+:root:not(.dark) .hp-see-all-link {
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
 }
 
 /* ── Dark Mode ──────────────────────────────────────────── */

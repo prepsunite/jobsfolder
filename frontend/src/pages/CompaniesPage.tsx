@@ -138,7 +138,7 @@ export default function CompaniesPage() {
   return (
     <div className="space-y-6 animate-fadeIn pb-12">
       {/* ── Tier 1: Page Header & Admin Actions ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E9ECEF] dark:border-[#17181F]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-300 dark:border-[#17181F]">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-xl sm:text-2xl font-display font-black text-[#121417] dark:text-white tracking-tight">
@@ -186,7 +186,7 @@ export default function CompaniesPage() {
             placeholder="Search TCS, Accenture, Amazon..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-white dark:bg-[#0D0E12] border border-[#E9ECEF] dark:border-[#17181F] focus:border-[#FD4A32] dark:focus:border-[#FD4A32]/60 rounded-lg pl-9 pr-8 py-1.5 text-xs text-[#121417] dark:text-white placeholder-[#868E96] dark:placeholder-[#71717A] focus:outline-none transition-colors font-sans"
+            className="w-full bg-white dark:bg-[#0D0E12] border border-slate-300 dark:border-[#17181F] focus:border-[#FD4A32] dark:focus:border-[#FD4A32]/60 rounded-lg pl-9 pr-8 py-1.5 text-xs text-[#121417] dark:text-white placeholder-[#868E96] dark:placeholder-[#71717A] shadow-2xs focus:outline-none transition-colors font-sans"
           />
           {searchTerm && (
             <button
@@ -198,7 +198,7 @@ export default function CompaniesPage() {
           )}
         </div>
 
-        <button className="flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-[#0D0E12] border border-[#E9ECEF] dark:border-[#17181F] hover:border-[#FD4A32] text-[#868E96] dark:text-[#A1A1AA] hover:text-[#121417] dark:hover:text-white rounded-lg text-xs font-display font-bold uppercase tracking-wider transition-colors shrink-0 cursor-pointer">
+        <button className="flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-[#0D0E12] border border-slate-300 dark:border-[#17181F] hover:border-[#FD4A32] text-[#495057] dark:text-[#A1A1AA] hover:text-[#121417] dark:hover:text-white rounded-lg text-xs font-display font-bold uppercase tracking-wider shadow-2xs transition-colors shrink-0 cursor-pointer">
           <SlidersHorizontal className="w-3 h-3 text-[#FD4A32]" />
           <span>Filters</span>
         </button>
@@ -210,7 +210,7 @@ export default function CompaniesPage() {
           <LogoLoader size="md" />
         </div>
       ) : companies.length === 0 ? (
-        <div className="text-center py-16 bg-[#F8F9FA] dark:bg-[#141414] rounded-lg border border-[#E9ECEF] dark:border-[#242424]">
+        <div className="text-center py-16 bg-white dark:bg-[#141414] rounded-lg border border-slate-300 dark:border-[#242424] shadow-xs">
           <Building2 className="w-8 h-8 text-[#868E96] dark:text-[#555555] mx-auto mb-2" />
           <h3 className="font-display text-sm font-bold text-[#121417] dark:text-[#FFFFFF] mb-1">No companies found</h3>
           <p className="text-[#868E96] dark:text-[#555555] text-xs">
@@ -234,27 +234,27 @@ export default function CompaniesPage() {
       {/* ➕ MODAL: ADD COMPANY IN-PLACE */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#141414] border border-[#E9ECEF] dark:border-[#242424] rounded-lg max-w-lg w-full p-6 space-y-4 shadow-xl animate-fadeIn">
-            <div className="flex items-center justify-between pb-2 border-b border-[#E9ECEF] dark:border-[#242424]">
+          <div className="bg-white dark:bg-[#141414] border border-slate-300 dark:border-[#242424] rounded-lg max-w-lg w-full p-6 space-y-4 shadow-xl animate-fadeIn">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-[#242424]">
               <h3 className="font-display text-base font-bold text-[#121417] dark:text-[#FFFFFF]">Add New Company</h3>
               <button onClick={() => setShowAddModal(false)} className="text-[#868E96] hover:text-[#121417] dark:hover:text-[#FFFFFF]"><XCircle className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleCreateCompany} className="space-y-3">
               <div className="space-y-1">
                 <label className="text-[9px] font-bold text-[#868E96] dark:text-[#555555] uppercase block font-display">Company Name *</label>
-                <input type="text" required placeholder="e.g. Capgemini" value={newCompany.name} onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })} className="w-full bg-[#F8F9FA] dark:bg-[#0C0C0C] border border-[#E9ECEF] dark:border-[#242424] rounded-md p-2 text-xs text-[#121417] dark:text-[#FFFFFF] placeholder-[#868E96]" />
+                <input type="text" required placeholder="e.g. Capgemini" value={newCompany.name} onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })} className="w-full bg-[#F8FAFC] dark:bg-[#0C0C0C] border border-slate-300 dark:border-[#242424] rounded-md p-2 text-xs text-[#121417] dark:text-[#FFFFFF] placeholder-[#868E96]" />
               </div>
               <div className="space-y-1">
                 <label className="text-[9px] font-bold text-[#868E96] dark:text-[#555555] uppercase block font-display">Industry</label>
-                <input type="text" placeholder="e.g. IT Services & Consulting" value={newCompany.industry} onChange={(e) => setNewCompany({ ...newCompany, industry: e.target.value })} className="w-full bg-[#F8F9FA] dark:bg-[#0C0C0C] border border-[#E9ECEF] dark:border-[#242424] rounded-md p-2 text-xs text-[#121417] dark:text-[#FFFFFF] placeholder-[#868E96]" />
+                <input type="text" placeholder="e.g. IT Services & Consulting" value={newCompany.industry} onChange={(e) => setNewCompany({ ...newCompany, industry: e.target.value })} className="w-full bg-[#F8FAFC] dark:bg-[#0C0C0C] border border-slate-300 dark:border-[#242424] rounded-md p-2 text-xs text-[#121417] dark:text-[#FFFFFF] placeholder-[#868E96]" />
               </div>
               <div className="space-y-1">
                 <label className="text-[9px] font-bold text-[#868E96] dark:text-[#555555] uppercase block font-display">Logo URL (Optional)</label>
-                <input type="url" placeholder="https://..." value={newCompany.logoUrl} onChange={(e) => setNewCompany({ ...newCompany, logoUrl: e.target.value })} className="w-full bg-[#F8F9FA] dark:bg-[#0C0C0C] border border-[#E9ECEF] dark:border-[#242424] rounded-md p-2 text-xs text-[#121417] dark:text-[#FFFFFF] placeholder-[#868E96]" />
+                <input type="url" placeholder="https://..." value={newCompany.logoUrl} onChange={(e) => setNewCompany({ ...newCompany, logoUrl: e.target.value })} className="w-full bg-[#F8FAFC] dark:bg-[#0C0C0C] border border-slate-300 dark:border-[#242424] rounded-md p-2 text-xs text-[#121417] dark:text-[#FFFFFF] placeholder-[#868E96]" />
               </div>
               <div className="space-y-1">
                 <label className="text-[9px] font-bold text-[#868E96] dark:text-[#555555] uppercase block font-display">Overview Description</label>
-                <textarea rows={3} placeholder="Description..." value={newCompany.description} onChange={(e) => setNewCompany({ ...newCompany, description: e.target.value })} className="w-full bg-[#F8F9FA] dark:bg-[#0C0C0C] border border-[#E9ECEF] dark:border-[#242424] rounded-md p-2 text-xs text-[#121417] dark:text-[#FFFFFF] placeholder-[#868E96]" />
+                <textarea rows={3} placeholder="Description..." value={newCompany.description} onChange={(e) => setNewCompany({ ...newCompany, description: e.target.value })} className="w-full bg-[#F8FAFC] dark:bg-[#0C0C0C] border border-slate-300 dark:border-[#242424] rounded-md p-2 text-xs text-[#121417] dark:text-[#FFFFFF] placeholder-[#868E96]" />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setShowAddModal(false)} className="px-3 py-1.5 text-xs font-semibold text-[#868E96] hover:text-[#121417] dark:hover:text-[#FFFFFF]">Cancel</button>

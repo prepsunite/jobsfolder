@@ -669,10 +669,10 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
       </div>
 
       {/* Main Header Card with ADMIN EDIT CONTROL */}
-      <div className="bg-white dark:bg-[#141414] border border-[#E9ECEF] dark:border-[#242424] rounded-lg p-5 sm:p-6 shadow-xs space-y-4 relative transition-colors">
+      <div className="bg-white dark:bg-[#141414] border border-slate-300 dark:border-[#242424] rounded-lg p-5 sm:p-6 shadow-xs space-y-4 relative transition-colors">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-md bg-[#F1F3F5] dark:bg-[#1C1C1C] border border-[#E9ECEF] dark:border-[#2E2E2E] text-[#121417] dark:text-[#FFFFFF] font-display font-black text-xl flex items-center justify-center shrink-0 overflow-hidden">
+            <div className="w-12 h-12 rounded-md bg-slate-100 dark:bg-[#1C1C1C] border border-slate-300 dark:border-[#2E2E2E] text-[#121417] dark:text-[#FFFFFF] font-display font-black text-xl flex items-center justify-center shrink-0 overflow-hidden">
               {currentCompanyStoreItem.logoUrl ? (
                 <img src={currentCompanyStoreItem.logoUrl} alt={companyName} className="w-full h-full object-contain p-1" />
               ) : (
@@ -692,7 +692,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
                 <span className="bg-[#FD4A32]/10 text-[#FD4A32] dark:bg-[#FD4A32]/10 dark:text-[#FD4A32] border border-[#FD4A32]/20 dark:border-[#FD4A32]/20 text-[9px] font-display font-bold uppercase tracking-wider px-2 py-0.5 rounded">
                   {currentCompanyStoreItem.industry || 'IT Services'}
                 </span>
-                <span className="bg-[#F8F9FA] dark:bg-[#0C0C0C] text-[#121417] dark:text-[#FFFFFF] border border-[#E9ECEF] dark:border-[#242424] text-[9px] font-display font-bold uppercase tracking-wider px-2 py-0.5 rounded">
+                <span className="bg-slate-100 dark:bg-[#0C0C0C] text-[#121417] dark:text-[#FFFFFF] border border-slate-300 dark:border-[#242424] text-[9px] font-display font-bold uppercase tracking-wider px-2 py-0.5 rounded">
                   {companyExams.length} Active Tracks
                 </span>
               </div>
@@ -752,7 +752,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-display font-bold transition-all border cursor-pointer ${
                 isCompanyLiked
                   ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
-                  : 'bg-white dark:bg-[#1C1C1C] text-[#121417] dark:text-[#FFFFFF] border-[#E9ECEF] dark:border-[#2E2E2E] hover:border-rose-400'
+                  : 'bg-white dark:bg-[#1C1C1C] text-[#121417] dark:text-[#FFFFFF] border-slate-300 dark:border-[#2E2E2E] hover:border-rose-400 shadow-2xs'
               }`}
               title={isCompanyLiked ? 'Unlike this company' : 'Like this company'}
             >
@@ -765,7 +765,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
                 href={currentCompanyStoreItem.website}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 px-3 py-1.5 bg-white dark:bg-[#1C1C1C] hover:bg-[#F8F9FA] dark:hover:bg-[#242424] text-[#121417] dark:text-[#FFFFFF] text-xs font-display font-bold uppercase tracking-wider rounded-md border border-[#E9ECEF] dark:border-[#2E2E2E] transition-colors shrink-0"
+                className="inline-flex items-center gap-1 px-3 py-1.5 bg-white dark:bg-[#1C1C1C] hover:bg-slate-50 dark:hover:bg-[#242424] text-[#121417] dark:text-[#FFFFFF] text-xs font-display font-bold uppercase tracking-wider rounded-md border border-slate-300 dark:border-[#2E2E2E] shadow-2xs transition-colors shrink-0"
               >
                 <Globe className="w-3 h-3 text-[#FD4A32] dark:text-[#FD4A32]" />
                 <span>Site</span>
@@ -776,7 +776,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
         </div>
 
         {/* Horizontal Active Exam Module Tabs */}
-        <div className="pt-3 border-t border-[#E9ECEF] dark:border-[#242424] space-y-1.5">
+        <div className="pt-3 border-t border-slate-200 dark:border-[#242424] space-y-1.5">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               <span className="text-[9px] font-display font-bold text-[#868E96] dark:text-[#555555] uppercase tracking-wider block">
@@ -827,7 +827,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-display font-bold transition-all whitespace-nowrap border ${
                     isSelected
                       ? 'bg-[#121417] dark:bg-white text-white dark:text-black border-[#121417] dark:border-white shadow-xs'
-                      : 'bg-white dark:bg-[#1C1C1C] text-[#495057] dark:text-[#999999] border-[#E9ECEF] dark:border-[#2E2E2E] hover:border-[#121417] dark:hover:border-[#555555]'
+                      : 'bg-white dark:bg-[#1C1C1C] text-[#495057] dark:text-[#999999] border-slate-300 dark:border-[#2E2E2E] hover:border-[#121417] dark:hover:border-[#555555]'
                   }`}
                 >
                   <GraduationCap className={`w-3.5 h-3.5 ${isSelected ? 'text-[#FD4A32] dark:text-[#FD4A32]' : 'text-[#868E96] dark:text-[#555555]'}`} />
@@ -849,7 +849,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
 
       {/* Main Single Page View for Exam */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
-        <main className={`${isAdFree ? 'lg:col-span-12' : 'lg:col-span-9'} bg-white dark:bg-[#141414] border border-[#E9ECEF] dark:border-[#242424] rounded-lg p-5 sm:p-6 shadow-xs min-h-[500px] transition-colors`}>
+        <main className={`${isAdFree ? 'lg:col-span-12' : 'lg:col-span-9'} bg-white dark:bg-[#141414] border border-slate-300 dark:border-[#242424] rounded-lg p-5 sm:p-6 shadow-xs min-h-[500px] transition-colors`}>
           
           {currentExam ? (
             <div className="space-y-6">
@@ -880,9 +880,9 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
               )}
 
               {/* Active Exam Header Bar with Company Logo & Bookmark Button */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E9ECEF] dark:border-[#242424]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-[#242424]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-md bg-[#F1F3F5] dark:bg-[#1C1C1C] border border-[#E9ECEF] dark:border-[#2E2E2E] text-[#121417] dark:text-[#FFFFFF] font-display font-black text-lg flex items-center justify-center shrink-0 overflow-hidden">
+                  <div className="w-10 h-10 rounded-md bg-slate-100 dark:bg-[#1C1C1C] border border-slate-300 dark:border-[#2E2E2E] text-[#121417] dark:text-[#FFFFFF] font-display font-black text-lg flex items-center justify-center shrink-0 overflow-hidden">
                     {currentCompanyStoreItem.logoUrl ? (
                       <img src={currentCompanyStoreItem.logoUrl} alt={companyName} className="w-full h-full object-contain p-1" />
                     ) : (
@@ -919,7 +919,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
                     className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-bold text-xs transition-all shadow-xs cursor-pointer ${
                       isDarkMode
                         ? 'bg-[#2b2d31] hover:bg-[#383a40] text-[#e3e3e3] border border-[#383a40]'
-                        : 'bg-white hover:bg-[#F8F9FA] text-[#121417] border border-[#E9ECEF]'
+                        : 'bg-white hover:bg-slate-50 text-[#121417] border border-slate-300'
                     }`}
                     title="Share this placement paper with your college batch"
                   >
@@ -936,7 +936,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
                           ? 'bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-400 hover:bg-rose-500/25'
                           : isDarkMode
                           ? 'bg-[#2b2d31] hover:bg-[#383a40] text-[#e3e3e3] border border-[#383a40]'
-                          : 'bg-white hover:bg-[#F8F9FA] text-[#121417] border border-[#E9ECEF]'
+                          : 'bg-white hover:bg-slate-50 text-[#121417] border border-slate-300'
                       }`}
                       title={isExamLiked ? "You liked this exam track" : "Like this exam track"}
                     >
@@ -953,7 +953,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
                           ? 'bg-amber-500/15 border border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25'
                           : isDarkMode
                           ? 'bg-[#2b2d31] hover:bg-[#383a40] text-[#e3e3e3] border border-[#383a40]'
-                          : 'bg-white hover:bg-[#F8F9FA] text-[#121417] border border-[#E9ECEF]'
+                          : 'bg-white hover:bg-slate-50 text-[#121417] border border-slate-300'
                       }`}
                       title={isBookmarked ? "Remove from dashboard bookmarks" : "Save exam drive to dashboard"}
                     >
@@ -1009,7 +1009,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
 
               {/* 3-TAB SELECTOR & ACTIONS */}
               {!isEditing && (
-                <div className="flex items-center justify-between border-b border-[#E9ECEF] dark:border-[#2b2d31]">
+                <div className="flex items-center justify-between border-b border-slate-300 dark:border-[#2b2d31]">
                   <div className="flex items-center gap-4">
                     {[
                       { id: 'aboutCompany', label: 'About Company' },
@@ -1076,7 +1076,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
 
               {/* Editable Markdown Area OR Rendered View */}
               {isAdmin && isEditing ? (
-                <div className="space-y-4 bg-[#F8F9FA] dark:bg-[#141517]/60 p-5 rounded-[20px] border border-[#E9ECEF] dark:border-[#383a40] animate-fadeIn">
+                <div className="space-y-4 bg-[#F8FAFC] dark:bg-[#141517]/60 p-5 rounded-[20px] border border-slate-300 dark:border-[#383a40] animate-fadeIn">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-bold text-[#121417] dark:text-[#e3e3e3] uppercase tracking-wider block">
                       Edit {activeTab === 'aboutCompany' ? 'Company' : activeTab === 'aboutExam' ? 'Exam' : 'Papers'} Content (Markdown)
@@ -1162,7 +1162,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
                   </div>
                 </div>
               ) : currentExam?.isHidden && !isAdmin && activeTab !== 'aboutCompany' ? (
-                <div className="bg-white dark:bg-[#141414] border border-[#E9ECEF] dark:border-[#242424] rounded-2xl p-8 sm:p-12 text-center shadow-xs space-y-5">
+                <div className="bg-white dark:bg-[#141414] border border-slate-300 dark:border-[#242424] rounded-2xl p-8 sm:p-12 text-center shadow-xs space-y-5">
                   <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                     <EyeOff className="w-8 h-8" />
                   </div>

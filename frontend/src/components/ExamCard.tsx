@@ -93,10 +93,10 @@ export default function ExamCard({ exam, onEdit, onDelete, onToggleVisibility }:
 
   return (
     <div
-      className={`group relative bg-white dark:bg-[#141414] border rounded-lg p-4 transition-all duration-200 hover:border-[#FD4A32] dark:hover:border-[#FD4A32] hover:shadow-md hover:shadow-[#FD4A32]/10 flex flex-col justify-between ${
+      className={`group relative bg-white dark:bg-[#141414] border rounded-lg p-4 shadow-xs transition-all duration-200 hover:border-[#FD4A32] dark:hover:border-[#FD4A32] hover:shadow-md hover:shadow-[#FD4A32]/10 flex flex-col justify-between ${
         isHidden
           ? 'border-dashed border-amber-400 dark:border-amber-600/60 bg-amber-500/[0.02] dark:bg-amber-950/[0.05]'
-          : 'border-[#E9ECEF] dark:border-[#242424]'
+          : 'border-slate-300 dark:border-[#242424]'
       }`}
     >
       {/* Top Right Action Overlay Bar */}
@@ -106,7 +106,7 @@ export default function ExamCard({ exam, onEdit, onDelete, onToggleVisibility }:
           className={`pointer-events-auto flex items-center gap-1 px-1.5 py-1 rounded-md border shadow-xs transition-all cursor-pointer ${
             isLiked
               ? 'bg-rose-500 border-rose-600 text-white'
-              : 'bg-white dark:bg-[#1C1C1C] border-[#E9ECEF] dark:border-[#2E2E2E] text-[#868E96] dark:text-[#555555] hover:text-rose-500 hover:border-rose-300'
+              : 'bg-white dark:bg-[#1C1C1C] border-slate-300 dark:border-[#2E2E2E] text-[#64748B] dark:text-[#555555] hover:text-rose-500 hover:border-rose-400'
           }`}
           title={isLiked ? 'Unlike exam track' : 'Like this exam'}
         >
@@ -119,7 +119,7 @@ export default function ExamCard({ exam, onEdit, onDelete, onToggleVisibility }:
           className={`pointer-events-auto p-1.5 rounded-md border shadow-xs transition-all cursor-pointer ${
             isBookmarked
               ? 'bg-amber-500 border-amber-600 text-white'
-              : 'bg-white dark:bg-[#1C1C1C] border-[#E9ECEF] dark:border-[#2E2E2E] text-[#868E96] dark:text-[#555555] hover:text-[#121417] dark:hover:text-[#FFFFFF]'
+              : 'bg-white dark:bg-[#1C1C1C] border-slate-300 dark:border-[#2E2E2E] text-[#64748B] dark:text-[#555555] hover:text-[#121417] dark:hover:text-[#FFFFFF]'
           }`}
           title={isBookmarked ? 'Remove from dashboard bookmarks' : 'Save exam drive to dashboard'}
         >
@@ -127,7 +127,7 @@ export default function ExamCard({ exam, onEdit, onDelete, onToggleVisibility }:
         </button>
 
         {isAdmin && (
-          <div className="pointer-events-auto flex items-center gap-1 bg-white/95 dark:bg-[#1C1C1C]/95 p-0.5 rounded-md border border-[#E9ECEF] dark:border-[#2E2E2E] shadow-xs">
+          <div className="pointer-events-auto flex items-center gap-1 bg-white/95 dark:bg-[#1C1C1C]/95 p-0.5 rounded-md border border-slate-300 dark:border-[#2E2E2E] shadow-xs">
             <button
               onClick={handleToggleHide}
               className={`p-1 rounded transition-colors cursor-pointer ${
@@ -210,7 +210,7 @@ export default function ExamCard({ exam, onEdit, onDelete, onToggleVisibility }:
       </div>
 
       {/* Bottom Footer Section */}
-      <div className="pt-3 px-0.5 flex items-center justify-between gap-2.5 border-t border-[#E9ECEF] dark:border-[#242424] mt-3">
+      <div className="pt-3 px-0.5 flex items-center justify-between gap-2.5 border-t border-slate-200 dark:border-[#242424] mt-3">
         {/* Left: Company name & Industry */}
         <div className="min-w-0 flex-1">
           <div className="text-xs font-display font-bold text-[#121417] dark:text-[#FFFFFF] group-hover:text-[#FD4A32] dark:group-hover:text-[#FD4A32] transition-colors truncate">

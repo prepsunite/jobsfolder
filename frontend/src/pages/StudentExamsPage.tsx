@@ -426,7 +426,7 @@ export default function StudentExamsPage() {
   const renderStudentExamsContent = () => (
     <div className="space-y-8 animate-fadeIn">
       {/* ── Tier 1: Page Header & Pass Status ── */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#E9ECEF] dark:border-[#17181F]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-300 dark:border-[#17181F]">
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl sm:text-2xl font-display font-black text-[#121417] dark:text-white tracking-tight">
@@ -464,7 +464,7 @@ export default function StudentExamsPage() {
           )}
 
           {usageInfo && usageInfo.limit > 0 && (
-            <div className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#191a1e] border border-slate-200 dark:border-[#27292e] text-slate-700 dark:text-slate-200 text-xs font-mono font-bold shadow-2xs whitespace-nowrap">
+            <div className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#191a1e] border border-slate-300 dark:border-[#27292e] text-slate-700 dark:text-slate-200 text-xs font-mono font-bold shadow-2xs whitespace-nowrap">
               {usageInfo.remaining} of {usageInfo.limit} remaining
             </div>
           )}
@@ -541,16 +541,16 @@ export default function StudentExamsPage() {
             <div className="flex items-center gap-2 flex-wrap lg:shrink-0">
               {!isInstitutionalHeaderExpanded && (
                 <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-semibold">
-                  <span className="px-2.5 py-1 rounded-lg bg-white/85 dark:bg-[#18191c] border border-orange-100 dark:border-[#2a2220] text-gray-700 dark:text-gray-200">
+                  <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#18191c] border border-orange-200 dark:border-[#2a2220] text-gray-700 dark:text-gray-200 shadow-2xs">
                     <strong className="font-bold">{campusExams.length}</strong> Drives
                   </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-white/85 dark:bg-[#18191c] border border-orange-100 dark:border-[#2a2220] text-[#FD4A32]">
+                  <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#18191c] border border-orange-200 dark:border-[#2a2220] text-[#FD4A32] shadow-2xs">
                     <strong className="font-bold">{activeExams.length}</strong> Active
                   </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-white/85 dark:bg-[#18191c] border border-orange-100 dark:border-[#2a2220] text-emerald-600 dark:text-emerald-400">
+                  <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#18191c] border border-orange-200 dark:border-[#2a2220] text-emerald-600 dark:text-emerald-400 shadow-2xs">
                     <strong className="font-bold">{completedExams.length}/{campusExams.length}</strong> Done
                   </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-white/85 dark:bg-[#18191c] border border-orange-100 dark:border-[#2a2220] text-blue-600 dark:text-blue-400">
+                  <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#18191c] border border-orange-200 dark:border-[#2a2220] text-blue-600 dark:text-blue-400 shadow-2xs">
                     {avgCampusScore !== null ? (
                       <>
                         <strong className="font-bold">{avgCampusScore}%</strong> Avg
@@ -565,7 +565,7 @@ export default function StudentExamsPage() {
               <button
                 type="button"
                 onClick={toggleInstitutionalHeader}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/90 dark:bg-[#1a1b20] hover:bg-orange-50 dark:hover:bg-[#23242b] border border-orange-200/70 dark:border-[#2e2c32] text-[11px] font-semibold text-gray-600 dark:text-gray-300 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1a1b20] hover:bg-orange-50 dark:hover:bg-[#23242b] border border-orange-300/80 dark:border-[#2e2c32] text-[11px] font-semibold text-gray-700 dark:text-gray-300 transition-colors cursor-pointer shadow-2xs"
                 title={isInstitutionalHeaderExpanded ? 'Collapse summary' : 'Expand placement summary'}
               >
                 <span>{isInstitutionalHeaderExpanded ? 'Hide Details' : 'Summary'}</span>
@@ -576,8 +576,8 @@ export default function StudentExamsPage() {
 
           {/* Collapsible 4 Performance KPI Cards (compact typography) */}
           {isInstitutionalHeaderExpanded && (
-            <div className="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-orange-100 dark:border-[#282525]">
-              <div className="p-3 rounded-xl bg-white/85 dark:bg-[#18191c]/85 border border-orange-100/90 dark:border-[#2a2220] shadow-2xs">
+            <div className="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-orange-200/80 dark:border-[#282525]">
+              <div className="p-3 rounded-xl bg-white dark:bg-[#18191c]/85 border border-orange-200 dark:border-[#2a2220] shadow-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
                     Assigned Drives
@@ -592,7 +592,7 @@ export default function StudentExamsPage() {
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-white/85 dark:bg-[#18191c]/85 border border-orange-100/90 dark:border-[#2a2220] shadow-2xs">
+              <div className="p-3 rounded-xl bg-white dark:bg-[#18191c]/85 border border-orange-200 dark:border-[#2a2220] shadow-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
                     Active &amp; Ongoing
@@ -612,7 +612,7 @@ export default function StudentExamsPage() {
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-white/85 dark:bg-[#18191c]/85 border border-orange-100/90 dark:border-[#2a2220] shadow-2xs">
+              <div className="p-3 rounded-xl bg-white dark:bg-[#18191c]/85 border border-orange-200 dark:border-[#2a2220] shadow-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
                     Completed Drives
@@ -628,7 +628,7 @@ export default function StudentExamsPage() {
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-white/85 dark:bg-[#18191c]/85 border border-orange-100/90 dark:border-[#2a2220] shadow-2xs">
+              <div className="p-3 rounded-xl bg-white dark:bg-[#18191c]/85 border border-orange-200 dark:border-[#2a2220] shadow-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
                     Placement Readiness
@@ -664,7 +664,7 @@ export default function StudentExamsPage() {
       )}
 
       {/* ── WRITE MOCK BY COMPANY (BLUEPRINT CATALOG) ── */}
-      <div className="rounded-2xl border border-gray-200 dark:border-[#24262c] bg-white dark:bg-[#131417] p-5 shadow-2xs space-y-5">
+      <div className="rounded-2xl border border-slate-300 dark:border-[#24262c] bg-white dark:bg-[#131417] p-5 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FD4A32]/10 text-[#FD4A32] text-[10px] font-display font-bold uppercase tracking-wider">
@@ -681,7 +681,7 @@ export default function StudentExamsPage() {
           <button
             type="button"
             onClick={() => setIsCompanyPickerOpen(prev => !prev)}
-            className="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 dark:border-[#27292e] text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#1c1d22] transition-colors cursor-pointer shrink-0"
+            className="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#27292e] bg-slate-50 hover:bg-slate-100 dark:bg-transparent dark:hover:bg-[#1c1d22] text-xs font-bold text-gray-700 dark:text-gray-300 transition-colors cursor-pointer shrink-0 shadow-2xs"
           >
             <span>{isCompanyPickerOpen ? 'Collapse Catalog' : `Browse ${COMPANY_BLUEPRINT_META.length} Blueprints`}</span>
             {isCompanyPickerOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -689,7 +689,7 @@ export default function StudentExamsPage() {
         </div>
 
         {isCompanyPickerOpen && (
-          <div className="space-y-4 pt-1 border-t border-gray-100 dark:border-[#22242a]">
+          <div className="space-y-4 pt-1 border-t border-slate-200 dark:border-[#22242a]">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3">
               <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
                 {(
@@ -711,7 +711,7 @@ export default function StudentExamsPage() {
                     className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer ${
                       companyClusterFilter === pill.id
                         ? 'bg-[#FD4A32] text-white shadow-xs shadow-[#FD4A32]/20'
-                        : 'bg-gray-100 dark:bg-[#1c1d22] text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#25272d]'
+                        : 'bg-slate-100 dark:bg-[#1c1d22] text-gray-700 dark:text-gray-300 border border-slate-300/80 dark:border-[#27292e] hover:bg-slate-200/80 dark:hover:bg-[#25272d]'
                     }`}
                   >
                     {pill.label}
@@ -725,7 +725,7 @@ export default function StudentExamsPage() {
                   value={companyMockSearch}
                   onChange={e => setCompanyMockSearch(e.target.value)}
                   placeholder="Search company or skill (SQL, Coding, Essay)..."
-                  className="w-full pl-8 pr-8 py-2 rounded-xl border border-gray-200 dark:border-[#24262c] bg-gray-50/70 dark:bg-[#0e0f12] text-xs text-gray-900 dark:text-white placeholder-gray-400 focus:outline-hidden focus:border-[#FD4A32]"
+                  className="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-300 dark:border-[#24262c] bg-[#F8FAFC] dark:bg-[#0e0f12] text-xs text-gray-900 dark:text-white placeholder-gray-500 shadow-2xs focus:outline-hidden focus:border-[#FD4A32]"
                 />
                 {companyMockSearch && (
                   <button
@@ -740,7 +740,7 @@ export default function StudentExamsPage() {
             </div>
 
             {companyCardsList.length === 0 ? (
-              <div className="py-10 text-center text-xs text-gray-400 rounded-xl border border-dashed border-gray-200 dark:border-[#27292e]">
+              <div className="py-10 text-center text-xs text-gray-500 rounded-xl border border-dashed border-slate-300 dark:border-[#27292e]">
                 No company blueprints match "{companyMockSearch}".
               </div>
             ) : (
@@ -764,7 +764,7 @@ export default function StudentExamsPage() {
                         return (
                           <div
                             key={meta.slug}
-                            className="p-5 rounded-2xl bg-gray-50/50 dark:bg-[#17181c] border border-gray-200 dark:border-[#27292e] hover:border-[#FD4A32]/50 hover:shadow-md transition-all flex flex-col justify-between gap-4"
+                            className="p-5 rounded-2xl bg-[#F8FAFC] dark:bg-[#17181c] border border-slate-300 dark:border-[#27292e] shadow-xs hover:border-[#FD4A32]/60 hover:bg-white dark:hover:bg-[#17181c] hover:shadow-md transition-all flex flex-col justify-between gap-4"
                           >
                             <div className="space-y-3">
                               {/* Top Identity & Domain Badges */}
@@ -815,8 +815,8 @@ export default function StudentExamsPage() {
                               </p>
 
                               {/* Section Breakdown Chips */}
-                              <div className="space-y-1.5 pt-2.5 border-t border-gray-200/70 dark:border-[#24262c]">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                              <div className="space-y-1.5 pt-2.5 border-t border-slate-200 dark:border-[#24262c]">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                   Sections ({bp.sections.length})
                                 </span>
                                 <div className="flex flex-wrap gap-1.5">
@@ -830,12 +830,12 @@ export default function StudentExamsPage() {
                                         key={sIdx}
                                         className={`text-[10px] font-medium px-2 py-0.5 rounded-md border inline-flex items-center gap-1 ${
                                           isCoding
-                                            ? 'bg-blue-500/5 text-blue-600 dark:text-blue-400 border-blue-500/20'
+                                            ? 'bg-blue-50 dark:bg-blue-500/5 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/20'
                                             : isEssay
-                                            ? 'bg-indigo-500/5 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
+                                            ? 'bg-indigo-50 dark:bg-indigo-500/5 text-indigo-700 dark:text-indigo-400 border-indigo-200 dark:border-indigo-500/20'
                                             : isTechnical
-                                            ? 'bg-violet-500/5 text-violet-600 dark:text-violet-400 border-violet-500/20'
-                                            : 'bg-white dark:bg-[#1c1d22] text-gray-700 dark:text-gray-300 border-gray-200 dark:border-[#2c2f38]'
+                                            ? 'bg-violet-50 dark:bg-violet-500/5 text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-500/20'
+                                            : 'bg-white dark:bg-[#1c1d22] text-gray-700 dark:text-gray-300 border-slate-300 dark:border-[#2c2f38]'
                                         }`}
                                       >
                                         {isCoding ? (
@@ -856,8 +856,8 @@ export default function StudentExamsPage() {
                             </div>
 
                             {/* Footer Metrics & Actions */}
-                            <div className="pt-3 border-t border-gray-200/70 dark:border-[#24262c] flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2.5 text-[11px] font-mono text-gray-500 dark:text-gray-400">
+                            <div className="pt-3 border-t border-slate-200 dark:border-[#24262c] flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5 text-[11px] font-mono text-gray-600 dark:text-gray-400">
                                 <span className="flex items-center gap-1 font-bold text-[#FD4A32]">
                                   <Clock className="w-3 h-3" />
                                   {bp.duration_minutes}m
@@ -871,7 +871,7 @@ export default function StudentExamsPage() {
                                   type="button"
                                   onClick={() => setInspectingCompanyBp({ slug: meta.slug, bp })}
                                   title="Inspect Pattern Breakdown"
-                                  className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#202228] border border-gray-200 dark:border-[#2c2f38] hover:border-gray-300 dark:hover:border-[#3c404a] text-gray-700 dark:text-gray-200 text-xs font-semibold transition-colors inline-flex items-center gap-1 cursor-pointer"
+                                  className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#202228] border border-slate-300 dark:border-[#2c2f38] hover:border-slate-400 hover:bg-slate-50 dark:hover:bg-[#3c404a] text-gray-700 dark:text-gray-200 text-xs font-semibold transition-colors inline-flex items-center gap-1 cursor-pointer shadow-2xs"
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                   <span>Inspect</span>
@@ -903,7 +903,7 @@ export default function StudentExamsPage() {
                       <button
                         type="button"
                         onClick={() => setShowAllCompanyBlueprints(prev => !prev)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gray-200 dark:border-[#27292e] bg-gray-50 dark:bg-[#17181c] hover:border-[#FD4A32]/50 text-xs font-bold text-gray-700 dark:text-gray-200 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 dark:border-[#27292e] bg-slate-50 dark:bg-[#17181c] hover:bg-slate-100 hover:border-[#FD4A32]/60 text-xs font-bold text-gray-700 dark:text-gray-200 transition-colors cursor-pointer shadow-xs"
                       >
                         <span>
                           {showAllCompanyBlueprints
@@ -927,14 +927,14 @@ export default function StudentExamsPage() {
       {/* ── FILTER & TABS BAR ── */}
       <div className="space-y-4">
         {/* Navigation Tabs */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 dark:border-[#242424] pb-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-300 dark:border-[#242424] pb-2">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 custom-scrollbar">
             <button
               onClick={() => setActiveTab('ACTIVE')}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
                 activeTab === 'ACTIVE'
                   ? 'bg-[#FD4A32] text-white shadow-sm shadow-[#FD4A32]/25'
-                  : 'bg-gray-100 dark:bg-[#18191c] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-[#202226]'
+                  : 'bg-slate-100 dark:bg-[#18191c] border border-slate-300/80 dark:border-[#27292e] text-gray-700 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-[#202226]'
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
@@ -953,7 +953,7 @@ export default function StudentExamsPage() {
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
                 activeTab === 'COMPLETED'
                   ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/25'
-                  : 'bg-gray-100 dark:bg-[#18191c] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-[#202226]'
+                  : 'bg-slate-100 dark:bg-[#18191c] border border-slate-300/80 dark:border-[#27292e] text-gray-700 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-[#202226]'
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -972,7 +972,7 @@ export default function StudentExamsPage() {
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
                 activeTab === 'UPCOMING'
                   ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/25'
-                  : 'bg-gray-100 dark:bg-[#18191c] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-[#202226]'
+                  : 'bg-slate-100 dark:bg-[#18191c] border border-slate-300/80 dark:border-[#27292e] text-gray-700 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-[#202226]'
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
@@ -991,7 +991,7 @@ export default function StudentExamsPage() {
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
                 activeTab === 'ALL'
                   ? 'bg-gray-900 dark:bg-white text-white dark:text-black shadow-sm'
-                  : 'bg-gray-100 dark:bg-[#18191c] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-[#202226]'
+                  : 'bg-slate-100 dark:bg-[#18191c] border border-slate-300/80 dark:border-[#27292e] text-gray-700 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-[#202226]'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -1014,7 +1014,7 @@ export default function StudentExamsPage() {
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search assessment or company..."
-              className="w-full pl-9 pr-8 py-1.5 rounded-lg border border-[#E9ECEF] dark:border-[#17181F] bg-white dark:bg-[#0D0E12] text-xs text-[#121417] dark:text-white placeholder-[#868E96] dark:placeholder-[#71717A] focus:outline-none focus:border-[#FD4A32] dark:focus:border-[#FD4A32]/60 transition-colors"
+              className="w-full pl-9 pr-8 py-1.5 rounded-lg border border-slate-300 dark:border-[#17181F] bg-white dark:bg-[#0D0E12] text-xs text-[#121417] dark:text-white placeholder-[#868E96] dark:placeholder-[#71717A] shadow-2xs focus:outline-none focus:border-[#FD4A32] dark:focus:border-[#FD4A32]/60 transition-colors"
             />
             {searchQuery && (
               <button
@@ -1038,7 +1038,7 @@ export default function StudentExamsPage() {
               className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors shrink-0 cursor-pointer ${
                 selectedCompanyFilter === 'ALL'
                   ? 'bg-[#FD4A32]/10 text-[#FD4A32] border border-[#FD4A32]/30'
-                  : 'bg-gray-100 dark:bg-[#1c1d22] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                  : 'bg-slate-100 dark:bg-[#1c1d22] border border-slate-300/80 dark:border-[#27292e] text-gray-700 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
               }`}
             >
               All Companies
@@ -1050,7 +1050,7 @@ export default function StudentExamsPage() {
                 className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors shrink-0 cursor-pointer ${
                   selectedCompanyFilter.toLowerCase() === comp.toLowerCase()
                     ? 'bg-[#FD4A32]/10 text-[#FD4A32] border border-[#FD4A32]/30'
-                    : 'bg-gray-100 dark:bg-[#1c1d22] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                    : 'bg-slate-100 dark:bg-[#1c1d22] border border-slate-300/80 dark:border-[#27292e] text-gray-700 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
                 {comp}
@@ -1066,7 +1066,7 @@ export default function StudentExamsPage() {
           <LogoLoader size="md" />
         </div>
       ) : displayedExams.length === 0 ? (
-        <div className="py-16 px-4 text-center rounded-2xl bg-gray-50/60 dark:bg-[#141517] border border-gray-200/80 dark:border-[#27292e] space-y-3 max-w-2xl mx-auto">
+        <div className="py-16 px-4 text-center rounded-2xl bg-[#F8FAFC] dark:bg-[#141517] border border-slate-300 dark:border-[#27292e] shadow-xs space-y-3 max-w-2xl mx-auto">
           <div className="w-12 h-12 rounded-full bg-orange-100 dark:bg-orange-950/40 text-[#FD4A32] flex items-center justify-center mx-auto">
             <Sparkles className="w-6 h-6" />
           </div>
@@ -1183,7 +1183,7 @@ export default function StudentExamsPage() {
             return (
               <div
                 key={exam.id}
-                className="bg-white dark:bg-[#141517] rounded-3xl border border-gray-200/80 dark:border-[#27292e] p-5 sm:p-6 shadow-xs hover:shadow-xl hover:border-[#FD4A32]/45 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group relative overflow-hidden"
+                className="bg-white dark:bg-[#141517] rounded-3xl border border-slate-300 dark:border-[#27292e] p-5 sm:p-6 shadow-sm hover:shadow-xl hover:border-[#FD4A32]/55 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group relative overflow-hidden"
               >
                 {/* Subtle top-right ambient glow on hover */}
                 <div className="absolute top-0 right-0 w-36 h-36 bg-[#FD4A32]/5 group-hover:bg-[#FD4A32]/10 blur-2xl rounded-full pointer-events-none transition-all duration-300" />
@@ -1193,7 +1193,7 @@ export default function StudentExamsPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       {companyLogo ? (
-                        <div className="w-12 h-12 rounded-2xl bg-white dark:bg-[#1a1b1f] border border-gray-200/80 dark:border-[#2a2c33] p-1.5 shadow-2xs flex items-center justify-center shrink-0">
+                        <div className="w-12 h-12 rounded-2xl bg-white dark:bg-[#1a1b1f] border border-slate-300 dark:border-[#2a2c33] p-1.5 shadow-2xs flex items-center justify-center shrink-0">
                           <img
                             src={companyLogo}
                             alt={exam.target_company}
@@ -1302,7 +1302,7 @@ export default function StudentExamsPage() {
                   </div>
 
                   {/* Key Metrics / Specs Bar */}
-                  <div className="grid grid-cols-3 gap-2.5 py-3 px-3.5 rounded-2xl bg-gray-50/90 dark:bg-[#191a1e] border border-gray-100 dark:border-[#26282e] text-center">
+                  <div className="grid grid-cols-3 gap-2.5 py-3 px-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#191a1e] border border-slate-300/80 dark:border-[#26282e] text-center">
                     <div className="flex flex-col items-center justify-center">
                       <div className="flex items-center gap-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                         <Clock className="w-3 h-3" />
@@ -1312,7 +1312,7 @@ export default function StudentExamsPage() {
                         {exam.duration_minutes}m
                       </div>
                     </div>
-                    <div className="flex flex-col items-center justify-center border-x border-gray-200/60 dark:border-[#27292f] px-2">
+                    <div className="flex flex-col items-center justify-center border-x border-slate-300/80 dark:border-[#27292f] px-2">
                       <div className="flex items-center gap-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                         <Award className="w-3 h-3" />
                         <span>{isFinished ? 'Your Score' : 'Total Marks'}</span>
@@ -1391,7 +1391,7 @@ export default function StudentExamsPage() {
                 </div>
 
                 {/* Bottom Action Footer */}
-                <div className="pt-4 border-t border-gray-100 dark:border-[#27292e] mt-4 space-y-2">
+                <div className="pt-4 border-t border-slate-200 dark:border-[#27292e] mt-4 space-y-2">
                   {isFinished && attempt ? (
                     <>
                     <div className="flex items-center gap-2">
@@ -1440,7 +1440,7 @@ export default function StudentExamsPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedShareExam(exam)}
-                          className="p-2.5 rounded-xl border border-gray-200 dark:border-[#27292e] bg-gray-50 dark:bg-[#191a1e] text-gray-600 dark:text-gray-300 hover:text-[#FD4A32] hover:border-[#FD4A32]/40 transition-colors cursor-pointer shrink-0 shadow-2xs"
+                          className="p-2.5 rounded-xl border border-slate-300 dark:border-[#27292e] bg-slate-50 dark:bg-[#191a1e] text-gray-600 dark:text-gray-300 hover:text-[#FD4A32] hover:border-[#FD4A32]/50 transition-colors cursor-pointer shrink-0 shadow-2xs"
                           title={isPublicAdminExam ? "Share Open National Exam link" : "Share Campus Mock Exam link"}
                         >
                           <Share2 className="w-4 h-4" />
@@ -1483,7 +1483,7 @@ export default function StudentExamsPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedShareExam(exam)}
-                          className="p-2.5 rounded-xl border border-gray-200 dark:border-[#27292e] bg-gray-50 dark:bg-[#191a1e] text-gray-600 dark:text-gray-300 hover:text-[#FD4A32] hover:border-[#FD4A32]/40 transition-colors cursor-pointer shrink-0 shadow-2xs"
+                          className="p-2.5 rounded-xl border border-slate-300 dark:border-[#27292e] bg-slate-50 dark:bg-[#191a1e] text-gray-600 dark:text-gray-300 hover:text-[#FD4A32] hover:border-[#FD4A32]/50 transition-colors cursor-pointer shrink-0 shadow-2xs"
                           title={isPublicAdminExam ? "Share Open National Exam link" : "Share Campus Mock Exam link"}
                         >
                           <Share2 className="w-4 h-4" />
@@ -1493,7 +1493,7 @@ export default function StudentExamsPage() {
                   ) : isRestrictedForStudent ? (
                     <button
                       disabled
-                      className="w-full py-2.5 rounded-xl bg-gray-100 dark:bg-[#1a1b1f] text-gray-400 dark:text-gray-500 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-not-allowed border border-gray-200 dark:border-gray-800"
+                      className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-[#1a1b1f] text-gray-500 dark:text-gray-500 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-not-allowed border border-slate-300 dark:border-gray-800"
                       title={`Restricted to: ${cohortRestrictionLabel} (Your cohort: ${studentRecord?.batch_name || 'Standard Batch'})`}
                     >
                       <Lock className="w-3.5 h-3.5 text-gray-400" />
@@ -1512,7 +1512,7 @@ export default function StudentExamsPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedShareExam(exam)}
-                          className="p-2.5 rounded-xl border border-gray-200 dark:border-[#27292e] bg-gray-50 dark:bg-[#191a1e] text-gray-600 dark:text-gray-300 hover:text-[#FD4A32] hover:border-[#FD4A32]/40 transition-colors cursor-pointer shrink-0 shadow-2xs"
+                          className="p-2.5 rounded-xl border border-slate-300 dark:border-[#27292e] bg-slate-50 dark:bg-[#191a1e] text-gray-600 dark:text-gray-300 hover:text-[#FD4A32] hover:border-[#FD4A32]/50 transition-colors cursor-pointer shrink-0 shadow-2xs"
                           title={isPublicAdminExam ? "Share Open National Exam link" : "Share Campus Mock Exam link"}
                         >
                           <Share2 className="w-4 h-4" />
@@ -1532,7 +1532,7 @@ export default function StudentExamsPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedShareExam(exam)}
-                          className="p-2.5 rounded-xl border border-gray-200 dark:border-[#27292e] bg-gray-50 dark:bg-[#191a1e] text-gray-600 dark:text-gray-300 hover:text-[#FD4A32] hover:border-[#FD4A32]/40 transition-colors cursor-pointer shrink-0 shadow-2xs"
+                          className="p-2.5 rounded-xl border border-slate-300 dark:border-[#27292e] bg-slate-50 dark:bg-[#191a1e] text-gray-600 dark:text-gray-300 hover:text-[#FD4A32] hover:border-[#FD4A32]/50 transition-colors cursor-pointer shrink-0 shadow-2xs"
                           title={isPublicAdminExam ? "Share Open National Exam link" : "Share Campus Mock Exam link"}
                         >
                           <Share2 className="w-4 h-4" />
@@ -1552,7 +1552,7 @@ export default function StudentExamsPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedShareExam(exam)}
-                          className="p-2.5 rounded-xl border border-gray-200 dark:border-[#27292e] bg-gray-50 dark:bg-[#191a1e] text-gray-600 dark:text-gray-300 hover:text-[#FD4A32] hover:border-[#FD4A32]/40 transition-colors cursor-pointer shrink-0 shadow-2xs"
+                          className="p-2.5 rounded-xl border border-slate-300 dark:border-[#27292e] bg-slate-50 dark:bg-[#191a1e] text-gray-600 dark:text-gray-300 hover:text-[#FD4A32] hover:border-[#FD4A32]/50 transition-colors cursor-pointer shrink-0 shadow-2xs"
                           title={isPublicAdminExam ? "Share Open National Exam link with anyone" : "Share Campus Mock Exam link"}
                         >
                           <Share2 className="w-4 h-4" />
@@ -1574,7 +1574,7 @@ export default function StudentExamsPage() {
       {isAdmin && !previewAsStudent ? (
         <div className="space-y-8">
           {/* ── APPLE-GRADE ADMIN CONTROL STUDIO HEADER ── */}
-          <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-b from-white to-gray-50/80 dark:from-[#16171a] dark:to-[#111215] border border-gray-200/80 dark:border-white/10 shadow-sm backdrop-blur-xl">
+          <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-b from-white to-slate-50/90 dark:from-[#16171a] dark:to-[#111215] border border-slate-300 dark:border-white/10 shadow-sm backdrop-blur-xl">
             {/* Ambient accent lighting */}
             <div className="absolute top-0 right-1/4 w-96 h-32 bg-[#FD4A32]/10 dark:bg-[#FD4A32]/15 blur-3xl pointer-events-none rounded-full" />
 
@@ -1602,7 +1602,7 @@ export default function StudentExamsPage() {
                 <button
                   type="button"
                   onClick={() => setPreviewAsStudent(true)}
-                  className="group px-4 py-2.5 rounded-2xl bg-white dark:bg-[#1e2025] hover:bg-gray-50 dark:hover:bg-[#252830] border border-gray-200 dark:border-white/10 text-gray-800 dark:text-gray-200 text-xs font-bold transition-all shadow-2xs hover:shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                  className="group px-4 py-2.5 rounded-2xl bg-white dark:bg-[#1e2025] hover:bg-slate-50 dark:hover:bg-[#252830] border border-slate-300 dark:border-white/10 text-gray-800 dark:text-gray-200 text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
                   title="Preview candidate student view"
                 >
                   <Eye className="w-4 h-4 text-[#FD4A32] group-hover:scale-110 transition-transform" />
@@ -1625,7 +1625,7 @@ export default function StudentExamsPage() {
                     refetchInventory();
                     refetchExams();
                   }}
-                  className="p-2.5 rounded-2xl border border-gray-200 dark:border-[#2c2e33] bg-white dark:bg-[#141414] text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer"
+                  className="p-2.5 rounded-2xl border border-slate-300 dark:border-[#2c2e33] bg-white dark:bg-[#141414] text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer shadow-2xs"
                   title="Refresh all data"
                 >
                   <RotateCcw className="w-4 h-4" />
@@ -1634,8 +1634,8 @@ export default function StudentExamsPage() {
             </div>
 
             {/* Apple-grade Metric Pills */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-6 mt-6 border-t border-gray-200/60 dark:border-white/5">
-              <div className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50/80 dark:bg-white/[0.03] border border-gray-200/60 dark:border-white/5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-6 mt-6 border-t border-slate-200 dark:border-white/5">
+              <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-300/90 dark:border-white/5 shadow-2xs">
                 <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                   <Layers className="w-4 h-4" />
                 </div>
@@ -1647,7 +1647,7 @@ export default function StudentExamsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50/80 dark:bg-white/[0.03] border border-gray-200/60 dark:border-white/5">
+              <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-300/90 dark:border-white/5 shadow-2xs">
                 <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <Database className="w-4 h-4" />
                 </div>
@@ -1659,7 +1659,7 @@ export default function StudentExamsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50/80 dark:bg-white/[0.03] border border-gray-200/60 dark:border-white/5">
+              <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-300/90 dark:border-white/5 shadow-2xs">
                 <div className="w-9 h-9 rounded-xl bg-[#FD4A32]/10 text-[#FD4A32] flex items-center justify-center shrink-0">
                   <GraduationCap className="w-4 h-4" />
                 </div>
@@ -1675,7 +1675,7 @@ export default function StudentExamsPage() {
 
           {/* ── APPLE SEGMENTED CONTROL BAR ── */}
           <div className="flex items-center justify-center">
-            <div className="inline-flex p-1.5 rounded-2xl bg-gray-100/90 dark:bg-[#16171b] border border-gray-200 dark:border-[#26282e] shadow-inner max-w-full overflow-x-auto custom-scrollbar">
+            <div className="inline-flex p-1.5 rounded-2xl bg-slate-100 dark:bg-[#16171b] border border-slate-300 dark:border-[#26282e] shadow-inner max-w-full overflow-x-auto custom-scrollbar">
               <button
                 type="button"
                 onClick={() => handleAdminTabChange('BLUEPRINTS')}
@@ -1771,11 +1771,11 @@ export default function StudentExamsPage() {
       {selectedScorecardExam && selectedScorecardExam.attempt && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fadeIn">
           <div
-            className="bg-white dark:bg-[#141517] rounded-3xl border border-gray-200 dark:border-[#27292e] shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar p-6 sm:p-7 space-y-6 animate-scaleIn"
+            className="bg-white dark:bg-[#141517] rounded-3xl border border-slate-300 dark:border-[#27292e] shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar p-6 sm:p-7 space-y-6 animate-scaleIn"
             onClick={e => e.stopPropagation()}
           >
             {/* Modal Top Header */}
-            <div className="flex items-center justify-between border-b border-gray-100 dark:border-[#27292e] pb-4">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#27292e] pb-4">
               <div className="flex items-center gap-2.5">
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#FD4A32]/10 text-[#FD4A32]">
                   {selectedScorecardExam.target_company}
@@ -1902,7 +1902,7 @@ export default function StudentExamsPage() {
 
             {/* Quick Metrics (Time Spent, Integrity, Total Attempted) */}
             <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="p-3 rounded-xl bg-gray-50 dark:bg-[#1c1d22] border border-gray-100 dark:border-[#27292e]">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1c1d22] border border-slate-300 dark:border-[#27292e]">
                 <div className="text-[10px] font-bold uppercase text-gray-400">Time Spent</div>
                 <div className="text-sm font-black text-gray-900 dark:text-white mt-0.5">
                   {Math.floor((selectedScorecardExam.attempt.time_spent_seconds || 0) / 60)}m{' '}
@@ -1910,7 +1910,7 @@ export default function StudentExamsPage() {
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-gray-50 dark:bg-[#1c1d22] border border-gray-100 dark:border-[#27292e]">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1c1d22] border border-slate-300 dark:border-[#27292e]">
                 <div className="text-[10px] font-bold uppercase text-gray-400">Proctor Integrity</div>
                 <div className="text-sm font-black mt-0.5">
                   {selectedScorecardExam.attempt.status === 'TERMINATED_MALPRACTICE' ? (
@@ -1927,7 +1927,7 @@ export default function StudentExamsPage() {
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-gray-50 dark:bg-[#1c1d22] border border-gray-100 dark:border-[#27292e]">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1c1d22] border border-slate-300 dark:border-[#27292e]">
                 <div className="text-[10px] font-bold uppercase text-gray-400">Submitted At</div>
                 <div className="text-xs font-bold text-gray-900 dark:text-white mt-1">
                   {selectedScorecardExam.attempt.submitted_at
@@ -1948,9 +1948,9 @@ export default function StudentExamsPage() {
                   <h5 className="text-xs font-black uppercase tracking-wider text-gray-400">
                     Section Performance Analysis
                   </h5>
-                  <div className="border border-gray-200 dark:border-[#27292e] rounded-xl overflow-hidden text-xs">
+                  <div className="border border-slate-300 dark:border-[#27292e] rounded-xl overflow-hidden text-xs">
                     <table className="w-full text-left">
-                      <thead className="bg-gray-50 dark:bg-[#1c1d22] text-gray-500 dark:text-gray-400 text-[10px] uppercase font-bold border-b border-gray-200 dark:border-[#27292e]">
+                      <thead className="bg-slate-50 dark:bg-[#1c1d22] text-gray-600 dark:text-gray-400 text-[10px] uppercase font-bold border-b border-slate-300 dark:border-[#27292e]">
                         <tr>
                           <th className="py-2.5 px-3">Section</th>
                           <th className="py-2.5 px-3 text-center">Attempted</th>
@@ -1958,7 +1958,7 @@ export default function StudentExamsPage() {
                           <th className="py-2.5 px-3 text-right">Score</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-100 dark:divide-[#27292e]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[#27292e]">
                         {selectedScorecardExam.attempt.result_summary.sections.map((sec, i) => (
                           <tr key={i} className="hover:bg-gray-50/50 dark:hover:bg-[#1a1b1f]">
                             <td className="py-2.5 px-3 font-bold text-gray-900 dark:text-white">
@@ -1992,7 +1992,7 @@ export default function StudentExamsPage() {
               )}
 
             {/* Bottom Actions */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-gray-100 dark:border-[#27292e]">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-[#27292e]">
               <div className="flex items-center gap-2">
                 {(() => {
                   const canReview = canReviewSolutions(selectedScorecardExam);
