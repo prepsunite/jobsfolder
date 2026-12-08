@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prepunite Staging Question Reviewer</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --muted:#94a3b8; --text:#f1f5f9; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --border:#334155; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    header { position: sticky; top: 0; z-index: 20; background: #020617e6; backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    select, input, button { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: #0284c7; border-color: #0ea5e9; }
+    button.good { background: #15803d; border-color: #22c55e; }
+    button.flag { background: #b91c1c; border-color: #ef4444; }
+    main { max-width: 1120px; margin: 20px auto; padding: 0 20px 60px; display: flex; flex-direction: column; gap: 16px; }
+    .stats { display: flex; gap: 14px; font-size: 13px; color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card.approved { border-color: var(--ok); }
+    .card.flagged { border-color: var(--bad); }
+    .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
+    .badge { padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; background: #334155; color: #e2e8f0; }
+    .badge.HARD { background: #7f1d1d; color: #fecaca; }
+    .badge.MEDIUM { background: #78350f; color: #fde68a; }
+    .stmt { font-size: 15px; line-height: 1.55; white-space: pre-wrap; margin-bottom: 14px; }
+    .stmt svg, .opt svg { max-width: 100%; height: auto; display: block; margin-top: 8px; }
+    pre.code { background: #020617; border: 1px solid var(--border); padding: 10px 12px; border-radius: 8px; overflow-x: auto; font-size: 13px; }
+    .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .opt { border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: #0f172a; font-size: 13px; }
+    .opt.correct { border-color: var(--ok); background: #052e16; }
+    .expl { font-size: 13px; color: #cbd5e1; background: #0f172a; border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; }
+    .actions { display: flex; gap: 8px; align-items: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong style="font-size:16px">Prepunite Staging Question Reviewer</strong>
+      <div class="stats" id="summaryStats">Loading staged questions...</div>
+    </div>
+    <div class="controls">
+      <select id="bankSelect">
+        <option value="topicQuestions">Aptitude / Logic / Verbal / DI (5,001)</option>
+        <option value="technicalMcqs">Technical MCQs (400)</option>
+      </select>
+      <select id="topicSelect"></select>
+      <select id="diffSelect">
+        <option value="ALL">All Difficulties</option>
+        <option value="MEDIUM">MEDIUM</option>
+        <option value="HARD">HARD</option>
+      </select>
+      <select id="statusSelect">
+        <option value="ALL">All Review States</option>
+        <option value="UNREVIEWED">Unreviewed</option>
+        <option value="APPROVED">Approved</option>
+        <option value="FLAGGED">Flagged</option>
+      </select>
+      <button class="primary" id="approveTopicBtn">Approve Visible Topic</button>
+      <button class="good" id="exportBtn">Export Approved JSON</button>
+    </div>
+  </header>
+  <main id="list"></main>
+  <script src="staged_data.js"></script>
+  <script>
+    const data = window.STAGED_BANK;
+    const LS_KEY = 'prepunite_staging_review_v1';
+    let marks = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+    const saveMarks = () => localStorage.setItem(LS_KEY, JSON.stringify(marks));
+
+    const bankSel = document.getElementById('bankSelect');
+    const topicSel = document.getElementById('topicSelect');
+    const diffSel = document.getElementById('diffSelect');
+    const statusSel = document.getElementById('statusSelect');
+    const listEl = document.getElementById('list');
+    const statsEl = document.getElementById('summaryStats');
+
+    function populateTopics() {
+      const bank = data[bankSel.value] || {};
+      const keys = Object.keys(bank).sort();
+      topicSel.innerHTML = keys.map(k => `<option value="${k}">${k} (${bank[k].length})</option>`).join('');
+    }
+
+    function escapeTextExceptSvg(str) {
+      if (!str) return '';
+      const idx = str.indexOf('<svg');
+      if (idx === -1) return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const end = str.lastIndexOf('</svg>');
+      if (end === -1) return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const before = str.slice(0, idx).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const svg = str.slice(idx, end + 6);
+      const after = str.slice(end + 6).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      return before + svg + after;
+    }
+
+    function render() {
+      const bankName = bankSel.value;
+      const tid = topicSel.value;
+      const rows = (data[bankName] && data[bankName][tid]) ? data[bankName][tid] : [];
+      const diff = diffSel.value;
+      const stFilter = statusSel.value;
+
+      const approvedCount = Object.values(marks).filter(v => v === 'APPROVED').length;
+      const flaggedCount = Object.values(marks).filter(v => v === 'FLAGGED').length;
+      statsEl.textContent = `Staged Total: ${data.topicQuestionsCount + data.technicalMcqsCount} | Approved: ${approvedCount} | Flagged: ${flaggedCount}`;
+
+      const filtered = rows.filter(r => {
+        const key = `${bankName}::${r.id}`;
+        const st = marks[key] || 'UNREVIEWED';
+        if (diff !== 'ALL' && r.difficulty !== diff) return false;
+        if (stFilter !== 'ALL' && st !== stFilter) return false;
+        return true;
+      });
+
+      listEl.innerHTML = filtered.map(r => {
+        const key = `${bankName}::${r.id}`;
+        const st = marks[key] || 'UNREVIEWED';
+        const isTq = bankName === 'topicQuestions';
+        const qText = isTq ? r.statement : r.question;
+        const optsRaw = typeof r.options === 'string' ? JSON.parse(r.options) : r.options;
+        const corrIdx = isTq ? r.correct_answer : r.correct_option_index;
+        const num = isTq ? `Q#${r.question_number}` : `Sort #${r.sort_order}`;
+        const cls = st === 'APPROVED' ? 'approved' : (st === 'FLAGGED' ? 'flagged' : '');
+        const codeHtml = (!isTq && r.code_snippet) ? `<pre class="code">${escapeTextExceptSvg(r.code_snippet)}</pre>` : '';
+
+        const optsHtml = optsRaw.map((o, idx) => {
+          const lbl = typeof o === 'string' ? ['A','B','C','D'][idx] : o.key;
+          const txt = typeof o === 'string' ? o : o.text;
+          const isCorr = idx === corrIdx;
+          return `<div class="opt ${isCorr ? 'correct' : ''}"><strong>${lbl}.</strong> ${escapeTextExceptSvg(txt)}</div>`;
+        }).join('');
+
+        return `<div class="card ${cls}">
+          <div class="meta">
+            <span><strong>${r.topic_id}</strong> • ${num} • ID: ${r.id}</span>
+            <span><span class="badge ${r.difficulty}">${r.difficulty}</span> <span class="badge">${st}</span></span>
+          </div>
+          <div class="stmt">${escapeTextExceptSvg(qText)}</div>
+          ${codeHtml}
+          <div class="opts">${optsHtml}</div>
+          <div class="expl"><strong>Explanation:</strong> ${escapeTextExceptSvg(r.explanation || '')}</div>
+          <div class="actions">
+            <button class="good" onclick="setMark('${key}','APPROVED')">Approve</button>
+            <button class="flag" onclick="setMark('${key}','FLAGGED')">Flag Error</button>
+            <button onclick="setMark('${key}','UNREVIEWED')">Reset</button>
+          </div>
+        </div>`;
+      }).join('') || '<div class="card">No questions match this filter.</div>';
+    }
+
+    window.setMark = (key, state) => {
+      if (state === 'UNREVIEWED') delete marks[key];
+      else marks[key] = state;
+      saveMarks();
+      render();
+    };
+
+    document.getElementById('approveTopicBtn').onclick = () => {
+      const bankName = bankSel.value;
+      const tid = topicSel.value;
+      for (const r of (data[bankName][tid] || [])) {
+        marks[`${bankName}::${r.id}`] = 'APPROVED';
+      }
+      saveMarks();
+      render();
+    };
+
+    document.getElementById('exportBtn').onclick = () => {
+      const out = { topic_questions: [], technical_mcqs: [] };
+      for (const [k, st] of Object.entries(marks)) {
+        if (st !== 'APPROVED') continue;
+        const [b, id] = k.split('::');
+        for (const rows of Object.values(data[b])) {
+          const found = rows.find(r => r.id === id);
+          if (found) out[b === 'topicQuestions' ? 'topic_questions' : 'technical_mcqs'].push(found);
+        }
+      }
+      const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'approved_questions.json';
+      a.click();
+    };
+
+    bankSel.onchange = () => { populateTopics(); render(); };
+    topicSel.onchange = render;
+    diffSel.onchange = render;
+    statusSel.onchange = render;
+    populateTopics();
+    render();
+  </script>
+</body>
+</html>

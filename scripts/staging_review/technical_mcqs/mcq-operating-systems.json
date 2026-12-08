@@ -1,0 +1,812 @@
+[
+  {
+    "id": "mcq-operating-systems-exp-001",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "If the C program below is executed on Linux with stdout redirected to a regular file (fully buffered), how many `'A'` and `'B'` characters are written to the file in total?",
+    "code_snippet": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void) {\n    printf(\"A\");\n    fork();\n    printf(\"B\\n\");\n    return 0;\n}",
+    "options": [
+      "One 'A' and two 'B's",
+      "Two 'A's and two 'B's",
+      "Two 'A's and one 'B'",
+      "One 'A' and one 'B'"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Because `printf(\"A\")` has no newline and stdout is buffered in user space, `'A'` remains in the stdio buffer when `fork()` duplicates the process memory. Both parent and child subsequently append `\"B\\n\"` and flush their own buffers, producing `\"AB\\nAB\\n\"` (two `'A'`s and two `'B'`s).",
+    "company_tags": [
+      "Google",
+      "DE Shaw",
+      "Nvidia"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 71,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-002",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "A 32-bit system uses 4 KB pages, 4-byte PTEs, and a two-level page table (10-bit outer directory index, 10-bit inner table index, 12-bit offset). A process allocates 10 MB of contiguous virtual memory starting at `0x00000000`. Assuming inner page tables are allocated on demand, how much memory do this process's page tables occupy?",
+    "code_snippet": null,
+    "options": [
+      "12 KB",
+      "16 KB",
+      "20 KB",
+      "4096 KB"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Each inner page table has 1024 entries (4 KB) covering 1024 * 4 KB = 4 MB of virtual address space. A 10 MB region starting at 0 spans 3 outer entries (0–4 MB, 4–8 MB, 8–12 MB), requiring 3 inner tables (12 KB) plus 1 outer page directory (4 KB) = 16 KB.",
+    "company_tags": [
+      "Qualcomm",
+      "VMware",
+      "Microsoft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 72,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-003",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "In a multi-consumer queue using POSIX (Mesa-style) condition variables, why does using `if (queue_empty())` instead of `while (queue_empty())` risk popping from an empty queue?",
+    "code_snippet": "pthread_mutex_lock(&mtx);\nif (queue_empty()) {\n    pthread_cond_wait(&cv, &mtx);\n}\nitem = pop();\npthread_mutex_unlock(&mtx);",
+    "options": [
+      "`pthread_cond_wait` returns with `mtx` still unlocked until `pop()` finishes",
+      "Another consumer can acquire `mtx` and pop the item before the woken thread resumes, and spurious wakeups can occur",
+      "`pthread_cond_signal` wakes all waiting threads simultaneously without synchronization",
+      "The compiler hoists `queue_empty()` above `pthread_mutex_lock`"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Under Mesa semantics, signaling does not immediately transfer the mutex to the woken thread; an intervening consumer can drain the queue before the woken thread re-acquires `mtx`, and POSIX also permits spurious wakeups. Re-checking in a `while` loop is mandatory.",
+    "company_tags": [
+      "Meta",
+      "Amazon",
+      "Uber"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 73,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-004",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "Four processes arrive with `(Arrival, Burst)` times: P1 `(0, 8)`, P2 `(1, 4)`, P3 `(2, 9)`, P4 `(3, 5)`. Under Shortest Remaining Time First (SRTF / preemptive SJF), what is the average waiting time?",
+    "code_snippet": null,
+    "options": [
+      "5.5 ms",
+      "6.5 ms",
+      "7.0 ms",
+      "7.75 ms"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Schedule: P1(0-1), P2(1-5, finishes), P4(5-10, finishes), P1(10-17, finishes), P3(17-26, finishes). Waiting times (Completion - Arrival - Burst): P1 = 17-0-8 = 9, P2 = 5-1-4 = 0, P3 = 26-2-9 = 15, P4 = 10-3-5 = 2. Average = (9 + 0 + 15 + 2) / 4 = 6.5 ms.",
+    "company_tags": [
+      "Microsoft",
+      "Amazon",
+      "Adobe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 74,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-005",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "In Banker's Algorithm with 3 resource types `(A, B, C)`, `Available = (2, 3, 0)`, and:\n- P0: Alloc `(1,1,0)`, Max `(3,3,2)`\n- P1: Alloc `(2,0,1)`, Max `(4,2,1)`\n- P2: Alloc `(0,1,1)`, Max `(2,4,1)`\n- P3: Alloc `(1,0,0)`, Max `(2,2,2)`\nWhich statement is true regarding the current state and an incoming request of `(0, 1, 0)` from P3?",
+    "code_snippet": null,
+    "options": [
+      "The current state is already unsafe",
+      "The current state is safe, and granting `(0, 1, 0)` to P3 keeps the system safe",
+      "The current state is safe, but granting `(0, 1, 0)` to P3 makes the state unsafe so the request must be denied/blocked",
+      "The request exceeds P3's maximum claim and is invalid"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Initially Need is P0:(2,2,2), P1:(2,2,0), P2:(2,3,0), P3:(1,2,2), and `<P1, P2, P0, P3>` is a valid safe sequence. Granting `(0,1,0)` to P3 reduces Available to `(2,2,0)`. Only P1 can run, raising Work to `(4,2,1)`, after which P0 and P3 still need `C=2` and P2 needs `B=3` — no remaining process can finish (unsafe).",
+    "company_tags": [
+      "Goldman Sachs",
+      "Oracle",
+      "Cisco"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 75,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-006",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "A POSIX process opens `log.txt` without `O_CLOEXEC`, opens `secret.key` with `O_CLOEXEC`, and then calls `execve()` to load a new binary. What is true inside the new program immediately after `execve()` succeeds?",
+    "code_snippet": null,
+    "options": [
+      "Both file descriptors remain open and the process gets a new PID",
+      "`log.txt` remains open, `secret.key` is closed by the kernel, and the PID remains unchanged",
+      "All file descriptors, including `stdin` and `stdout`, are closed on `execve()`",
+      "`secret.key` stays open unless `fork()` was called prior to `execve()`"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`execve()` replaces the process address space while preserving its PID and open file descriptors except those marked with `FD_CLOEXEC` (set via `O_CLOEXEC`), which the kernel closes atomically during `execve()`.",
+    "company_tags": [
+      "Google",
+      "Cloudflare",
+      "Databricks"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 76,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-007",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "In the bounded-buffer Producer-Consumer code below, `mutex = 1`, `empty = N` (`N > 0`), and `full = 0`. What concurrency failure can occur?",
+    "code_snippet": "// Producer              // Consumer\nP(mutex);                P(mutex);\nP(empty);                P(full);\nenqueue(item);           item = dequeue();\nV(mutex);                V(mutex);\nV(full);                 V(empty);",
+    "options": [
+      "No deadlock is possible because `V(full)` and `V(empty)` are outside `mutex`",
+      "Deadlock occurs if Consumer runs `P(mutex)` when the buffer is empty (or Producer runs `P(mutex)` when full)",
+      "A race condition allows Producer and Consumer into `enqueue`/`dequeue` simultaneously",
+      "Deadlock occurs only when `N = 1`, never when `N > 1`"
+    ],
+    "correct_option_index": 1,
+    "explanation": "If the buffer is empty (`full == 0`) and Consumer executes `P(mutex)` followed by `P(full)`, Consumer blocks while holding `mutex`. Producer then blocks on `P(mutex)` and can never reach `V(full)`, causing deadlock (symmetric deadlock happens when the buffer is full).",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Qualcomm"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 77,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-008",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "For a system with 3 page frames and the reference string `4, 1, 2, 4, 5, 1, 2, 3, 4, 5`, how many page faults occur under LRU and Optimal (OPT), respectively?",
+    "code_snippet": null,
+    "options": [
+      "8 and 6",
+      "9 and 6",
+      "9 and 7",
+      "10 and 7"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Under LRU: faults on `4, 1, 2`, hit on `4`, then every remaining reference (`5, 1, 2, 3, 4, 5`) misses = 9 faults. Under OPT: faults on `4, 1, 2`, hit `4`, fault `5` (evict `4`), hit `1, 2`, fault `3` (evict `1` or `2`), fault `4` (evict the remaining `2` or `1`), hit `5` = 6 faults.",
+    "company_tags": [
+      "DE Shaw",
+      "Flipkart",
+      "Atlassian"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 78,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-009",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "Two threads run on separate CPU cores (64-byte cache lines, MESI coherence) and each increments its own field 100 million times. Why does this scale significantly worse than padding `a` and `b` onto separate 64-byte cache lines?",
+    "code_snippet": "struct Counters {\n    long long a;\n    long long b;\n} c;\n// Core 0: for (...) c.a++;\n// Core 1: for (...) c.b++;",
+    "options": [
+      "`c.a` and `c.b` occupy the same 64-byte cache line, triggering continuous cache-line invalidation traffic (false sharing)",
+      "The OS kernel inserts a hidden spinlock around structs smaller than 64 bytes",
+      "The compiler fuses `c.a++` and `c.b++` into a single cross-core atomic transaction",
+      "Every write to adjacent struct fields triggers a virtual memory TLB shootdown"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Coherence operates at cache-line granularity (64 bytes), not per-variable. Writes to `c.a` on Core 0 invalidate Core 1's copy of the line containing `c.b` (and vice versa), causing cache-line ping-ponging known as false sharing.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Nvidia"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 79,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-010",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "A parent process creates `pipe(fd)` and calls `fork()`. The child closes both `fd[0]` and `fd[1]` and exits. The parent closes nothing and calls `read(fd[0], buf, 64)`. What happens?",
+    "code_snippet": null,
+    "options": [
+      "`read()` immediately returns `0` (EOF) because the child exited",
+      "`read()` returns `-1` with `errno = EPIPE`",
+      "`read()` blocks indefinitely because the parent itself still holds `fd[1]` (a write end) open",
+      "`read()` delivers `SIGPIPE` to the parent"
+    ],
+    "correct_option_index": 2,
+    "explanation": "A pipe's `read()` returns EOF (`0`) only when *every* open file descriptor referencing its write end across all processes has been closed. Because the parent forgot to close `fd[1]`, `read()` blocks waiting for a write that will never come.",
+    "company_tags": [
+      "Uber",
+      "Amazon",
+      "Apple"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 80,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-011",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "Consider the classic First Readers-Writers synchronization code below. Suppose Reader 1 holds `rw_mutex` and a Writer blocks on `P(rw_mutex)`. If new readers continuously arrive overlapping with one another, what occurs?",
+    "code_snippet": "// Reader\nP(mutex);\nreadcount++;\nif (readcount == 1) P(rw_mutex);\nV(mutex);\n/* read */\nP(mutex);\nreadcount--;\nif (readcount == 0) V(rw_mutex);\nV(mutex);",
+    "options": [
+      "The Writer acquires `rw_mutex` immediately as soon as Reader 1 finishes",
+      "The Writer starves indefinitely because `readcount` stays above 0 and `V(rw_mutex)` is never called",
+      "Reader 2 deadlocks on `P(mutex)` behind the waiting Writer",
+      "New readers automatically block on `rw_mutex` until the Writer finishes"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Subsequent readers see `readcount >= 1`, so they bypass `P(rw_mutex)` and enter immediately. As long as at least one reader remains active, `readcount` never hits 0, starving the waiting writer (readers-preference).",
+    "company_tags": [
+      "Microsoft",
+      "Oracle",
+      "VMware"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 81,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-012",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "Process A maps `data.bin` with `mmap(..., PROT_READ | PROT_WRITE, MAP_PRIVATE, fd, 0)` and writes `'X'` at offset 0. Process B has mapped `data.bin` with `MAP_SHARED`. Which behavior is observed?",
+    "code_snippet": null,
+    "options": [
+      "Process B sees `'X'` immediately, and `'X'` is persisted to `data.bin`",
+      "Process A triggers Copy-on-Write into a private page; neither Process B nor `data.bin` sees `'X'`",
+      "`MAP_PRIVATE` cannot be combined with `PROT_WRITE`, so Process A receives `SIGSEGV`",
+      "Process B sees `'X'` only after Process A invokes `msync()`"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`MAP_PRIVATE` creates a private Copy-on-Write mapping: Process A's write copies the page to an anonymous private frame, leaving the underlying file and Process B's `MAP_SHARED` mapping unaffected.",
+    "company_tags": [
+      "Google",
+      "Databricks",
+      "Cloudflare"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 82,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-013",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "In a basic Multi-Level Feedback Queue (MLFQ) scheduler that only demotes a process when it uses its full time quantum at once (without tracking cumulative CPU allotment per level), how can a CPU-bound process exploit the scheduler to stay in the highest-priority queue?",
+    "code_snippet": null,
+    "options": [
+      "By spawning short-lived child processes that immediately call `exit(0)`",
+      "By issuing a trivial I/O request (e.g., reading 1 byte or yielding) just before its time quantum expires",
+      "By allocating unmapped memory to force frequent page faults",
+      "By blocking `SIGALRM` in user space so the timer tick is ignored"
+    ],
+    "correct_option_index": 1,
+    "explanation": "If the scheduler resets a task's quantum whenever it relinquishes the CPU early for I/O, a CPU-bound process can issue a tiny I/O call right before the quantum ends to remain at the highest priority indefinitely (fixed by tracking total CPU time spent at each level).",
+    "company_tags": [
+      "Amazon",
+      "Apple",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 83,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-014",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "In the Linux Completely Fair Scheduler (CFS), how does `vruntime` differ between an I/O-bound interactive task and a CPU-bound task of the same `nice` value, and how does this affect scheduling on wakeup?",
+    "code_snippet": null,
+    "options": [
+      "The I/O-bound task's `vruntime` advances faster while sleeping, placing it at the rightmost end of the red-black tree",
+      "The I/O-bound task accumulates less `vruntime`, so on wakeup it sits near the leftmost node of the red-black tree and gets dispatched promptly",
+      "CFS resets `vruntime` to 0 on every I/O wakeup, causing permanent starvation of CPU-bound tasks",
+      "CFS removes I/O-bound tasks from the red-black tree and runs them under FIFO"
+    ],
+    "correct_option_index": 1,
+    "explanation": "While blocked on I/O, a task's `vruntime` does not advance. When it wakes up, its `vruntime` lags behind CPU-bound tasks (clamped slightly to prevent starvation), placing it at the leftmost edge of the red-black tree for low-latency dispatch.",
+    "company_tags": [
+      "Google",
+      "Qualcomm",
+      "Oracle"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 84,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-015",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "In the lock-free stack `pop()` below using single-word `CAS` and manual `free()`/`malloc()` node reuse, what sequence triggers the ABA problem?",
+    "code_snippet": "Node* pop(void) {\n    Node *old_head, *next;\n    do {\n        old_head = top;\n        if (!old_head) return NULL;\n        next = old_head->next;\n    } while (!CAS(&top, old_head, next));\n    return old_head;\n}",
+    "options": [
+      "Thread 1 reads `old_head = A, next = B` and pauses; Thread 2 pops `A` and `B`, frees `A`, and pushes a new node allocated at address `A` with `A->next = C`. Thread 1's `CAS` succeeds and sets `top = B` (freed/dangling)",
+      "`CAS` on pointer types is non-atomic on 64-bit CPUs, causing torn reads of `top`",
+      "Thread 1 spins forever even when no other thread modifies `top`",
+      "`CAS` fails whenever `old_head->next` is `NULL`"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Because `CAS` only compares the pointer value (`top == A`), address reuse lets Thread 2 change the stack from `A->B` to `A->C` while `B` was already popped/freed. Thread 1's `CAS(&top, A, B)` succeeds and corrupts `top` to point to `B`.",
+    "company_tags": [
+      "Meta",
+      "DE Shaw",
+      "Nvidia"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 85,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-016",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "Why does an Inverted Page Table drastically reduce page table memory usage on 64-bit architectures, and what is its main trade-off?",
+    "code_snippet": null,
+    "options": [
+      "It allocates one entry per virtual page per process, trading extra RAM for O(1) direct indexing",
+      "It stores one entry per physical frame system-wide, requiring a hash table lookup (and collision chaining) on TLB misses",
+      "It eliminates the TLB by pinning all translations in L1 cache",
+      "It requires physical memory to be contiguous for each process"
+    ],
+    "correct_option_index": 1,
+    "explanation": "An inverted page table scales with the number of physical frames rather than the huge 64-bit virtual address space per process, at the cost of searching (typically via a hash table) on TLB misses and added complexity for shared memory.",
+    "company_tags": [
+      "IBM",
+      "Qualcomm",
+      "VMware"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 86,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-017",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "Assuming all `fork()` calls succeed and output is flushed before `exit(0)`, what exact output does the following POSIX C program print?",
+    "code_snippet": "int x = 1;\nif (fork() == 0) {\n    x += 2;\n    if (fork() == 0) {\n        x += 3;\n        printf(\"%d \", x);\n        exit(0);\n    }\n    wait(NULL);\n    printf(\"%d \", x);\n    exit(0);\n}\nwait(NULL);\nprintf(\"%d\\n\", x);",
+    "options": [
+      "6 3 1",
+      "6 6 6",
+      "3 6 1",
+      "6 3 3"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Parent (`x=1`) forks Child 1 and waits. Child 1 (`x=3`) forks Child 2 and waits. Child 2 adds 3 (`x=6`), prints `6 `, and exits. Child 1 resumes (`x` is still 3 in its address space), prints `3 `, and exits. Parent resumes (`x` is still 1) and prints `1`. Total output: `6 3 1`.",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Cisco"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 87,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-018",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "A disk has 200 cylinders (`0` to `199`). The head is currently at cylinder `53` and moving toward higher cylinder numbers. Pending requests are `98, 183, 37, 122, 14, 124, 65, 67`. What is the total head movement under **LOOK** scheduling?",
+    "code_snippet": null,
+    "options": [
+      "236 cylinders",
+      "299 cylinders",
+      "322 cylinders",
+      "331 cylinders"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Moving upward from 53, LOOK services `65, 67, 98, 122, 124, 183` (distance `183 - 53 = 130`), then reverses at the last request `183` (without going to `199`) to service `37, 14` (distance `183 - 14 = 169`). Total = `130 + 169 = 299` cylinders.",
+    "company_tags": [
+      "Cisco",
+      "Samsung",
+      "Oracle"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 88,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-019",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "An application uses a pure user-level threading library (M:1 model, all user threads mapped to 1 kernel thread). One user thread calls a blocking `read()` system call on a slow network socket. What happens to the remaining runnable user threads?",
+    "code_snippet": null,
+    "options": [
+      "The kernel preempts the blocked thread and schedules the other user threads onto idle cores",
+      "The entire process blocks in the kernel until `read()` returns, stalling all other user threads",
+      "The user-level runtime uses `SIGALRM` to switch to another user thread while `read()` is blocked in the kernel",
+      "Only user threads sharing the same socket descriptor block"
+    ],
+    "correct_option_index": 1,
+    "explanation": "In an M:1 model, the kernel sees only a single kernel-schedulable entity. When it blocks inside a synchronous syscall like `read()`, the kernel suspends the entire process, preventing the user-space scheduler from running any other user thread.",
+    "company_tags": [
+      "Google",
+      "Uber",
+      "Cloudflare"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 89,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-020",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "After executing these shell commands on a Linux ext4 filesystem, what happens when you run `cat hard.txt` and `cat sym.txt`?",
+    "code_snippet": "echo \"hello\" > a.txt\nln a.txt hard.txt\nln -s a.txt sym.txt\nrm a.txt",
+    "options": [
+      "Both fail with `No such file or directory`",
+      "`cat hard.txt` prints `hello`, whereas `cat sym.txt` fails with `No such file or directory`",
+      "`cat hard.txt` fails, whereas `cat sym.txt` prints `hello`",
+      "Both print `hello` because `sym.txt` stores the target inode number directly"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`rm a.txt` unlinks the directory entry `a.txt`, decrementing the inode's link count from 2 to 1; `hard.txt` still references the inode and its data blocks, so `cat hard.txt` prints `hello`. `sym.txt` stores the path string `\"a.txt\"`, making it a dangling symlink.",
+    "company_tags": [
+      "Amazon",
+      "Atlassian",
+      "Infosys"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 90,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-021",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "A system has a memory access time of `100 ns` and an average page-fault service time of `10 ms` (`10,000,000 ns`). Ignoring TLB misses, what is the approximate maximum page-fault rate `p` tolerable if Effective Memory Access Time (EMAT) must stay `<= 110 ns` (at most 10% degradation)?",
+    "code_snippet": null,
+    "options": [
+      "1 in 1,000 accesses (p <= 10^-3)",
+      "1 in 100,000 accesses (p <= 10^-5)",
+      "1 in 1,000,000 accesses (p <= 10^-6)",
+      "1 in 10,000,000 accesses (p <= 10^-7)"
+    ],
+    "correct_option_index": 2,
+    "explanation": "EMAT = `(1 - p) * 100 + p * 10,000,000 <= 110` gives `p * 9,999,900 <= 10`, so `p <= ~10^-6` (roughly 1 page fault per 1,000,000 memory accesses).",
+    "company_tags": [
+      "Microsoft",
+      "Qualcomm",
+      "Google"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 91,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-022",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "Why do modern CPUs tag TLB entries with an Address Space Identifier (ASID on ARM, PCID on x86-64)?",
+    "code_snippet": null,
+    "options": [
+      "To allow translations from multiple processes to coexist in the TLB, avoiding a full TLB flush on context switches",
+      "To bypass CPU caches during DMA transfers from NVMe devices",
+      "To encrypt virtual page numbers against speculative execution side channels",
+      "To merge adjacent 4 KB frames into 2 MB huge pages automatically"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Without ASID/PCID, identical virtual addresses across different processes collide in the TLB, forcing a costly full TLB flush on every context switch. Tagging entries by process ID lets the CPU distinguish mappings and retain warm TLB entries.",
+    "company_tags": [
+      "Nvidia",
+      "Apple",
+      "VMware"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 92,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-023",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "Three processes P1, P2, P3 all arrive at `t = 0` with CPU bursts `10, 4, 6` ms respectively. Under Round Robin with quantum `q = 4` ms and a `1` ms context-switch overhead incurred whenever the CPU switches between two different processes (not at `t = 0` or after completion), when does P1 finish?",
+    "code_snippet": null,
+    "options": [
+      "20 ms",
+      "23 ms",
+      "25 ms",
+      "26 ms"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Timeline: P1(0-4, rem 6) -> CS(4-5) -> P2(5-9, done) -> CS(9-10) -> P3(10-14, rem 2) -> CS(14-15) -> P1(15-19, rem 2) -> CS(19-20) -> P3(20-22, done) -> CS(22-23) -> P1(23-25, done). Five context switches (5 ms) plus 20 ms total burst gives P1 completion at `25 ms`.",
+    "company_tags": [
+      "Amazon",
+      "DE Shaw",
+      "Flipkart"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 93,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-024",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "In Linux ext4's default `data=ordered` journaling mode, how are file data blocks handled relative to metadata journal commits on a crash?",
+    "code_snippet": null,
+    "options": [
+      "Both data and metadata are written twice: first into the journal, then to their final disk locations",
+      "Only metadata is journaled, and modified file data blocks are flushed to disk before the metadata commit record is written to the journal",
+      "Metadata is committed to the journal first, and file data is flushed lazily later, risking stale uninitialized blocks after a crash",
+      "Neither data nor metadata is journaled; consistency relies entirely on `fsck` at boot"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`data=ordered` avoids the double-write penalty of `data=journal` by journaling only metadata while enforcing that dirty data blocks are written out to disk before their metadata transaction commits—preventing file pointers from exposing stale disk blocks after recovery.",
+    "company_tags": [
+      "Meta",
+      "Databricks",
+      "Google"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 94,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-025",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "Why is calling `malloc()` or `printf()` inside the POSIX signal handler below unsafe and prone to deadlock or heap corruption?",
+    "code_snippet": "void handler(int sig) {\n    printf(\"Caught %d\\n\", sig);\n    void *q = malloc(32);\n    free(q);\n}\nint main(void) {\n    signal(SIGINT, handler);\n    while (1) { free(malloc(64)); }\n}",
+    "options": [
+      "Signal handlers run in a separate kernel process without access to `main()`'s heap",
+      "`malloc()` and `printf()` are not async-signal-safe: they hold internal non-reentrant locks, so interrupting `main()` mid-call causes the same thread to self-deadlock or see inconsistent heap state",
+      "Signal handlers cannot invoke any library function compiled with `gcc`",
+      "`SIGINT` immediately unmaps the process heap before running `handler`"
+    ],
+    "correct_option_index": 1,
+    "explanation": "A signal handler interrupts the currently executing thread asynchronously. If `main()` was inside `malloc()` holding the allocator lock, `handler()` calling `malloc()` on the same thread attempts to re-acquire that non-reentrant lock, deadlocking or corrupting heap metadata.",
+    "company_tags": [
+      "Google",
+      "Apple",
+      "Cloudflare"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 95,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-026",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "In an OS using the Working-Set virtual memory model, if the sum of active processes' working-set sizes `sum(WSS_i)` exceeds total available physical frames `m`, what action prevents thrashing?",
+    "code_snippet": null,
+    "options": [
+      "Halving every process's CPU time quantum so page faults are serviced faster",
+      "Suspending (swapping out) one or more processes so the remaining active processes' working sets fit within `m`",
+      "Switching the global page replacement policy from Clock to FIFO",
+      "Increasing the page size in software without hardware support"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Thrashing occurs when active processes lack enough frames to hold their working sets. The working-set strategy lowers the degree of multiprogramming by suspending/swapping out selected processes until `sum(WSS_i) <= m`.",
+    "company_tags": [
+      "Microsoft",
+      "Oracle",
+      "TCS Digital"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 96,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-027",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "Assuming compiler reordering is prevented (`WRITE_ONCE`/`READ_ONCE`), why can `r1 == 0 && r2 == 0` still occur on modern x86-64 (TSO) hardware unless a full memory fence (`mfence`) is placed between the store and load?",
+    "code_snippet": "// Initially x = 0, y = 0\n// Core 0:            // Core 1:\nx = 1;                y = 1;\nr1 = y;               r2 = x;",
+    "options": [
+      "Each core buffers its store (`x = 1`, `y = 1`) in a local FIFO store buffer and speculatively executes its subsequent load before the store drains to coherent L1 cache",
+      "x86-64 TSO allows arbitrary Load-Load reordering across cores",
+      "`READ_ONCE` forces reads to bypass L1 cache and read stale data from RAM",
+      "MESI invalidates shared lines only after a context switch"
+    ],
+    "correct_option_index": 0,
+    "explanation": "x86-64 Total Store Order (TSO) allows Store-Load reordering: each core's store sits in its private store buffer while the subsequent load from a different address (`y` on Core 0, `x` on Core 1) reads the old `0` from L1 cache before either store becomes globally visible.",
+    "company_tags": [
+      "Nvidia",
+      "Meta",
+      "DE Shaw"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 97,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-028",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "Two periodic real-time tasks run under Rate-Monotonic Scheduling (RMS): Task A has period `T1 = 5 ms`, execution time `C1 = 2 ms`; Task B has `T2 = 10 ms`, `C2 = 5 ms`. What is the CPU utilization `U`, and is this task set schedulable under RMS?",
+    "code_snippet": null,
+    "options": [
+      "U = 0.90; unschedulable because U exceeds the Liu-Layland bound (0.828)",
+      "U = 0.90; schedulable because the Liu-Layland bound is sufficient (not necessary) and the periods are harmonic",
+      "U = 0.70; schedulable with 30% idle time",
+      "U = 1.00; Task A starves Task B indefinitely"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Utilization `U = 2/5 + 5/10 = 0.90`. Although `0.90 > 2(2^(1/2) - 1) ~= 0.828`, the Liu-Layland bound is only a sufficient condition. Tracing `[0, 10]`: A runs `0-2`, B runs `2-5`, A preempts `5-7`, B finishes `7-9 <= 10`. Harmonic periods allow up to 100% utilization.",
+    "company_tags": [
+      "Qualcomm",
+      "Nvidia",
+      "Cisco"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 98,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-029",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "Process P has 600 resident physical frames: 100 shared read-only code pages and 500 private writable pages. P calls `fork()` to create child C. Immediately afterward, C reads 120 private pages and writes to 80 private pages; P then writes to 40 *different* private pages. Ignoring page table frames, how many physical frames do P and C occupy in total now?",
+    "code_snippet": null,
+    "options": [
+      "600",
+      "680",
+      "720",
+      "1200"
+    ],
+    "correct_option_index": 2,
+    "explanation": "At `fork()`, Copy-on-Write shares all 600 frames. C's 120 reads share existing frames (+0). C's 80 writes trigger 80 CoW copies (+80). P's 40 writes to *different* shared frames also trigger CoW copies (+40). Total = `600 + 80 + 40 = 720` frames.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Amazon"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 99,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-operating-systems-exp-030",
+    "topic_id": "mcq-operating-systems",
+    "topic_name": "Operating Systems",
+    "topic_category": "OPERATING_SYSTEMS",
+    "question": "A non-blocking TCP socket is registered with `epoll` in **edge-triggered (`EPOLLET`)** mode. 4 KB arrives, `epoll_wait()` returns `EPOLLIN`, and the server calls `read(fd, buf, 1024)` once without looping until `EAGAIN`. Assuming no new packets arrive, what happens on the next `epoll_wait()` call?",
+    "code_snippet": null,
+    "options": [
+      "`epoll_wait()` immediately returns `EPOLLIN` for the remaining 3 KB",
+      "`epoll_wait()` does not notify for the unread 3 KB and blocks until new data arrives on the socket",
+      "The kernel discards the remaining 3 KB from the socket buffer",
+      "`epoll_wait()` returns `EPOLLERR` due to incomplete drain"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Edge-triggered `epoll` notifies only on state transitions (e.g., new data arriving), not merely because the buffer remains non-empty. Failing to drain until `EAGAIN` leaves the 3 KB unread while `epoll_wait()` blocks until another event arrives.",
+    "company_tags": [
+      "Cloudflare",
+      "Uber",
+      "Databricks"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 100,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  }
+]

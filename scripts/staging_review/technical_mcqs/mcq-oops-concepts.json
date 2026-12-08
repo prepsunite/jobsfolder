@@ -1,0 +1,1352 @@
+[
+  {
+    "id": "mcq-oops-concepts-exp-001",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following C++ program print to standard output?",
+    "code_snippet": "#include <iostream>\nstruct Base {\n    Base() { show(); }\n    virtual void show() { std::cout << \"B\"; }\n    virtual ~Base() = default;\n};\nstruct Derived : Base {\n    void show() override { std::cout << \"D\"; }\n};\nint main() {\n    Derived d;\n}",
+    "options": [
+      "B",
+      "D",
+      "BD",
+      "Compilation error: pure virtual call in constructor"
+    ],
+    "correct_option_index": 0,
+    "explanation": "During the execution of Base's constructor, the Derived subobject has not yet been constructed, so the object's dynamic type is Base and its vptr points to Base's vtable. Thus, virtual dispatch resolves show() to Base::show().",
+    "company_tags": [
+      "Microsoft",
+      "Qualcomm",
+      "Adobe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 51,
+    "created_at": "2026-11-28T09:02:57.318079+00:00",
+    "updated_at": "2026-11-28T09:02:57.318079+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-002",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What is the output when the following Java program is executed?",
+    "code_snippet": "class Base {\n    Base() { print(); }\n    void print() { System.out.print(\"Base\"); }\n}\nclass Derived extends Base {\n    int x = 42;\n    @Override\n    void print() { System.out.print(x); }\n    public static void main(String[] args) {\n        new Derived();\n    }\n}",
+    "options": [
+      "Base",
+      "0",
+      "42",
+      "Throws NullPointerException at runtime"
+    ],
+    "correct_option_index": 1,
+    "explanation": "In Java, virtual dispatch is active even inside constructors. Before Base() runs, Derived's memory is zero-initialized (x = 0). Base() calls print(), which dynamically dispatches to Derived.print() before Derived's instance field initializer (x = 42) executes, printing 0.",
+    "company_tags": [
+      "Google",
+      "Amazon",
+      "Oracle"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 52,
+    "created_at": "2026-11-28T09:02:57.318079+00:00",
+    "updated_at": "2026-11-28T09:02:57.318079+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-003",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following C++ program output?",
+    "code_snippet": "#include <iostream>\n#include <string>\nstruct Base {\n    virtual std::string name() const { return \"Base\"; }\n    virtual ~Base() = default;\n};\nstruct Derived : Base {\n    std::string name() const override { return \"Derived\"; }\n};\nvoid byVal(Base b) { std::cout << b.name(); }\nvoid byRef(const Base& b) { std::cout << b.name(); }\nint main() {\n    Derived d;\n    byVal(d);\n    byRef(d);\n}",
+    "options": [
+      "DerivedDerived",
+      "BaseDerived",
+      "BaseBase",
+      "DerivedBase"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Passing d by value to byVal(Base b) causes object slicing: only the Base subobject is copy-constructed into parameter b, whose vptr points to Base's vtable, printing \"Base\". Passing by const reference preserves dynamic type, printing \"Derived\".",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "NVIDIA"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 53,
+    "created_at": "2026-11-28T09:02:57.318079+00:00",
+    "updated_at": "2026-11-28T09:02:57.318079+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-004",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What is the exact output of the following C++ code?",
+    "code_snippet": "#include <iostream>\nstruct Base {\n    virtual void f(int x = 10) { std::cout << \"B:\" << x; }\n    virtual ~Base() = default;\n};\nstruct Derived : Base {\n    void f(int x = 20) override { std::cout << \"D:\" << x; }\n};\nint main() {\n    Base* p = new Derived();\n    p->f();\n    delete p;\n}",
+    "options": [
+      "D:20",
+      "B:10",
+      "D:10",
+      "B:20"
+    ],
+    "correct_option_index": 2,
+    "explanation": "In C++, virtual function dispatch is dynamic (bound at runtime to Derived::f), whereas default arguments are statically bound at compile time based on the pointer's static type (Base*). Therefore, Derived::f is called with Base's default argument 10.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Bloomberg"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 54,
+    "created_at": "2026-11-28T09:02:57.318079+00:00",
+    "updated_at": "2026-11-28T09:02:57.318079+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-005",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following C++ snippet print?",
+    "code_snippet": "#include <iostream>\nstruct Base {\n    void f(int x) { std::cout << \"BaseInt:\" << x; }\n    void f(double x) { std::cout << \"BaseDbl:\" << x; }\n};\nstruct Derived : Base {\n    void f(int x) { std::cout << \"DerInt:\" << x; }\n};\nint main() {\n    Derived d;\n    d.f(3.7);\n}",
+    "options": [
+      "DerInt:3",
+      "BaseDbl:3.7",
+      "Compilation error: ambiguous call to overloaded function f",
+      "BaseInt:3"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Declaring f(int) in Derived hides all overloads of f in Base (name hiding occurs before overload resolution). Without 'using Base::f;', only Derived::f(int) is visible, so 3.7 is implicitly converted to 3.",
+    "company_tags": [
+      "Microsoft",
+      "Adobe",
+      "Cisco"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 55,
+    "created_at": "2026-11-28T09:02:57.318079+00:00",
+    "updated_at": "2026-11-28T09:02:57.318079+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-006",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "According to the C++ standard, what is the behavior of the following program?",
+    "code_snippet": "struct Base {\n    ~Base() {}\n};\nstruct Derived : Base {\n    int* buf = new int[100];\n    ~Derived() { delete[] buf; }\n};\nint main() {\n    Base* p = new Derived();\n    delete p;\n}",
+    "options": [
+      "Only Base::~Base() runs, guaranteed to cause a benign memory leak of buf",
+      "Both Derived::~Derived() and Base::~Base() run via RTTI",
+      "Undefined behavior",
+      "Compilation error because Base has a non-virtual destructor"
+    ],
+    "correct_option_index": 2,
+    "explanation": "In C++, deleting a derived-class object through a pointer to a base class that has a non-virtual destructor is formally Undefined Behavior (not merely a memory leak), regardless of whether Derived allocates resources.",
+    "company_tags": [
+      "Google",
+      "Qualcomm",
+      "NVIDIA"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 56,
+    "created_at": "2026-11-28T09:02:57.318079+00:00",
+    "updated_at": "2026-11-28T09:02:57.318079+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-007",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when compiling and linking the following C++ program?",
+    "code_snippet": "class Abstract {\npublic:\n    virtual ~Abstract() = 0;\n};\nclass Concrete : public Abstract {};\nint main() {\n    Concrete c;\n}",
+    "options": [
+      "Compiles and links cleanly because Concrete provides an implicit destructor",
+      "Compilation error: Abstract cannot have a pure virtual destructor",
+      "Compilation error: Concrete must explicitly declare ~Concrete() override",
+      "Linker error: undefined reference to Abstract::~Abstract()"
+    ],
+    "correct_option_index": 3,
+    "explanation": "A pure virtual destructor is legal in C++ (making Abstract non-instantiable), but every derived destructor implicitly invokes its base destructor. Therefore, Abstract::~Abstract() must still be given a definition (e.g., Abstract::~Abstract() = default;), otherwise linking fails.",
+    "company_tags": [
+      "Microsoft",
+      "Samsung",
+      "VMware"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 57,
+    "created_at": "2026-11-28T09:02:57.318079+00:00",
+    "updated_at": "2026-11-28T09:02:57.318079+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-008",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What is the exact output of this C++ virtual inheritance program?",
+    "code_snippet": "#include <iostream>\nstruct A { A(int i) { std::cout << i; } };\nstruct B : virtual A { B() : A(1) { std::cout << \"B\"; } };\nstruct C : virtual A { C() : A(2) { std::cout << \"C\"; } };\nstruct D : B, C { D() : B(), C(), A(3) { std::cout << \"D\"; } };\nint main() {\n    D d;\n}",
+    "options": [
+      "3BCD",
+      "1B2CD",
+      "12BCD",
+      "BC3D"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Virtual base classes are initialized once by the most-derived class (D) before any non-virtual base classes, regardless of member initializer list order. B's and C's calls to A(1) and A(2) are ignored when constructing D, so A(3) runs first, followed by B, C, and D.",
+    "company_tags": [
+      "Adobe",
+      "Qualcomm",
+      "Oracle"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 58,
+    "created_at": "2026-11-28T09:02:57.318079+00:00",
+    "updated_at": "2026-11-28T09:02:57.318079+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-009",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when compiling and running this C++ Non-Virtual Interface (NVI) example?",
+    "code_snippet": "#include <iostream>\nclass Base {\npublic:\n    void run() { step(); }\n    virtual ~Base() = default;\nprivate:\n    virtual void step() { std::cout << \"B\"; }\n};\nclass Derived : public Base {\nprivate:\n    void step() override { std::cout << \"D\"; }\n};\nint main() {\n    Base* p = new Derived();\n    p->run();\n    delete p;\n}",
+    "options": [
+      "Compiles and prints D",
+      "Compilation error: Derived cannot override a private virtual function of Base",
+      "Compiles and prints B because Derived::step is private",
+      "Compilation error: Base::run cannot call private step() when overridden"
+    ],
+    "correct_option_index": 0,
+    "explanation": "In C++, access control is checked statically at the call site using the static type, while virtual dispatch happens dynamically. Base::run() has access to Base::step(), and at runtime dynamic dispatch invokes Derived::step(), printing D.",
+    "company_tags": [
+      "Google",
+      "Microsoft",
+      "Bloomberg"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 59,
+    "created_at": "2026-11-28T09:02:57.318079+00:00",
+    "updated_at": "2026-11-28T09:02:57.318079+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-010",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "On a 64-bit platform (8-byte pointers, 4-byte int, 8-byte alignment), what is true about class C below?",
+    "code_snippet": "struct A { virtual void f() {} int a; };\nstruct B { virtual void g() {} int b; };\nstruct C : A, B { void g() override {} };\nC* cp = new C();\nB* bp = cp;",
+    "options": [
+      "sizeof(C) is 24 bytes because C merges A's and B's vptrs into a single vptr",
+      "bp and cp always hold the exact same numeric memory address",
+      "sizeof(C) is 32 bytes, bp holds a non-zero offset from cp, and bp->g() uses a this-adjusting thunk",
+      "Casting cp to B* is invalid unless A and B share a virtual base"
+    ],
+    "correct_option_index": 2,
+    "explanation": "A and B each require an 8-byte vptr plus a 4-byte int padded to 8-byte alignment (16 bytes each), so C embeds both subobjects for 32 bytes total. Converting C* to B* offsets the pointer by sizeof(A) = 16 bytes, and calling bp->g() runs a compiler thunk to adjust 'this' back to the start of C.",
+    "company_tags": [
+      "NVIDIA",
+      "Microsoft",
+      "DE Shaw"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 60,
+    "created_at": "2026-11-28T09:02:57.318079+00:00",
+    "updated_at": "2026-11-28T09:02:57.318079+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-011",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following Java code print?",
+    "code_snippet": "class Parent {\n    int v = 1;\n    static String s() { return \"Ps\"; }\n    String m() { return \"Pm\"; }\n}\nclass Child extends Parent {\n    int v = 2;\n    static String s() { return \"Cs\"; }\n    @Override\n    String m() { return \"Cm\"; }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Parent p = new Child();\n        System.out.println(p.v + \",\" + p.s() + \",\" + p.m());\n    }\n}",
+    "options": [
+      "1,Ps,Cm",
+      "2,Cs,Cm",
+      "1,Cs,Cm",
+      "2,Ps,Pm"
+    ],
+    "correct_option_index": 0,
+    "explanation": "In Java, fields and static methods are resolved at compile time based on the reference's static type (Parent -> v=1, s()=\"Ps\"), whereas non-static instance methods use runtime dynamic dispatch based on the object's actual type (Child -> m()=\"Cm\").",
+    "company_tags": [
+      "Amazon",
+      "Oracle",
+      "Flipkart"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 61,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-012",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What is the exact output when running Test.main in the following Java program?",
+    "code_snippet": "class P {\n    static { System.out.print(\"1\"); }\n    { System.out.print(\"3\"); }\n    P() { System.out.print(\"4\"); }\n}\nclass C extends P {\n    static { System.out.print(\"2\"); }\n    { System.out.print(\"5\"); }\n    C() { System.out.print(\"6\"); }\n}\npublic class Test {\n    public static void main(String[] args) { new C(); }\n}",
+    "options": [
+      "123456",
+      "134256",
+      "213456",
+      "341562"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Class initialization runs static initializers top-down (P static '1', then C static '2') once when C is loaded. Then object instantiation executes P's instance initializer ('3') and constructor ('4'), followed by C's instance initializer ('5') and constructor ('6').",
+    "company_tags": [
+      "Goldman Sachs",
+      "PayPal",
+      "Amazon"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 62,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-013",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Compare the behavior of Lines A and B in the following Java snippet:",
+    "code_snippet": "Object[] arr = new String[2];\narr[0] = 42; // Line A\n\nList<Object> list = new ArrayList<String>(); // Line B",
+    "options": [
+      "Both Line A and Line B fail to compile",
+      "Line A fails to compile; Line B compiles and throws ClassCastException at runtime",
+      "Line A compiles and throws ArrayStoreException at runtime; Line B fails to compile",
+      "Both Line A and Line B compile, and both throw exceptions at runtime"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Java arrays are covariant and reified, so Object[] = new String[2] compiles, and storing an Integer triggers ArrayStoreException at runtime. Java generics are invariant (and type-erased), so assigning ArrayList<String> to List<Object> is rejected at compile time.",
+    "company_tags": [
+      "Google",
+      "Atlassian",
+      "Salesforce"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 63,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-014",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Why does this Java inheritance hierarchy violate the Object.equals() contract?",
+    "code_snippet": "class Point {\n    int x, y;\n    @Override public boolean equals(Object o) {\n        if (!(o instanceof Point)) return false;\n        Point p = (Point) o;\n        return p.x == x && p.y == y;\n    }\n}\nclass ColorPoint extends Point {\n    String color;\n    @Override public boolean equals(Object o) {\n        if (!(o instanceof ColorPoint)) return false;\n        ColorPoint cp = (ColorPoint) o;\n        return super.equals(o) && cp.color.equals(color);\n    }\n}",
+    "options": [
+      "It violates symmetry because p.equals(cp) can be true while cp.equals(p) is false",
+      "It violates reflexivity because cp.equals(cp) returns false",
+      "It causes infinite recursion between super.equals(o) and ColorPoint.equals",
+      "It violates hashCode consistency only when x and y are negative"
+    ],
+    "correct_option_index": 0,
+    "explanation": "If p is a Point(1, 2) and cp is a ColorPoint(1, 2, \"red\"), p.equals(cp) returns true (since cp is an instanceof Point with matching x, y), whereas cp.equals(p) returns false (since p is not an instanceof ColorPoint), breaking symmetry.",
+    "company_tags": [
+      "Google",
+      "Uber",
+      "Stripe"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 64,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-015",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when compiling class C in Java 8+?",
+    "code_snippet": "interface A { default String hi() { return \"A\"; } }\ninterface B { default String hi() { return \"B\"; } }\nclass C implements A, B {}",
+    "options": [
+      "Compiles cleanly and C.hi() returns \"A\" because A is listed first",
+      "Compiles cleanly and C.hi() returns \"B\" because B is listed last",
+      "Compilation error unless C overrides hi() to resolve the ambiguity",
+      "Compiles cleanly and throws IncompatibleClassChangeError at runtime"
+    ],
+    "correct_option_index": 2,
+    "explanation": "When a class implements two unrelated interfaces that both provide a default method with the same signature, Java rejects it at compile time. C must explicitly override hi() (and may delegate via A.super.hi() or B.super.hi()).",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Oracle"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 65,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-016",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does `new Sub().m()` return in the following Java code?",
+    "code_snippet": "class Base { public String m() { return \"Base\"; } }\ninterface I1 { default String m() { return \"I1\"; } }\ninterface I2 extends I1 { default String m() { return \"I2\"; } }\nclass Sub extends Base implements I2 {}",
+    "options": [
+      "\"Base\"",
+      "\"I2\"",
+      "\"I1\"",
+      "Compilation error: Sub inherits conflicting m() from Base and I2"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Under Java's default method resolution rules, a concrete or abstract method declaration in a superclass always takes precedence over any interface default method ('class wins' rule). Hence Sub inherits Base.m() and returns \"Base\".",
+    "company_tags": [
+      "Oracle",
+      "Salesforce",
+      "LinkedIn"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 66,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-017",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Consider Base in package pkg1 and Sub in package pkg2. Which line(s) fail to compile in Sub?",
+    "code_snippet": "// File: pkg1/Base.java\npackage pkg1;\npublic class Base { protected int x = 10; }\n\n// File: pkg2/Sub.java\npackage pkg2;\nimport pkg1.Base;\npublic class Sub extends Base {\n    void inspect(Base b, Sub s) {\n        int a = this.x; // Line 1\n        int c = s.x;    // Line 2\n        int d = b.x;    // Line 3\n    }\n}",
+    "options": [
+      "Only Line 3 fails",
+      "All three lines fail because x is in a different package",
+      "Line 2 and Line 3 fail",
+      "None fail; all three compile"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Outside pkg1, a subclass Sub can access a protected member inherited from Base only through a reference whose static type is Sub (or a subtype of Sub). Accessing b.x through a Base reference (Line 3) is disallowed by JLS 6.6.2.",
+    "company_tags": [
+      "Oracle",
+      "SAP Labs",
+      "Morgan Stanley"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 67,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-018",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following Python code print using cooperative multiple inheritance and MRO?",
+    "code_snippet": "class A:\n    def f(self): return [\"A\"]\nclass B(A):\n    def f(self): return [\"B\"] + super().f()\nclass C(A):\n    def f(self): return [\"C\"] + super().f()\nclass D(B, C):\n    def f(self): return [\"D\"] + super().f()\n\nprint(D().f())",
+    "options": [
+      "['D', 'B', 'A']",
+      "['D', 'B', 'A', 'C', 'A']",
+      "['D', 'B', 'C', 'A']",
+      "['D', 'C', 'B', 'A']"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Python's C3 linearization computes D.__mro__ as (D, B, C, A, object). Inside B.f(), super().f() delegates to the next class in D's MRO—which is C, not A—and C.f() then delegates to A. Output is ['D', 'B', 'C', 'A'].",
+    "company_tags": [
+      "Google",
+      "Dropbox",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 68,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-019",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What occurs when Python evaluates the following class definitions?",
+    "code_snippet": "class X: pass\nclass Y: pass\nclass A(X, Y): pass\nclass B(Y, X): pass\nclass C(A, B): pass",
+    "options": [
+      "Succeeds with C.__mro__ = (C, A, B, X, Y, object)",
+      "Raises TypeError only when accessing a method shared by X and Y",
+      "Succeeds at definition time, but raises RecursionError upon instantiating C()",
+      "Raises TypeError at class C definition time due to inconsistent MRO"
+    ],
+    "correct_option_index": 3,
+    "explanation": "C3 linearization requires preserving local base order and monotonicity: A demands X before Y, while B demands Y before X. No linear order satisfies both, so Python immediately raises TypeError when creating class C.",
+    "company_tags": [
+      "Meta",
+      "Spotify",
+      "Uber"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 69,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-020",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following Python descriptor snippet print?",
+    "code_snippet": "class DataDesc:\n    def __get__(self, obj, objtype=None): return \"data\"\n    def __set__(self, obj, val): pass\n\nclass NonDataDesc:\n    def __get__(self, obj, objtype=None): return \"nondata\"\n\nclass Foo:\n    d = DataDesc()\n    nd = NonDataDesc()\n\nf = Foo()\nf.__dict__[\"d\"] = \"inst_d\"\nf.__dict__[\"nd\"] = \"inst_nd\"\nprint(f.d, f.nd)",
+    "options": [
+      "inst_d inst_nd",
+      "data nondata",
+      "data inst_nd",
+      "inst_d nondata"
+    ],
+    "correct_option_index": 2,
+    "explanation": "In Python's attribute lookup precedence, data descriptors (defining __get__ and __set__/__delete__) override instance __dict__ entries, whereas instance __dict__ entries override non-data descriptors (defining only __get__). Thus f.d returns \"data\" and f.nd returns \"inst_nd\".",
+    "company_tags": [
+      "Google",
+      "Databricks",
+      "Stripe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 70,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-021",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What is the output of this Python `__slots__` inheritance snippet?",
+    "code_snippet": "class Base:\n    __slots__ = (\"a\",)\n\nclass Sub(Base):\n    pass\n\ns = Sub()\ns.a = 1\ns.b = 2\nprint(s.a, s.b, hasattr(s, \"__dict__\"))",
+    "options": [
+      "Raises AttributeError on `s.b = 2` because Base uses __slots__",
+      "1 2 False",
+      "1 2 True",
+      "Raises TypeError when defining Sub without __slots__"
+    ],
+    "correct_option_index": 2,
+    "explanation": "__slots__ applies only to the class that defines it. Because Sub does not declare __slots__ = (), Python automatically allocates a per-instance __dict__ on Sub for arbitrary attributes like b, while 'a' remains stored in Base's slot.",
+    "company_tags": [
+      "Dropbox",
+      "Meta",
+      "Robinhood"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 71,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-022",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following Python code print?",
+    "code_snippet": "class Bar:\n    pass\n\nclass Foo:\n    def __new__(cls):\n        return Bar()\n    def __init__(self):\n        print(\"Foo.init\", end=\" \")\n\nx = Foo()\nprint(type(x).__name__)",
+    "options": [
+      "Foo.init Bar",
+      "Raises TypeError because __new__ must return an instance of Foo",
+      "Foo.init Foo",
+      "Bar"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Python's type.__call__ invokes __init__ automatically ONLY if __new__ returns an instance of cls (isinstance(obj, Foo)). Because Foo.__new__ returns a Bar instance, Foo.__init__ is skipped and only \"Bar\" is printed.",
+    "company_tags": [
+      "Google",
+      "Bloomberg",
+      "Jane Street"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 72,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-023",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "A `Square` class inherits from a mutable `Rectangle` class and overrides `setWidth(w)` and `setHeight(h)` to update both width and height simultaneously. Which OOP principle is violated and why?",
+    "code_snippet": "void resizeAndVerify(Rectangle r) {\n    r.setWidth(5);\n    r.setHeight(4);\n    assert r.getArea() == 20;\n}",
+    "options": [
+      "Single Responsibility Principle, because Square computes area in two ways",
+      "Open/Closed Principle, because Rectangle cannot be subclassed without final",
+      "Interface Segregation Principle, because Rectangle has too many setters",
+      "Liskov Substitution Principle, because Square breaks Rectangle's postcondition that width and height vary independently"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Liskov Substitution Principle requires subtypes to uphold the behavioral contracts of their supertypes. A caller expecting independent width/height mutations on Rectangle gets area 16 instead of 20 when passed a Square.",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Atlassian"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 73,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-024",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Under behavioral subtyping (Liskov Substitution Principle), if `Base` defines a method `Ret process(Arg a)`, what type variance must a safe override in `Derived extends Base` satisfy?",
+    "code_snippet": null,
+    "options": [
+      "Covariant parameter types and contravariant return type",
+      "Both parameter types and return type must be strictly contravariant",
+      "Both parameter types and return type must be strictly covariant",
+      "Contravariant parameter types and covariant return type"
+    ],
+    "correct_option_index": 3,
+    "explanation": "To safely substitute Derived wherever Base is expected, Derived must accept at least all inputs Base accepts (contravariant parameters, i.e., Arg or a supertype) and return a value no broader than callers expect from Base (covariant return type, i.e., Ret or a subtype).",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Databricks"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 74,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-025",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What concurrency bug is introduced by publishing `this` inside a constructor as shown below?",
+    "code_snippet": "class EventSource {\n    private final int port;\n    EventSource(List<EventSource> registry, int port) {\n        registry.add(this); // publishes 'this' early\n        this.port = port;\n    }\n}",
+    "options": [
+      "Deadlock on the registry list's monitor lock",
+      "The `final` keyword prevents `registry.add(this)` from compiling",
+      "The garbage collector immediately frees `this` before the constructor finishes",
+      "Another thread reading registry can observe a partially constructed object before `port` is initialized"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Letting 'this' escape during construction violates safe publication: another thread iterating over `registry` can dereference the EventSource instance before `this.port = port` executes, seeing port == 0 even though `port` is declared final.",
+    "company_tags": [
+      "Uber",
+      "LinkedIn",
+      "Goldman Sachs"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 75,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-026",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Why is the following double-checked locking Singleton broken if `instance` is NOT declared `volatile` (or atomic with acquire-release semantics)?",
+    "code_snippet": "class Singleton {\n    private static Singleton instance;\n    public static Singleton getInstance() {\n        if (instance == null) {\n            synchronized (Singleton.class) {\n                if (instance == null) {\n                    instance = new Singleton();\n                }\n            }\n        }\n        return instance;\n    }\n}",
+    "options": [
+      "The synchronized block fails to prevent two threads from entering sequentially",
+      "It causes a StackOverflowError when multiple threads call getInstance()",
+      "Static fields cannot be read outside a synchronized block in Java",
+      "Compiler/CPU reordering can assign the allocated reference to `instance` before the constructor finishes, exposing a partially initialized object to another thread"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Without `volatile`, `instance = new Singleton()` may be reordered into: (1) allocate memory, (2) assign reference to `instance`, (3) run constructor. A second thread checking `if (instance == null)` outside the lock can see a non-null reference to an uninitialized object.",
+    "company_tags": [
+      "Amazon",
+      "Google",
+      "DE Shaw"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 76,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-027",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "In C++, why is marking a custom class's move constructor `noexcept` critical when storing instances in `std::vector`?",
+    "code_snippet": "class Packet {\npublic:\n    Packet(Packet&& other) noexcept; // why noexcept?\n    Packet(const Packet& other);\n};",
+    "options": [
+      "Without `noexcept`, std::vector refuses to compile push_back",
+      "Without `noexcept`, std::vector leaks old elements on resize",
+      "Non-noexcept move constructors cannot bind to rvalue references",
+      "During vector reallocation, std::vector falls back to the copy constructor unless the move constructor is `noexcept`, degrading O(1) pointer steals to O(N) deep copies"
+    ],
+    "correct_option_index": 3,
+    "explanation": "To preserve the strong exception guarantee during buffer reallocation, std::vector uses std::move_if_noexcept. If the move constructor can throw, std::vector must copy every element instead of moving them.",
+    "company_tags": [
+      "NVIDIA",
+      "Jane Street",
+      "Adobe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 77,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-028",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens at runtime when `run()` executes and returns in this C++ program?",
+    "code_snippet": "struct Buffer {\n    int* data;\n    Buffer(int n) : data(new int[n]) {}\n    ~Buffer() { delete[] data; }\n};\nvoid run() {\n    Buffer a(10);\n    Buffer b = a;\n}",
+    "options": [
+      "Compilation error: Buffer has no copy constructor because a custom destructor is defined",
+      "Memory leak: a's buffer is never freed",
+      "Undefined behavior due to a double free of `data` when `b` and `a` are destroyed",
+      "Clean execution because the compiler auto-generates a deep-copy constructor"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Violating the Rule of Three, the compiler-generated copy constructor performs a shallow memberwise copy of `data`. Both `a` and `b` point to the same heap array, so `delete[] data` executes twice on the same address at scope exit.",
+    "company_tags": [
+      "Qualcomm",
+      "Samsung",
+      "Microsoft"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 78,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-029",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when compiling the following C++ downcast?",
+    "code_snippet": "struct Base { void f() {} };\nstruct Derived : Base { int y = 5; };\nint main() {\n    Base* bp = new Derived();\n    Derived* dp = dynamic_cast<Derived*>(bp);\n}",
+    "options": [
+      "Compiles and sets dp to the Derived object",
+      "Compiles and sets dp to nullptr at runtime",
+      "Compilation error because Base is not a polymorphic type (no virtual functions)",
+      "Undefined behavior at runtime"
+    ],
+    "correct_option_index": 2,
+    "explanation": "In C++, downcasting with dynamic_cast requires RTTI attached to a vtable. Because Base declares no virtual functions, Base is non-polymorphic and the compiler rejects `dynamic_cast<Derived*>(bp)`.",
+    "company_tags": [
+      "Microsoft",
+      "Cisco",
+      "VMware"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 79,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-030",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Given a polymorphic hierarchy where `Base* bp = new Base();`, what do the two failed `dynamic_cast` expressions do?",
+    "code_snippet": "struct Base { virtual ~Base() = default; };\nstruct Derived : Base {};\n\nBase* bp = new Base();\nDerived* p = dynamic_cast<Derived*>(bp);   // Expr 1\nDerived& r = dynamic_cast<Derived&>(*bp);  // Expr 2",
+    "options": [
+      "Expr 1 returns nullptr; Expr 2 throws std::bad_cast",
+      "Both Expr 1 and Expr 2 throw std::bad_cast",
+      "Expr 1 returns nullptr; Expr 2 binds a null reference",
+      "Expr 1 causes undefined behavior; Expr 2 returns a dangling reference"
+    ],
+    "correct_option_index": 0,
+    "explanation": "A failed pointer `dynamic_cast` signals failure by returning `nullptr`. Since C++ has no null reference, a failed reference `dynamic_cast` throws `std::bad_cast`.",
+    "company_tags": [
+      "Bloomberg",
+      "Adobe",
+      "Google"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 80,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-031",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "In the C++ class relationships below, which access is permitted by the language?",
+    "code_snippet": "class A {\n    int secret = 1;\n    friend class B;\n};\nclass B {\n    int bSecret = 2;\n    friend class D;\n};\nclass C : public B {};\nclass D {};",
+    "options": [
+      "C can access A::secret because C inherits from B",
+      "D can access A::secret because D is a friend of B and B is a friend of A",
+      "A can access B::bSecret because friendship is mutual",
+      "Only B can access A::secret; neither C, D, nor A gains reciprocal or inherited access"
+    ],
+    "correct_option_index": 3,
+    "explanation": "C++ friendship is neither symmetric (A cannot access B), nor transitive (D cannot access A), nor inherited (C cannot access A). Only B itself may access A's private members.",
+    "company_tags": [
+      "Cisco",
+      "Qualcomm",
+      "Oracle"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 81,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-032",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "In C++, both private inheritance (`class B : private A`) and composition (`A a;` as a private member) model 'implemented-in-terms-of'. When is private inheritance justified over composition?",
+    "code_snippet": null,
+    "options": [
+      "Whenever B needs to expose A's public interface to external callers",
+      "When B needs implicit upcasting from B* to A* in client code",
+      "Whenever B needs to hold multiple independent instances of A",
+      "When B needs to override a virtual method of A, access A's protected members, or apply Empty Base Optimization"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Composition should be preferred by default, as it supports multiple instances and avoids coupling to A's protected internals. Private inheritance is used specifically when B must override A's virtual functions, access A's protected members, or benefit from EBO for stateless bases.",
+    "company_tags": [
+      "Google",
+      "NVIDIA",
+      "Microsoft"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 82,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-033",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "On a standard 64-bit C++ compiler (4-byte int, 4-byte alignment), what are `sizeof(Composed)` and `sizeof(Derived)`?",
+    "code_snippet": "struct Empty {};\nstruct Composed { Empty e; int x; };\nstruct Derived : Empty { int x; };",
+    "options": [
+      "sizeof(Composed) == 4, sizeof(Derived) == 4",
+      "sizeof(Composed) == 8, sizeof(Derived) == 8",
+      "sizeof(Composed) == 8, sizeof(Derived) == 4",
+      "sizeof(Composed) == 5, sizeof(Derived) == 4"
+    ],
+    "correct_option_index": 2,
+    "explanation": "In Composed, data member `e` must occupy a distinct non-zero address (1 byte + 3 bytes padding before `int x`), yielding 8 bytes. In Derived, Empty Base Optimization (EBO) allows the empty base subobject to occupy zero bytes, yielding 4 bytes.",
+    "company_tags": [
+      "Jane Street",
+      "Bloomberg",
+      "Qualcomm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 83,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-034",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Which statement accurately describes the trade-off of the C++ Curiously Recurring Template Pattern (CRTP) compared to traditional virtual-function polymorphism?",
+    "code_snippet": "template <typename Derived>\nstruct Shape {\n    double area() const {\n        return static_cast<const Derived*>(this)->areaImpl();\n    }\n};\nstruct Circle : Shape<Circle> {\n    double r;\n    double areaImpl() const { return 3.14159 * r * r; }\n};",
+    "options": [
+      "CRTP eliminates vtable/vptr overhead and enables inlining, but prevents storing heterogeneous subtypes in a single `vector<Shape*>` container",
+      "CRTP still injects a vptr into Circle, but allows runtime type switching",
+      "CRTP reduces compiled binary size by sharing one machine-code implementation across all derived types",
+      "CRTP enforces dynamic dispatch at runtime via `static_cast`"
+    ],
+    "correct_option_index": 0,
+    "explanation": "CRTP achieves static polymorphism at compile time with zero vptr/vtable overhead and full inlining potential. The trade-off is that Shape<Circle> and Shape<Square> are unrelated types, so they cannot share a uniform base pointer in a heterogeneous container (and each instantiation duplicates template code).",
+    "company_tags": [
+      "NVIDIA",
+      "Google",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 84,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-035",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following C++ code output?",
+    "code_snippet": "#include <iostream>\nstruct Cache {\n    mutable int hits = 0;\n    int val = 42;\n    int get() const { hits++; std::cout << \"C:\"; return val; }\n    int& get() { std::cout << \"M:\"; return val; }\n};\nint main() {\n    const Cache c1;\n    Cache c2;\n    std::cout << c1.get() << \" \" << c2.get() << \" \" << c1.hits;\n}",
+    "options": [
+      "Compilation error: `hits++` modifies a member inside a `const` method",
+      "C:M:42 42 1",
+      "M:C:42 42 1",
+      "C:C:42 42 0"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Declaring `hits` as `mutable` permits modification inside `const` member functions (logical constness). Overload resolution picks `get() const` for `c1` and non-const `get()` for `c2`. Note: argument evaluation order of `<<` in C++17+ evaluates `c1.get()` ('C:'), then `c2.get()` ('M:'), outputting `C:M:42 42 1`.",
+    "company_tags": [
+      "Adobe",
+      "Microsoft",
+      "Apple"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 85,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-036",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following C++11 ref-qualified member function snippet print?",
+    "code_snippet": "#include <iostream>\nstruct Data {\n    void dump() &  { std::cout << \"L\"; }\n    void dump() && { std::cout << \"R\"; }\n};\nint main() {\n    Data d;\n    d.dump();\n    Data().dump();\n    std::move(d).dump();\n}",
+    "options": [
+      "LRR",
+      "LLR",
+      "LRL",
+      "Compilation error: ambiguous overload between & and &&"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Ref-qualifiers restrict member functions based on the value category of `*this`: `d` is an lvalue (`&` -> 'L'), while `Data()` (prvalue) and `std::move(d)` (xvalue) are rvalues (`&&` -> 'R'). Output is `LRR`.",
+    "company_tags": [
+      "Google",
+      "NVIDIA",
+      "Bloomberg"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 86,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-037",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Why does the following Java `Period` class fail to guarantee immutability despite being `final` with a `private final` field?",
+    "code_snippet": "public final class Period {\n    private final Date start;\n    public Period(Date start) { this.start = start; }\n    public Date getStart() { return start; }\n}",
+    "options": [
+      "Java `final` classes cannot contain `Date` fields",
+      "Because `java.util.Date` is mutable, callers can mutate the Date passed into the constructor or returned by `getStart()` unless defensive copies are made",
+      "The `final` keyword on `start` does not prevent reassigning `this.start` inside `getStart()`",
+      "Reflection is the only way `start` could ever change"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`final` on a reference field only prevents reassigning the reference itself, not mutating the underlying object's state. Without defensive copying in both the constructor and getter (or using immutable `java.time.Instant`), callers can alter `start` externally.",
+    "company_tags": [
+      "Amazon",
+      "Goldman Sachs",
+      "PayPal"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 87,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-038",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following Java `Cloneable` example print?",
+    "code_snippet": "class Box implements Cloneable {\n    int[] items;\n    Box(int[] items) { this.items = items; }\n    @Override\n    public Box clone() throws CloneNotSupportedException {\n        return (Box) super.clone();\n    }\n    public static void main(String[] args) throws Exception {\n        Box b1 = new Box(new int[]{10, 20});\n        Box b2 = b1.clone();\n        b2.items[0] = 99;\n        System.out.println(b1.items[0]);\n    }\n}",
+    "options": [
+      "10",
+      "99",
+      "Throws CloneNotSupportedException at runtime",
+      "Compilation error: super.clone() returns Object, cannot override with Box"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Object.clone() performs a shallow field-by-field copy, copying the `items` array reference rather than cloning the array itself. Mutating `b2.items[0]` therefore mutates `b1.items[0]`, printing 99. (Covariant return type `Box` on `clone()` is valid in Java.)",
+    "company_tags": [
+      "Oracle",
+      "Walmart",
+      "Intuit"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 88,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-039",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when compiling and executing this Java overload resolution snippet?",
+    "code_snippet": "class Overload {\n    static void f(Object o) { System.out.print(\"Obj\"); }\n    static void f(CharSequence c) { System.out.print(\"CharSeq\"); }\n    static void f(String s) { System.out.print(\"Str\"); }\n    public static void main(String[] args) {\n        f(null);\n    }\n}",
+    "options": [
+      "Compilation error: reference to f is ambiguous",
+      "Prints Obj",
+      "Prints CharSeq",
+      "Prints Str"
+    ],
+    "correct_option_index": 3,
+    "explanation": "When multiple overloaded methods are applicable to `null`, Java selects the most specific method according to the type hierarchy. Since String implements CharSequence which extends Object, String is strictly most specific, printing `Str`.",
+    "company_tags": [
+      "Amazon",
+      "Flipkart",
+      "ServiceNow"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 89,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-040",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "In Java, `class Base { void load() throws IOException {} }`. Which overriding declaration in `class Sub extends Base` causes a compile-time error?",
+    "code_snippet": null,
+    "options": [
+      "`void load() {}` (throws no checked exceptions)",
+      "`void load() throws FileNotFoundException {}` (subtype of IOException)",
+      "`void load() throws IllegalStateException {}` (unchecked RuntimeException)",
+      "`void load() throws Exception {}` (supertype of IOException)"
+    ],
+    "correct_option_index": 3,
+    "explanation": "To uphold Liskov substitutability, an overriding method in Java cannot throw broader checked exceptions than the overridden base method. Throwing `Exception` (a supertype of `IOException`) fails compilation, while narrower checked exceptions, fewer exceptions, or unchecked exceptions are valid.",
+    "company_tags": [
+      "Oracle",
+      "Goldman Sachs",
+      "Morgan Stanley"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 90,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-041",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when executing the following TypeScript/ES-module code (running in strict mode)?",
+    "code_snippet": "class Counter {\n    count = 0;\n    inc() {\n        this.count += 1;\n    }\n}\nconst c = new Counter();\nconst fn = c.inc;\nfn();",
+    "options": [
+      "c.count becomes 1",
+      "Throws TypeError at runtime because `this` is undefined inside `fn()`",
+      "Silently increments a global `count` variable",
+      "Compilation error: class methods cannot be assigned to variables in TypeScript"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Prototype methods on ES/TypeScript classes are not bound to their instance. Detaching `c.inc` and calling `fn()` without a receiver in strict mode sets `this` to `undefined`, throwing a TypeError when accessing `this.count`.",
+    "company_tags": [
+      "Meta",
+      "Atlassian",
+      "Razorpay"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 91,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-042",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following JavaScript prototypal inheritance snippet log?",
+    "code_snippet": "const proto = { count: 1, cfg: { retries: 3 } };\nconst a = Object.create(proto);\nconst b = Object.create(proto);\n\na.count += 1;\na.cfg.retries = 5;\n\nconsole.log(b.count, b.cfg.retries);",
+    "options": [
+      "1 3",
+      "2 5",
+      "1 5",
+      "2 3"
+    ],
+    "correct_option_index": 2,
+    "explanation": "`a.count += 1` reads `proto.count` (1) and creates an own property `a.count = 2` that shadows `proto.count`, leaving `b.count` as 1. Conversely, `a.cfg.retries = 5` looks up `proto.cfg` and mutates that shared object in place, so `b.cfg.retries` becomes 5.",
+    "company_tags": [
+      "Uber",
+      "Google",
+      "PayPal"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 92,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-043",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "In Java, `CountingHashSet extends HashSet` overrides `add()` (+1) and `addAll(c)` (+c.size(), then `super.addAll(c)`). Calling `s.addAll(List.of(\"A\", \"B\", \"C\"))` leaves `count == 6` instead of `3`. Which design flaw does this illustrate?",
+    "code_snippet": "class CountingHashSet<E> extends HashSet<E> {\n    int count = 0;\n    @Override public boolean add(E e) { count++; return super.add(e); }\n    @Override public boolean addAll(Collection<? extends E> c) {\n        count += c.size();\n        return super.addAll(c);\n    }\n}",
+    "options": [
+      "Fragile Base Class problem via self-use in inheritance: `HashSet.addAll` internally calls `this.add()`, double-counting elements",
+      "Type erasure causing HashSet to store duplicates",
+      "Covariant return type mismatch in Java collections",
+      "Integer overflow in Collection.size()"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Inheritance breaks encapsulation when a subclass depends on undocumented self-use in the superclass (`AbstractCollection.addAll` calls `add()` for each element). Using composition (wrapping a `Set` via a forwarding class) avoids this fragile base class coupling.",
+    "company_tags": [
+      "Google",
+      "Amazon",
+      "Salesforce"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 93,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-044",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "A document engine renders 1,000,000 characters using only 128 distinct font/glyph bitmaps (10 KB each). Using the Flyweight pattern, how are state and memory structured?",
+    "code_snippet": null,
+    "options": [
+      "Store font bitmaps as extrinsic mutable state and row/column coordinates as intrinsic shared state",
+      "Store immutable glyph bitmaps as shared intrinsic state in Flyweight objects, and pass (row, col) coordinates as extrinsic state, reducing bitmap memory from O(N) to O(K) where K=128",
+      "Create a Singleton per document page that caches all 1,000,000 character objects in a global map",
+      "Copy the 10 KB glyph bitmap into each character node using Prototype cloning"
+    ],
+    "correct_option_index": 1,
+    "explanation": "The Flyweight pattern separates context-independent, immutable intrinsic state (the 128 shared glyph bitmaps) from context-dependent extrinsic state (each character's row/column position passed at draw time), shrinking heavy glyph allocation from O(1,000,000) to O(128).",
+    "company_tags": [
+      "Adobe",
+      "Microsoft",
+      "Uber"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 94,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-045",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "How does marking an overridden method or leaf class `final` in C++ (or Java) improve runtime performance on hot code paths?",
+    "code_snippet": null,
+    "options": [
+      "It moves the class from heap allocation to stack allocation automatically",
+      "It enables devirtualization: the compiler/JIT can bypass indirect vtable lookup and inline the target method directly",
+      "It compresses all pointers in the class from 64 bits to 32 bits",
+      "It disables garbage collection or destructor calls for instances of that class"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Because `final` guarantees no subclass can override the method, the compiler (in C++ AOT or Java JIT) can devirtualize the call into a direct static call and inline its body, removing vtable indirection and indirect branch prediction penalties.",
+    "company_tags": [
+      "NVIDIA",
+      "Google",
+      "Oracle"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 95,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-046",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following Python code output?",
+    "code_snippet": "class Base:\n    tag = \"Base\"\n    @classmethod\n    def make_cls(cls):\n        return cls()\n    @staticmethod\n    def make_static():\n        return Base()\n\nclass Sub(Base):\n    tag = \"Sub\"\n\nprint(Sub.make_cls().tag, Sub.make_static().tag)",
+    "options": [
+      "Base Base",
+      "Sub Base",
+      "Sub Sub",
+      "Raises TypeError because @staticmethod cannot return Base()"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`@classmethod` automatically receives the invoking class (`Sub`) as its first parameter `cls`, so `Sub.make_cls()` constructs a `Sub` instance (tag \"Sub\"). `@staticmethod` receives no implicit class argument and hardcodes `Base()` (tag \"Base\").",
+    "company_tags": [
+      "Dropbox",
+      "Databricks",
+      "Amazon"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 96,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-047",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "In Java, you are designing a base type that must maintain mutable instance fields (`retryCount`), enforce initialization invariants via a `protected` constructor, and share `protected` helper methods with subclasses. Should you use an abstract class or an interface?",
+    "code_snippet": null,
+    "options": [
+      "Interface, because Java 8+ default methods can access mutable instance fields on the interface",
+      "Abstract class, because interfaces cannot hold mutable instance state, cannot declare constructors, and do not support `protected` members",
+      "Interface, because classes can implement multiple interfaces and constructors are inherited automatically",
+      "Either works identically in Java 17+"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Interface fields in Java are implicitly `public static final` (constants, not per-instance mutable state), interfaces cannot have constructors, and interface methods cannot be `protected`. An abstract class is required for shared mutable state and protected constructor/helper encapsulation.",
+    "company_tags": [
+      "Amazon",
+      "Walmart",
+      "SAP Labs"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 97,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-048",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "In C++, why does `Base::clone` compile with raw pointers while `SmartBase::clone` fails to compile with `std::unique_ptr`?",
+    "code_snippet": "struct Base { virtual Base* clone() const = 0; };\nstruct Derived : Base { Derived* clone() const override { return new Derived(*this); } };\n\nstruct SmartBase { virtual std::unique_ptr<SmartBase> clone() const = 0; };\nstruct SmartDerived : SmartBase {\n    std::unique_ptr<SmartDerived> clone() const override; // Compile Error\n};",
+    "options": [
+      "std::unique_ptr cannot be returned from virtual functions at all",
+      "Covariant return types in C++ apply only to raw pointers/references to derived classes; `std::unique_ptr<SmartDerived>` and `std::unique_ptr<SmartBase>` are unrelated template instantiations",
+      "std::unique_ptr lacks a move constructor",
+      "C++ forbids covariant return types on pure virtual functions"
+    ],
+    "correct_option_index": 1,
+    "explanation": "C++ covariant return types require the overriding return type to be a raw pointer or reference to a class publicly derived from the base return type's target. `std::unique_ptr<SmartDerived>` does not inherit from `std::unique_ptr<SmartBase>`, so it is not covariant.",
+    "company_tags": [
+      "Google",
+      "Bloomberg",
+      "NVIDIA"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 98,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-049",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "An `OrderService` instantiates `new MySQLOrderRepository()` directly inside its constructor instead of accepting an `OrderRepository` abstraction via constructor injection. Which design issue does this violate and cause?",
+    "code_snippet": "class OrderService {\n    private final MySQLOrderRepository repo = new MySQLOrderRepository();\n    public void placeOrder(Order o) { repo.save(o); }\n}",
+    "options": [
+      "Violates Interface Segregation Principle, causing slow vtable lookups",
+      "Violates Dependency Inversion Principle, tightly coupling high-level business logic to a concrete database driver and blocking isolated unit testing with fakes/mocks",
+      "Violates Liskov Substitution Principle by making `repo` final",
+      "Violates Encapsulation because `repo` should be public"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Dependency Inversion states that high-level modules should depend on abstractions, not concrete low-level implementations. Hardcoding `new MySQLOrderRepository()` couples OrderService to MySQL at compile and runtime, preventing dependency injection of test doubles.",
+    "company_tags": [
+      "Atlassian",
+      "Microsoft",
+      "Razorpay"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 99,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  },
+  {
+    "id": "mcq-oops-concepts-exp-050",
+    "topic_id": "mcq-oops-concepts",
+    "topic_name": "OOPs Concepts",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "In C++, `Base` has a NON-virtual destructor (`~Base() {}`), and `Derived` allocates heap memory freed in `~Derived()`. Compare `std::shared_ptr<Base> sp` vs `std::unique_ptr<Base> up` when both go out of scope:",
+    "code_snippet": "struct Base { ~Base() {} };\nstruct Derived : Base {\n    int* buf = new int[50];\n    ~Derived() { delete[] buf; }\n};\nvoid test() {\n    std::shared_ptr<Base> sp = std::make_shared<Derived>();\n    std::unique_ptr<Base> up = std::make_unique<Derived>();\n}",
+    "options": [
+      "Both `sp` and `up` cause undefined behavior because `~Base()` is non-virtual",
+      "Both `sp` and `up` safely call `~Derived()` via template type deduction",
+      "`sp` safely calls `~Derived()` via its type-erased control-block deleter, whereas `up` invokes `delete Base*` causing undefined behavior",
+      "`up` safely calls `~Derived()`, whereas `sp` leaks memory"
+    ],
+    "correct_option_index": 2,
+    "explanation": "`std::shared_ptr` captures a type-erased deleter for `Derived` inside its control block at construction time, so `sp` invokes `~Derived()` properly even without a virtual destructor on `Base`. `std::unique_ptr<Base>` uses `std::default_delete<Base>`, calling `delete` on `Base*`, which is Undefined Behavior.",
+    "company_tags": [
+      "Google",
+      "Jane Street",
+      "NVIDIA"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 100,
+    "created_at": "2026-11-28T09:02:57.424191+00:00",
+    "updated_at": "2026-11-28T09:02:57.424191+00:00"
+  }
+]

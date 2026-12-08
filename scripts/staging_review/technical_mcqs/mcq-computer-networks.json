@@ -1,0 +1,812 @@
+[
+  {
+    "id": "mcq-computer-networks-exp-001",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A TCP Reno sender has MSS = 2 KB, ssthresh = 64 KB, and cwnd = 40 KB (all 40 KB currently in flight). The sender receives 3 duplicate ACKs triggering Fast Retransmit, followed by 2 additional duplicate ACKs for the same segment, and finally a new ACK acknowledging all previously sent data. Ignoring delayed ACKs, what are (ssthresh, cwnd) just before the new ACK arrives, and immediately after the new ACK is processed?",
+    "code_snippet": null,
+    "options": [
+      "Before new ACK: (20 KB, 20 KB); After new ACK: (20 KB, 22 KB)",
+      "Before new ACK: (32 KB, 36 KB); After new ACK: (32 KB, 32 KB)",
+      "Before new ACK: (20 KB, 30 KB); After new ACK: (20 KB, 20 KB)",
+      "Before new ACK: (20 KB, 26 KB); After new ACK: (20 KB, 20.1 KB)"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Per RFC 5681 TCP Reno Fast Recovery: on the 3rd duplicate ACK, ssthresh = max(FlightSize / 2, 2 * MSS) = 20 KB, and cwnd = ssthresh + 3 * MSS = 26 KB. Each of the 2 additional duplicate ACKs inflates cwnd by 1 MSS (26 -> 28 -> 30 KB). When the new ACK arrives, Fast Recovery exits by deflating cwnd back to ssthresh (20 KB).",
+    "company_tags": [
+      "Google",
+      "Cisco",
+      "Amazon"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 71,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-002",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "Host A (ISN = 1000) and Host B (ISN = 5000) complete a TCP 3-way handshake with SACK (Selective Acknowledgment) enabled. Host A then transmits three segments back-to-back: Seg 1 (400 bytes), Seg 2 (600 bytes), and Seg 3 (500 bytes). Seg 1 and Seg 3 arrive intact at Host B, while Seg 2 is dropped in the network. What is Seg 3's sequence number, and what ACK number and SACK block [left, right) does Host B send in response to Seg 3?",
+    "code_snippet": null,
+    "options": [
+      "Seg 3 Seq = 2000; Host B sends ACK = 1400, SACK = [2000, 2500)",
+      "Seg 3 Seq = 2001; Host B sends ACK = 1401, SACK = [2001, 2501)",
+      "Seg 3 Seq = 2001; Host B sends ACK = 2501, SACK = [1401, 2001)",
+      "Seg 3 Seq = 2001; Host B sends ACK = 1401, SACK = [2001, 2500)"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Host A's SYN consumes sequence number 1000, so application data begins at Seq = 1001. Seg 1 spans 1001..1400, Seg 2 spans 1401..2000, and Seg 3 starts at Seq = 2001 (spanning 2001..2500). Host B cumulatively acknowledges up to the next expected byte (ACK = 1401) and reports the out-of-order block using half-open RFC 2018 boundaries [2001, 2501).",
+    "company_tags": [
+      "Meta",
+      "Cloudflare",
+      "Microsoft"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 72,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-003",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A router has the following four routes in its forwarding table. Which next-hop interface is selected for an incoming packet destined to 172.27.225.10?",
+    "code_snippet": "172.16.0.0/12    -> eth0\n172.24.0.0/14    -> eth1\n172.27.128.0/17  -> eth2\n172.27.192.0/19  -> eth3",
+    "options": [
+      "eth0",
+      "eth1",
+      "eth2",
+      "eth3"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Using Longest Prefix Match: 172.27.225.10 matches /12 (172.16-31.x.x), /14 (172.24-27.x.x), and /17 (172.27.128-255.x). However, 172.27.192.0/19 covers third octets 192..223 (binary prefix 110xxxxx), whereas 225 is 11100001 and does not match. Thus 172.27.128.0/17 (eth2) is the longest matching prefix.",
+    "company_tags": [
+      "Cisco",
+      "Arista",
+      "Juniper"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 73,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-004",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A 100 Mbps point-to-point link has a one-way propagation delay of 20 ms (RTT = 40 ms). Fixed-size 1,250-byte frames are sent using Selective Repeat ARQ with negligible ACK transmission and processing delays. What is the minimum number of bits required in the packet sequence number field to achieve at least 95% link utilization without sequence-number wraparound ambiguity?",
+    "code_snippet": null,
+    "options": [
+      "7 bits",
+      "8 bits",
+      "9 bits",
+      "10 bits"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Frame transmission time is T_tx = (1250 * 8) / 10^8 = 0.1 ms, so total pipeline time is RTT + T_tx = 40.1 ms, requiring 401 frames for 100% utilization and ceil(0.95 * 401) = 381 frames for 95% utilization. Selective Repeat requires sequence space 2^k >= 2 * W (max W = 2^(k-1)) to avoid wraparound ambiguity. With k = 9, W_max = 256 (< 381); k = 10 gives W_max = 512 >= 381.",
+    "company_tags": [
+      "Qualcomm",
+      "Broadcom",
+      "Google"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 74,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-005",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "Consider the Python TCP server on Linux below. A client connects, the server sends a response, calls conn.close() before the client closes, and the server process is immediately killed and restarted. Why does the restarted server fail on bind() with EADDRINUSE?",
+    "code_snippet": "srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\nsrv.bind((\"0.0.0.0\", 8080))\nsrv.listen(128)\nconn, _ = srv.accept()\nconn.sendall(b\"OK\")\nconn.close()",
+    "options": [
+      "The accepted socket entered TIME_WAIT because the server initiated active close, and bind() rejects port 8080 without SO_REUSEADDR.",
+      "The listening socket srv was never closed before the process exited, leaving it permanently bound in the kernel.",
+      "SO_REUSEPORT is required whenever a server calls accept() more than once on the same port.",
+      "conn.sendall() leaves unacknowledged bytes in the kernel buffer, which forces bind() to block for 2*MSL."
+    ],
+    "correct_option_index": 0,
+    "explanation": "Because the server performed the active close on conn, that 4-tuple remains in TIME_WAIT (2*MSL = 60s on Linux) to absorb delayed packets and prevent stale-packet injection. Without SO_REUSEADDR set before bind(), Linux refuses to bind a new listening socket to 0.0.0.0:8080 while any socket on local port 8080 is in TIME_WAIT.",
+    "company_tags": [
+      "Amazon",
+      "Uber",
+      "Stripe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 75,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-006",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A non-blocking TCP server uses Linux epoll with EPOLLET (edge-triggered) mode. A client sends a 2,500-byte request and waits for the server's reply before sending more data. Given the handler loop below, what happens?",
+    "code_snippet": "int n = epoll_wait(epfd, events, MAX_EVENTS, -1);\nfor (int i = 0; i < n; i++) {\n    if (events[i].events & EPOLLIN) {\n        ssize_t r = read(events[i].data.fd, buf, 1024);\n        process(buf, r);\n    }\n}",
+    "options": [
+      "The kernel discards the remaining 1,476 bytes after read() returns 1,024 bytes.",
+      "epoll_wait() blocks indefinitely on the next iteration with 1,476 unread bytes stuck in the kernel receive buffer.",
+      "epoll_wait() immediately fires EPOLLIN again in the next iteration until all 2,500 bytes are drained.",
+      "read() returns EAGAIN on the first call because EPOLLET requires recv(..., MSG_DONTWAIT)."
+    ],
+    "correct_option_index": 1,
+    "explanation": "In edge-triggered (EPOLLET) mode, epoll_wait() only notifies on state transitions (new data arriving on the socket). Because the handler performs only one read(1024) instead of looping until read() returns -1 with EAGAIN/EWOULDBLOCK, 1,476 bytes remain in the receive buffer and no new arrival triggers another event, deadlocking both peers.",
+    "company_tags": [
+      "Cloudflare",
+      "Meta",
+      "Netflix"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 76,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-007",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A client multiplexes 4 independent HTTP/2 streams (S1, S2, S3, S4) over a single TLS/TCP connection. A single TCP segment carrying bytes solely for Stream 2 is lost on the network, while subsequent TCP segments carrying complete frames for Streams 1, 3, and 4 arrive intact at the client host. What does the user-space HTTP/2 client observe while awaiting retransmission of the lost segment?",
+    "code_snippet": null,
+    "options": [
+      "Only Stream 2 stalls; the OS delivers Streams 1, 3, and 4 to the HTTP/2 parser immediately.",
+      "Stream 2 is automatically reset with RST_STREAM while Streams 1, 3, and 4 continue unimpeded.",
+      "All 4 streams stall in the OS TCP receive buffer due to transport-layer head-of-line blocking.",
+      "TLS decryption fails for Streams 1, 3, and 4 permanently, forcing a full TCP reconnect."
+    ],
+    "correct_option_index": 2,
+    "explanation": "Although HTTP/2 eliminates application-layer HOL blocking across streams, TCP exposes a single ordered byte stream to user space. Until the dropped segment for Stream 2 is retransmitted and received, the OS kernel holds the out-of-order TCP segments (containing Streams 1, 3, and 4) in its receive buffer, stalling all streams.",
+    "company_tags": [
+      "Google",
+      "Cloudflare",
+      "Fastly"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 77,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-008",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A client resumes a TLS 1.3 session using 0-RTT early data to send `POST /transfer?amount=500`. An active attacker captures the initial flight (ClientHello + early_data) and replays it to a different server instance behind an anycast load balancer before the session ticket expires. Why can cryptographic key derivation alone NOT prevent the second server from processing the replayed request?",
+    "code_snippet": null,
+    "options": [
+      "0-RTT traffic keys are derived solely from the PSK and ClientHello without fresh server ephemeral randomness, so the replayed flight decrypts validly on any node sharing the ticket key.",
+      "TLS 1.3 0-RTT disables AEAD integrity tags on early_data records to save CPU cycles.",
+      "Anycast load balancers strip the TLS record sequence number before forwarding packets to origins.",
+      "0-RTT early data uses the server's static RSA public key, which has no forward secrecy or nonce."
+    ],
+    "correct_option_index": 0,
+    "explanation": "Because 0-RTT early data is sent before receiving a ServerHello, no fresh server ephemeral ECDHE share or server random contributes to the early-data traffic key. Any server possessing the PSK / ticket encryption key will validly decrypt the replayed flight unless global single-use anti-replay tracking or strict idempotency enforcement is applied.",
+    "company_tags": [
+      "Cloudflare",
+      "Google",
+      "Apple"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 78,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-009",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "At t = 0s, a recursive DNS resolver with an empty cache resolves `app.example.com`. Authoritative DNS returns `app.example.com CNAME lb.cloud.net` (TTL = 60s) and `lb.cloud.net A 203.0.113.10` (TTL = 300s). At t = 90s, the operator changes `lb.cloud.net`'s authoritative A record to `203.0.113.20` (while keeping `app.example.com` pointing to `lb.cloud.net`). What IP does a client querying the same resolver for `app.example.com` at t = 100s receive?",
+    "code_snippet": null,
+    "options": [
+      "203.0.113.20, because the CNAME TTL expired at t = 60s and forced a full re-resolution of the target A record.",
+      "203.0.113.20, because a CNAME chain always inherits the minimum TTL along the chain (60s).",
+      "SERVFAIL, because the cached A record's target IP disagrees with the authoritative zone.",
+      "203.0.113.10, because the CNAME is re-fetched after 60s, but lb.cloud.net's A record remains cached until t = 300s."
+    ],
+    "correct_option_index": 3,
+    "explanation": "Each DNS RRset is cached independently with its own TTL. At t = 100s, the CNAME record (TTL 60s) has expired, so the resolver re-queries `app.example.com` and receives `CNAME lb.cloud.net` again. It then checks its cache for `lb.cloud.net` A, which still has 200s remaining on its 300s TTL, and returns 203.0.113.10.",
+    "company_tags": [
+      "Cloudflare",
+      "Amazon",
+      "Datadog"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 79,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-010",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "AS 65001 is multi-homed to ISP-A and ISP-B and receives prefix 198.51.100.0/24 from both (equal Weight). To prefer ISP-B for outbound traffic, an engineer configures ISP-A's inbound route with AS_PATH prepending (resulting in AS_PATH length 5 via ISP-A vs length 3 via ISP-B), while ISP-A's import policy still sets LOCAL_PREF = 150 and ISP-B uses default LOCAL_PREF = 100 (MED is identical). Which path does AS 65001 select for outbound traffic?",
+    "code_snippet": null,
+    "options": [
+      "ISP-B, because shortest AS_PATH (3 vs 5) is evaluated before LOCAL_PREF.",
+      "ISP-A, because highest LOCAL_PREF (150 vs 100) is evaluated before AS_PATH length.",
+      "Both ISP-A and ISP-B via ECMP, because MED values are identical.",
+      "ISP-B, because AS_PATH prepending automatically overrides static LOCAL_PREF policies."
+    ],
+    "correct_option_index": 1,
+    "explanation": "In the BGP best-path selection algorithm (after Weight), highest LOCAL_PREF is evaluated before shortest AS_PATH length. Because ISP-A's route has LOCAL_PREF = 150 > 100, AS 65001 selects ISP-A for outbound traffic regardless of the longer AS_PATH.",
+    "company_tags": [
+      "Cloudflare",
+      "Cisco",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 80,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-011",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A client establishes an HTTPS connection over a path containing a VPN tunnel with MTU = 1,420 bytes. The client host uses MTU = 1,500 bytes and sets the IPv4 DF (Don't Fragment) bit on all TCP segments. An overly strict firewall in front of the client silently drops all inbound ICMP Type 3 Code 4 (Fragmentation Needed) messages. What behavior does the user experience?",
+    "code_snippet": null,
+    "options": [
+      "TCP handshake and small requests succeed, while large data transfers stall indefinitely.",
+      "The TCP 3-way handshake itself fails immediately with ECONNRESET.",
+      "The tunnel router automatically fragments the DF packets anyway, causing minor throughput degradation.",
+      "TCP resets the connection on the first ACK and falls back to UDP."
+    ],
+    "correct_option_index": 0,
+    "explanation": "This is a classic Path MTU Discovery (PMTUD) blackhole. Small packets (SYN, SYN-ACK, short HTTP headers) are well under 1,420 bytes and pass through the tunnel. Once a full 1,500-byte TCP segment is sent with DF=1, the tunnel router drops it and sends ICMP Frag Needed; because the firewall drops that ICMP message, the sender never lowers its MSS/MTU and retransmits 1,500-byte packets until timing out.",
+    "company_tags": [
+      "Amazon",
+      "Google",
+      "Tailscale"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 81,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-012",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "An IPv4 NAPT (PAT) router translates an outgoing TCP packet's source from 192.168.1.10:50000 to public address 203.0.113.5:41000 and decrements the IPv4 TTL by 1. Which fields/checksums MUST the router recompute before forwarding?",
+    "code_snippet": null,
+    "options": [
+      "Only the IPv4 Header Checksum, because TCP checksum covers only the TCP payload.",
+      "IPv4 Header Checksum only if TTL reaches 0; TCP checksum never depends on IP addresses.",
+      "IPv4 Header Checksum and Ethernet FCS; TCP checksum remains valid because the TCP payload is unchanged.",
+      "IPv4 Header Checksum, TCP Checksum (due to the IPv4 pseudo-header and modified source port), and L2 FCS."
+    ],
+    "correct_option_index": 3,
+    "explanation": "Modifying Source IP and TTL invalidates the IPv4 Header Checksum. Modifying Source IP and Source Port also invalidates the mandatory TCP Checksum because TCP computes its checksum over a 12-byte IPv4 pseudo-header (containing Source/Destination IPs, Protocol, and TCP Length) plus the TCP header and payload. Finally, the NIC recomputes the L2 Ethernet FCS.",
+    "company_tags": [
+      "Cisco",
+      "Palo Alto Networks",
+      "Nvidia"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 82,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-013",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "Host A (10.0.1.10/24, MAC AA:AA) sends an IP packet to Host B (10.0.2.20/24, MAC BB:BB) via Switch S1 -> Router R1 (eth0: 10.0.1.1/24, MAC R1:01; eth1: 10.0.2.1/24, MAC R1:02) -> Switch S2 (no NAT). What are (Src MAC, Dst MAC, Src IP, Dst IP) on the wire leaving Switch S1 toward R1, and leaving R1 toward Host B?",
+    "code_snippet": null,
+    "options": [
+      "To R1: (AA:AA, BB:BB, 10.0.1.10, 10.0.2.20); To B: (R1:02, BB:BB, 10.0.2.1, 10.0.2.20)",
+      "To R1: (S1:01, R1:01, 10.0.1.10, 10.0.2.20); To B: (R1:02, BB:BB, 10.0.1.10, 10.0.2.20)",
+      "To R1: (AA:AA, R1:01, 10.0.1.10, 10.0.2.20); To B: (R1:02, BB:BB, 10.0.1.10, 10.0.2.20)",
+      "To R1: (AA:AA, R1:01, 10.0.1.10, 10.0.1.1); To B: (R1:02, BB:BB, 10.0.2.1, 10.0.2.20)"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Without NAT, L3 Src/Dst IP addresses remain 10.0.1.10 and 10.0.2.20 end-to-end. L2 Switch S1 forwards transparently without rewriting MACs, so the frame arriving at R1 has Src MAC AA:AA and Dst MAC R1:01 (Host A's default gateway). Router R1 then strips the L2 header and encapsulates the IP packet in a new frame with Src MAC R1:02 and Dst MAC BB:BB.",
+    "company_tags": [
+      "Cisco",
+      "Amazon",
+      "Microsoft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 83,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-014",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "An RPC client issues two consecutive small write() calls (a 12-byte header followed immediately by a 48-byte body) on a TCP socket with default settings (TCP_NODELAY disabled) and then waits for the server's reply. The server buffers the full 60-byte request before sending any reply, using default TCP Delayed ACK (40-200 ms). Why does every RPC call suffer a 40-200 ms latency spike?",
+    "code_snippet": null,
+    "options": [
+      "The OS kernel waits 200 ms before flushing any write() smaller than 64 bytes.",
+      "Nagle's algorithm holds the 48-byte body waiting for an ACK of the 12-byte header, while the server's Delayed ACK waits to piggyback on the RPC reply that cannot be generated yet.",
+      "TCP Silly Window Syndrome causes the server to advertise rwnd = 0 until its application buffer empties.",
+      "Delayed ACK forces the client to retransmit the 12-byte header twice before sending the 48-byte body."
+    ],
+    "correct_option_index": 1,
+    "explanation": "This is the classic Nagle + Delayed ACK deadlock. The 12-byte header is sent immediately, leaving unacknowledged data in flight. Nagle's algorithm buffers the 48-byte body (< 1 MSS) until the header is ACKed. Meanwhile, the server waits for the remaining 48 bytes before replying, and its Delayed ACK timer holds back the standalone ACK for 40-200 ms.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Stripe"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 84,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-015",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "An origin server responds with `Cache-Control: no-cache, max-age=3600` and `ETag: \"v42\"`. Ten seconds later, the same client requests the URL again through a compliant HTTP cache. What does the cache do?",
+    "code_snippet": null,
+    "options": [
+      "Stores the response, sends a conditional request with `If-None-Match: \"v42\"` to the origin, and serves the cached body if the origin replies 304 Not Modified.",
+      "Refuses to store the response in the cache at all and performs a full unconditional download from the origin.",
+      "Serves the cached response immediately without contacting the origin because max-age=3600 overrides no-cache.",
+      "Purges the cache entry after 10 seconds because `no-cache` reduces `max-age` to 0."
+    ],
+    "correct_option_index": 0,
+    "explanation": "Per RFC 9111, `Cache-Control: no-cache` allows the cache to store the response, but prohibits serving it without first revalidating with the origin server (regardless of `max-age`). Using `If-None-Match: \"v42\"` lets the origin return a lightweight 304 Not Modified when content is unchanged. (`no-store` forbids storing entirely.)",
+    "company_tags": [
+      "Cloudflare",
+      "Fastly",
+      "Google"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 85,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-016",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A mobile user's IP/port changes from Wi-Fi (198.51.100.5:51234) to 5G (203.0.113.88:62001) mid-download over HTTP/3 (QUIC). How does QUIC (RFC 9000) keep the session alive without re-handshaking, and how does the server defend against off-path IP spoofing / reflection amplification during this migration?",
+    "code_snippet": null,
+    "options": [
+      "QUIC uses TCP Fast Open cookies and resets the congestion window only after 3 RTTs.",
+      "The client sends a gratuitous ARP and DNS update to bind the new IP to the old 4-tuple.",
+      "QUIC embeds the client's static IPv4 address in the TLS certificate and drops amplification checks for resumed peers.",
+      "QUIC identifies connections via a Connection ID independent of the 4-tuple, and validates the new path with PATH_CHALLENGE/PATH_RESPONSE frames while enforcing a 3x amplification limit until validated."
+    ],
+    "correct_option_index": 3,
+    "explanation": "QUIC decouples connection identity from the network 4-tuple using Connection IDs (CIDs) in packet headers. When packets arrive from a new address, the server verifies reachability via PATH_CHALLENGE and PATH_RESPONSE frames and limits bytes sent to the unvalidated address to at most 3x the bytes received from it.",
+    "company_tags": [
+      "Google",
+      "Cloudflare",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 86,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-017",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A distributed cache cluster of N = 10 physical servers uses consistent hashing on a 32-bit ring with V = 1 virtual node per server (no replication). One server crashes and is removed from the ring. Roughly what fraction of keys must be remapped, and what major flaw does V = 1 cause?",
+    "code_snippet": null,
+    "options": [
+      "~90% of keys remap; V = 1 causes hash collisions across all servers.",
+      "~10% of keys remap; V = 1 distributes the failed server's load equally across all 9 remaining servers.",
+      "~10% of keys remap; V = 1 causes severe key skew and dumps 100% of the failed server's traffic onto a single clockwise neighbor.",
+      "~50% of keys remap; V = 1 prevents binary search on the ring."
+    ],
+    "correct_option_index": 2,
+    "explanation": "With consistent hashing, removing 1 of N = 10 nodes only remaps keys belonging to that node (~1/N = 10%, compared to ~90% with modulo hashing). However, with only V = 1 token per server, ring arcs are highly uneven and all keys of the crashed node fall onto its single immediate clockwise neighbor, risking cascading overload.",
+    "company_tags": [
+      "Amazon",
+      "Discord",
+      "Netflix"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 87,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-018",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A single TCP flow traverses a 10 Mbps bottleneck link with a 50 ms base RTT (BDP = 62.5 KB) and a 5 MB router buffer (bufferbloat). Compare steady-state throughput and RTT of TCP Cubic versus TCP BBR on this path.",
+    "code_snippet": null,
+    "options": [
+      "Cubic gets ~5 Mbps at 50 ms RTT; BBR gets ~10 Mbps at ~4,050 ms RTT.",
+      "Both achieve ~10 Mbps throughput, but Cubic inflates RTT to ~4,050 ms by filling the 5 MB buffer whereas BBR keeps RTT near 50-100 ms.",
+      "BBR halves its pacing rate every time queuing delay rises above 50 ms, yielding ~5 Mbps throughput.",
+      "Cubic detects the 5 MB buffer via ECN automatically and caps inflight data at 62.5 KB."
+    ],
+    "correct_option_index": 1,
+    "explanation": "Loss-based Cubic increases cwnd until the 5 MB buffer overflows; 5 MB at 10 Mbps (1.25 MB/s) adds 4.0 seconds of queuing delay (RTT ~4,050 ms) while achieving ~10 Mbps. BBR models bottleneck bandwidth (BtlBw) and minimum RTT (RTprop), pacing at BtlBw with an inflight cap near 2*BDP, achieving ~10 Mbps without filling the bloated buffer.",
+    "company_tags": [
+      "Google",
+      "YouTube",
+      "Netflix"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 88,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-019",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "In classic half-duplex 100 Mbps Fast Ethernet (CSMA/CD) with a maximum round-trip propagation delay of 5.12 microseconds across the collision domain, why does IEEE 802.3 enforce a minimum frame size of 64 bytes (512 bits)?",
+    "code_snippet": null,
+    "options": [
+      "So a sender is still transmitting when a collision at the farthest end of the collision domain propagates back, ensuring the collision is detected.",
+      "Because Ethernet switches cannot parse destination MAC addresses smaller than 64 bytes.",
+      "Because IPv4 + TCP headers require at least 64 bytes to fit inside a single frame.",
+      "To prevent ARP broadcast packets from exceeding the router's MTU."
+    ],
+    "correct_option_index": 0,
+    "explanation": "At 100 Mbps, 512 bits take 512 / 10^8 = 5.12 microseconds to transmit, matching the worst-case round-trip slot time. If a frame were shorter than 64 bytes, a station could finish transmitting and discard the frame before a late collision signal from the far end returned, failing to trigger CSMA/CD retransmission.",
+    "company_tags": [
+      "Cisco",
+      "Broadcom",
+      "Intel"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 89,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-020",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A token bucket traffic shaper has bucket capacity B = 50 KB (initially full), token fill rate r = 2 MB/s, and maximum output link rate M = 10 MB/s (using 1 MB = 1,000 KB). If a continuous 100 KB data burst arrives at t = 0, how long does it take to transmit the entire 100 KB?",
+    "code_snippet": null,
+    "options": [
+      "10.0 ms",
+      "12.5 ms",
+      "25.0 ms",
+      "50.0 ms"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Initially the bucket drains at net rate M - r = 8 MB/s, emptying in t1 = 50 KB / 8,000 KB/s = 6.25 ms, during which 10 MB/s * 6.25 ms = 62.5 KB are transmitted. The remaining 37.5 KB are transmitted at token rate r = 2 MB/s, taking t2 = 37.5 KB / 2,000 KB/s = 18.75 ms. Total time = 6.25 + 18.75 = 25.0 ms (equivalently, 50 KB + 2 MB/s * T = 100 KB -> T = 25 ms).",
+    "company_tags": [
+      "Google",
+      "Amazon",
+      "Cisco"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 90,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-021",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A production microservice begins failing with `Too many open files` (EMFILE). Running `ss -tan` shows over 15,000 sockets in the `CLOSE_WAIT` state. What is the root cause?",
+    "code_snippet": null,
+    "options": [
+      "The kernel's 2*MSL TIME_WAIT duration is too long for the server's request rate.",
+      "Remote clients are sending SYN floods without completing the 3-way handshake.",
+      "Upstream servers are refusing to send FIN packets after responses finish.",
+      "The remote peer already sent FIN (and the local kernel ACKed it), but the local application has a socket leak and failed to call close()."
+    ],
+    "correct_option_index": 3,
+    "explanation": "CLOSE_WAIT means the remote side closed its write half (sent FIN) and the local TCP stack ACKed it, waiting for the local application to call close(). Thousands of CLOSE_WAIT sockets always indicate a local file-descriptor/connection leak (e.g., forgetting to close response bodies or client connections on error paths), not TIME_WAIT tuning.",
+    "company_tags": [
+      "Amazon",
+      "Uber",
+      "Datadog"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 91,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-022",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "Under a SYN flood, a Linux server activates stateless SYN cookies (`tcp_syncookies = 1`) and stops allocating `request_sock` entries for incoming SYNs. What subtle failure occurs if a legitimate client uses a server-speaks-first protocol (like SSH or SMTP) and the client's 3rd-step ACK is dropped in the network?",
+    "code_snippet": null,
+    "options": [
+      "The server retransmits SYN-ACK up to 5 times, recovering the connection automatically.",
+      "Because the server retains no half-open state, it never retransmits SYN-ACK and never knows a client is waiting in ESTABLISHED state, causing the connection to hang.",
+      "The client receives an immediate RST from the server because the SYN cookie hash expires in 1 ms.",
+      "The kernel converts the TCP connection into UDP automatically when the 3rd ACK is lost."
+    ],
+    "correct_option_index": 1,
+    "explanation": "Stateless SYN cookies store zero state on the server between receiving SYN and receiving the final ACK. If that final ACK is lost, the client transitions to ESTABLISHED and waits for the server's banner, while the server has no record of the half-open connection and never retransmits SYN-ACK—hanging the connection.",
+    "company_tags": [
+      "Cloudflare",
+      "Meta",
+      "Akamai"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 92,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-023",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "The raw HTTP/1.1 request below (using CRLF line endings; `0\\r\\n\\r\\nSMUGGLED` is 13 bytes) passes through a frontend reverse proxy that frames bodies using `Content-Length`, to a backend origin that prioritizes `Transfer-Encoding: chunked` per RFC 7230. How does the backend parse the stream?",
+    "code_snippet": "POST / HTTP/1.1\r\nHost: example.com\r\nContent-Length: 13\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\nSMUGGLED",
+    "options": [
+      "The backend terminates the first request body at `0\\r\\n\\r\\n` and leaves `SMUGGLED` in the socket buffer as the prefix of the next user's request (CL.TE request smuggling).",
+      "The backend rejects the entire TCP connection with 400 Bad Request because `0` is not valid JSON.",
+      "The backend reads all 13 bytes as the first request's body and discards `SMUGGLED`.",
+      "The proxy automatically strips `Content-Length` before forwarding whenever `Transfer-Encoding` is present."
+    ],
+    "correct_option_index": 0,
+    "explanation": "The proxy reads 13 bytes (`0\\r\\n\\r\\nSMUGGLED`) and forwards them over a persistent backend connection. The backend honors `Transfer-Encoding: chunked`, treats `0\\r\\n\\r\\n` as the zero-length terminating chunk of the first request, and leaves `SMUGGLED` queued as the start of the subsequent pipelined/reused request—classic CL.TE HTTP Request Smuggling.",
+    "company_tags": [
+      "Cloudflare",
+      "Stripe",
+      "Shopify"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 93,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-024",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "Given the block `192.168.40.0/22`, allocate three contiguous non-overlapping subnets using VLSM from the lowest address upward (largest subnet first): Subnet A (300 usable hosts), Subnet B (120 usable hosts), and Subnet C (60 usable hosts). What is Subnet C's network CIDR, and how many total raw IP addresses remain unallocated in the `/22` block?",
+    "code_snippet": null,
+    "options": [
+      "192.168.42.64/26; 384 raw IP addresses remaining",
+      "192.168.42.128/25; 256 raw IP addresses remaining",
+      "192.168.42.128/26; 320 raw IP addresses remaining",
+      "192.168.43.0/26; 192 raw IP addresses remaining"
+    ],
+    "correct_option_index": 2,
+    "explanation": "192.168.40.0/22 has 1,024 addresses (40.0 to 43.255). Subnet A (300 hosts -> /23 = 512) takes 192.168.40.0/23 (40.0-41.255). Subnet B (120 hosts -> /25 = 128) takes 192.168.42.0/25 (42.0-42.127). Subnet C (60 hosts -> /26 = 64) takes 192.168.42.128/26 (42.128-42.191). Remaining = 1024 - (512 + 128 + 64) = 320 raw addresses.",
+    "company_tags": [
+      "Cisco",
+      "Amazon",
+      "Arista"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 94,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-025",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A CDN announces `198.51.100.1` via BGP Anycast from 50 global PoPs without cross-PoP TCP state sharing. A client in Berlin has an active TCP/TLS download from the Frankfurt PoP when a BGP convergence event shifts Berlin's route for `198.51.100.1` to the Amsterdam PoP. What happens to the active TCP connection?",
+    "code_snippet": null,
+    "options": [
+      "The Amsterdam PoP silently proxies the packets back to Frankfurt over BGP.",
+      "The client performs a Fast Retransmit and resumes the TLS stream seamlessly in Amsterdam.",
+      "BGP pins active TCP flows to Frankfurt until FIN is exchanged.",
+      "Amsterdam has no TCP control block for that 4-tuple and replies with a TCP RST, tearing down the connection."
+    ],
+    "correct_option_index": 3,
+    "explanation": "Anycast routes purely at L3 by destination IP. When packets for an established TCP session arrive at a different PoP (Amsterdam) that has no matching socket state, its TCP stack immediately responds with a RST packet, breaking the TCP/TLS session unless stateful L4 consistent hashing or QUIC CID routing bridges the PoPs.",
+    "company_tags": [
+      "Cloudflare",
+      "Fastly",
+      "Netflix"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 95,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-026",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "Why does the WebSocket protocol (RFC 6455) mandate that every client-to-server frame be XOR-masked with a fresh 32-bit random masking key, whereas server-to-client frames MUST NOT be masked?",
+    "code_snippet": null,
+    "options": [
+      "To provide transport-layer confidentiality equivalent to TLS when running over `ws://`.",
+      "To prevent malicious browser scripts from crafting predictable payloads that trick broken transparent HTTP proxies into cache poisoning.",
+      "To allow intermediate routers to perform lossless header compression on client payloads.",
+      "To authenticate the client's Origin header without using cookies or bearer tokens."
+    ],
+    "correct_option_index": 1,
+    "explanation": "Masking is NOT encryption (the 32-bit key sits in the frame header). Its purpose is security against infrastructure bugs: if an attacker's JS could send raw unmasked bytes over a WebSocket that looked like `GET /evil HTTP/1.1...`, a broken transparent proxy that mishandles `101 Switching Protocols` could parse them as a second HTTP request and poison its cache.",
+    "company_tags": [
+      "Google",
+      "Discord",
+      "Slack"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 96,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-027",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "In an HTTP/2 connection with default 65,535-byte connection-level and stream-level flow-control windows, Stream 1 sends 65,535 bytes of `DATA` frames that the receiver buffers without issuing a connection-level `WINDOW_UPDATE`. Stream 2 then attempts to send a 4 KB `DATA` frame on the same connection. What happens?",
+    "code_snippet": null,
+    "options": [
+      "Stream 2 is blocked from sending its DATA frame until the receiver sends a connection-level WINDOW_UPDATE (Stream ID 0).",
+      "Stream 2 sends its 4 KB DATA frame immediately because stream flow-control windows are independent.",
+      "HTTP/2 automatically increases the connection window to 128 KB when a second stream opens.",
+      "The sender splits the 4 KB frame into HEADERS frames, which bypass connection flow control, and transmits the payload inside them."
+    ],
+    "correct_option_index": 0,
+    "explanation": "Per RFC 9113, HTTP/2 enforces both per-stream and connection-level flow control on DATA frames. Because Stream 1 consumed all 65,535 bytes of the shared connection-level send window and no Stream-0 WINDOW_UPDATE was sent, Stream 2 cannot transmit DATA frames even though Stream 2's own stream window is still full.",
+    "company_tags": [
+      "Google",
+      "Uber",
+      "gRPC/CNCF"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 97,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-028",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "A Linux reverse proxy on a single source IP `10.0.1.5` opens a fresh short-lived TCP connection (no HTTP keep-alive) to a single upstream `10.0.5.20:8080` for every incoming request, and the proxy closes the upstream socket first after each response. With `ip_local_port_range = 32768 60999` (28,232 ports) and Linux's 60s `TIME_WAIT` duration, why do `connect()` calls begin failing with `EADDRNOTAVAIL` at ~470 requests/sec?",
+    "code_snippet": null,
+    "options": [
+      "The kernel's SYN backlog (`somaxconn`) caps outbound `connect()` rates at 512/s per IP.",
+      "Linux limits a process to 500 concurrent `TIME_WAIT` sockets unless `ulimit -n` is raised.",
+      "All 28,232 `(10.0.1.5, src_port, 10.0.5.20, 8080)` 4-tuples become occupied in 60s TIME_WAIT (28,232 / 60 ~= 470.5/s), exhausting ephemeral source ports.",
+      "ARP cache entries for `10.0.5.20` expire every 60 seconds and drop outbound SYN packets."
+    ],
+    "correct_option_index": 2,
+    "explanation": "Because `src_ip`, `dst_ip`, and `dst_port` are all fixed, the only varying component of the TCP 4-tuple is `src_port` (28,232 choices). Active close on the proxy holds each 4-tuple in `TIME_WAIT` for 60s, capping sustainable churn at 28,232 / 60 ~= 470.5 req/s before `connect()` fails with `EADDRNOTAVAIL`.",
+    "company_tags": [
+      "Amazon",
+      "Cloudflare",
+      "LinkedIn"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 98,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-029",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "Two Layer-2 Ethernet switches S1 and S2 are interconnected by two separate physical trunk cables without Spanning Tree Protocol (STP) or link aggregation (LACP) enabled. A single host connected to S1 sends one ARP broadcast request. What happens in the network?",
+    "code_snippet": null,
+    "options": [
+      "Both switches drop the duplicate frame using the Ethernet frame's TTL field after 64 hops.",
+      "S1 forwards the frame over only one link using random ECMP hashing.",
+      "S2 sends an ICMP Redirect to the host to disable the redundant link.",
+      "Because Ethernet headers lack a TTL, both switches flood the broadcast indefinitely across the two links, causing a broadcast storm and MAC table flapping."
+    ],
+    "correct_option_index": 3,
+    "explanation": "L2 Ethernet frames have no TTL/hop-limit field. Switches flood broadcast frames (`FF:FF:FF:FF:FF:FF`) out all ports except the ingress port. S1 floods to S2 on both trunks; S2 floods each copy back across the opposite trunk to S1 in an exponential loop, saturating links and causing MAC address table flapping.",
+    "company_tags": [
+      "Cisco",
+      "Juniper",
+      "Microsoft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 99,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-computer-networks-exp-030",
+    "topic_id": "mcq-computer-networks",
+    "topic_name": "Computer Networks",
+    "topic_category": "NETWORKING",
+    "question": "On Linux, nothing is listening on UDP port 59999 on localhost (`127.0.0.1`). Compare what happens when executing the two Python snippets below:",
+    "code_snippet": "# Snippet A\ns1 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\ns1.sendto(b\"ping\", (\"127.0.0.1\", 59999))\ndata1, _ = s1.recvfrom(1024)\n\n# Snippet B\ns2 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\ns2.connect((\"127.0.0.1\", 59999))\ns2.send(b\"ping\")\ndata2 = s2.recv(1024)",
+    "options": [
+      "Both `s1.recvfrom()` and `s2.recv()` raise `ConnectionRefusedError` immediately.",
+      "`s1.recvfrom()` blocks indefinitely because Linux suppresses asynchronous ICMP errors on unconnected UDP sockets, whereas `s2.recv()` raises `ConnectionRefusedError`.",
+      "`s2.connect()` raises `ConnectionRefusedError` immediately before `send()` is ever called.",
+      "`s1.sendto()` raises `ConnectionRefusedError`, whereas `s2.send()` blocks indefinitely."
+    ],
+    "correct_option_index": 1,
+    "explanation": "In POSIX/Linux, `connect()` on a UDP socket sends no packets; it only binds the peer 4-tuple locally so the kernel can associate incoming asynchronous ICMP Port Unreachable errors with that socket. Thus, `s1.recvfrom()` (unconnected) ignores the ICMP error and blocks forever, while `s2.recv()` (connected) surfaces `ECONNREFUSED` (`ConnectionRefusedError`).",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Cloudflare"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 100,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  }
+]

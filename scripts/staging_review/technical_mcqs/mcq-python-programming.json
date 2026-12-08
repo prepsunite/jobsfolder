@@ -1,0 +1,1352 @@
+[
+  {
+    "id": "mcq-python-programming-exp-001",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following Python code print?",
+    "code_snippet": "funcs = [lambda x: x + i for i in range(3)]\nprint([f(10) for f in funcs])",
+    "options": [
+      "[10, 11, 12]",
+      "[12, 12, 12]",
+      "[10, 10, 10]",
+      "Raises NameError"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Closures in Python are late-binding: the variable `i` is looked up when each lambda is called, not when it is defined. After the comprehension finishes, `i` holds its final value `2`, so all three lambdas compute `10 + 2 = 12`.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Amazon"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 51,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-002",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What is the output of calling `append_item` three times as shown?",
+    "code_snippet": "def append_item(val, target=[]):\n    target.append(val)\n    return target\n\na = append_item(1)\nb = append_item(2, [])\nc = append_item(3)\nprint(a, b, c, a is c)",
+    "options": [
+      "[1] [2] [3] False",
+      "[1, 3] [2] [1, 3] True",
+      "[1, 2, 3] [2] [1, 2, 3] True",
+      "[1, 3] [2] [3] False"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Default parameter values are evaluated once at function definition time (`def`), not per call. Both `a` and `c` omit `target`, so they share and mutate the same default list object (`a is c` is `True`), whereas `b` passes a fresh list.",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Adobe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 52,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-003",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does `compute()` return or raise when executed?",
+    "code_snippet": "def compute():\n    try:\n        return 1 / 0\n    except ZeroDivisionError:\n        raise ValueError(\"bad\")\n    finally:\n        return 42\n\nprint(compute())",
+    "options": [
+      "Raises ZeroDivisionError",
+      "Raises ValueError(\"bad\")",
+      "Prints 42",
+      "Raises RuntimeError"
+    ],
+    "correct_option_index": 2,
+    "explanation": "A `return` statement inside a `finally` block executes before the function exits and overrides both pending exceptions and earlier `return` values. Therefore, `ValueError` is discarded and `compute()` returns `42`.",
+    "company_tags": [
+      "Google",
+      "Stripe",
+      "Uber"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 53,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-004",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when the following code runs?",
+    "code_snippet": "t = ([1, 2], 3)\ntry:\n    t[0] += [4]\nexcept TypeError:\n    pass\nprint(t)",
+    "options": [
+      "([1, 2], 3)",
+      "([1, 2, 4], 3)",
+      "Raises ValueError outside try",
+      "([4], 3)"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`t[0] += [4]` evaluates in two steps: `list.__iadd__` mutates the list at `t[0]` in-place to `[1, 2, 4]` and returns that list, then Python attempts to assign `t[0] = ...`, which raises `TypeError` because tuples are immutable. The mutation already persisted.",
+    "company_tags": [
+      "Meta",
+      "Netflix",
+      "Dropbox"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 54,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-005",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does `D().ping()` output given this multiple inheritance hierarchy?",
+    "code_snippet": "class A:\n    def ping(self):\n        return [\"A\"]\n\nclass B(A):\n    def ping(self):\n        return [\"B\"] + super().ping()\n\nclass C(A):\n    def ping(self):\n        return [\"C\"] + super().ping()\n\nclass D(B, C):\n    def ping(self):\n        return [\"D\"] + super().ping()\n\nprint(D().ping())",
+    "options": [
+      "['D', 'B', 'A']",
+      "['D', 'B', 'A', 'C', 'A']",
+      "['D', 'B', 'C', 'A']",
+      "['D', 'C', 'B', 'A']"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Python's C3 linearization gives `D.__mro__` as `(D, B, C, A, object)`. Inside `B.ping()`, `super()` resolves to the next class in `D`'s MRO—which is `C`, not `A`—yielding `['D', 'B', 'C', 'A']`.",
+    "company_tags": [
+      "Google",
+      "Microsoft",
+      "Palantir"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 55,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-006",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What is printed by the following class attribute manipulation?",
+    "code_snippet": "class Counter:\n    count = 0\n    items = []\n\nc1 = Counter()\nc2 = Counter()\nc1.count += 1\nc1.items += [10]\nprint(c1.count, c2.count, Counter.count, c2.items)",
+    "options": [
+      "1 1 1 [10]",
+      "1 0 0 [10]",
+      "1 0 0 []",
+      "1 1 0 [10]"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`c1.count += 1` reads `Counter.count` (0), creates a new `int` `1`, and binds `c1.count` as an instance attribute on `c1`, leaving `Counter.count` and `c2.count` at `0`. `c1.items += [10]` calls `list.__iadd__`, mutating the shared class list `Counter.items` in-place, so `c2.items` is `[10]`.",
+    "company_tags": [
+      "Amazon",
+      "Flipkart",
+      "Atlassian"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 56,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-007",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does `obj.data` and `obj.non_data` print based on Python's descriptor lookup order?",
+    "code_snippet": "class DataDesc:\n    def __get__(self, inst, owner):\n        return \"data_desc\"\n    def __set__(self, inst, val):\n        pass\n\nclass NonDataDesc:\n    def __get__(self, inst, owner):\n        return \"non_data_desc\"\n\nclass Box:\n    data = DataDesc()\n    non_data = NonDataDesc()\n\nobj = Box()\nobj.__dict__[\"data\"] = \"instance_data\"\nobj.__dict__[\"non_data\"] = \"instance_non_data\"\nprint(obj.data, obj.non_data)",
+    "options": [
+      "instance_data instance_non_data",
+      "data_desc non_data_desc",
+      "data_desc instance_non_data",
+      "instance_data non_data_desc"
+    ],
+    "correct_option_index": 2,
+    "explanation": "In `object.__getattribute__`, data descriptors (defining `__get__` and `__set__`/`__delete__`) take precedence over the instance's `__dict__`, whereas the instance's `__dict__` takes precedence over non-data descriptors (defining only `__get__`).",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Databricks"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 57,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-008",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following `yield from` snippet print?",
+    "code_snippet": "def sub():\n    yield 1\n    return \"done\"\n\ndef outer():\n    res = yield from sub()\n    yield res\n\nprint(list(outer()))",
+    "options": [
+      "[1]",
+      "[1, 'done']",
+      "['done']",
+      "Raises StopIteration('done')"
+    ],
+    "correct_option_index": 1,
+    "explanation": "When a subgenerator executes `return value`, it raises `StopIteration(value)` internally. `yield from` catches that `StopIteration` and evaluates to `value`, assigning `'done'` to `res`, which `outer()` then yields.",
+    "company_tags": [
+      "Microsoft",
+      "Bloomberg",
+      "LinkedIn"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 58,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-009",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when `g.close()` is called on this generator?",
+    "code_snippet": "events = []\ndef gen():\n    try:\n        yield 1\n        events.append(\"after_yield\")\n    except GeneratorExit:\n        events.append(\"caught\")\n        yield 2\n    finally:\n        events.append(\"finally\")\n\ng = gen()\nnext(g)\ntry:\n    g.close()\nexcept RuntimeError:\n    events.append(\"runtime_err\")\nprint(events)",
+    "options": [
+      "['caught', 'finally']",
+      "['after_yield', 'finally']",
+      "['caught', 'finally', 'runtime_err']",
+      "['caught', 'runtime_err']"
+    ],
+    "correct_option_index": 3,
+    "explanation": "`g.close()` throws `GeneratorExit` at the suspended `yield 1`. Catching `GeneratorExit` and attempting to yield another value (`yield 2`) suspends the frame before entering `finally` and causes `g.close()` to raise `RuntimeError: generator ignored GeneratorExit`. Because `g` is still referenced, the `finally` block has not executed when `print(events)` runs.",
+    "company_tags": [
+      "Google",
+      "Jane Street",
+      "Cloudflare"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 59,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-010",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following dictionary literal evaluate to?",
+    "code_snippet": "d = {True: \"bool\", 1: \"int\", 1.0: \"float\"}\nprint(len(d), d)",
+    "options": [
+      "3 {True: 'bool', 1: 'int', 1.0: 'float'}",
+      "1 {1.0: 'float'}",
+      "1 {True: 'float'}",
+      "2 {True: 'int', 1.0: 'float'}"
+    ],
+    "correct_option_index": 2,
+    "explanation": "In Python, `True == 1 == 1.0` and `hash(True) == hash(1) == hash(1.0) == 1`. Because they are equal with the same hash, subsequent keys overwrite the existing entry's value while keeping the original key object (`True`).",
+    "company_tags": [
+      "Amazon",
+      "Meta",
+      "Goldman Sachs"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 60,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-011",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following membership check with `float('nan')` print?",
+    "code_snippet": "nan = float(\"nan\")\ns = {nan}\nprint(nan in s, float(\"nan\") in s, [nan] == [nan])",
+    "options": [
+      "False False False",
+      "True False True",
+      "True False False",
+      "False True True"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Built-in containers (`set`, `dict`, `list`) check object identity (`a is b`) before calling equality (`a == b`). Because `nan is nan` is `True`, `nan in s` and `[nan] == [nan]` evaluate to `True`. A fresh `float('nan')` is a different object and `nan == nan` is `False`, so `float('nan') in s` is `False`.",
+    "company_tags": [
+      "Jane Street",
+      "Two Sigma",
+      "Google"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 61,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-012",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following 2D grid initialization print?",
+    "code_snippet": "grid = [[0] * 2] * 3\ngrid[0][1] = 9\ngrid[2] = [7, 8]\nprint(grid)",
+    "options": [
+      "[[0, 9], [0, 0], [7, 8]]",
+      "[[0, 9], [0, 9], [7, 8]]",
+      "[[7, 8], [7, 8], [7, 8]]",
+      "[[0, 9], [0, 9], [0, 9]]"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`[[0] * 2] * 3` creates three references to the exact same inner list object. Mutating `grid[0][1] = 9` affects all three rows. Rebinding `grid[2] = [7, 8]` replaces only index 2's reference in the outer list, leaving indices 0 and 1 pointing to `[0, 9]`.",
+    "company_tags": [
+      "Microsoft",
+      "Amazon",
+      "Oracle"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 62,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-013",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does this loop print when mutating the list during forward iteration?",
+    "code_snippet": "nums = [1, 3, 2, 4]\nfor x in nums:\n    if x % 2 == 1:\n        nums.remove(x)\nprint(nums)",
+    "options": [
+      "[2, 4]",
+      "[3, 2, 4]",
+      "[1, 3, 2, 4]",
+      "Raises RuntimeError: list changed size during iteration"
+    ],
+    "correct_option_index": 1,
+    "explanation": "A list iterator tracks an internal index `0, 1, 2...`. At index `0`, removing `1` shifts `3` to index `0` and `2` to index `1`. The iterator then advances to index `1` (`2`), completely skipping `3`, and finishes at index `2` (`4`), leaving `[3, 2, 4]`.",
+    "company_tags": [
+      "Meta",
+      "Apple",
+      "Salesforce"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 63,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-014",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What is the value of `last` and `res` after running this comprehension with the walrus operator (`:=`)?",
+    "code_snippet": "last = 100\nres = [last := x * 2 for x in range(4) if x % 2 == 0]\nprint(res, last)",
+    "options": [
+      "[0, 4] 100",
+      "[0, 4] 4",
+      "[0, 4] 6",
+      "Raises SyntaxError"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Per PEP 572, an assignment expression (`:=`) inside a comprehension binds its target in the enclosing scope (not the comprehension's own scope). The `if` filter skips `x = 1` and `x = 3`, so the last assignment is `last := 2 * 2`, leaving `last == 4`.",
+    "company_tags": [
+      "Google",
+      "Spotify",
+      "Stripe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 64,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-015",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when defining class `Config` with a generator expression referencing a class attribute?",
+    "code_snippet": "x = 10\nclass Config:\n    x = 5\n    vals = list(x + i for i in range(2))\n\nprint(Config.vals)",
+    "options": [
+      "[5, 6]",
+      "[10, 11]",
+      "Raises NameError",
+      "Raises UnboundLocalError"
+    ],
+    "correct_option_index": 1,
+    "explanation": "A class body's namespace is not an enclosing lexical scope for nested functions or generator expressions. Inside `x + i for i in range(2)`, the outermost iterable `range(2)` is evaluated in the class scope, but `x + i` is evaluated inside the generator's function scope, which skips the `Config` class namespace and resolves global `x = 10`.",
+    "company_tags": [
+      "Google",
+      "Dropbox",
+      "Databricks"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 65,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-016",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following expression print?",
+    "code_snippet": "vals = [True + True, isinstance(True, int), type(True) is int, ~False]\nprint(vals)",
+    "options": [
+      "[2, True, True, -1]",
+      "[2, True, False, -1]",
+      "[True, True, False, True]",
+      "[2, False, False, 1]"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`bool` is a subclass of `int`, so `isinstance(True, int)` is `True`, `True + True` evaluates as `1 + 1 = 2`, and `~False` performs bitwise NOT on `0` yielding `-1`. However, `type(True)` is `bool`, not `int`, so `type(True) is int` is `False`.",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Cisco"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 66,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-017",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What is the output of instantiating `Proxy()` below?",
+    "code_snippet": "log = []\nclass Target:\n    def __init__(self):\n        log.append(\"Target.__init__\")\n\nclass Proxy:\n    def __new__(cls):\n        log.append(\"Proxy.__new__\")\n        return Target()\n    def __init__(self):\n        log.append(\"Proxy.__init__\")\n\np = Proxy()\nprint(log, type(p).__name__)",
+    "options": [
+      "['Proxy.__new__', 'Target.__init__', 'Proxy.__init__'] Target",
+      "['Proxy.__new__', 'Target.__init__'] Target",
+      "['Proxy.__new__', 'Proxy.__init__'] Proxy",
+      "['Proxy.__new__'] Target"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Python only invokes `cls.__init__` automatically if `cls.__new__` returns an instance of `cls` (or a subclass of `cls`). Because `Proxy.__new__` calls `Target()` (running `Target.__init__`) and returns a `Target` instance, `Proxy.__init__` is skipped.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Nvidia"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 67,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-018",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Why is applying `@functools.lru_cache` directly to a regular instance method inside a class often considered an anti-pattern?",
+    "code_snippet": "from functools import lru_cache\n\nclass Service:\n    @lru_cache(maxsize=128)\n    def compute(self, x):\n        return x * 2",
+    "options": [
+      "It raises TypeError because `self` is never hashable in Python",
+      "The cache lives on the class method and retains strong references to `self` instances, preventing them from being garbage-collected until evicted",
+      "Each instance gets an independent cache that ignores `maxsize`",
+      "Methods decorated with `@lru_cache` cannot be inherited by subclasses"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Decorating a method at class definition time creates a single `lru_cache` wrapper shared by all instances. Because `self` is passed as the first positional argument, the cache stores strong references to every `Service` instance in its keys, causing memory leaks until entries are evicted.",
+    "company_tags": [
+      "Meta",
+      "Netflix",
+      "Datadog"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 68,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-019",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following stacked-decorator code print?",
+    "code_snippet": "trace = []\ndef deco(tag):\n    trace.append(f\"make:{tag}\")\n    def wrapper_factory(fn):\n        trace.append(f\"bind:{tag}\")\n        def inner(*args):\n            trace.append(f\"call:{tag}\")\n            return fn(*args)\n        return inner\n    return wrapper_factory\n\n@deco(\"A\")\n@deco(\"B\")\ndef work():\n    trace.append(\"work\")\n\nwork()\nprint(trace)",
+    "options": [
+      "['make:A', 'make:B', 'bind:B', 'bind:A', 'call:A', 'call:B', 'work']",
+      "['make:B', 'bind:B', 'make:A', 'bind:A', 'call:A', 'call:B', 'work']",
+      "['make:A', 'bind:A', 'make:B', 'bind:B', 'call:B', 'call:A', 'work']",
+      "['make:A', 'make:B', 'bind:A', 'bind:B', 'call:B', 'call:A', 'work']"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Decorator expressions are evaluated top-to-bottom (`deco('A')` then `deco('B')`), then the resulting decorators are applied bottom-to-top (`bind:B` then `bind:A`). When `work()` is called, the outermost wrapper (`A`) runs first, then `B`, then `work`.",
+    "company_tags": [
+      "Google",
+      "Uber",
+      "Airbnb"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 69,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-020",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does this chained comparison and starred unpacking snippet print?",
+    "code_snippet": "a, *b, c = [1, 2]\nx = (1 < 2 == True)\ny = (1 < 2 is True)\nprint(b, x, y)",
+    "options": [
+      "[] True True",
+      "[] False False",
+      "[None] False False",
+      "Raises ValueError: not enough values to unpack"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Starred target `b` absorbs zero elements as `[]` when only 2 items exist. Chained comparisons expand with `and`: `1 < 2 == True` means `(1 < 2) and (2 == True)`, which is `True and False -> False`; similarly `1 < 2 is True` means `(1 < 2) and (2 is True) -> False`.",
+    "company_tags": [
+      "Amazon",
+      "Bloomberg",
+      "Qualcomm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 70,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-021",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when instantiating `Sub()` and setting `s.z = 3` in the following `__slots__` hierarchy?",
+    "code_snippet": "class Base:\n    __slots__ = (\"x\",)\n\nclass Sub(Base):\n    pass\n\ns = Sub()\ns.x = 1\ns.z = 3\nprint(hasattr(s, \"__dict__\"), s.x, s.z)",
+    "options": [
+      "Raises AttributeError on `s.z = 3`",
+      "False 1 3",
+      "True 1 3",
+      "Raises TypeError when defining class Sub"
+    ],
+    "correct_option_index": 2,
+    "explanation": "A subclass that does not define `__slots__` (even an empty tuple) automatically gets an instance `__dict__`. Thus `s.x` uses the slot inherited from `Base`, while `s.z` is stored in `s.__dict__` (`hasattr(s, '__dict__')` is `True`).",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Cloudflare"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 71,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-022",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "In CPython, how are reference cycles containing objects with custom `__del__` finalizers handled since Python 3.4 (PEP 442)?",
+    "code_snippet": null,
+    "options": [
+      "Reference counting immediately frees the cycle as soon as external references drop to zero",
+      "The cyclic garbage collector always refuses to collect any cycle with `__del__` and places it in `gc.garbage`",
+      "The cyclic garbage collector finalizes each object in the cycle once (in an arbitrary order) and reclaims the cycle unless a finalizer resurrects an object",
+      "`__del__` is silently skipped for cyclic objects so their memory can be freed"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Before PEP 442 (Python 3.4), cycles with `__del__` were uncollectable and appended to `gc.garbage`. Since PEP 442, CPython's cyclic GC runs all `__del__` finalizers in the unreachable cycle safely, then re-checks reachability (resurrected objects survive, otherwise the cycle is reclaimed).",
+    "company_tags": [
+      "Two Sigma",
+      "Google",
+      "Jane Street"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 72,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-023",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when `asyncio.gather(fail_fast(), slow_ok())` runs without `return_exceptions=True`?",
+    "code_snippet": "import asyncio\n\nstate = []\nasync def fail_fast():\n    await asyncio.sleep(0.01)\n    raise RuntimeError(\"boom\")\n\nasync def slow_ok():\n    try:\n        await asyncio.sleep(0.2)\n        state.append(\"finished\")\n    except asyncio.CancelledError:\n        state.append(\"cancelled\")\n\nasync def main():\n    try:\n        await asyncio.gather(fail_fast(), slow_ok())\n    except RuntimeError:\n        state.append(\"caught\")\n    await asyncio.sleep(0.25)\n\nasyncio.run(main())\nprint(state)",
+    "options": [
+      "['cancelled', 'caught']",
+      "['caught', 'finished']",
+      "['caught', 'cancelled']",
+      "['caught']"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Unlike `asyncio.TaskGroup`, `asyncio.gather(..., return_exceptions=False)` propagates the first raised exception immediately to the caller, but it does NOT cancel the other scheduled tasks. `slow_ok` keeps running in the background and appends `'finished'` during the final `sleep(0.25)`.",
+    "company_tags": [
+      "Dropbox",
+      "Stripe",
+      "Databricks"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 73,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-024",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What is the exact output of this `asyncio` task scheduling snippet?",
+    "code_snippet": "import asyncio\n\nasync def worker(name, log):\n    log.append(f\"{name}:1\")\n    await asyncio.sleep(0)\n    log.append(f\"{name}:2\")\n\nasync def main():\n    log = []\n    t1 = asyncio.create_task(worker(\"A\", log))\n    t2 = asyncio.create_task(worker(\"B\", log))\n    log.append(\"M:1\")\n    await t1\n    await t2\n    return log\n\nprint(asyncio.run(main()))",
+    "options": [
+      "['A:1', 'B:1', 'M:1', 'A:2', 'B:2']",
+      "['M:1', 'A:1', 'B:1', 'A:2', 'B:2']",
+      "['A:1', 'A:2', 'B:1', 'B:2', 'M:1']",
+      "['M:1', 'A:1', 'A:2', 'B:1', 'B:2']"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`asyncio.create_task()` schedules tasks on the event loop without running them immediately; `main()` continues synchronously until it hits `await t1`. Then `t1` runs to `sleep(0)`, `t2` runs to `sleep(0)`, and on the next loop tick they finish in order: `['M:1', 'A:1', 'B:1', 'A:2', 'B:2']`.",
+    "company_tags": [
+      "Meta",
+      "Robinhood",
+      "Uber"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 74,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-025",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Why is incrementing a shared counter `count += 1` across multiple threads NOT thread-safe in standard CPython despite the GIL?",
+    "code_snippet": "count = 0\ndef inc():\n    global count\n    for _ in range(100_000):\n        count += 1",
+    "options": [
+      "Because CPython releases the GIL before every arithmetic operation on integers",
+      "Because `count += 1` compiles to multiple bytecode instructions (load, add, store), and the GIL can switch threads between them",
+      "Because `int` objects are mutable in CPython when referenced by multiple threads",
+      "Because `global` declarations bypass GIL synchronization"
+    ],
+    "correct_option_index": 1,
+    "explanation": "The GIL protects CPython's internal memory structures by allowing one thread to execute bytecode at a time, not entire Python statements. Since `count += 1` consists of separate `LOAD_GLOBAL`, `LOAD_CONST`, `BINARY_OP`, and `STORE_GLOBAL` instructions, a thread switch between load and store causes lost updates.",
+    "company_tags": [
+      "Google",
+      "Amazon",
+      "Citadel"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 75,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-026",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does CPython output for the following `is` vs `==` checks inside a single function vs runtime construction?",
+    "code_snippet": "def check():\n    a = 256\n    b = int(\"256\")\n    c = 1000\n    d = int(\"1000\")\n    return (a is b, c is d, c == d)\n\nprint(check())",
+    "options": [
+      "(True, True, True)",
+      "(True, False, True)",
+      "(False, False, True)",
+      "(True, False, False)"
+    ],
+    "correct_option_index": 1,
+    "explanation": "CPython pre-allocates/caches small integers from `-5` to `256`, so `a` and `int('256')` refer to the same singleton object (`True`). `1000` is outside that range, so the compile-time literal `1000` and runtime `int('1000')` are distinct objects (`c is d` is `False`, `c == d` is `True`).",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Adobe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 76,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-027",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does `log` contain after running this `@contextmanager` block where an exception is raised inside `with`?",
+    "code_snippet": "from contextlib import contextmanager\n\nlog = []\n@contextmanager\ndef managed():\n    log.append(\"enter\")\n    yield\n    log.append(\"exit\")\n\ntry:\n    with managed():\n        log.append(\"body\")\n        raise ValueError(\"err\")\nexcept ValueError:\n    log.append(\"caught\")\n\nprint(log)",
+    "options": [
+      "['enter', 'body', 'exit', 'caught']",
+      "['enter', 'body', 'caught']",
+      "['enter', 'body', 'exit']",
+      "['enter', 'body']"
+    ],
+    "correct_option_index": 1,
+    "explanation": "When an exception is raised inside the `with` block, `@contextmanager` throws that exception into the generator at the `yield` point. Because `yield` is not wrapped in `try...finally`, execution aborts before `log.append('exit')` and propagates to the outer `except ValueError`.",
+    "company_tags": [
+      "Stripe",
+      "Meta",
+      "Lyft"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 77,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-028",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when executing this `dataclasses` definition and usage?",
+    "code_snippet": "from dataclasses import dataclass, field\n\n@dataclass(frozen=True)\nclass Bag:\n    tags: list[str] = field(default_factory=list)\n\nb = Bag()\nb.tags.append(\"py\")\nprint(b.tags)",
+    "options": [
+      "Raises FrozenInstanceError on `b.tags.append('py')`",
+      "Raises TypeError because mutable fields are forbidden in frozen dataclasses",
+      "Prints ['py']",
+      "Raises ValueError in @dataclass"
+    ],
+    "correct_option_index": 2,
+    "explanation": "`frozen=True` prevents rebinding attributes on `b` (such as `b.tags = []` via generated `__setattr__`), but it does not make mutable objects stored in those fields immutable. Mutating the list in-place via `b.tags.append('py')` succeeds and prints `['py']`.",
+    "company_tags": [
+      "Google",
+      "Microsoft",
+      "Asana"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 78,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-029",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Which statement accurately compares the time complexities of `collections.deque` and `list` in CPython?",
+    "code_snippet": null,
+    "options": [
+      "`deque` provides O(1) indexed access `d[i]` and O(1) `popleft()`, whereas `list` has O(n) `pop(0)`",
+      "`deque` provides O(1) `appendleft()`/`popleft()` and O(n) indexed access `d[i]` in the middle, whereas `list` has O(1) `l[i]` and O(n) `pop(0)`",
+      "Both `deque.insert(len(d)//2, x)` and `deque[len(d)//2]` run in O(1) amortized time",
+      "`heapq.heapify(lst)` runs in O(n log n) time, whereas `deque(lst)` runs in O(n)"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`collections.deque` is implemented as a doubly-linked list of fixed-size blocks, giving O(1) push/pop at both ends (`appendleft`/`popleft`, `append`/`pop`) and O(1) access near the ends, but O(n) random access in the middle. `list` is a dynamic array with O(1) random access and O(n) front operations.",
+    "company_tags": [
+      "Amazon",
+      "Google",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 79,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-030",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following boolean short-circuit expression print?",
+    "code_snippet": "x = ([] or \"fallback\") and (0 or [1, 2])\ny = (\"ok\" and None) or False\nprint(x, y)",
+    "options": [
+      "True False",
+      "[1, 2] False",
+      "'fallback' None",
+      "[1, 2] None"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`and` and `or` return one of their actual operands rather than converting to `bool`. `[] or 'fallback'` returns `'fallback'` (truthy), so `and` evaluates `0 or [1, 2]`, returning `[1, 2]`. `'ok' and None` returns `None` (falsy), so `or` evaluates and returns `False`.",
+    "company_tags": [
+      "Apple",
+      "Intuit",
+      "PayPal"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 80,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-031",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does `copy.deepcopy` print when an object contains two references to the same inner mutable list?",
+    "code_snippet": "import copy\n\ninner = [1, 2]\norig = [inner, inner]\ncloned = copy.deepcopy(orig)\ncloned[0].append(3)\nprint(orig[0], cloned[1], cloned[0] is cloned[1])",
+    "options": [
+      "[1, 2] [1, 2] False",
+      "[1, 2] [1, 2, 3] True",
+      "[1, 2, 3] [1, 2, 3] True",
+      "[1, 2] [1, 2, 3] False"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`copy.deepcopy` maintains a `memo` dictionary mapping original object `id`s to their already-copied counterparts. Thus `cloned[0]` and `cloned[1]` point to the same newly copied inner list (`cloned[0] is cloned[1]` is `True`), while `orig` remains untouched.",
+    "company_tags": [
+      "Google",
+      "Microsoft",
+      "Nvidia"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 81,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-032",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does this slicing expression print?",
+    "code_snippet": "s = \"abcdef\"\nprint(repr(s[1:4:-1]), repr(s[4:1:-1]), repr(s[10:20]))",
+    "options": [
+      "'dcb' 'edc' ''",
+      "'' 'edc' ''",
+      "'' 'edcb' Raises IndexError",
+      "'bcd' 'edc' ''"
+    ],
+    "correct_option_index": 1,
+    "explanation": "With a negative step (`-1`), slicing moves right-to-left, so `start` must be greater than `stop` to produce elements; `s[1:4:-1]` is empty `''`. `s[4:1:-1]` takes indices 4, 3, 2 (`'edc'`). Out-of-bounds slices like `s[10:20]` never raise `IndexError` and return `''`.",
+    "company_tags": [
+      "Amazon",
+      "Snap",
+      "Cisco"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 82,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-033",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "In Python exception chaining, what are `__cause__`, `__context__`, and `__suppress_context__` on the caught `RuntimeError`?",
+    "code_snippet": "try:\n    try:\n        int(\"bad\")\n    except ValueError:\n        raise RuntimeError(\"failed\") from None\nexcept RuntimeError as exc:\n    print(exc.__cause__, type(exc.__context__).__name__, exc.__suppress_context__)",
+    "options": [
+      "None NoneType True",
+      "ValueError ValueError False",
+      "None ValueError True",
+      "None ValueError False"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Raising inside an active `except` block still automatically records the active `ValueError` in `exc.__context__`. Using `from None` sets `exc.__cause__ = None` and `exc.__suppress_context__ = True`, which instructs traceback formatters to hide the implicit `__context__`.",
+    "company_tags": [
+      "Stripe",
+      "Databricks",
+      "Google"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 83,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-034",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following `zip()` code print or raise?",
+    "code_snippet": "it = iter([1, 2, 3, 4])\nprint(list(zip(it, it)))\nb = list(zip([10, 20], [30, 40, 50], strict=True))",
+    "options": [
+      "[(1, 1), (2, 2), (3, 3), (4, 4)] [(10, 30), (20, 40)]",
+      "[(1, 2), (3, 4)] [(10, 30), (20, 40)]",
+      "[(1, 2), (3, 4)] then raises ValueError",
+      "[(1, 2)] then raises ValueError"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Passing the same iterator `it` twice to `zip(it, it)` pulls pairs of consecutive items, producing `[(1, 2), (3, 4)]`. Next, `zip(..., strict=True)` (Python 3.10+) raises `ValueError` once the shorter iterable is exhausted while the longer one still has items.",
+    "company_tags": [
+      "Meta",
+      "Amazon",
+      "Lyft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 84,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-035",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Which statement about `weakref` in CPython is true when running the snippet below?",
+    "code_snippet": "import weakref\n\nclass Node:\n    pass\n\ncache = weakref.WeakValueDictionary()\nn = Node()\ncache[\"n\"] = n\ndel n\nprint(len(cache))",
+    "options": [
+      "Prints 1 because `cache` holds a strong reference until `gc.collect()` runs",
+      "Prints 0 because `Node` instances support weakrefs and CPython refcounting drops `n` immediately upon `del n`",
+      "Raises TypeError because `Node` does not define `__weakref__`",
+      "Raises TypeError if `Node` is replaced by a `dict` instance, and `Node` also fails unless inheriting from `weakref.WeakKey`"
+    ],
+    "correct_option_index": 1,
+    "explanation": "User-defined classes automatically have a `__weakref__` slot unless `__slots__` is defined without `'__weakref__'`. When `del n` drops the last strong reference, CPython immediately deallocates `n` and fires the `WeakValueDictionary` callback, making `len(cache)` equal to `0` (whereas built-in `dict`/`list`/`tuple` cannot be weakly referenced directly).",
+    "company_tags": [
+      "Jane Street",
+      "Google",
+      "Cloudflare"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 85,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-036",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when `outer()` is called?",
+    "code_snippet": "x = 10\ndef outer():\n    y = 20\n    def inner():\n        print(y)\n        y = 30\n    inner()\n\nouter()",
+    "options": [
+      "Prints 20",
+      "Prints 30",
+      "Raises NameError: name 'y' is not defined",
+      "Raises UnboundLocalError"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Because `y = 30` appears anywhere in `inner()`'s body without a `nonlocal y` declaration, Python compiles `y` as a local variable of `inner()`. Executing `print(y)` before `y` is assigned in `inner()` raises `UnboundLocalError`.",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "VMware"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 86,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-037",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does `log` contain after executing the class definition AND one instantiation `Foo()`?",
+    "code_snippet": "log = []\nclass Meta(type):\n    @classmethod\n    def __prepare__(mcs, name, bases):\n        log.append(\"prepare\")\n        return {}\n    def __new__(mcs, name, bases, ns):\n        log.append(\"new\")\n        return super().__new__(mcs, name, bases, ns)\n    def __init__(cls, name, bases, ns):\n        log.append(\"init\")\n        super().__init__(name, bases, ns)\n    def __call__(cls, *args, **kwargs):\n        log.append(\"call\")\n        return super().__call__(*args, **kwargs)\n\nclass Foo(metaclass=Meta):\n    pass\n\nf = Foo()\nprint(log)",
+    "options": [
+      "['new', 'init', 'prepare', 'call']",
+      "['prepare', 'new', 'init', 'call']",
+      "['prepare', 'call', 'new', 'init']",
+      "['prepare', 'new', 'call', 'init']"
+    ],
+    "correct_option_index": 1,
+    "explanation": "During `class Foo(metaclass=Meta):`, Python calls `Meta.__prepare__` to create the class namespace, executes the class body, and then invokes `Meta.__new__` and `Meta.__init__` to construct the `Foo` class object. Calling `Foo()` later invokes `Meta.__call__`.",
+    "company_tags": [
+      "Google",
+      "Databricks",
+      "Palantir"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 87,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-038",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following comparison between `dict.setdefault` and `collections.defaultdict` print?",
+    "code_snippet": "from collections import defaultdict\n\ncalls = 0\ndef make():\n    global calls\n    calls += 1\n    return []\n\nd1 = {\"a\": [1]}\nd1.setdefault(\"a\", make())\nd2 = defaultdict(make, {\"a\": [1]})\n_ = d2[\"a\"]\n_ = d2[\"b\"]\nprint(calls, list(d2.keys()))",
+    "options": [
+      "1 ['a', 'b']",
+      "2 ['a', 'b']",
+      "1 ['a']",
+      "2 ['a']"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Python evaluates function arguments eagerly, so `d1.setdefault('a', make())` calls `make()` even though `'a'` already exists (`calls == 1`). `d2['a']` finds `'a'` without calling `make`, while `d2['b']` invokes `make()` (`calls == 2`) and inserts `'b'` into `d2`.",
+    "company_tags": [
+      "Meta",
+      "Amazon",
+      "Pinterest"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 88,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-039",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does `bool(A())` and `bool(B())` evaluate to?",
+    "code_snippet": "class A:\n    def __len__(self):\n        return 0\n    def __bool__(self):\n        return True\n\nclass B:\n    def __len__(self):\n        return 0\n\nprint(bool(A()), bool(B()))",
+    "options": [
+      "False False",
+      "True False",
+      "True True",
+      "Raises TypeError on A()"
+    ],
+    "correct_option_index": 1,
+    "explanation": "When determining truthiness (`bool(obj)` or `if obj:`), Python checks `__bool__` first; only if `__bool__` is not defined does it fall back to `__len__` (where `0` is falsy). Thus `bool(A())` is `True` and `bool(B())` is `False`.",
+    "company_tags": [
+      "Google",
+      "Microsoft",
+      "Bloomberg"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 89,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-040",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does Python's built-in `round()` function print for these values?",
+    "code_snippet": "print(round(2.5), round(3.5), round(2.675, 2))",
+    "options": [
+      "3 4 2.68",
+      "2 4 2.68",
+      "2 4 2.67",
+      "2 3 2.67"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Python 3 uses round-half-to-even (banker's rounding): `2.5` rounds to even `2`, and `3.5` rounds to even `4`. For `round(2.675, 2)`, the IEEE-754 binary float representation of `2.675` is slightly less than `2.675` (`2.6749999999999998...`), so it rounds down to `2.67`.",
+    "company_tags": [
+      "Goldman Sachs",
+      "Stripe",
+      "Amazon"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 90,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-041",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when `c.val = 10` is executed after overriding a `@property` getter in a subclass?",
+    "code_snippet": "class Parent:\n    def __init__(self):\n        self._v = 1\n    @property\n    def val(self):\n        return self._v\n    @val.setter\n    def val(self, x):\n        self._v = x\n\nclass Child(Parent):\n    @property\n    def val(self):\n        return super().val * 2\n\nc = Child()\nc.val = 10\nprint(c.val)",
+    "options": [
+      "20",
+      "10",
+      "Raises AttributeError: property 'val' of 'Child' object has no setter",
+      "Raises TypeError"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Decorating `def val(self):` with `@property` on `Child` creates a brand-new `property` descriptor object with `fset=None`, completely shadowing `Parent.val` (and its setter). Assigning `c.val = 10` therefore raises `AttributeError`.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Snap"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 91,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-042",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following `itertools.groupby` snippet print?",
+    "code_snippet": "from itertools import groupby\n\ndata = [(\"a\", 1), (\"b\", 2), (\"a\", 3)]\nres = [(k, [v for _, v in g]) for k, g in groupby(data, key=lambda x: x[0])]\nprint(res)",
+    "options": [
+      "[('a', [1, 3]), ('b', [2])]",
+      "[('a', [1]), ('b', [2]), ('a', [3])]",
+      "[('a', [1, 3])]",
+      "Raises ValueError because input is unsorted"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`itertools.groupby` only groups consecutive elements that share the same key; it does not sort the input. Because `'a'` is interrupted by `'b'`, it produces three separate groups: `[('a', [1]), ('b', [2]), ('a', [3])]`.",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Uber"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 92,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-043",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What happens when accessing `obj.a` and `obj.b` on this class defining both `__getattribute__` and `__getattr__`?",
+    "code_snippet": "class Spy:\n    def __init__(self):\n        self.a = 1\n    def __getattribute__(self, name):\n        if name == \"a\":\n            return super().__getattribute__(name) + 10\n        return super().__getattribute__(name)\n    def __getattr__(self, name):\n        return f\"missing:{name}\"\n\nobj = Spy()\nprint(obj.a, obj.b)",
+    "options": [
+      "1 missing:b",
+      "11 missing:b",
+      "missing:a missing:b",
+      "Raises RecursionError"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`__getattribute__` intercepts every attribute lookup first. For `obj.a`, `super().__getattribute__('a')` returns `1`, so `obj.a` evaluates to `11`. For `obj.b`, `super().__getattribute__('b')` raises `AttributeError`, which triggers the fallback `__getattr__('b')`, returning `'missing:b'`.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Reddit"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 93,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-044",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Which call to `fn` raises a `TypeError` given its positional-only (`/`) and keyword-only (`*`) signature?",
+    "code_snippet": "def fn(a, /, b, *, c=3):\n    return a + b + c",
+    "options": [
+      "fn(1, 2, c=4)",
+      "fn(1, b=2, c=4)",
+      "fn(a=1, b=2, c=4)",
+      "fn(1, 2)"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Parameters before `/` (`a`) are positional-only and cannot be passed by keyword (`a=1` raises `TypeError`). Parameters between `/` and `*` (`b`) can be positional or keyword, and parameters after `*` (`c`) are keyword-only.",
+    "company_tags": [
+      "Microsoft",
+      "Dropbox",
+      "Twilio"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 94,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-045",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does `contextvars.ContextVar` print when a child `asyncio` task modifies it?",
+    "code_snippet": "import asyncio\nfrom contextvars import ContextVar\n\nreq_id = ContextVar(\"req_id\", default=\"none\")\n\nasync def child():\n    seen = req_id.get()\n    req_id.set(\"child\")\n    return seen\n\nasync def main():\n    req_id.set(\"parent\")\n    c = await asyncio.create_task(child())\n    return c, req_id.get()\n\nprint(asyncio.run(main()))",
+    "options": [
+      "('none', 'parent')",
+      "('parent', 'child')",
+      "('parent', 'parent')",
+      "('none', 'child')"
+    ],
+    "correct_option_index": 2,
+    "explanation": "`asyncio.create_task()` copies the current `contextvars.Context` for the new task. Therefore, `child()` initially sees `'parent'`, and calling `req_id.set('child')` mutates only the child task's copied context, leaving `main()`'s `req_id.get()` as `'parent'`.",
+    "company_tags": [
+      "Datadog",
+      "Stripe",
+      "Google"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 95,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-046",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Why does checking `x in target` scale better when `target` is a `set` rather than a `list`, and what constraint applies?",
+    "code_snippet": null,
+    "options": [
+      "`set` maintains elements in sorted order for O(log n) binary search; elements must be comparable",
+      "`set` uses open-addressing hash tables for O(1) average lookup (O(n) worst case on collisions) vs O(n) linear scan for `list`; elements must be hashable",
+      "`set` guarantees O(1) worst-case lookup via balanced trees; elements can be mutable if `__eq__` is defined",
+      "`set` stores elements in contiguous bitsets, using less memory than `list` for small collections"
+    ],
+    "correct_option_index": 1,
+    "explanation": "CPython `set` and `dict` use open-addressing hash tables, yielding O(1) expected membership checks (compared to O(n) linear scan on `list`), with O(n) worst case under pathological hash collisions. Keys/elements must be hashable (`__hash__` and `__eq__`).",
+    "company_tags": [
+      "Amazon",
+      "Meta",
+      "Microsoft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 96,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-047",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "In Python 3.10+ structural pattern matching, what does `classify(500)` return?",
+    "code_snippet": "OK = 200\n\ndef classify(code):\n    match code:\n        case OK:\n            return f\"matched:{OK}\"\n\nprint(classify(500))",
+    "options": [
+      "None",
+      "Raises SyntaxError",
+      "matched:500",
+      "matched:200"
+    ],
+    "correct_option_index": 2,
+    "explanation": "In a `match`/`case` statement, an unqualified name like `case OK:` is a capture pattern, NOT a value comparison against the global `OK`. It matches any subject (`500`), binds local variable `OK = 500`, and returns `'matched:500'` (dotted names like `Status.OK` are required for value patterns).",
+    "company_tags": [
+      "Google",
+      "Dropbox",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 97,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-048",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "How does zero-argument `super()` inside a Python 3 method know which class in the MRO to start searching after?",
+    "code_snippet": "class A:\n    def f(self): return \"A\"\nclass B(A):\n    def f(self): return \"B->\" + super().f()\nclass C(B):\n    pass\nprint(C().f())",
+    "options": [
+      "It checks `type(self)`, which would cause infinite recursion in `C().f()`",
+      "The compiler creates a `__class__` closure cell pointing to the defining class (`B`) and uses the first argument (`self`) to traverse `type(self).__mro__` starting after `B`",
+      "It resolves the parent class (`A`) statically at compile time, ignoring `C`'s MRO",
+      "It inspects the call stack at runtime using `sys._getframe()`"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Zero-argument `super()` is equivalent to `super(__class__, self)`, where `__class__` is a compiler-synthesized cell variable referencing the lexically enclosing class (`B`). It searches `type(self).__mro__` starting immediately after `B`, returning `'B->A'` without infinite recursion.",
+    "company_tags": [
+      "Microsoft",
+      "Google",
+      "Nvidia"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 98,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-049",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "What does the following `memoryview` code print?",
+    "code_snippet": "buf = bytearray(b\"hello\")\nmv = memoryview(buf)\nslice_mv = mv[1:4]\nslice_mv[:] = b\"XYZ\"\nprint(buf.decode(), slice_mv.readonly)",
+    "options": [
+      "hello True",
+      "hXYZo False",
+      "Raises TypeError because memoryview slices are immutable",
+      "hello False"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Slicing a `memoryview` creates a zero-copy view over the same underlying buffer rather than copying bytes. Because `bytearray` is writable, `slice_mv.readonly` is `False`, and assigning `b'XYZ'` through `slice_mv[:]` mutates `buf` in-place to `bytearray(b'hXYZo')`.",
+    "company_tags": [
+      "Cloudflare",
+      "Two Sigma",
+      "Databricks"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 99,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  },
+  {
+    "id": "mcq-python-programming-exp-050",
+    "topic_id": "mcq-python-programming",
+    "topic_name": "Python Language",
+    "topic_category": "SYNTAX_BASICS",
+    "question": "Which scenario will fail with `PicklingError` or `AttributeError` when using standard `pickle.dumps()`?",
+    "code_snippet": "import pickle\n\ndef outer():\n    def inner(x):\n        return x + 1\n    return inner\n\nclass TopLevel:\n    pass",
+    "options": [
+      "Pickling an instance of `TopLevel` with integer attributes",
+      "Pickling the function `outer` itself at module level",
+      "Pickling the returned `inner` function from `outer()` or a `lambda`",
+      "Pickling a nested `dict` containing `tuple` keys and `set` values"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Standard `pickle` serializes functions and classes by qualified module/name reference rather than bytecode. Local nested functions (like `inner`) and `lambda` functions cannot be resolved by top-level import lookup and raise `PicklingError` / `AttributeError`.",
+    "company_tags": [
+      "Uber",
+      "Databricks",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 100,
+    "created_at": "2026-11-28T09:02:57.616736+00:00",
+    "updated_at": "2026-11-28T09:02:57.616736+00:00"
+  }
+]

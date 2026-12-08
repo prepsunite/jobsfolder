@@ -1,0 +1,812 @@
+[
+  {
+    "id": "mcq-pseudo-code-exp-001",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "Using standard C/Java operator precedence, what does the following snippet print?",
+    "code_snippet": "int a = 5, b = 3;\nint res = (a & b == 1) + (a ^ b << 1);\nprint(res);",
+    "options": [
+      "3",
+      "7",
+      "12",
+      "13"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Equality (==) binds tighter than bitwise AND (&), so (a & b == 1) evaluates as (5 & (3 == 1)) = (5 & 0) = 0. Shift (<<) binds tighter than bitwise XOR (^), so (a ^ b << 1) evaluates as (5 ^ (3 << 1)) = (5 ^ 6) = 3. Total = 0 + 3 = 3.",
+    "company_tags": [
+      "TCS Digital",
+      "Infosys",
+      "Accenture"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 71,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-002",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "Assuming `calls` is passed by reference, what does the following code print?",
+    "code_snippet": "int solve(int n, int &calls) {\n  calls++;\n  if (n <= 1) return n;\n  if (n % 3 == 0) return solve(n / 3, calls) + 2;\n  return solve(n - 1, calls) + solve(n - 2, calls);\n}\nint calls = 0;\nint val = solve(5, calls);\nprint(val + \" \" + calls);",
+    "options": [
+      "7 7",
+      "7 9",
+      "8 9",
+      "9 11"
+    ],
+    "correct_option_index": 1,
+    "explanation": "solve(1)=1 (1 call), solve(0)=0 (1 call). solve(3)=solve(1)+2=3 (2 calls). solve(2)=solve(1)+solve(0)=1 (3 calls). solve(4)=solve(3)+solve(2)=4 (1+2+3=6 calls). solve(5)=solve(4)+solve(3)=4+3=7 with 1+6+2=9 total calls.",
+    "company_tags": [
+      "Amazon",
+      "DE Shaw",
+      "Goldman Sachs"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 72,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-003",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "In C/C++, assuming 4-byte `int`, what is the output of the pointer arithmetic snippet below?",
+    "code_snippet": "int arr[] = {10, 20, 30, 40, 50, 60};\nint *p = arr + 1;\nint *q = arr + 4;\np += 2;\nprint((*q - *p) + \" \" + (q - p));",
+    "options": [
+      "10 1",
+      "10 4",
+      "20 2",
+      "20 8"
+    ],
+    "correct_option_index": 0,
+    "explanation": "p starts at arr+1 (20) and advances by 2 to arr+3 (40). q points to arr+4 (50). Thus *q - *p = 50 - 40 = 10. Pointer subtraction (q - p) returns the element distance (4 - 3 = 1), not the byte offset.",
+    "company_tags": [
+      "Qualcomm",
+      "Cisco",
+      "Wipro"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 73,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-004",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "Assume `int8` is an 8-bit two's complement signed integer (wrapping on overflow) and `>>` performs arithmetic right shift. What is printed?",
+    "code_snippet": "int8 x = 100;\nint8 y = 50;\nint8 z = (int8)(x + y);\nint8 w = (int8)(z >> 1);\nprint(z + \" \" + w);",
+    "options": [
+      "150 75",
+      "-106 75",
+      "-106 -53",
+      "-106 -54"
+    ],
+    "correct_option_index": 2,
+    "explanation": "100 + 50 = 150 wraps in 8-bit two's complement to 150 - 256 = -106 (binary 10010110). Arithmetic right shift by 1 preserves the sign bit, yielding 11001011_2 = -53.",
+    "company_tags": [
+      "Nvidia",
+      "Qualcomm",
+      "Microsoft"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 74,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-005",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What is the final value of `total` printed by the following nested loop?",
+    "code_snippet": "int total = 0;\nfor (int i = 1; i <= 5; i++) {\n  for (int j = 1; j <= 5; j++) {\n    if (j == i) continue;\n    if (i + j > 6) break;\n    total += i * j;\n  }\n}\nprint(total);",
+    "options": [
+      "48",
+      "56",
+      "61",
+      "70"
+    ],
+    "correct_option_index": 1,
+    "explanation": "By row: i=1 adds 2+3+4+5=14; i=2 adds 2+6+8=16 (breaks at j=5); i=3 adds 3+6=9 (breaks at j=4); i=4 adds 4+8=12 (breaks at j=3); i=5 adds 5 (breaks at j=2). Total = 14+16+9+12+5 = 56.",
+    "company_tags": [
+      "Cognizant",
+      "Capgemini",
+      "TCS Digital"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 75,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-006",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What value does the following snippet print for `a = {2, 4, 4, 4, 7, 9}`?",
+    "code_snippet": "int bound(int a[], int n, int target) {\n  int l = 0, r = n;\n  while (l < r) {\n    int mid = l + (r - l) / 2;\n    if (a[mid] <= target) l = mid + 1;\n    else r = mid;\n  }\n  return l;\n}\nint a[] = {2, 4, 4, 4, 7, 9};\nprint(bound(a, 6, 4) - bound(a, 6, 3));",
+    "options": [
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "correct_option_index": 1,
+    "explanation": "bound() computes the first index where a[idx] > target (upper_bound). bound(a, 6, 4) returns 4 (index of 7) and bound(a, 6, 3) returns 1 (first 4). Their difference is 4 - 1 = 3, the count of 4s.",
+    "company_tags": [
+      "Google",
+      "Uber",
+      "Flipkart"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 76,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-007",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What string is printed after executing this two-pointer loop?",
+    "code_snippet": "char s[] = \"ab1cd2ef\";\nint l = 0, r = 7;\nwhile (l < r) {\n  if (isDigit(s[l])) { l++; continue; }\n  if (isDigit(s[r])) { r--; continue; }\n  swap(s[l], s[r]);\n  l++; r--;\n}\nprint(s);",
+    "options": [
+      "fe1dc2ba",
+      "fe2dc1ba",
+      "fe1cd2ba",
+      "ba1dc2fe"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Digits stay fixed while letters reverse in place: (0,7) swaps a<->f -> fb1cd2ea; (1,6) swaps b<->e -> fe1cd2ba; l=2 skips '1' to l=3; r=5 skips '2' to r=4; (3,4) swaps c<->d -> fe1dc2ba.",
+    "company_tags": [
+      "Accenture",
+      "Infosys",
+      "Paytm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 77,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-008",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "Two threads execute concurrently on a shared integer `count` initially equal to 10. Each statement decomposes into separate atomic load, compute, and store steps (`reg = count; reg = op(reg); count = reg;`) under sequential consistency. Which final value of `count` is IMPOSSIBLE under any interleaving?",
+    "code_snippet": "// Initial: count = 10\n// Thread A:\ncount = count + 5;\n\n// Thread B:\ncount = count * 2;",
+    "options": [
+      "15",
+      "20",
+      "25",
+      "35"
+    ],
+    "correct_option_index": 3,
+    "explanation": "If A finishes before B: (10+5)*2 = 30. If B finishes before A: (10*2)+5 = 25. If both load 10 before either stores: B stores 20 then A stores 15 (-> 15), or A stores 15 then B stores 20 (-> 20). Thus only {15, 20, 25, 30} are reachable; 35 is impossible.",
+    "company_tags": [
+      "Google",
+      "Microsoft",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 78,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-009",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "In JavaScript-style lexical/function scoping (`var` is function-scoped), what does the following code print?",
+    "code_snippet": "const fns = [];\nfor (var i = 0; i < 4; i++) {\n  fns.push(() => i * 2);\n}\nprint(fns[0]() + fns[3]());",
+    "options": [
+      "6",
+      "12",
+      "14",
+      "16"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Because `var i` creates a single shared variable binding rather than a per-iteration block binding, the loop finishes with i = 4. Both fns[0]() and fns[3]() evaluate 4 * 2 = 8, so 8 + 8 = 16.",
+    "company_tags": [
+      "Atlassian",
+      "Razorpay",
+      "Adobe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 79,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-010",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What is the tight asymptotic time complexity (in terms of `n`) of the following nested loop?",
+    "code_snippet": "for (int i = 2; i <= n; i = i * i) {\n  for (int j = 1; j < i; j++) {\n    ops++;\n  }\n}",
+    "options": [
+      "O(log log n)",
+      "O(n)",
+      "O(n log log n)",
+      "O(n log n)"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Although the outer loop runs O(log log n) times, the inner loop counts are 2 + 4 + 16 + 256 + ... up to <= n. Because each term squares the previous one, the sum is bounded by a constant multiple of its largest term <= n, giving Theta(n).",
+    "company_tags": [
+      "Google",
+      "DE Shaw",
+      "Sprinklr"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 80,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-011",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What value does `mystery(13)` return?",
+    "code_snippet": "int mystery(int g) {\n  int b = 0;\n  while (g > 0) {\n    b ^= g;\n    g >>= 1;\n  }\n  return b;\n}\nprint(mystery(13));",
+    "options": [
+      "6",
+      "8",
+      "9",
+      "11"
+    ],
+    "correct_option_index": 2,
+    "explanation": "This converts Gray code to binary: g=13 (b=13), g=6 (b=13^6=11), g=3 (b=11^3=8), g=1 (b=8^1=9), g=0 (stop). Output is 9.",
+    "company_tags": [
+      "Amazon",
+      "Goldman Sachs",
+      "TCS Digital"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 81,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-012",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What is printed after `f(a, 0, 4)` finishes mutating the array `a`?",
+    "code_snippet": "void f(int a[], int l, int r) {\n  if (l >= r) return;\n  a[l] += a[r];\n  f(a, l + 1, r - 1);\n  a[r] -= a[l];\n}\nint a[] = {2, 5, 7, 3, 4};\nf(a, 0, 4);\nprint(a[0] + \" \" + a[1] + \" \" + a[3] + \" \" + a[4]);",
+    "options": [
+      "6 8 -5 -2",
+      "6 8 -2 2",
+      "2 5 -5 -2",
+      "6 8 3 4"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Pre-recursion: f(0,4) sets a[0]=2+4=6; f(1,3) sets a[1]=5+3=8; f(2,2) returns. Unwinding post-recursion: f(1,3) sets a[3]=3-a[1]=3-8=-5; f(0,4) sets a[4]=4-a[0]=4-6=-2. Output: 6 8 -5 -2.",
+    "company_tags": [
+      "Microsoft",
+      "Adobe",
+      "Flipkart"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 82,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-013",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "Under IEEE-754 double-precision floating-point arithmetic, what does the following snippet print?",
+    "code_snippet": "double a = 0.1 + 0.2;\ndouble b = 0.25 + 0.5;\nint res = 0;\nif (a == 0.3) res += 1;\nif (b == 0.75) res += 2;\nif ((0.0 / 0.0) == (0.0 / 0.0)) res += 4;\nprint(res);",
+    "options": [
+      "0",
+      "2",
+      "3",
+      "7"
+    ],
+    "correct_option_index": 1,
+    "explanation": "0.1 and 0.2 are not exact in binary floating-point so 0.1 + 0.2 != 0.3. 0.25 (2^-2) and 0.5 (2^-1) are exact dyadic rationals, so b == 0.75 is true (+2). 0.0/0.0 produces NaN, and NaN == NaN is always false. Result is 2.",
+    "company_tags": [
+      "JP Morgan",
+      "Goldman Sachs",
+      "Oracle"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 83,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-014",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "On a 64-bit system using standard natural alignment (`char`: 1 byte, `int`: 4 bytes, `double`: 8 bytes) without struct packing, what does `sizeof(struct Packet)` evaluate to?",
+    "code_snippet": "struct Packet {\n  char flag;\n  int id;\n  char tag;\n  double weight;\n};",
+    "options": [
+      "14",
+      "16",
+      "24",
+      "32"
+    ],
+    "correct_option_index": 2,
+    "explanation": "flag is at offset 0 (1 byte) + 3 padding bytes; id is at offsets 4..7 (4 bytes); tag is at offset 8 (1 byte) + 7 padding bytes for 8-byte double alignment; weight is at offsets 16..23 (8 bytes). Total size is 24 bytes.",
+    "company_tags": [
+      "Nvidia",
+      "Microsoft",
+      "Cisco"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 84,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-015",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What does the following monotonic-stack snippet print?",
+    "code_snippet": "int a[] = {4, 2, 5, 1, 3};\nstack S;\nint sum = 0;\nfor (int x : a) {\n  while (!S.empty() && S.top() > x) {\n    sum += S.top();\n    S.pop();\n  }\n  S.push(x);\n}\nprint(sum + \" \" + S.size());",
+    "options": [
+      "9 2",
+      "11 2",
+      "11 3",
+      "15 1"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Push 4; x=2 pops 4 (sum=4), pushes 2; x=5 pushes 5; x=1 pops 5 (sum=9) and 2 (sum=11), pushes 1; x=3 pushes 3. Stack ends as [1, 3] (size 2) and sum = 11.",
+    "company_tags": [
+      "Amazon",
+      "Flipkart",
+      "Salesforce"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 85,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-016",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What integer does `dp(6)` return?",
+    "code_snippet": "int dp(int n) {\n  if (n <= 0) return 0;\n  if (n == 1) return 1;\n  int a = 0, b = 1;\n  for (int i = 2; i <= n; i++) {\n    int c = (i % 2 == 0) ? (b + 2 * a) : (b - a);\n    a = b;\n    b = c;\n  }\n  return b;\n}\nprint(dp(6));",
+    "options": [
+      "4",
+      "6",
+      "8",
+      "10"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Tracing (a, b): start (0,1); i=2 (even): c=1+0=1 -> (1,1); i=3 (odd): c=1-1=0 -> (1,0); i=4 (even): c=0+2=2 -> (0,2); i=5 (odd): c=2-0=2 -> (2,2); i=6 (even): c=2+4=6 -> (2,6). Returns 6.",
+    "company_tags": [
+      "DE Shaw",
+      "Uber",
+      "Adobe"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 86,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-017",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What value of `best` is printed by this sliding-window trace?",
+    "code_snippet": "int a[] = {3, 1, 2, 4, 1, 1, 1, 2};\nint l = 0, sum = 0, best = 0;\nfor (int r = 0; r < 8; r++) {\n  sum += a[r];\n  while (sum > 6) {\n    sum -= a[l];\n    l++;\n  }\n  best = max(best, r - l + 1);\n}\nprint(best);",
+    "options": [
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Early windows with sum <= 6 have max length 3 ([3,1,2] and [4,1,1]). At r=6, 4 is evicted leaving [1,1,1] (sum=3); at r=7, adding 2 gives [1,1,1,2] (sum=5 <= 6) of length 4.",
+    "company_tags": [
+      "Infosys",
+      "Paytm",
+      "Amazon"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 87,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-018",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "Two consumer threads (C1, C2) and one producer thread (P) share a queue `q` guarded by mutex `m` and condition variable `cv`. What failure can occur if P pushes 1 item and calls `notify_all(cv)`?",
+    "code_snippet": "// Consumer threads C1 and C2:\nlock(m);\nif (q.empty()) {\n  wait(cv, m);\n}\nitem = q.pop();\nunlock(m);",
+    "options": [
+      "Deadlock because notify_all cannot wake two threads",
+      "Queue underflow when the second woken consumer pops an empty queue",
+      "Mutex corruption because wait(cv, m) does not reacquire m",
+      "Producer starvation because C1 never unlocks m"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Using `if` instead of `while` fails to re-check `q.empty()` after waking. C1 acquires `m` first, pops the single item, and unlocks `m`. C2 then acquires `m`, resumes right after `wait()`, and calls `q.pop()` on an empty queue.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Uber"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 88,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-019",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What decimal value is printed after the following bitmask operations?",
+    "code_snippet": "int mask = 0;\nfor (int i = 0; i < 5; i++) {\n  mask |= (1 << i);\n}\nmask &= ~(1 << 2);\nmask ^= (1 << 4) | (1 << 0);\nprint(mask);",
+    "options": [
+      "8",
+      "10",
+      "14",
+      "26"
+    ],
+    "correct_option_index": 1,
+    "explanation": "The loop sets bits 0..4 (11111_2 = 31). Clearing bit 2 leaves 11011_2 = 27. XORing with (16 | 1) = 10001_2 flips bits 4 and 0, giving 01010_2 = 10.",
+    "company_tags": [
+      "TCS Digital",
+      "Wipro",
+      "Capgemini"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 89,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-020",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What value does `f(41)` return in the nested recursive function below?",
+    "code_snippet": "int f(int n) {\n  if (n > 50) return n - 4;\n  return f(f(n + 7));\n}\nprint(f(41));",
+    "options": [
+      "47",
+      "48",
+      "49",
+      "51"
+    ],
+    "correct_option_index": 2,
+    "explanation": "f(41) = f(f(48)). Now f(48) = f(f(55)) = f(51) = 47. Thus f(41) = f(47) = f(f(54)) = f(50) = f(f(57)) = f(53) = 49.",
+    "company_tags": [
+      "Google",
+      "DE Shaw",
+      "Atlassian"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 90,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-021",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What does the following matrix manipulation snippet print?",
+    "code_snippet": "int m[3][3] = {{1,2,3},{4,5,6},{7,8,9}};\nfor (int i = 0; i < 3; i++) {\n  for (int j = 0; j < 3; j++) {\n    swap(m[i][j], m[j][i]);\n  }\n}\nprint(m[0][1] + \" \" + m[1][0] + \" \" + m[2][0]);",
+    "options": [
+      "2 4 7",
+      "4 2 3",
+      "4 4 3",
+      "2 2 7"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Because j starts from 0 rather than i, every off-diagonal pair (m[i][j], m[j][i]) is swapped twice—once when i < j and again when i > j—leaving the matrix unchanged. Thus m[0][1]=2, m[1][0]=4, m[2][0]=7.",
+    "company_tags": [
+      "Accenture",
+      "Cognizant",
+      "Infosys"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 91,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-022",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "After running Lomuto partition on `a = {8, 3, 6, 2, 5, 4}`, what does the snippet print?",
+    "code_snippet": "int partition(int a[], int l, int r) {\n  int pivot = a[r], i = l;\n  for (int j = l; j < r; j++) {\n    if (a[j] <= pivot) {\n      swap(a[i], a[j]);\n      i++;\n    }\n  }\n  swap(a[i], a[r]);\n  return i;\n}\nint a[] = {8, 3, 6, 2, 5, 4};\nint p = partition(a, 0, 5);\nprint(p + \" \" + a[0] + \" \" + a[3] + \" \" + a[5]);",
+    "options": [
+      "2 3 8 6",
+      "2 2 6 8",
+      "3 3 8 5",
+      "2 3 5 8"
+    ],
+    "correct_option_index": 0,
+    "explanation": "With pivot=4: j=1 (3<=4) swaps a[0],a[1] -> {3,8,6,2,5,4}, i=1; j=3 (2<=4) swaps a[1],a[3] -> {3,2,6,8,5,4}, i=2. Final swap(a[2],a[5]) yields {3,2,4,8,5,6} with p=2. Thus p=2, a[0]=3, a[3]=8, a[5]=6.",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Razorpay"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 92,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-023",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What index is printed when the fast and slow pointers first meet?",
+    "code_snippet": "int next[] = {2, 4, 1, 0, 3};\nint slow = 0, fast = 0;\ndo {\n  slow = next[slow];\n  fast = next[next[fast]];\n} while (slow != fast);\nprint(slow);",
+    "options": [
+      "0",
+      "1",
+      "2",
+      "4"
+    ],
+    "correct_option_index": 0,
+    "explanation": "The pointers traverse the 5-cycle 0 -> 2 -> 1 -> 4 -> 3 -> 0. Step pairs (slow, fast): (2,1), (1,3), (4,2), (3,4), (0,0). They first meet at index 0.",
+    "company_tags": [
+      "Flipkart",
+      "Oracle",
+      "TCS Digital"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 93,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-024",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What is the tight asymptotic time complexity of `rec(n)`?",
+    "code_snippet": "void rec(int n) {\n  if (n <= 1) return;\n  for (int i = 1; i <= n; i *= 2) {\n    // O(1) work\n  }\n  rec(n / 2);\n  rec(n / 2);\n}",
+    "options": [
+      "O(log^2 n)",
+      "O(n)",
+      "O(n log n)",
+      "O(n log^2 n)"
+    ],
+    "correct_option_index": 1,
+    "explanation": "The loop does Theta(log n) work per call, giving T(n) = 2T(n/2) + Theta(log n). Since log n = O(n^(1 - eps)) relative to n^(log_2 2) = n, Master Theorem Case 1 yields T(n) = Theta(n).",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Sprinklr"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 94,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-025",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What is the final `lps` array computed for the pattern `\"ababaca\"`?",
+    "code_snippet": "string p = \"ababaca\";\nint lps[7] = {0};\nint len = 0, i = 1;\nwhile (i < 7) {\n  if (p[i] == p[len]) { lps[i++] = ++len; }\n  else if (len != 0) { len = lps[len - 1]; }\n  else { lps[i++] = 0; }\n}",
+    "options": [
+      "[0, 0, 1, 2, 3, 0, 1]",
+      "[0, 0, 1, 2, 3, 1, 2]",
+      "[0, 1, 1, 2, 3, 0, 1]",
+      "[0, 0, 1, 2, 0, 1, 2]"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Matches build [0, 0, 1, 2, 3] for \"ababa\". At i=5 ('c' != p[3]='b'), len falls back via lps[2]=1 ('c' != p[1]='b') then lps[0]=0, setting lps[5]=0. At i=6 ('a' == p[0]), lps[6]=1.",
+    "company_tags": [
+      "Salesforce",
+      "Adobe",
+      "Amazon"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 95,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-026",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "In C++ virtual dispatch semantics, what does the following snippet print?",
+    "code_snippet": "class Base {\npublic:\n  virtual int val() { return 10; }\n  int compute() { return val() * 2; }\n};\nclass Derived : public Base {\npublic:\n  int val() override { return 25; }\n};\nDerived d;\nBase b = d;\nBase* p = &d;\nprint(b.compute() + \" \" + p->compute());",
+    "options": [
+      "20 20",
+      "20 50",
+      "50 20",
+      "50 50"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`Base b = d` slices `d` into a `Base` object, so `b.compute()` calls `Base::val()` (10 * 2 = 20). `Base* p = &d` preserves the `Derived` dynamic type, so `p->compute()` dispatches `val()` to `Derived::val()` (25 * 2 = 50).",
+    "company_tags": [
+      "Microsoft",
+      "Nvidia",
+      "Goldman Sachs"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 96,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-027",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "What value of `ans` is printed by the following prefix-modulo loop?",
+    "code_snippet": "int a[] = {4, 5, 0, -2, -3, 1};\nint k = 5, prefix = 0, ans = 0;\nmap<int, int> cnt;\ncnt[0] = 1;\nfor (int x : a) {\n  prefix = ((prefix + x) % k + k) % k;\n  ans += cnt[prefix];\n  cnt[prefix]++;\n}\nprint(ans);",
+    "options": [
+      "5",
+      "6",
+      "7",
+      "8"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Remainders modulo 5 after each element: 4 (ans+=0), 4 (ans+=1 -> 1), 4 (ans+=2 -> 3), 2 (ans+=0 -> 3), 4 (ans+=3 -> 6), 0 (ans+=1 -> 7). Total subarrays divisible by 5 is 7.",
+    "company_tags": [
+      "Uber",
+      "Flipkart",
+      "Paytm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 97,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-028",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "Assuming every POSIX `fork()` succeeds and output is immediately flushed on `print`, how many times is `\"Hi\"` printed in total across all processes?",
+    "code_snippet": "int main() {\n  fork();\n  if (fork() == 0) {\n    fork();\n  }\n  print(\"Hi\");\n}",
+    "options": [
+      "4",
+      "6",
+      "8",
+      "12"
+    ],
+    "correct_option_index": 1,
+    "explanation": "First fork() yields 2 processes (P0, P1). Second fork() creates 2 children (P2, P3) that enter the `if` branch, while P0 and P1 skip it. Inside `if`, P2 and P3 each fork once (creating P4, P5). Total = 6 processes printing \"Hi\".",
+    "company_tags": [
+      "Cisco",
+      "Qualcomm",
+      "Amazon"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 98,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-029",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "After executing the ring-buffer operations below, what does `print` output?",
+    "code_snippet": "int q[5], head = 0, tail = 0;\nvoid push(int x) { q[tail] = x; tail = (tail + 1) % 5; }\nint pop() { int v = q[head]; head = (head + 1) % 5; return v; }\n\npush(10); push(20); push(30);\npop(); pop();\npush(40); push(50); push(60);\nprint(head + \" \" + tail + \" \" + q[0]);",
+    "options": [
+      "2 0 10",
+      "2 1 60",
+      "3 1 60",
+      "2 1 10"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Three pushes put 10,20,30 at indices 0,1,2 (tail=3). Two pops advance head to 2. Next three pushes write 40 at q[3], 50 at q[4], and wrap tail=0 to overwrite q[0]=60 (tail=1). Output: 2 1 60.",
+    "company_tags": [
+      "Wipro",
+      "Capgemini",
+      "JP Morgan"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 99,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  },
+  {
+    "id": "mcq-pseudo-code-exp-030",
+    "topic_id": "mcq-pseudo-code",
+    "topic_name": "Campus OA Pseudo-Code",
+    "topic_category": "PSEUDO_CODE",
+    "question": "In this Disjoint Set Union implementation with path compression, what does `print` output immediately after `unite(3, 5)`?",
+    "code_snippet": "int parent[] = {0, 1, 2, 3, 4, 5};\nint find(int x) {\n  if (parent[x] != x) parent[x] = find(parent[x]);\n  return parent[x];\n}\nvoid unite(int a, int b) {\n  int ra = find(a), rb = find(b);\n  if (ra != rb) parent[rb] = ra;\n}\nunite(0, 1); unite(2, 3); unite(1, 3);\nunite(4, 5); unite(3, 5);\nprint(parent[3] + \" \" + parent[5]);",
+    "options": [
+      "0 0",
+      "0 4",
+      "2 0",
+      "2 4"
+    ],
+    "correct_option_index": 1,
+    "explanation": "After unite(0,1), unite(2,3), unite(1,3), parent=[0,0,0,2,4,5]. After unite(4,5), parent[5]=4. In unite(3,5), find(3) compresses parent[3] directly to 0, while find(5) returns 4 and unite sets parent[4]=0 without touching parent[5]. Thus parent[3]=0 and parent[5]=4.",
+    "company_tags": [
+      "Google",
+      "Atlassian",
+      "Uber"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 100,
+    "created_at": "2026-11-28T09:02:57.526892+00:00",
+    "updated_at": "2026-11-28T09:02:57.526892+00:00"
+  }
+]

@@ -1,0 +1,1352 @@
+[
+  {
+    "id": "mcq-c-programming-exp-001",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What is the output of the following C program?",
+    "code_snippet": "#include <stdio.h>\n\nint main(void) {\n    int a[3][4] = {\n        {1, 2, 3, 4},\n        {5, 6, 7, 8},\n        {9, 10, 11, 12}\n    };\n    int (*p)[4] = &a[1];\n    printf(\"%d\\n\", (*p)[2] + *(*(p + 1) + 1));\n    return 0;\n}",
+    "options": [
+      "15",
+      "17",
+      "16",
+      "18"
+    ],
+    "correct_option_index": 1,
+    "explanation": "p has type int (*)[4] and points to row a[1] ({5, 6, 7, 8}). (*p)[2] accesses a[1][2] = 7. (p + 1) advances by one 4-int row to &a[2], so *(p + 1) decays to &a[2][0], and *(*(p + 1) + 1) accesses a[2][1] = 10. Thus 7 + 10 = 17.",
+    "company_tags": [
+      "Qualcomm",
+      "NVIDIA",
+      "Microsoft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 51,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-002",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Assuming C99/C11 VLA support and a 4-byte int, what does the following program print?",
+    "code_snippet": "#include <stdio.h>\n\nint main(void) {\n    int n = 4;\n    size_t a = sizeof(n++);\n    size_t b = sizeof(int[n++]);\n    printf(\"%d %zu %zu\\n\", n, a, b);\n    return 0;\n}",
+    "options": [
+      "5 4 16",
+      "4 4 16",
+      "6 4 20",
+      "5 4 20"
+    ],
+    "correct_option_index": 0,
+    "explanation": "In sizeof(n++), the operand is not a Variable Length Array (VLA), so n++ is unevaluated, leaving n = 4 and a = 4. In sizeof(int[n++]), int[n++] is a VLA because n++ is not an integer constant expression; per C99/C11 6.5.3.4p2, sizeof evaluates the VLA size expression, yielding 4 * 4 = 16 for b and incrementing n to 5.",
+    "company_tags": [
+      "Google",
+      "Apple",
+      "Cisco"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 52,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-003",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "On a 64-bit platform with natural alignment (char: 1, int: 4, double: 8), what is sizeof(struct Record)?",
+    "code_snippet": "struct Record {\n    char a;\n    double b;\n    char c;\n    int d;\n};",
+    "options": [
+      "14",
+      "16",
+      "32",
+      "24"
+    ],
+    "correct_option_index": 3,
+    "explanation": "a is at offset 0 (1 byte), followed by 7 bytes of padding so double b aligns at offset 8 (8 bytes, ending at 16). c is at offset 16 (1 byte), followed by 3 bytes of padding so int d aligns at offset 20 (4 bytes, ending at 24). Total size 24 is already a multiple of the struct's 8-byte alignment.",
+    "company_tags": [
+      "Amazon",
+      "Meta",
+      "Intel"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 53,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-004",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Assume a 32-bit int and a 16-bit unsigned short. What does the following code print?",
+    "code_snippet": "#include <stdio.h>\n\nint main(void) {\n    unsigned short a = 1;\n    int b = -2;\n    if (a < b) {\n        printf(\"A\\n\");\n    } else {\n        printf(\"B\\n\");\n    }\n    return 0;\n}",
+    "options": [
+      "B",
+      "A",
+      "Undefined behavior",
+      "Compilation error due to signed/unsigned comparison"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Because all values of a 16-bit unsigned short (0..65535) are representable in a 32-bit signed int, integer promotion converts 'a' to signed int (1), NOT unsigned int. Comparing 1 < -2 yields false, so 'B' is printed.",
+    "company_tags": [
+      "Google",
+      "Qualcomm",
+      "ARM"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 54,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-005",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What is the output of the following C code using pointers to arrays of function pointers?",
+    "code_snippet": "#include <stdio.h>\n\nint add(int a, int b) { return a + b; }\nint mul(int a, int b) { return a * b; }\n\nint main(void) {\n    int (*ops[2])(int, int) = {add, mul};\n    int (*(*p)[2])(int, int) = &ops;\n    printf(\"%d\\n\", (*p)[1](3, 4) + (*p)[0](2, 5));\n    return 0;\n}",
+    "options": [
+      "17",
+      "19",
+      "21",
+      "Compilation error in declaration of p"
+    ],
+    "correct_option_index": 1,
+    "explanation": "ops is an array of 2 function pointers int (*)(int, int), and p is a pointer to such a 2-element array initialized to &ops. (*p)[1](3, 4) invokes mul(3, 4) = 12, and (*p)[0](2, 5) invokes add(2, 5) = 7, giving 12 + 7 = 19.",
+    "company_tags": [
+      "Microsoft",
+      "Cisco",
+      "Adobe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 55,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-006",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What does calling f(3) print in the following program?",
+    "code_snippet": "#include <stdio.h>\n\nint f(int n) {\n    static int s = 0;\n    if (n <= 0) return s;\n    s += n;\n    int r = f(n - 1);\n    return r + s;\n}\n\nint main(void) {\n    printf(\"%d\\n\", f(3));\n    return 0;\n}",
+    "options": [
+      "12",
+      "18",
+      "24",
+      "20"
+    ],
+    "correct_option_index": 2,
+    "explanation": "s has static storage duration shared across all recursive calls. Before reaching the base case f(0), s accumulates 3 + 2 + 1 = 6. f(0) returns 6, then each unwinding frame adds the current s (6): f(1) returns 6 + 6 = 12, f(2) returns 12 + 6 = 18, and f(3) returns 18 + 6 = 24.",
+    "company_tags": [
+      "Amazon",
+      "Oracle",
+      "Samsung"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 56,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-007",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "For any unsigned integer input x, what does the function mystery(x) return?",
+    "code_snippet": "unsigned int mystery(unsigned int x) {\n    unsigned int r = 0;\n    while (x) {\n        r ^= x & (~x + 1U);\n        x &= x - 1U;\n    }\n    return r;\n}",
+    "options": [
+      "The parity (0 or 1) of set bits in x",
+      "Only the highest set bit of x",
+      "The bitwise complement ~x",
+      "The original value x"
+    ],
+    "correct_option_index": 3,
+    "explanation": "x & (~x + 1U) isolates the lowest set bit of x (equivalent to x & -x in unsigned arithmetic), and x &= x - 1U clears that lowest set bit. XORing each distinct set bit once into r reconstructs the exact original value x.",
+    "company_tags": [
+      "NVIDIA",
+      "Google",
+      "Qualcomm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 57,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-008",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "On a 64-bit LP64 system (where pointers are 8 bytes), what does this code output?",
+    "code_snippet": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[] = \"ab\\0c\";\n    char *b = \"ab\\0c\";\n    printf(\"%zu %zu %zu %zu\\n\", sizeof(a), strlen(a), sizeof(b), strlen(b));\n    return 0;\n}",
+    "options": [
+      "5 2 8 2",
+      "5 4 8 4",
+      "3 2 8 2",
+      "5 2 5 2"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Array a holds {'a', 'b', '\\0', 'c', '\\0'}, so sizeof(a) is 5 bytes. b is a char* pointer, so sizeof(b) is 8 bytes on a 64-bit system. strlen() stops at the first NUL byte '\\0' for both, returning 2.",
+    "company_tags": [
+      "Microsoft",
+      "Cisco",
+      "VMware"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 58,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-009",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What is the output of the following code utilizing a function-like macro?",
+    "code_snippet": "#include <stdio.h>\n#define MAX(a, b) ((a) > (b) ? (a) : (b))\n\nint main(void) {\n    int x = 3, y = 5;\n    int z = MAX(++x, y++);\n    printf(\"%d %d %d\\n\", x, y, z);\n    return 0;\n}",
+    "options": [
+      "4 6 5",
+      "4 7 6",
+      "5 7 6",
+      "Undefined behavior due to unsequenced increments"
+    ],
+    "correct_option_index": 1,
+    "explanation": "The macro expands to ((++x) > (y++) ? (++x) : (y++)). The condition evaluates ++x (x becomes 4, value 4) and y++ (value 5, y becomes 6). Since 4 > 5 is false and ?: has a sequence point after the condition, only the false branch (y++) runs, returning 6 and incrementing y to 7. Thus x=4, y=7, z=6.",
+    "company_tags": [
+      "Amazon",
+      "Broadcom",
+      "Intel"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 59,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-010",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Why does standard C forbid implicitly assigning a `char **` to a `const char **` parameter?",
+    "code_snippet": "void inspect(const char **pp) { /* ... */ }\n\nint main(void) {\n    char *p = NULL;\n    inspect(&p); /* constraint violation / warning */\n    return 0;\n}",
+    "options": [
+      "Because `const char *` has a larger representation than `char *`",
+      "Because C forbids taking the address of a pointer variable",
+      "Because otherwise `inspect` could store a pointer to a `const char` (like a string literal) into `p`, allowing non-const modification through `p` without a cast",
+      "Because `const` qualifiers only apply to top-level pointers in function parameters"
+    ],
+    "correct_option_index": 2,
+    "explanation": "If char ** converted implicitly to const char **, inspect could execute `*pp = \"immutable\";`, silently pointing the caller's non-const `char *p` at a read-only string literal and breaking const-safety without any explicit cast.",
+    "company_tags": [
+      "Google",
+      "Apple",
+      "Meta"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 60,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-011",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Under C11 strict aliasing rules (6.5p7) with aggressive optimization (-O2 -fstrict-aliasing), which function is strictly standard-conforming for inspecting the raw bits of a float?",
+    "code_snippet": "// Option A\nuint32_t bits_a(float *f) { return *(uint32_t *)f; }\n\n// Option B\nuint32_t bits_b(float f) {\n    uint32_t u;\n    memcpy(&u, &f, sizeof(u));\n    return u;\n}",
+    "options": [
+      "Only bits_a is valid; memcpy triggers strict aliasing UB",
+      "Neither is valid; only casting float* to volatile uint32_t* is standard-conforming",
+      "Both bits_a and bits_b are strictly conforming in C11",
+      "Only bits_b is valid; bits_a violates strict aliasing by accessing a float object through an incompatible uint32_t lvalue"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Reading a float through a uint32_t* violates strict aliasing (C11 6.5p7), allowing optimizing compilers to assume the pointers cannot alias and reorder/elide writes. memcpy (or accessing bytes via unsigned char*) is explicitly permitted and modern compilers optimize fixed-size memcpy into a register move.",
+    "company_tags": [
+      "NVIDIA",
+      "Google",
+      "LLVM/Apple"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 61,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-012",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Which statement accurately classifies the behavior of expressions E1, E2, and E3 in ISO C11?",
+    "code_snippet": "int g = 0;\nint inc(void) { return ++g; }\nint mul(void) { return g *= 2; }\n\nvoid test(int i) {\n    int E1 = i++ + i++;\n    int E2 = inc() + mul();\n    int E3 = (i++, i + 1);\n}",
+    "options": [
+      "E1 is undefined, E2 is unspecified (order of inc() vs mul()), E3 is well-defined",
+      "E1 is unspecified, E2 is undefined, E3 is well-defined",
+      "E1 is undefined, E2 is undefined, E3 is unspecified",
+      "All three are undefined behavior in C11"
+    ],
+    "correct_option_index": 0,
+    "explanation": "E1 modifies scalar object `i` twice without sequencing, causing Undefined Behavior. E2 calls two functions whose executions are indeterminately sequenced (they do not interleave, so no UB), making the call order Unspecified Behavior. E3 uses the comma operator, which enforces a sequence point, so it is well-defined.",
+    "company_tags": [
+      "Google",
+      "Microsoft",
+      "Oracle"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 62,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-013",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "According to the C standard, what is the status of automatic variables `x` and `y` after `longjmp` returns to `setjmp`?",
+    "code_snippet": "#include <setjmp.h>\n#include <stdio.h>\n\nstatic jmp_buf env;\n\nint main(void) {\n    int x = 1;\n    volatile int y = 1;\n    if (setjmp(env) == 0) {\n        x = 2;\n        y = 2;\n        longjmp(env, 1);\n    }\n    printf(\"%d %d\\n\", x, y);\n    return 0;\n}",
+    "options": [
+      "Both x and y are guaranteed to be 2",
+      "y is guaranteed to be 2, while x has an indeterminate value (and accessing x is undefined behavior)",
+      "Both x and y are rolled back to 1",
+      "x is guaranteed to be 2, while y has an indeterminate value"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Per C11 7.13.2.1p3, non-volatile automatic variables in the function calling setjmp that are modified between setjmp and longjmp have indeterminate values (e.g., if held in registers restored by longjmp). Only volatile-qualified automatic variables like `y` are guaranteed to retain their updated value.",
+    "company_tags": [
+      "Apple",
+      "Qualcomm",
+      "Cisco"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 63,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-014",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Given the C99/C11 flexible array member struct below, which statement is TRUE?",
+    "code_snippet": "struct Packet {\n    uint32_t len;\n    uint8_t payload[];\n};\n\nstruct Packet *p1 = malloc(sizeof(*p1) + 10);\np1->len = 10;\nmemcpy(p1->payload, \"0123456789\", 10);\nstruct Packet p2 = *p1;",
+    "options": [
+      "sizeof(struct Packet) is always 4 + 1 (includes a dummy 1-byte array element)",
+      "p2 receives a copy of both p1->len and the 10-byte payload",
+      "Struct assignment `p2 = *p1` copies only `len` (and any padding before `payload`), ignoring the flexible array member elements",
+      "Taking `sizeof(p1->payload)` evaluates to 10 at runtime"
+    ],
+    "correct_option_index": 2,
+    "explanation": "In C11 6.7.2.1p18, a flexible array member is ignored by `sizeof` (except for trailing padding as if the array were omitted) and is NOT copied during struct assignment or passed by value. `sizeof(p1->payload)` is a constraint violation (incomplete type).",
+    "company_tags": [
+      "Meta",
+      "Broadcom",
+      "Juniper"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 64,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-015",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What happens if `shift_add` is compiled with `-O2` and invoked as shown in `main`?",
+    "code_snippet": "void shift_add(int n, int * restrict dst, const int * restrict src) {\n    for (int i = 0; i < n; i++) {\n        dst[i] = src[i] + 1;\n    }\n}\n\nint main(void) {\n    int a[5] = {1, 2, 3, 4, 5};\n    shift_add(4, a + 1, a);\n    return 0;\n}",
+    "options": [
+      "The compiler automatically falls back to a backward loop so `a` becomes {1, 2, 3, 4, 5}",
+      "It is well-defined because `src` is `const`-qualified",
+      "It fails to compile because `a + 1` and `a` share the same base array",
+      "The call violates the `restrict` contract, resulting in Undefined Behavior (for example, vectorized loads/stores producing corrupted results)"
+    ],
+    "correct_option_index": 3,
+    "explanation": "`restrict` is a programmer promise that objects modified through `dst` are not also accessed through `src` during the function execution. Since `dst[0..3]` (`a[1..4]`) overlaps `src[0..3]` (`a[0..3]`) and `dst` is modified, passing overlapping pointers causes Undefined Behavior, letting the optimizer vectorize or reorder reads/writes unsafely.",
+    "company_tags": [
+      "NVIDIA",
+      "Intel",
+      "ARM"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 65,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-016",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "In C11 `<stdatomic.h>`, Thread 1 writes `data = 42;` then `atomic_store_explicit(&ready, 1, memory_order_release);`. Thread 2 spins on `while (!atomic_load_explicit(&ready, memory_order_relaxed));` and then reads `data`. Is Thread 2 guaranteed to observe `data == 42`?",
+    "code_snippet": "// Shared: int data = 0; atomic_int ready = 0;\n// Thread 1:\ndata = 42;\natomic_store_explicit(&ready, 1, memory_order_release);\n\n// Thread 2:\nwhile (!atomic_load_explicit(&ready, memory_order_relaxed));\nint val = data;",
+    "options": [
+      "No, because `memory_order_relaxed` on Thread 2 does NOT pair with `memory_order_release` to synchronize-with Thread 1 (a `memory_order_acquire` load is required), creating a data race on `data`",
+      "Yes, because `memory_order_release` on Thread 1 alone establishes a happens-before edge",
+      "Yes, as long as `data` is declared `volatile int`",
+      "No, unless `data` is also written using `memory_order_seq_cst`"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Release-acquire synchronization requires BOTH a release store on the writer AND an acquire (or seq_cst/consume) load on the reader reading that value. Using `memory_order_relaxed` in Thread 2 fails to form a synchronizes-with relationship, leaving the read of non-atomic `data` as a C11 data race (Undefined Behavior).",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Apple"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 66,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-017",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Why is `volatile int counter = 0;` insufficient for two threads concurrently executing `counter++;` on a multicore CPU?",
+    "code_snippet": "volatile int counter = 0;\n// Executed concurrently by 2 threads, 100000 times each:\ncounter++;",
+    "options": [
+      "`volatile` prevents compiler optimizations across threads, so `counter++` is atomic on x86-64",
+      "`volatile` only prevents the compiler from caching or eliding accesses to `counter`; it does NOT make read-modify-write atomic and does NOT emit memory barriers for cross-thread ordering",
+      "`volatile` forces every increment to use a hardware `LOCK XADD` instruction, but causes cache thrashing",
+      "`volatile` makes `counter++` atomic for `int`, though not for `long long`"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`volatile` is intended for memory-mapped I/O and signal/setjmp boundaries, not inter-thread synchronization. `counter++` still compiles to separate load, increment, and store instructions, causing lost updates and a formal data race (Undefined Behavior) in C11.",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Qualcomm"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 67,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-018",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "In a POSIX C program, why is calling `malloc()` or `printf()` inside a `SIGINT` signal handler dangerous?",
+    "code_snippet": "void handle_sigint(int sig) {\n    printf(\"Caught signal %d\\n\", sig); // Unsafe!\n}",
+    "options": [
+      "Signal handlers run in kernel space where user-space heap functions do not exist",
+      "Signal handlers have a fixed 64-byte stack limit that `printf` exceeds",
+      "If `SIGINT` interrupts the main thread while it holds internal `stdio` or heap allocator locks, calling `printf`/`malloc` again in the handler can self-deadlock or corrupt internal state",
+      "`printf` cannot format integers inside a function taking `int sig`"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Asynchronous signals interrupt execution at arbitrary points, including inside non-reentrant functions holding internal mutexes (like `malloc`'s arena lock or `stdout`'s `FILE` lock). Only async-signal-safe functions (e.g., `write`, `_exit`) or setting a `volatile sig_atomic_t` flag are safe inside a signal handler.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Databricks"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 68,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-019",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What is the critical defect in the following dynamic array resizing snippet?",
+    "code_snippet": "int *buf = malloc(10 * sizeof(*buf));\n/* ... populate buf ... */\nbuf = realloc(buf, 1000000000ULL * sizeof(*buf));\nif (!buf) {\n    perror(\"realloc failed\");\n    return -1;\n}",
+    "options": [
+      "`realloc` always frees `buf` even when allocation fails, causing a double-free later",
+      "`sizeof(*buf)` evaluates to `sizeof(int *)` instead of `sizeof(int)`",
+      "`realloc` cannot grow buffers larger than `INT_MAX` bytes",
+      "If `realloc` fails and returns `NULL`, overwriting `buf` directly leaks the original allocated block because its pointer is lost while `realloc` leaves the original block allocated"
+    ],
+    "correct_option_index": 3,
+    "explanation": "When `realloc` fails, it returns `NULL` and leaves the original memory block intact and unfreed. Assigning the return value directly back to `buf` loses the only pointer to the original block, leaking memory. Always assign to a temporary pointer `tmp = realloc(buf, ...)` first.",
+    "company_tags": [
+      "Microsoft",
+      "Amazon",
+      "Oracle"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 69,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-020",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "When the following POSIX C program is executed with stdout redirected to a file (`./a.out > out.txt`), how many times does `\"Hello\"` appear in `out.txt`?",
+    "code_snippet": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void) {\n    printf(\"Hello\");\n    fork();\n    printf(\" World\\n\");\n    return 0;\n}",
+    "options": [
+      "Twice, because `stdout` is block-buffered when redirected to a file, so `fork()` duplicates the unflushed `\"Hello\"` buffer into the child process",
+      "Once, because `printf` flushes immediately to the OS kernel",
+      "Zero times, because `fork()` discards `stdio` buffers",
+      "Twice only if `fork()` fails"
+    ],
+    "correct_option_index": 0,
+    "explanation": "When `stdout` is redirected to a file, `stdio` defaults to full (block) buffering. Because there is no `'\\n'` or `fflush(stdout)` before `fork()`, `\"Hello\"` sits in the user-space `FILE` buffer and is duplicated into the child process's address space, causing both parent and child to output `\"Hello World\\n\"`.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Stripe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 70,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-021",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What does the following C program print?",
+    "code_snippet": "#include <stdio.h>\n\nint main(void) {\n    int a = 2, b = 3;\n    int c = (a += 3, b *= a, a + b);\n    printf(\"%d %d %d\\n\", a, b, c);\n    return 0;\n}",
+    "options": [
+      "5 6 11",
+      "5 15 20",
+      "2 15 17",
+      "5 15 15"
+    ],
+    "correct_option_index": 1,
+    "explanation": "The comma operator evaluates operands strictly left to right with a sequence point after each operand, returning the value of the last operand. First `a` becomes 5; then `b *= 5` sets `b` to 15; finally `a + b` evaluates to 5 + 15 = 20, which is assigned to `c`.",
+    "company_tags": [
+      "Oracle",
+      "Cisco",
+      "Qualcomm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 71,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-022",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What happens when the following C code is compiled and executed?",
+    "code_snippet": "#include <stdio.h>\n\nint main(void) {\n    int x = 2;\n    switch (x) {\n        int y = 10;\n        case 2:\n            printf(\"%d\\n\", y);\n            break;\n    }\n    return 0;\n}",
+    "options": [
+      "It prints 10",
+      "It prints 0 reliably per the C standard",
+      "It compiles, `y` is in scope at `case 2`, its initialization `= 10` is skipped, and reading `y` accesses an indeterminate value (Undefined Behavior)",
+      "It fails to compile because declarations are illegal inside a `switch` block"
+    ],
+    "correct_option_index": 2,
+    "explanation": "The compound body of a `switch` allows declarations before the first `case` label, so `y` is in scope in `case 2`. However, jumping directly to `case 2` bypasses the initializer `= 10`, leaving automatic variable `y` uninitialized (indeterminate).",
+    "company_tags": [
+      "Microsoft",
+      "Google",
+      "Apple"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 72,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-023",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Given `int arr[] = {1, 2, 3, 4, 5};` and `int out = 0;`, what is the value of `out` after calling `duff(&out, arr, 5)`?",
+    "code_snippet": "void duff(int *to, const int *from, int count) {\n    int n = (count + 3) / 4;\n    switch (count % 4) {\n        case 0: do { *to += *from++ * n;\n        case 3:      *to += *from++ * n;\n        case 2:      *to += *from++ * n;\n        case 1:      *to += *from++ * n;\n                } while (--n > 0);\n    }\n}",
+    "options": [
+      "15",
+      "30",
+      "21",
+      "16"
+    ],
+    "correct_option_index": 3,
+    "explanation": "n starts at (5 + 3) / 4 = 2, and count % 4 == 1 jumps directly into `case 1`, adding 1 * 2 = 2 to *to. Then `--n > 0` makes n = 1 and jumps to the top of the `do` loop (before `case 0`), executing all 4 cases with n = 1: + 2*1 + 3*1 + 4*1 + 5*1 = +14. Total *to = 2 + 14 = 16.",
+    "company_tags": [
+      "NVIDIA",
+      "Apple",
+      "Broadcom"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 73,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-024",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Why does calling `va_arg(ap, float)` inside a variadic C function cause Undefined Behavior?",
+    "code_snippet": "double sum_two(int count, ...) {\n    va_list ap;\n    va_start(ap, count);\n    double a = va_arg(ap, float); // BUG\n    double b = va_arg(ap, float); // BUG\n    va_end(ap);\n    return a + b;\n}",
+    "options": [
+      "Default argument promotions convert `float` arguments passed through `...` to `double`, so the type passed to `va_arg` does not match the promoted `double` type",
+      "`va_arg` only supports integer types",
+      "`float` values are passed by pointer in variadic functions",
+      "`va_start` only aligns stack offsets to 4 bytes"
+    ],
+    "correct_option_index": 0,
+    "explanation": "In C variadic calls, arguments matching `...` undergo default argument promotions: `float` promotes to `double`, and narrow integer types (`char`, `short`, `_Bool`) promote to `int` (or `unsigned int`). Passing an unpromoted type like `float` or `char` to `va_arg` produces Undefined Behavior.",
+    "company_tags": [
+      "Apple",
+      "Google",
+      "Oracle"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 74,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-025",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Which statement about C struct bit-fields is TRUE according to the C11 standard?",
+    "code_snippet": "struct Flags {\n    int a : 1;\n    unsigned int b : 1;\n};",
+    "options": [
+      "You can take the address `&f.a` as long as `a` starts on a byte boundary",
+      "Whether plain `int a : 1` is signed or unsigned is implementation-defined; if signed (2's complement), assigning `f.a = 1` sets `f.a` to `-1`",
+      "`sizeof(f.a)` evaluates to `1`",
+      "A 1-bit `int` bit-field is always guaranteed by ISO C to hold values `0` and `1`"
+    ],
+    "correct_option_index": 1,
+    "explanation": "In C11, plain `int` bit-fields have implementation-defined signedness (unlike regular `int`, which is always signed). When treated as signed 1-bit two's complement, its representable range is -1..0, so storing 1 overflows to -1. Also, `&` and `sizeof` cannot be applied to bit-fields.",
+    "company_tags": [
+      "Qualcomm",
+      "ARM",
+      "Intel"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 75,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-026",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What does this triple-pointer C program print?",
+    "code_snippet": "#include <stdio.h>\n\nint main(void) {\n    char *c[] = {\"ALPHA\", \"BETA\", \"GAMMA\", \"DELTA\"};\n    char **cp[] = {c + 3, c + 2, c + 1, c};\n    char ***cpp = cp;\n    printf(\"%s \", **++cpp);\n    printf(\"%s \", *--*++cpp + 2);\n    printf(\"%s\\n\", cpp[-1][-1] + 1);\n    return 0;\n}",
+    "options": [
+      "GAMMA TA ETA",
+      "BETA PHA LPHA",
+      "GAMMA PHA ETA",
+      "DELTA PHA GAMMA"
+    ],
+    "correct_option_index": 2,
+    "explanation": "1) `++cpp` moves `cpp` to `&cp[1]` (`c+2`), so `**cpp` prints `GAMMA`. 2) `++cpp` moves to `&cp[2]` (`c+1`), `--*cpp` decrements `cp[2]` to `c`, `*cp[2]` is `\"ALPHA\"`, `+ 2` prints `PHA`. 3) `cpp[-1]` is `cp[1]` (`c+2`), `cpp[-1][-1]` is `*(c+1)` = `\"BETA\"`, `+ 1` prints `ETA`.",
+    "company_tags": [
+      "Cisco",
+      "Adobe",
+      "Amazon"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 76,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-027",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "On a system where `sizeof(int) == 4` and `sizeof(char) == 1`, what does `sizeof('a')` evaluate to in standard C (compiled as C, not C++)?",
+    "code_snippet": "printf(\"%zu %zu\\n\", sizeof('a'), sizeof((char)'a'));",
+    "options": [
+      "1 1",
+      "1 4",
+      "4 4",
+      "4 1"
+    ],
+    "correct_option_index": 3,
+    "explanation": "In C (unlike C++), a character constant like `'a'` has type `int`, not `char`, so `sizeof('a')` equals `sizeof(int)` = 4. Casting to `(char)` changes the expression type to `char`, so `sizeof((char)'a')` is 1.",
+    "company_tags": [
+      "Microsoft",
+      "Oracle",
+      "Qualcomm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 77,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-028",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "In C11, what does the following `_Generic` expression evaluate to and print?",
+    "code_snippet": "#include <stdio.h>\n\n#define TAG(x) _Generic((x), \\\n    const int: 1, \\\n    int: 2, \\\n    int *: 3, \\\n    int (*)[3]: 4, \\\n    default: 5)\n\nint main(void) {\n    const int a = 10;\n    int arr[3] = {1, 2, 3};\n    printf(\"%d %d\\n\", TAG(a), TAG(arr));\n    return 0;\n}",
+    "options": [
+      "2 3",
+      "1 4",
+      "1 3",
+      "2 4"
+    ],
+    "correct_option_index": 0,
+    "explanation": "The controlling expression of `_Generic` undergoes lvalue conversion and array-to-pointer decay: `const int` loses its top-level `const` qualifier and matches `int` (2), while `int[3]` decays to `int *` and matches `int *` (3).",
+    "company_tags": [
+      "Apple",
+      "Google",
+      "NVIDIA"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 78,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-029",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Suppose `file1.c` defines `const int LIMIT = 100;` at file scope, and `file2.c` also defines `const int LIMIT = 200;` at file scope. What happens when linking `file1.c` and `file2.c` in C?",
+    "code_snippet": "// file1.c\nconst int LIMIT = 100;\n\n// file2.c\nconst int LIMIT = 200;",
+    "options": [
+      "It links cleanly because `const` globals have internal linkage in C",
+      "Linker error (multiple definition of `LIMIT`), because file-scope `const` variables in C have external linkage by default unless marked `static`",
+      "It links cleanly and picks 100 from `file1.c`",
+      "Compilation error in `file1.c` because `const` cannot be used at file scope without `extern`"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Unlike C++ (where non-volatile `const` globals default to internal linkage), in C a file-scope object declaration without `static` has external linkage even if `const`-qualified, causing a multiple-definition linker error.",
+    "company_tags": [
+      "Cisco",
+      "Intel",
+      "Microsoft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 79,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-030",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "In the original C11 specification (ISO/IEC 9899:2011 7.22.3.1), why can `aligned_alloc(64, 100)` return `NULL` or exhibit undefined behavior even when plenty of memory is free?",
+    "code_snippet": "void *p = aligned_alloc(64, 100);",
+    "options": [
+      "64 is too large an alignment for `aligned_alloc`",
+      "`aligned_alloc` only works for stack allocations",
+      "C11 requires `size` (100) to be an integral multiple of `alignment` (64)",
+      "`aligned_alloc` requires `alignment` to be a multiple of `size`"
+    ],
+    "correct_option_index": 2,
+    "explanation": "In C11, `aligned_alloc(alignment, size)` specifies that `size` must be an integral multiple of `alignment` (e.g., 128 instead of 100 for 64-byte alignment); otherwise it may return `NULL` (or invoke UB prior to C17 DR460, which clarified returning `NULL` if invalid).",
+    "company_tags": [
+      "NVIDIA",
+      "Google",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 80,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-031",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What are the contents of array `a` after the following C99/C11 designated initialization?",
+    "code_snippet": "int a[6] = { [1] = 10, 20, [4] = 30, 40 };",
+    "options": [
+      "Compilation error: cannot mix designated and positional initializers",
+      "{10, 20, 0, 0, 30, 40}",
+      "{0, 10, 0, 20, 30, 40}",
+      "{0, 10, 20, 0, 30, 40}"
+    ],
+    "correct_option_index": 3,
+    "explanation": "`[1] = 10` initializes `a[1]`, and the following positional initializer `20` initializes `a[2]`. `[4] = 30` sets `a[4]`, and `40` sets `a[5]`. Unmentioned elements `a[0]` and `a[3]` are zero-initialized.",
+    "company_tags": [
+      "Qualcomm",
+      "Cisco",
+      "Oracle"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 81,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-032",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What does the C11 standard say about calling `memcpy(dst, NULL, 0)` when `n == 0`?",
+    "code_snippet": "void copy_bytes(void *dst, const void *src, size_t n) {\n    memcpy(dst, src, n); // called with src = NULL, n = 0\n}",
+    "options": [
+      "It is Undefined Behavior because C11 7.24.1p2 requires pointer arguments to `<string.h>` functions to have valid values even when `n == 0` (enabling nonnull compiler optimizations)",
+      "It is strictly well-defined as a no-op whenever `n == 0`",
+      "It returns `NULL` as an error indicator",
+      "It is well-defined for `memcpy` and only undefined for `memmove`"
+    ],
+    "correct_option_index": 0,
+    "explanation": "In C11 7.24.1p2, pointers passed to `memcpy`, `memmove`, `memset`, etc. must still be valid (non-NULL) even if `n` is 0. Compilers like GCC (`__attribute__((nonnull))`) can optimize away subsequent `if (src == NULL)` checks after `memcpy(dst, src, n)`, leading to subtle security bugs.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Cloudflare"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 82,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-033",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Why is storing the return value of `getchar()` in a `char` variable instead of `int` a classic C bug?",
+    "code_snippet": "char c;\nwhile ((c = getchar()) != EOF) {\n    putchar(c);\n}",
+    "options": [
+      "`getchar()` returns a `short`, causing a truncation warning",
+      "On platforms where `char` is unsigned, `EOF` (-1) is converted to `UCHAR_MAX` (255), so `c != EOF` is always true (infinite loop); where `char` is signed, byte `0xFF` is indistinguishable from `EOF`",
+      "`getchar()` writes directly into the argument passed to it",
+      "`EOF` is defined as `0`, so the loop terminates on NUL bytes"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`getchar()` returns an `int` capable of holding all `unsigned char` values (0..255) plus the distinct negative value `EOF` (-1). Truncating to `char` either wraps `EOF` to 255 on unsigned-char architectures (like ARM) causing an infinite loop, or collides `0xFF` with `EOF` on signed-char platforms.",
+    "company_tags": [
+      "Amazon",
+      "ARM",
+      "Microsoft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 83,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-034",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Why must `pthread_cond_wait(&cond, &mtx)` in C be wrapped in a `while (!predicate)` loop rather than an `if (!predicate)` check?",
+    "code_snippet": "pthread_mutex_lock(&mtx);\nwhile (!queue_has_item) { // Why 'while' instead of 'if'?\n    pthread_cond_wait(&cond, &mtx);\n}\nprocess_item();\npthread_mutex_unlock(&mtx);",
+    "options": [
+      "Because `pthread_cond_wait` does not re-acquire `mtx` before returning",
+      "Because `pthread_cond_wait` only unlocks `mtx` on the second iteration",
+      "Because POSIX allows spurious wakeups and another consumer thread may steal the condition before the woken thread re-acquires `mtx`",
+      "Because `pthread_cond_signal` wakes up every thread with a non-zero error code"
+    ],
+    "correct_option_index": 2,
+    "explanation": "POSIX permits `pthread_cond_wait` to return spuriously without a signal, and in multi-consumer setups a signaled thread can be beaten to the mutex by another thread that consumes the item first. Re-checking the predicate in a `while` loop guarantees the invariant holds.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Databricks"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 84,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-035",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Two threads on separate CPU cores rapidly increment `stats.a` and `stats.b` respectively. Throughput collapses compared to independent single-threaded runs. What is the primary cause and the idiomatic C11 fix?",
+    "code_snippet": "struct Stats {\n    _Atomic uint64_t a;\n    _Atomic uint64_t b;\n} stats;",
+    "options": [
+      "Deadlock between `_Atomic` operations; fix by replacing `_Atomic` with `volatile`",
+      "False aliasing; fix by adding `restrict` to `struct Stats`",
+      "Branch misprediction; fix by marking `stats` as `register`",
+      "Cache-line false sharing, because `a` and `b` reside on the same 64-byte cache line causing coherence invalidations; fix by padding/aligning each field with `_Alignas(64)`"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Adjacent 8-byte atomic fields share the same CPU cache line (typically 64 bytes). Each core's write invalidates the other core's cache line under MESI coherence (false sharing). Separating them onto distinct cache lines with `_Alignas(64)` eliminates coherence traffic.",
+    "company_tags": [
+      "NVIDIA",
+      "Google",
+      "Jane Street"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 85,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-036",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Under `-O2` optimization, why can the following signed integer overflow check `if (x + 1 < x)` be completely eliminated by a C compiler?",
+    "code_snippet": "int check_overflow(int x) {\n    if (x + 1 < x) {\n        return 1; /* overflow detected */\n    }\n    return 0;\n}",
+    "options": [
+      "Because signed integer overflow is Undefined Behavior in ISO C, allowing the optimizer to assume `x + 1 > x` is always true and fold the function to `return 0;`",
+      "Because two's complement addition never wraps in hardware",
+      "Because `1` promotes `x` to `unsigned int`",
+      "Because the `<` operator has lower precedence than `return`"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Signed integer overflow is Undefined Behavior in ISO C, so an optimizer may assume no valid execution overflows `int`. Under that assumption `x + 1` is strictly greater than `x`, allowing the compiler to fold the check to `0`. Safe overflow checks must test `x > INT_MAX - 1` before adding or use unsigned arithmetic.",
+    "company_tags": [
+      "Google",
+      "Microsoft",
+      "Cloudflare"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 86,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-037",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What does the C99/C11 `static` keyword mean inside the array parameter bracket in `void process(int buf[static 16]);`?",
+    "code_snippet": "void process(int buf[static 16]) {\n    if (buf == NULL) return;\n    /* ... */\n}",
+    "options": [
+      "It allocates `buf` in static storage across calls",
+      "It is a contract guaranteeing the caller passes a non-NULL pointer to an array of at least 16 `int`s, allowing the compiler to optimize out `buf == NULL` checks",
+      "It passes the 16-element array by value on the stack",
+      "It restricts `process` to internal linkage"
+    ],
+    "correct_option_index": 1,
+    "explanation": "In C99/C11 parameter declarations, `[static N]` asserts that the pointer argument is non-NULL and points to at least `N` elements. Passing `NULL` or a smaller array violates the contract (UB), and compilers may emit warnings or remove `if (buf == NULL)` checks.",
+    "company_tags": [
+      "Apple",
+      "ARM",
+      "Google"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 87,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-038",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What happens when the following C99/C11 code executes?",
+    "code_snippet": "#include <stdio.h>\n\nint main(void) {\n    int *p = NULL;\n    for (int i = 0; i < 3; i++) {\n        p = (int[]){i * 10};\n    }\n    printf(\"%d\\n\", *p);\n    return 0;\n}",
+    "options": [
+      "It is strictly well-defined and prints `20`",
+      "Compound literals always have static storage duration, so it prints `20`",
+      "It causes Undefined Behavior because the compound literal `(int[]){i * 10}` has automatic storage duration tied to the loop body block, so `p` becomes a dangling pointer when the loop ends",
+      "It fails to compile because compound literals cannot appear inside loops"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Per C99/C11 6.5.2.5p5, a compound literal inside a block has automatic storage duration associated with the enclosing block (here, the `for` loop body). Its lifetime ends at the closing brace of the loop, leaving `p` dangling when `*p` is evaluated in `printf`.",
+    "company_tags": [
+      "Google",
+      "Apple",
+      "Qualcomm"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 88,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-039",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "On a little-endian x86-64 machine, what does the following standard C11 program print?",
+    "code_snippet": "#include <stdio.h>\n#include <stdint.h>\n\nunion Word {\n    uint32_t u;\n    uint8_t b[4];\n};\n\nint main(void) {\n    union Word w = { .u = 0x12345678U };\n    printf(\"%02x %02x\\n\", w.b[0], w.b[3]);\n    return 0;\n}",
+    "options": [
+      "12 78",
+      "56 34",
+      "Undefined behavior in C11 because only the last-written union member may be read",
+      "78 12"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Unlike C++, C99/C11 explicitly permits union type-punning by reinterpreting the object representation of an inactive union member (C11 6.5.2.3 footnote 95). On little-endian x86-64, the least-significant byte `0x78` is at `b[0]` and `0x12` is at `b[3]`.",
+    "company_tags": [
+      "Intel",
+      "Broadcom",
+      "Amazon"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 89,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-040",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "In the Linux-style `container_of` macro below, why is casting `ptr` to `(char *)` before subtracting `offsetof(type, member)` essential?",
+    "code_snippet": "#define container_of(ptr, type, member) \\\n    ((type *)((char *)(ptr) - offsetof(type, member)))",
+    "options": [
+      "Pointer subtraction scales by `sizeof(*ptr)`; casting to `(char *)` ensures subtraction occurs in 1-byte units matching `offsetof`, rather than multiples of `sizeof(*ptr)`",
+      "`offsetof` returns a bit offset rather than a byte offset",
+      "C forbids subtracting an integer from any non-char pointer",
+      "`(char *)` guarantees 8-byte alignment of the resulting pointer"
+    ],
+    "correct_option_index": 0,
+    "explanation": "`offsetof` returns a byte offset (`size_t`). Subtracting an integer from a typed pointer `ptr` (e.g., `int *`) advances/retreats by `offset * sizeof(int)` bytes. Casting `ptr` to `(char *)` (or `uintptr_t`) performs byte-level arithmetic before casting to `type *`.",
+    "company_tags": [
+      "Meta",
+      "Google",
+      "Red Hat"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 90,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-041",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What is the critical pitfall in the following `strncpy` usage?",
+    "code_snippet": "char dst[4];\nstrncpy(dst, \"ABCD\", sizeof(dst));\nprintf(\"%s\\n\", dst);",
+    "options": [
+      "`strncpy` overflows `dst` by writing 5 bytes",
+      "`strncpy` does NOT NUL-terminate `dst` when `src` has length >= `n` (4), so `printf(\"%s\", dst)` reads past the end of `dst` (Undefined Behavior)",
+      "`strncpy` always writes `'\\0'` at `dst[3]`, silently truncating `\"ABCD\"` to `\"ABC\"`",
+      "`strncpy` returns `NULL` on truncation"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`strncpy(dst, src, n)` copies at most `n` characters and stops without appending a `'\\0'` if no NUL byte is encountered in the first `n` characters of `src`. Passing the unterminated `dst` to `printf(\"%s\")` causes an out-of-bounds read.",
+    "company_tags": [
+      "Microsoft",
+      "Cisco",
+      "Amazon"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 91,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-042",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "In a POSIX C program, when `execvp()` fails inside a child process created by `fork()`, why should the child terminate with `_exit(127)` instead of `exit(127)`?",
+    "code_snippet": "pid_t pid = fork();\nif (pid == 0) {\n    execvp(argv[0], argv);\n    _exit(127); /* why _exit instead of exit? */\n}",
+    "options": [
+      "`exit()` cannot return values greater than 125",
+      "`_exit()` automatically frees the parent's heap allocations",
+      "`exit()` flushes inherited `stdio` buffers (potentially duplicating parent's buffered output) and runs `atexit()` handlers meant only for the parent, whereas `_exit()` terminates immediately",
+      "`exit()` is not declared in `<unistd.h>`"
+    ],
+    "correct_option_index": 2,
+    "explanation": "A forked child inherits copies of the parent's buffered `stdio` streams and registered `atexit` handlers. Calling `exit()` in the child would flush those buffers and run cleanup handlers a second time (and even delete temp files or double-write files). `_exit()` bypasses `stdio` flushing and `atexit` handlers.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Databricks"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 92,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-043",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What is wrong with the following C function `make_label`?",
+    "code_snippet": "struct Label {\n    const char *text;\n    int id;\n};\n\nstruct Label make_label(int id) {\n    char buf[32];\n    snprintf(buf, sizeof(buf), \"ID-%d\", id);\n    struct Label lbl = { .text = buf, .id = id };\n    return lbl;\n}",
+    "options": [
+      "Returning a struct by value is illegal in C",
+      "Compound designated initialization of `lbl` is invalid with `const char *`",
+      "`snprintf` does not NUL-terminate `buf`",
+      "`lbl.text` points to the stack-allocated local array `buf`, which becomes a dangling pointer as soon as `make_label` returns"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Even though `lbl` itself is returned by value, `lbl.text` stores the address of `buf`, which is an automatic local array whose lifetime ends when `make_label` returns. Dereferencing `lbl.text` in the caller is Undefined Behavior.",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Adobe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 93,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-044",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What is the subtle bug in this `qsort` comparator for arbitrary 32-bit `int` values?",
+    "code_snippet": "int cmp_ints(const void *a, const void *b) {\n    return *(const int *)a - *(const int *)b;\n}",
+    "options": [
+      "Subtracting `INT_MIN - 1` or `INT_MAX - (-1)` causes signed integer overflow (Undefined Behavior) and wrong sign reversal, breaking `qsort` ordering",
+      "`qsort` requires comparators to return `-1`, `0`, or `+1` strictly",
+      "Casting `const void *` to `const int *` violates strict aliasing",
+      "`qsort` passes pointers to pointers (`int **`), not `int *`"
+    ],
+    "correct_option_index": 0,
+    "explanation": "If `*a = -2000000000` and `*b = 2000000000`, `*a - *b` overflows 32-bit signed `int`, causing Undefined Behavior and potentially wrapping to a positive result even though `*a < *b`. The safe idiom is `int va = *(const int *)a, vb = *(const int *)b; return (va > vb) - (va < vb);`.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Oracle"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 94,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-045",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "According to the ISO C11 standard, what is guaranteed about `void *p = malloc(0);`?",
+    "code_snippet": "void *p = malloc(0);\n/* What is guaranteed by ISO C11? */",
+    "options": [
+      "`malloc(0)` always returns `NULL`",
+      "Behavior is implementation-defined: it returns either `NULL` or a unique pointer that must not be dereferenced and may safely be passed to `free(p)`",
+      "`malloc(0)` always returns a valid 1-byte allocation that can be dereferenced",
+      "`malloc(0)` triggers `SIGABRT` on POSIX systems"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Per C11 7.22.3p1, if the requested size is zero, the behavior is implementation-defined: either a null pointer is returned, or the behavior is as if the size were some nonzero value, except the returned pointer shall not be used to access an object (and `free(p)` is safe in both cases).",
+    "company_tags": [
+      "Microsoft",
+      "Apple",
+      "Qualcomm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 95,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-046",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "In a C11 lock-free Treiber stack using `atomic_compare_exchange_weak(&top, &old_head, old_head->next)`, which statement is TRUE?",
+    "code_snippet": "Node *old_head = atomic_load(&top);\nwhile (old_head && !atomic_compare_exchange_weak(&top, &old_head, old_head->next));",
+    "options": [
+      "`atomic_compare_exchange_weak` never fails spuriously, and pointer-only CAS prevents the ABA problem",
+      "On failure, `atomic_compare_exchange_weak` leaves `old_head` unchanged, so `old_head` must be manually reloaded inside the loop",
+      "`atomic_compare_exchange_weak` may fail spuriously (e.g., on LL/SC architectures like ARM), requiring a loop; furthermore, pointer-only CAS is vulnerable to the ABA problem if popped nodes are freed and reallocated at the same address",
+      "Using `atomic_compare_exchange_strong` automatically eliminates the ABA problem"
+    ],
+    "correct_option_index": 2,
+    "explanation": "`atomic_compare_exchange_weak` is allowed to fail spuriously (making it faster in loops on LL/SC CPUs like ARM), and automatically updates `old_head` to the current value of `top` on failure. However, comparing only raw pointers cannot detect if `top` changed from A -> B -> A while a thread stalled (ABA problem), which can corrupt `old_head->next`.",
+    "company_tags": [
+      "Meta",
+      "NVIDIA",
+      "Jane Street"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 96,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-047",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What is the major hazard of calling `alloca()` inside a `for` loop in C?",
+    "code_snippet": "void process_items(int n) {\n    for (int i = 0; i < n; i++) {\n        char *tmp = alloca(1024);\n        use_buffer(tmp);\n    }\n}",
+    "options": [
+      "`alloca()` leaks heap memory unless `free(tmp)` is called each iteration",
+      "`alloca()` fails if `n` is not known at compile time",
+      "`alloca()` reuses the exact same stack address every iteration without zeroing it",
+      "Memory allocated by `alloca()` is not freed at the end of the loop body block; it stays on the call stack until `process_items` returns, risking stack overflow for large `n`"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Unlike a C99 VLA inside a block (whose lifetime ends at the block's closing brace on most compilers), `alloca()` adjusts the stack pointer within the current function frame and is only reclaimed when the enclosing function returns, growing the stack by `n * 1024` bytes.",
+    "company_tags": [
+      "Apple",
+      "Cisco",
+      "Qualcomm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 97,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-048",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "What does the following C preprocessor code print?",
+    "code_snippet": "#include <stdio.h>\n#define VER 42\n#define STR(x) #x\n#define XSTR(x) STR(x)\n\nint main(void) {\n    printf(\"%s %s\\n\", STR(VER), XSTR(VER));\n    return 0;\n}",
+    "options": [
+      "VER 42",
+      "42 42",
+      "VER VER",
+      "42 VER"
+    ],
+    "correct_option_index": 0,
+    "explanation": "When a macro parameter is immediately used with `#` (stringification), argument macro expansion is suppressed, so `STR(VER)` produces `\"VER\"`. In `XSTR(VER)`, `VER` is not adjacent to `#` or `##`, so it expands to `42` before substituting into `STR(42)`, yielding `\"42\"`.",
+    "company_tags": [
+      "Google",
+      "Broadcom",
+      "Intel"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 98,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-049",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "In `void accum(int *out, const int *in, int n)`, why can the compiler NOT hoist `*in` into a register outside the loop?",
+    "code_snippet": "void accum(int *out, const int *in, int n) {\n    for (int i = 0; i < n; i++) {\n        *out += *in;\n    }\n}",
+    "options": [
+      "Because `const` only works on scalar values, not pointers",
+      "Because `const int *in` only forbids writing through `in`; `out` and `in` may still alias the same `int` object, so writing `*out` can change `*in`",
+      "Because `int *` and `const int *` are incompatible types under strict aliasing",
+      "Because loop-invariant code motion is disabled for pointer dereferences in C"
+    ],
+    "correct_option_index": 1,
+    "explanation": "`const` on a pointer parameter (`const int *in`) is an access-path restriction, not a no-alias guarantee. The caller could pass `accum(&x, &x, 5)`, meaning `*out += *in` modifies `*in` on every iteration unless `restrict` is used.",
+    "company_tags": [
+      "NVIDIA",
+      "ARM",
+      "Microsoft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 99,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  },
+  {
+    "id": "mcq-c-programming-exp-050",
+    "topic_id": "mcq-c-programming",
+    "topic_name": "C Language",
+    "topic_category": "C_PROGRAMMING",
+    "question": "Why does `#if sizeof(int) == 4` fail to compile in C, whereas `_Static_assert(sizeof(int) == 4, \"bad int\")` succeeds in C11?",
+    "code_snippet": "// Fails:\n#if sizeof(int) == 4\n#error \"Unexpected\"\n#endif\n\n// Works in C11:\n_Static_assert(sizeof(int) == 4, \"bad int\");",
+    "options": [
+      "`sizeof` always evaluates to `0` during preprocessing",
+      "`#if` can only test string equality",
+      "Preprocessor `#if` directives run in translation phase 4 before type keywords or `sizeof` exist; `sizeof` and `int` are treated as unknown identifiers replaced by `0`, causing a syntax error on `0(0)`, whereas `_Static_assert` is evaluated by the compiler with full type information",
+      "`_Static_assert` runs at runtime before `main()`"
+    ],
+    "correct_option_index": 2,
+    "explanation": "The C preprocessor has no knowledge of C types or `sizeof`. In `#if`, any remaining identifier (including `sizeof` and `int`) is replaced with `0`, turning `sizeof(int)` into the invalid expression `0(0)`. C11 `_Static_assert` is a compiler declaration checked after semantic/type analysis.",
+    "company_tags": [
+      "Google",
+      "Apple",
+      "Intel"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 100,
+    "created_at": "2026-11-28T09:02:56.327898+00:00",
+    "updated_at": "2026-11-28T09:02:56.327898+00:00"
+  }
+]

@@ -1,0 +1,1352 @@
+[
+  {
+    "id": "mcq-cpp-programming-exp-001",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What is printed by the following C++17 program when moving from a const std::string?",
+    "code_snippet": "#include <iostream>\n#include <string>\n#include <utility>\n\nint main() {\n    const std::string s = \"cpp\";\n    std::string t = std::move(s);\n    std::cout << s.size() << \":\" << t.size();\n}",
+    "options": [
+      "Compilation error because std::move cannot accept a const argument",
+      "3:3",
+      "0:3",
+      "Unspecified size for s, 3 for t"
+    ],
+    "correct_option_index": 1,
+    "explanation": "std::move(s) casts s to const std::string&&. Because std::string's move constructor takes a non-const std::string&&, overload resolution selects the copy constructor std::string(const std::string&) instead. Thus s is copied, not moved, and both strings retain size 3.",
+    "company_tags": [
+      "Google",
+      "Microsoft",
+      "Bloomberg"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 51,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-002",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Why does the call sink(vec) fail to compile in the following template?",
+    "code_snippet": "#include <vector>\n\ntemplate <typename T>\nvoid sink(std::vector<T>&& v) {\n    v.clear();\n}\n\nint main() {\n    std::vector<int> vec{1, 2, 3};\n    sink(vec);\n}",
+    "options": [
+      "A function parameter declared as && requires the noexcept specifier on the template",
+      "std::vector<T>&& is an rvalue reference, not a forwarding reference, so it cannot bind to an lvalue",
+      "Template argument deduction cannot deduce T from std::vector<int>",
+      "Calling v.clear() on a forwarding reference requires std::forward<T>(v)"
+    ],
+    "correct_option_index": 1,
+    "explanation": "A forwarding (universal) reference only occurs when a parameter has the exact form T&& (with optional cv-qualifiers omitted) where T is a deduced template parameter of that function template. std::vector<T>&& is a concrete rvalue reference to a specialization, so it cannot bind to the lvalue vec.",
+    "company_tags": [
+      "Meta",
+      "NVIDIA",
+      "Amazon"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 52,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-003",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What is the deduced return type and runtime consequence of calling compute() in C++14/17?",
+    "code_snippet": "decltype(auto) compute() {\n    int x = 42;\n    return (x);\n}",
+    "options": [
+      "Return type is int; returns 42 safely by value",
+      "Return type is int&; returns a dangling reference to the destroyed local x (undefined behavior)",
+      "Return type is const int&; extends the lifetime of x to the caller",
+      "Compilation error because decltype(auto) cannot be used with parenthesized return expressions"
+    ],
+    "correct_option_index": 1,
+    "explanation": "With decltype(auto), return type deduction follows decltype rules. Because (x) is a parenthesized lvalue expression rather than an unparenthesized id-expression, decltype((x)) evaluates to int&, causing compute() to return a dangling reference to local variable x.",
+    "company_tags": [
+      "Jane Street",
+      "Google",
+      "Bloomberg"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 53,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-004",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What happens when constructing S obj(10); in the snippet below?",
+    "code_snippet": "#include <iostream>\n\nstruct S {\n    int a;\n    int b;\n    S(int x) : b(x), a(b + 1) {}\n};\n\nint main() {\n    S obj(10);\n    std::cout << obj.a << \" \" << obj.b;\n}",
+    "options": [
+      "Undefined behavior because a is initialized using uninitialized b",
+      "Prints 11 10",
+      "Prints 10 11",
+      "Compilation error because b is referenced before it appears in the initializer list"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Non-static data members are always initialized in the order they are declared in the class definition, not the order written in the constructor's member initializer list. Because a is declared before b, a(b + 1) reads the uninitialized member b, resulting in undefined behavior.",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Qualcomm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 54,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-005",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Under C++17 rules, which statement accurately describes the compilation outcome of make1() and make2()?",
+    "code_snippet": "struct NonMovable {\n    NonMovable() = default;\n    NonMovable(const NonMovable&) = delete;\n    NonMovable(NonMovable&&) = delete;\n};\n\nNonMovable make1() { return NonMovable{}; }\nNonMovable make2() { NonMovable x; return x; }",
+    "options": [
+      "make1() compiles due to guaranteed copy elision; make2() fails to compile because NRVO still requires an accessible copy or move constructor",
+      "Neither make1() nor make2() compiles because return by value always requires a move or copy constructor",
+      "Both make1() and make2() compile because C++17 guarantees both RVO and NRVO",
+      "make2() compiles if written as return std::move(x);, while make1() fails to compile"
+    ],
+    "correct_option_index": 0,
+    "explanation": "C++17 guarantees copy elision for prvalues (like NonMovable{}), constructing the object directly in the caller's return slot without needing copy or move constructors. Named RVO (NRVO) for local variables like x in make2() remains an optional optimization, so the language still requires an accessible copy or move constructor.",
+    "company_tags": [
+      "Google",
+      "Apple",
+      "Citadel"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 55,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-006",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What is the exact output of the following program?",
+    "code_snippet": "#include <iostream>\n\nstruct M {\n    int id;\n    M(int i) : id(i) { std::cout << \"C\" << id << \" \"; }\n    ~M() { std::cout << \"D\" << id << \" \"; }\n};\n\nstruct Base {\n    M m1{1};\n    Base() { std::cout << \"CB \"; }\n    ~Base() { std::cout << \"DB \"; }\n};\n\nstruct Derived : Base {\n    M m2{2};\n    Derived() { std::cout << \"CD \"; }\n    ~Derived() { std::cout << \"DD \"; }\n};\n\nint main() { Derived d; }",
+    "options": [
+      "C1 C2 CB CD DD DB D2 D1 ",
+      "CB C1 CD C2 DB D1 DD D2 ",
+      "C1 CB C2 CD D1 DB D2 DD ",
+      "C1 CB C2 CD DD D2 DB D1 "
+    ],
+    "correct_option_index": 3,
+    "explanation": "Construction proceeds base-first, then members in declaration order, then the constructor body: Base::m1 (C1), Base body (CB), Derived::m2 (C2), Derived body (CD). Destruction executes in exact reverse order: DD, D2, DB, D1.",
+    "company_tags": [
+      "Microsoft",
+      "Adobe",
+      "Qualcomm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 56,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-007",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What happens when run() executes in C++17?",
+    "code_snippet": "#include <stdexcept>\n\nstruct Guard {\n    ~Guard() noexcept(false) {\n        throw std::runtime_error(\"dtor\");\n    }\n};\n\nvoid run() {\n    try {\n        Guard g;\n        throw std::runtime_error(\"work\");\n    } catch (const std::exception&) {\n    }\n}",
+    "options": [
+      "The catch block catches the \"dtor\" exception, overwriting \"work\"",
+      "Compilation error because destructors cannot be marked noexcept(false) in C++17",
+      "std::terminate() is called during stack unwinding because a second exception exits a destructor while another exception is active",
+      "The catch block catches the \"work\" exception and ignores \"dtor\""
+    ],
+    "correct_option_index": 2,
+    "explanation": "Even when a destructor is explicitly marked noexcept(false), if it exits via an exception during stack unwinding caused by an already active uncaught exception, the C++ runtime immediately invokes std::terminate().",
+    "company_tags": [
+      "Bloomberg",
+      "Google",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 57,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-008",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "In C++17 and C++20, why does the range-based for loop below exhibit undefined behavior?",
+    "code_snippet": "#include <vector>\n\nstruct Holder {\n    std::vector<int> data{1, 2, 3};\n    const std::vector<int>& items() const { return data; }\n};\n\nHolder makeHolder() { return Holder{}; }\n\nint sum() {\n    int s = 0;\n    for (int x : makeHolder().items()) {\n        s += x;\n    }\n    return s;\n}",
+    "options": [
+      "The temporary Holder returned by makeHolder() is destroyed before the loop begins because reference lifetime extension only applies to the direct return value of items(), not the intermediate Holder temporary",
+      "Returning const std::vector<int>& from a member function creates a copy of the vector that goes out of scope",
+      "makeHolder() returns a prvalue whose items() cannot be called on a temporary",
+      "std::vector<int>::const_iterator is invalidated on every iteration of a range-based for loop"
+    ],
+    "correct_option_index": 0,
+    "explanation": "In C++17/C++20, the range-based for loop binds an internal reference (auto&& __range = makeHolder().items();). Because items() returns a reference rather than a prvalue, the temporary Holder is destroyed at the end of the range-init full-expression, leaving __range dangling before the loop iterates.",
+    "company_tags": [
+      "Google",
+      "Citadel",
+      "Microsoft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 58,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-009",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What does this program output?",
+    "code_snippet": "#include <iostream>\n\nstruct Base {\n    Base() { identify(); }\n    virtual void identify() { std::cout << \"Base \"; }\n    virtual ~Base() { identify(); }\n};\n\nstruct Derived : Base {\n    void identify() override { std::cout << \"Derived \"; }\n};\n\nint main() {\n    Derived d;\n}",
+    "options": [
+      "Base Derived ",
+      "Derived Base ",
+      "Base Base ",
+      "Derived Derived "
+    ],
+    "correct_option_index": 2,
+    "explanation": "Inside Base's constructor and destructor, the Derived subobject either has not been constructed yet or has already been destroyed. Therefore, the dynamic type of *this during Base::Base() and Base::~Base() is Base, and virtual dispatch resolves identify() to Base::identify().",
+    "company_tags": [
+      "Amazon",
+      "Adobe",
+      "Apple"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 59,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-010",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What is printed by the following polymorphic call with default arguments?",
+    "code_snippet": "#include <iostream>\n\nstruct Base {\n    virtual void print(int x = 10) const { std::cout << \"B:\" << x; }\n    virtual ~Base() = default;\n};\n\nstruct Derived : Base {\n    void print(int x = 20) const override { std::cout << \"D:\" << x; }\n};\n\nint main() {\n    Derived d;\n    const Base* ptr = &d;\n    ptr->print();\n}",
+    "options": [
+      "D:20",
+      "D:10",
+      "B:20",
+      "B:10"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Virtual functions are dynamically bound (resolving to Derived::print), whereas default arguments are statically bound at compile time based on the static type of the expression (const Base*), supplying x = 10.",
+    "company_tags": [
+      "Microsoft",
+      "Bloomberg",
+      "Uber"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 60,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-011",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Consider a class Base with a non-virtual destructor and a class Derived : public Base that owns a std::string member. What happens when `std::shared_ptr<Base> p(new Derived());` goes out of scope?",
+    "code_snippet": "#include <memory>\n#include <string>\n\nstruct Base {\n    ~Base() {}\n};\n\nstruct Derived : Base {\n    std::string name{\"hello\"};\n};\n\nint main() {\n    std::shared_ptr<Base> p(new Derived());\n}",
+    "options": [
+      "Undefined behavior because Base::~Base() is not virtual",
+      "Compilation error because std::shared_ptr requires polymorphic base classes to have virtual destructors",
+      "Derived::~Derived() and Base::~Base() both run cleanly because shared_ptr type-erases the deleter for Derived* at construction",
+      "Only Base::~Base() runs, leaking the std::string inside Derived"
+    ],
+    "correct_option_index": 2,
+    "explanation": "std::shared_ptr's constructor template captures the pointer type passed to it (Derived*) in its control block's type-erased deleter. When the last shared_ptr is destroyed, that deleter invokes delete on Derived*, calling ~Derived() safely even though ~Base() is non-virtual (unlike unique_ptr<Base>(new Derived())).",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "NVIDIA"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 61,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-012",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What does this diamond inheritance program output?",
+    "code_snippet": "#include <iostream>\n\nstruct V {\n    V(int x) { std::cout << x; }\n};\nstruct A : virtual V {\n    A() : V(1) { std::cout << \"A\"; }\n};\nstruct B : virtual V {\n    B() : V(2) { std::cout << \"B\"; }\n};\nstruct C : A, B {\n    C() : V(3), A(), B() { std::cout << \"C\"; }\n};\n\nint main() { C c; }",
+    "options": [
+      "123ABC",
+      "3ABC",
+      "31A2BC",
+      "1A2BC"
+    ],
+    "correct_option_index": 1,
+    "explanation": "In virtual inheritance, the virtual base class V is initialized directly and exclusively by the most-derived class (C). The V(1) and V(2) member initializers in A and B are ignored when constructing C, so V(3) runs once, followed by A, B, and C.",
+    "company_tags": [
+      "Qualcomm",
+      "Microsoft",
+      "Apple"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 62,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-013",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Given the multiple inheritance hierarchy below, what is the behavior of the two casts?",
+    "code_snippet": "struct A { virtual ~A() = default; int a = 1; };\nstruct B { virtual ~B() = default; int b = 2; };\nstruct C : A, B {};\n\nint main() {\n    C c;\n    A* pa = &c;\n    B* p1 = dynamic_cast<B*>(pa);\n    // B* p2 = static_cast<B*>(pa);\n}",
+    "options": [
+      "p1 points to the B subobject of c (non-null); uncommenting p2 fails to compile",
+      "Both dynamic_cast and static_cast fail to compile for unrelated sibling bases",
+      "p1 is nullptr because A and B have no inheritance relationship; p2 compiles and succeeds",
+      "p1 throws std::bad_cast because A is not derived from B; p2 compiles with undefined behavior"
+    ],
+    "correct_option_index": 0,
+    "explanation": "dynamic_cast performs a runtime cross-cast from A* to sibling base B* using RTTI because pa's dynamic type is C (which inherits from both A and B) and A is polymorphic. static_cast cannot cross-cast between unrelated classes A and B and fails to compile.",
+    "company_tags": [
+      "Adobe",
+      "NVIDIA",
+      "Amazon"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 63,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-014",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Which statement is true about the following class hierarchy with a pure virtual function definition?",
+    "code_snippet": "#include <iostream>\n\nstruct Base {\n    virtual void log() const = 0;\n    virtual ~Base() = default;\n};\n\nvoid Base::log() const { std::cout << \"Base:\"; }\n\nstruct Derived : Base {\n    void log() const override {\n        Base::log();\n        std::cout << \"Derived\";\n    }\n};\n\nint main() {\n    Derived d;\n    d.log();\n}",
+    "options": [
+      "Compiles and outputs Base:Derived, while Base remains an abstract class that cannot be instantiated",
+      "Compilation error because a pure virtual function (= 0) cannot have a body",
+      "Providing a definition for Base::log() makes Base non-abstract, allowing Base b; to compile",
+      "Undefined behavior due to infinite recursion in Base::log()"
+    ],
+    "correct_option_index": 0,
+    "explanation": "C++ permits a pure virtual function to have an out-of-class definition. Base remains abstract (cannot be instantiated directly), and derived classes must still override it, while being able to invoke the default implementation explicitly via Base::log().",
+    "company_tags": [
+      "Microsoft",
+      "Google",
+      "Oracle"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 64,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-015",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "On a standard 64-bit platform where sizeof(int) == 4 and alignof(int) == 4, what are the typical values of sizeof(Empty), sizeof(S1), and sizeof(S2)?",
+    "code_snippet": "struct Empty {};\nstruct S1 { Empty e; int x; };\nstruct S2 : Empty { int x; };",
+    "options": [
+      "sizeof(Empty) == 1, sizeof(S1) == 8, sizeof(S2) == 8",
+      "sizeof(Empty) == 0, sizeof(S1) == 4, sizeof(S2) == 4",
+      "sizeof(Empty) == 4, sizeof(S1) == 8, sizeof(S2) == 4",
+      "sizeof(Empty) == 1, sizeof(S1) == 8, sizeof(S2) == 4"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Complete objects in C++ must have nonzero size (typically 1 byte for Empty) so distinct objects have distinct addresses. In S1, member e takes 1 byte followed by 3 bytes of padding before int x (total 8). In S2, Empty Base Optimization (EBO) allows the Empty base subobject to occupy 0 additional bytes (total 4).",
+    "company_tags": [
+      "Jane Street",
+      "Citadel",
+      "NVIDIA"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 65,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-016",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What is a notable memory-lifetime drawback of `std::make_shared<BigObj>()` compared to `std::shared_ptr<BigObj>(new BigObj())` when `std::weak_ptr` is also used?",
+    "code_snippet": null,
+    "options": [
+      "std::make_shared calls BigObj's destructor only when the last weak_ptr expires",
+      "std::make_shared cannot be used with std::weak_ptr because it omits the weak reference counter",
+      "std::make_shared performs two heap allocations instead of one when a weak_ptr is created",
+      "With std::make_shared, the combined memory block holding both BigObj and the control block cannot be freed until all weak_ptrs expire, even after BigObj is destroyed"
+    ],
+    "correct_option_index": 3,
+    "explanation": "std::make_shared allocates the object and the control block in a single contiguous heap allocation. When the strong reference count hits zero, BigObj's destructor runs immediately, but the underlying memory block remains allocated until the weak count also drops to zero.",
+    "company_tags": [
+      "Google",
+      "Bloomberg",
+      "Meta"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 66,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-017",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What occurs when executing main() in C++17?",
+    "code_snippet": "#include <memory>\n\nstruct Node : std::enable_shared_from_this<Node> {\n    std::shared_ptr<Node> self() { return shared_from_this(); }\n};\n\nint main() {\n    Node n;\n    auto p = n.self();\n}",
+    "options": [
+      "Throws std::bad_weak_ptr because n is not managed by an existing std::shared_ptr",
+      "p is an empty (null) std::shared_ptr",
+      "p becomes a valid std::shared_ptr pointing to n, causing double-free at scope exit",
+      "Compilation error because Node cannot be stack-allocated when inheriting from enable_shared_from_this"
+    ],
+    "correct_option_index": 0,
+    "explanation": "std::enable_shared_from_this stores an internal weak_ptr that is only initialized when a std::shared_ptr takes ownership of the object. Since C++17, calling shared_from_this() on an object not owned by a shared_ptr throws std::bad_weak_ptr.",
+    "company_tags": [
+      "Meta",
+      "Uber",
+      "Amazon"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 67,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-018",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "On a 64-bit system (sizeof(void*) == 8), how do the sizes of these two std::unique_ptr specializations compare?",
+    "code_snippet": "#include <memory>\n\nvoid custom_free(int* p) { delete p; }\nstruct FunctorFree {\n    void operator()(int* p) const { delete p; }\n};\n\nusing PtrA = std::unique_ptr<int, void(*)(int*)>;\nusing PtrB = std::unique_ptr<int, FunctorFree>;",
+    "options": [
+      "sizeof(PtrA) == 8 and sizeof(PtrB) == 16",
+      "sizeof(PtrA) == 16 and sizeof(PtrB) == 8",
+      "sizeof(PtrA) == 16 and sizeof(PtrB) == 16",
+      "sizeof(PtrA) == 8 and sizeof(PtrB) == 8"
+    ],
+    "correct_option_index": 1,
+    "explanation": "PtrA stores a function pointer alongside the int* pointer, making its size 2 pointers (16 bytes). PtrB uses a stateless functor type, which std::unique_ptr optimizes away via Empty Base Optimization (or [[no_unique_address]]), keeping sizeof(PtrB) equal to 8 bytes.",
+    "company_tags": [
+      "Jane Street",
+      "NVIDIA",
+      "Google"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 68,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-019",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What does the std::shared_ptr aliasing constructor achieve in makeName()?",
+    "code_snippet": "#include <iostream>\n#include <memory>\n#include <string>\n\nstruct User {\n    std::string name{\"Ada\"};\n    ~User() { std::cout << \"~User \"; }\n};\n\nstd::shared_ptr<std::string> makeName() {\n    auto u = std::make_shared<User>();\n    return std::shared_ptr<std::string>(u, &u->name);\n}\n\nint main() {\n    auto s = makeName();\n    std::cout << *s << \" \";\n}",
+    "options": [
+      "Undefined behavior because s will later call delete on &u->name",
+      "Compilation error because User* and std::string* are unrelated types",
+      "Prints \"Ada ~User \" safely: s points to User::name while sharing ownership of User's control block",
+      "Prints \"~User Ada \" because u is destroyed when makeName() returns"
+    ],
+    "correct_option_index": 2,
+    "explanation": "The aliasing constructor shared_ptr(const shared_ptr<Y>& r, element_type* ptr) creates a shared_ptr whose stored pointer is ptr (&u->name) while sharing ownership of r's control block. User remains alive until s is destroyed, at which point ~User() runs properly.",
+    "company_tags": [
+      "Bloomberg",
+      "Meta",
+      "Apple"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 69,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-020",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What is the key difference between calling p.release() and p.reset() on a non-null std::unique_ptr<int> p?",
+    "code_snippet": null,
+    "options": [
+      "release() relinquishes ownership and returns the raw pointer without calling the deleter; reset() destroys the managed object and sets p to nullptr",
+      "Both destroy the managed int, but release() also frees custom deleter state",
+      "release() destroys the managed int and returns nullptr; reset() returns the raw pointer without deleting it",
+      "release() transfers ownership to a std::shared_ptr; reset() reallocates the object"
+    ],
+    "correct_option_index": 0,
+    "explanation": "unique_ptr::release() sets the internal pointer to null and returns the previous raw pointer without invoking the deleter (the caller becomes responsible for deleting it). unique_ptr::reset() destroys the currently owned object via the deleter and replaces the stored pointer with nullptr (or a newly passed pointer).",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Qualcomm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 70,
+    "created_at": "2026-11-28T09:02:56.946262+00:00",
+    "updated_at": "2026-11-28T09:02:56.946262+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-021",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Under C++17/20 object-lifetime rules, why is std::launder required when accessing *p after reconstructing S in place via placement new?",
+    "code_snippet": "#include <new>\n\nstruct S {\n    const int id;\n};\n\nint main() {\n    S* p = new S{1};\n    p->~S();\n    new (p) S{2};\n    // int v1 = p->id;               // Line A\n    int v2 = std::launder(p)->id;    // Line B\n}",
+    "options": [
+      "Placement new does not initialize const members, so std::launder initializes id",
+      "std::launder triggers a memory fence required by placement new on multi-core CPUs",
+      "Line A is valid in C++17, and std::launder is only needed when the object size changes",
+      "Because S contains a const member, the new S{2} is not transparently replaceable through the old pointer p; Line A has undefined behavior while Line B obtains a valid pointer to the new object"
+    ],
+    "correct_option_index": 3,
+    "explanation": "In C++17/20, an old pointer p only automatically refers to a newly constructed object in the same storage if the type has no const or reference non-static data members (and meets other criteria). Because S has a const int id, the compiler may assume p->id is still 1; std::launder(p) (or storing the pointer returned by placement new) is required to access the new object.",
+    "company_tags": [
+      "Jane Street",
+      "Citadel",
+      "Google"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 71,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-022",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Why is the pattern `if (!wp.expired()) { auto sp = wp.lock(); use(*sp); }` unsafe in multithreaded C++ code?",
+    "code_snippet": null,
+    "options": [
+      "wp.lock() throws std::bad_weak_ptr if called from a different thread than the creator",
+      "Between expired() returning false and lock() executing, another thread can destroy the last shared_ptr, making sp null and causing a null dereference",
+      "wp.expired() increments the strong reference count temporarily and can leak memory",
+      "wp.expired() mutates the control block without synchronization, causing a data race"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Checking expired() followed by lock() introduces a TOCTOU (time-of-check to time-of-use) race condition. Instead, call `if (auto sp = wp.lock())` directly, because lock() atomically checks the strong count and increments it if non-zero.",
+    "company_tags": [
+      "Meta",
+      "Amazon",
+      "Bloomberg"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 72,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-023",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Why does standard C++ reject the call `foo();` inside `Derived<T>::bar()`?",
+    "code_snippet": "template <typename T>\nstruct Base {\n    void foo() {}\n};\n\ntemplate <typename T>\nstruct Derived : Base<T> {\n    void bar() { foo(); }\n};",
+    "options": [
+      "foo() must be declared virtual in Base<T> to be called from Derived<T>",
+      "Class templates cannot inherit from other class templates using the same template parameter T",
+      "foo() is a non-dependent name, so during phase-1 lookup the compiler does not search the dependent base class Base<T>; writing this->foo() or Base<T>::foo() is required",
+      "Derived<T> must use public inheritance to access Base<T>::foo()"
+    ],
+    "correct_option_index": 2,
+    "explanation": "During two-phase name lookup, unqualified non-dependent names like foo() are looked up at template definition time (phase 1), when Base<T> cannot be inspected because T is unknown (and Base<T> could later be specialized). Making it dependent via this->foo() or Base<T>::foo() defers lookup to instantiation (phase 2).",
+    "company_tags": [
+      "Google",
+      "Microsoft",
+      "NVIDIA"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 73,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-024",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What happens in the following code using std::vector<bool>?",
+    "code_snippet": "#include <iostream>\n#include <vector>\n\nint main() {\n    std::vector<bool> flags{true, false};\n    auto b = flags[0];\n    b = false;\n    std::cout << flags[0];\n}",
+    "options": [
+      "Prints 1 because b is a bool copy of flags[0]",
+      "Compilation error on b = false; because flags[0] returns a const proxy",
+      "Compilation error on auto b = flags[0]; because std::vector<bool>::reference is non-copyable",
+      "Prints 0 because flags[0] returns a proxy reference object, so auto b deduces that proxy type and mutates flags[0]"
+    ],
+    "correct_option_index": 3,
+    "explanation": "std::vector<bool> is a space-optimized specialization storing packed bits, so operator[] returns a proxy object (std::vector<bool>::reference) rather than bool&. Using auto deduces the proxy type itself, so assigning b = false modifies the underlying bit in flags[0].",
+    "company_tags": [
+      "Meta",
+      "Apple",
+      "Bloomberg"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 74,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-025",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What are the sizes of vectors a, b, and c after construction?",
+    "code_snippet": "#include <string>\n#include <vector>\n\nint main() {\n    std::vector<int> a(4, 9);\n    std::vector<int> b{4, 9};\n    std::vector<std::string> c{4, \"hi\"};\n}",
+    "options": [
+      "a: 4, b: 2, c: 2",
+      "a: 4, b: 2, and c fails to compile",
+      "a: 4, b: 4, c: 4",
+      "a: 4, b: 2, c: 4"
+    ],
+    "correct_option_index": 3,
+    "explanation": "a(4, 9) uses parentheses and matches (size_type, const int&), creating 4 elements of 9. b{4, 9} uses braces and prefers the std::initializer_list<int> constructor, creating 2 elements (4 and 9). For c{4, \"hi\"}, 4 cannot convert to std::string, so initializer_list<std::string> is not viable and overload resolution falls back to (size_type, const std::string&), creating 4 copies of \"hi\".",
+    "company_tags": [
+      "Google",
+      "Citadel",
+      "Microsoft"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 75,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-026",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What does this program output (the classic function template specialization vs overload resolution pitfall)?",
+    "code_snippet": "#include <iostream>\n\ntemplate <typename T> void f(T)    { std::cout << \"1\"; }\ntemplate <>           void f(int*) { std::cout << \"2\"; }\ntemplate <typename T> void f(T*)   { std::cout << \"3\"; }\n\nint main() {\n    int x = 0;\n    f(&x);\n}",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "Compilation error due to ambiguous overload between f(int*) and f(T*)"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Overload resolution only considers primary function templates (f(T) and f(T*)), not explicit specializations. Between f(T) and f(T*), f(T*) is more specialized and is selected. Because the explicit specialization f(int*) was declared before f(T*), it specialized f(T), not f(T*), so f(T*) runs and prints 3.",
+    "company_tags": [
+      "Jane Street",
+      "Google",
+      "Bloomberg"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 76,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-027",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Why does `stringify(std::string(\"hi\"))` compile with `if constexpr` in C++17, whereas replacing `if constexpr` with a regular `if` causes a compile error?",
+    "code_snippet": "#include <string>\n#include <type_traits>\n\ntemplate <typename T>\nstd::string stringify(const T& x) {\n    if constexpr (std::is_arithmetic_v<T>) {\n        return std::to_string(x);\n    } else {\n        return std::string(x);\n    }\n}",
+    "options": [
+      "A regular if evaluates std::is_arithmetic_v<T> at runtime, which is disallowed for templates",
+      "if constexpr automatically generates template specializations for every type in <type_traits>",
+      "With if constexpr, the discarded branch is not instantiated for T = std::string, whereas a regular if requires std::to_string(x) to type-check for std::string",
+      "A regular if cannot take std::is_arithmetic_v<T> as a condition"
+    ],
+    "correct_option_index": 2,
+    "explanation": "During template instantiation with T = std::string, if constexpr discards the true branch so std::to_string(x) is never instantiated. A normal if statement requires both branches to be semantically valid for T = std::string, failing because std::to_string has no overload taking std::string.",
+    "company_tags": [
+      "Microsoft",
+      "Adobe",
+      "Amazon"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 77,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-028",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "In C++20, how does `constinit` differ from `constexpr` when applied to a global variable?",
+    "code_snippet": "constexpr int calc() { return 42; }\nconstinit int g_val = calc();",
+    "options": [
+      "constinit makes g_val immutable at runtime, whereas constexpr allows runtime mutation",
+      "constinit guarantees static (compile-time) initialization to avoid initialization-order fiascos while still allowing g_val to be modified at runtime; constexpr implies const",
+      "constinit can only be used on local variables inside functions, whereas constexpr works globally",
+      "constinit forces calc() to run dynamically before main() starts"
+    ],
+    "correct_option_index": 1,
+    "explanation": "constinit asserts that a variable with static or thread storage duration is constant-initialized (preventing the static initialization order fiasco), without making the variable const. constexpr implies const and requires compile-time usability in constant expressions.",
+    "company_tags": [
+      "Google",
+      "NVIDIA",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 78,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-029",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Under what circumstance can `std::variant<A, B>` enter the `valueless_by_exception()` state?",
+    "code_snippet": null,
+    "options": [
+      "When std::variant is moved from via std::move(v)",
+      "When assigning or emplacing a new alternative destroys the old value and the new alternative's constructor throws an exception",
+      "Whenever std::get<B>(v) is called while v holds A",
+      "When default-constructed and A's default constructor is noexcept"
+    ],
+    "correct_option_index": 1,
+    "explanation": "std::variant provides no-heap-allocation storage, so changing alternatives may require destroying the current object before constructing the new one. If the new type's constructor throws during assignment or emplace, the variant holds no valid value and valueless_by_exception() becomes true (with index() == std::variant_npos).",
+    "company_tags": [
+      "Bloomberg",
+      "Jane Street",
+      "Microsoft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 79,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-030",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Why does the CRTP code below fail to compile?",
+    "code_snippet": "template <typename Derived>\nstruct Base {\n    using ValueType = typename Derived::Value;\n    void run() { static_cast<Derived*>(this)->impl(); }\n};\n\nstruct Concrete : Base<Concrete> {\n    using Value = int;\n    void impl() {}\n};",
+    "options": [
+      "A class cannot inherit from a template parameterized on itself in C++",
+      "Base::run() must be declared static to call Concrete::impl()",
+      "static_cast<Derived*>(this) is invalid in Base because Concrete has not declared virtual functions",
+      "At the point Base<Concrete> is instantiated in the base-specifier of Concrete, Concrete is still an incomplete type, so looking up Derived::Value in Base's class body fails"
+    ],
+    "correct_option_index": 3,
+    "explanation": "When Concrete inherits from Base<Concrete>, Base<Concrete>'s class definition is instantiated while Concrete is still incomplete. Member function bodies (like run()) are instantiated lazily on use after Concrete is complete, so static_cast<Derived*>(this)->impl() works, whereas accessing Derived::Value directly inside Base's class body fails.",
+    "company_tags": [
+      "NVIDIA",
+      "Citadel",
+      "Google"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 80,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-031",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "In C++17 with Class Template Argument Deduction (CTAD), what are the deduced types of v1 and v2?",
+    "code_snippet": "#include <list>\n#include <vector>\n\nint main() {\n    std::list<int> lst{1, 2, 3};\n    std::vector v1(lst.begin(), lst.end());\n    std::vector v2{lst.begin(), lst.end()};\n}",
+    "options": [
+      "Both v1 and v2 are std::vector<int>",
+      "v1 is std::vector<std::list<int>::iterator>; v2 is std::vector<int>",
+      "Both v1 and v2 fail to compile without explicit template arguments",
+      "v1 is std::vector<int> (size 3); v2 is std::vector<std::list<int>::iterator> (size 2)"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Parentheses in v1 invoke the iterator-pair deduction guide, deducing std::vector<int> with 3 elements. Braces in v2 strongly prefer the std::initializer_list constructor, so CTAD deduces std::vector<std::list<int>::iterator> containing the two iterators.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Apple"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 81,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-032",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "How do `std::deque::push_back` and `std::vector::push_back` (when capacity is exceeded) differ in invalidating iterators, pointers, and references to existing elements?",
+    "code_snippet": null,
+    "options": [
+      "Both invalidate all iterators, pointers, and references to existing elements",
+      "std::deque::push_back invalidates all iterators, pointers, and references; std::vector only invalidates iterators",
+      "std::deque::push_back invalidates all iterators, but pointers and references to existing elements remain valid; std::vector reallocation invalidates all three",
+      "std::deque::push_back never invalidates iterators, pointers, or references"
+    ],
+    "correct_option_index": 2,
+    "explanation": "std::deque allocates fixed-size chunks (blocks) and grows its map of chunk pointers without moving existing elements in memory. Thus push_back/push_front invalidate all deque iterators (which track map slots), while pointers and references to elements remain valid. std::vector reallocates a single contiguous buffer, invalidating everything.",
+    "company_tags": [
+      "Amazon",
+      "Bloomberg",
+      "Microsoft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 82,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-033",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Immediately after `auto it = std::remove(v.begin(), v.end(), 2);` executes (before calling `v.erase`), which statement is guaranteed by the C++ standard?",
+    "code_snippet": "#include <algorithm>\n#include <vector>\n\nstd::vector<int> v{1, 2, 3, 2, 4};\nauto it = std::remove(v.begin(), v.end(), 2);",
+    "options": [
+      "v.size() is reduced from 5 to 3",
+      "v.size() remains 5, and [it, v.end()) is guaranteed to contain {2, 2}",
+      "v.size() remains 5; [v.begin(), it) contains {1, 3, 4}, and elements in [it, v.end()) are in valid but unspecified (moved-from) states",
+      "The relative order of {1, 3, 4} is unspecified because std::remove swaps from the back"
+    ],
+    "correct_option_index": 2,
+    "explanation": "std::remove cannot change container size because it operates only on iterators. It preserves the relative order of kept elements by move-assigning them into [v.begin(), it), leaving elements in [it, v.end()) in valid but unspecified states (so v.erase(it, v.end()) is needed to shrink the vector).",
+    "company_tags": [
+      "Google",
+      "Amazon",
+      "Adobe"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 83,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-034",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What happens to `ptr` if key `\"k\"` already exists in `m` when calling `emplace` vs `try_emplace` (C++17)?",
+    "code_snippet": "#include <map>\n#include <memory>\n#include <string>\n\nstd::map<std::string, std::unique_ptr<int>> m;\n// Assume m[\"k\"] already exists\nauto ptr = std::make_unique<int>(99);\n// Case 1: m.emplace(\"k\", std::move(ptr));\n// Case 2: m.try_emplace(\"k\", std::move(ptr));",
+    "options": [
+      "Case 2 fails to compile because try_emplace does not accept move-only values",
+      "In both cases, ptr is guaranteed to remain non-null",
+      "In Case 1, emplace overwrites the existing value for \"k\"; in Case 2, try_emplace ignores the call",
+      "In Case 1 (emplace), ptr may be moved from (becoming null) before the duplicate key is detected; in Case 2 (try_emplace), ptr is guaranteed not to be moved from if \"k\" already exists"
+    ],
+    "correct_option_index": 3,
+    "explanation": "map::emplace may construct the node/value_type (moving from ptr) before checking whether the key exists, leaving ptr null even though insertion failed. C++17's try_emplace looks up the key first and guarantees arguments are not moved from if the key is already present.",
+    "company_tags": [
+      "Meta",
+      "Microsoft",
+      "Bloomberg"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 84,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-035",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "When inserting into a `std::unordered_map` triggers a rehash, what happens to existing iterators, pointers, and references to elements inside the map?",
+    "code_snippet": null,
+    "options": [
+      "Nothing is invalidated during a rehash",
+      "Iterators are invalidated, while pointers and references to elements remain valid",
+      "Pointers and references are invalidated, while iterators remain valid",
+      "All iterators, pointers, and references are invalidated"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Because the C++ standard specifies node-based buckets for std::unordered_map, rehashing moves nodes across buckets without relocating the element nodes in memory. Hence pointers and references to elements stay valid, while iterators are invalidated.",
+    "company_tags": [
+      "Jane Street",
+      "Google",
+      "Uber"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 85,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-036",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Why is passing `[](int a, int b) { return a <= b; }` to `std::sort` dangerous and undefined behavior?",
+    "code_snippet": "#include <algorithm>\n#include <vector>\n\nvoid broken_sort(std::vector<int>& v) {\n    std::sort(v.begin(), v.end(), [](int a, int b) { return a <= b; });\n}",
+    "options": [
+      "It simply sorts the vector in descending order instead of ascending order",
+      "It runs in O(N^2) time without any correctness or memory issues",
+      "std::sort requires a function pointer and cannot inline stateless lambdas",
+      "<= violates strict weak ordering (specifically irreflexivity, since comp(x, x) is true), which can cause introsort's partition loop to read out of bounds"
+    ],
+    "correct_option_index": 3,
+    "explanation": "std::sort requires a strict weak ordering comparator where comp(x, x) must be false (irreflexivity). Returning true for equal elements breaks pivot partitioning invariants, often causing iterator increments to walk past end() and trigger segmentation faults.",
+    "company_tags": [
+      "Amazon",
+      "Google",
+      "Citadel"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 86,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-037",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What does the program below output when `vec.push_back(Item{})` triggers reallocation?",
+    "code_snippet": "#include <iostream>\n#include <vector>\n\nstruct Item {\n    Item() = default;\n    Item(const Item&) { std::cout << \"C\"; }\n    Item(Item&&) { std::cout << \"M\"; }\n};\n\nint main() {\n    std::vector<Item> vec(1);\n    vec.push_back(Item{});\n}",
+    "options": [
+      "CM",
+      "CC",
+      "MM",
+      "MC"
+    ],
+    "correct_option_index": 3,
+    "explanation": "First, the temporary Item{} is moved into the new buffer via Item(Item&&) (printing M). Next, to relocate the existing element while preserving push_back's strong exception guarantee, std::vector uses std::move_if_noexcept, which selects the copy constructor Item(const Item&) because Item(Item&&) is not marked noexcept (printing C). Total output: MC.",
+    "company_tags": [
+      "Bloomberg",
+      "Meta",
+      "NVIDIA"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 87,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-038",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What is the bug in passing `sv.data()` to `std::printf` after calling `sv.remove_suffix(3)`?",
+    "code_snippet": "#include <cstdio>\n#include <string>\n#include <string_view>\n\nint main() {\n    std::string s = \"hello_world\";\n    std::string_view sv = s;\n    sv.remove_suffix(6);\n    std::printf(\"%s\\n\", sv.data());\n}",
+    "options": [
+      "remove_suffix() only reduces sv's length without writing '\\0', so printf reads past the view and prints \"hello_world\" (and in general string_view::data() is not guaranteed null-terminated)",
+      "std::string_view cannot bind to a non-const std::string",
+      "sv.data() returns nullptr after remove_suffix()",
+      "remove_suffix(6) shifts the underlying characters in s, corrupting s"
+    ],
+    "correct_option_index": 0,
+    "explanation": "std::string_view stores a pointer and a length, and is not guaranteed to be null-terminated. remove_suffix(6) simply decreases the length, leaving the underlying string s untouched, so printf(\"%s\", sv.data()) reads up to s's original null terminator and prints \"hello_world\" (or reads out of bounds if not null-terminated).",
+    "company_tags": [
+      "Google",
+      "Apple",
+      "Microsoft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 88,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-039",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What does `std::priority_queue<int, std::vector<int>, std::greater<int>>` vs `std::sort(..., std::greater<int>())` produce?",
+    "code_snippet": "#include <algorithm>\n#include <functional>\n#include <iostream>\n#include <queue>\n#include <vector>\n\nint main() {\n    std::vector<int> v{3, 1, 4};\n    std::sort(v.begin(), v.end(), std::greater<int>{});\n    std::priority_queue<int, std::vector<int>, std::greater<int>> pq(v.begin(), v.end());\n    std::cout << v.front() << \" \" << pq.top();\n}",
+    "options": [
+      "4 4",
+      "1 1",
+      "4 1",
+      "1 4"
+    ],
+    "correct_option_index": 2,
+    "explanation": "std::sort with std::greater<int> sorts in descending order, placing the largest element at v.front() (4). Conversely, std::priority_queue defaults to std::less (a max-heap, putting the largest element at top()), so passing std::greater<int> turns it into a min-heap where pq.top() is the smallest element (1).",
+    "company_tags": [
+      "Amazon",
+      "Google",
+      "Uber"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 89,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-040",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Why does constructing `std::thread t(inc, val);` fail to compile, and how do you fix it?",
+    "code_snippet": "#include <thread>\n\nvoid inc(int& x) { ++x; }\n\nint main() {\n    int val = 0;\n    std::thread t(inc, val);\n    t.join();\n}",
+    "options": [
+      "std::thread requires a mutex whenever passing an integer variable",
+      "std::thread does not allow void-returning functions; wrap inc in a lambda returning int",
+      "std::thread copies/decays arguments into thread-local storage and invokes inc with an rvalue, which cannot bind to int&; pass std::ref(val) instead",
+      "It compiles fine, but val remains 0 in main() because thread creates a copy"
+    ],
+    "correct_option_index": 2,
+    "explanation": "std::thread's constructor decays and copies/moves all arguments into internal storage and invokes the callable with rvalues of those stored copies. Since a non-const lvalue reference (int&) cannot bind to an rvalue, compilation fails unless wrapped in std::ref(val).",
+    "company_tags": [
+      "Microsoft",
+      "Qualcomm",
+      "Amazon"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 90,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-041",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "If Thread 1 locks `m1` then `m2`, and Thread 2 locks `m2` then `m1`, how does replacing both pairs of `std::lock_guard`s with `std::scoped_lock lk(m1, m2)` (Thread 1) and `std::scoped_lock lk(m2, m1)` (Thread 2) in C++17 affect deadlock risk?",
+    "code_snippet": null,
+    "options": [
+      "Deadlock is avoided because std::scoped_lock uses a deadlock-avoidance locking algorithm (like std::lock) when given multiple mutexes",
+      "It still deadlocks because Thread 1 and Thread 2 list m1 and m2 in opposite orders",
+      "It avoids deadlock by sorting the mutexes by their memory addresses at compile time",
+      "It compiles only if m1 and m2 are std::recursive_mutex"
+    ],
+    "correct_option_index": 0,
+    "explanation": "When given multiple Lockable objects, std::scoped_lock acquires all of them using a deadlock-avoidance algorithm (equivalent to std::lock using try_lock and backoff/unlock on contention), eliminating AB-BA deadlocks regardless of the argument order.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Bloomberg"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 91,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-042",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Why can the producer-consumer code below hang permanently (lost wakeup) even though `ready` is `std::atomic<bool>`?",
+    "code_snippet": "#include <atomic>\n#include <condition_variable>\n#include <mutex>\n\nstd::mutex mtx;\nstd::condition_variable cv;\nstd::atomic<bool> ready{false};\n\nvoid producer() {\n    ready.store(true);\n    cv.notify_one();\n}\n\nvoid consumer() {\n    std::unique_lock<std::mutex> lk(mtx);\n    cv.wait(lk, [] { return ready.load(); });\n}",
+    "options": [
+      "cv.notify_one() must always be called while holding mtx, or it is a no-op",
+      "std::condition_variable cannot be used with std::atomic<bool> predicates",
+      "producer() can set ready = true and call notify_one() after consumer()'s predicate check returns false but before consumer() enters wait(), causing a lost wakeup",
+      "std::unique_lock unlocks mtx during the predicate check, causing a data race"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Even if ready is atomic, modifying it without holding mtx allows a race window: consumer() evaluates the predicate (sees false) while holding mtx, then before wait() atomically unlocks mtx and sleeps, producer() sets ready = true and calls notify_one(), which goes unheard. Updating shared state under mtx prevents this lost wakeup.",
+    "company_tags": [
+      "Citadel",
+      "Jane Street",
+      "NVIDIA"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 92,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-043",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "How do `workA()` and `workB()` execute in the following snippet?",
+    "code_snippet": "#include <future>\n\nvoid workA();\nvoid workB();\n\nint main() {\n    std::async(std::launch::async, workA);\n    std::async(std::launch::async, workB);\n}",
+    "options": [
+      "Sequentially: the temporary std::future returned by the first std::async blocks in its destructor until workA() finishes before workB() starts",
+      "Concurrently on two threads, and main() exits immediately before either finishes",
+      "Deferred until main() exits, so neither workA() nor workB() ever runs",
+      "Compilation error because the return value of std::async is marked [[nodiscard]] in C++11"
+    ],
+    "correct_option_index": 0,
+    "explanation": "A std::future returned by std::async with std::launch::async blocks in its destructor until the shared state becomes ready (if it is the last reference to that shared state). Because the returned temporary future is not stored, it is destroyed at the semicolon, forcing workA() to finish before workB() begins.",
+    "company_tags": [
+      "Meta",
+      "Amazon",
+      "Adobe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 93,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-044",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "If Thread 1 runs `publish()` and Thread 2 runs `consume()` concurrently, what is wrong with using `std::memory_order_relaxed` on `ready`?",
+    "code_snippet": "#include <atomic>\n#include <cassert>\n\nint payload = 0;\nstd::atomic<bool> ready{false};\n\nvoid publish() {\n    payload = 42;\n    ready.store(true, std::memory_order_relaxed);\n}\n\nvoid consume() {\n    while (!ready.load(std::memory_order_relaxed)) {}\n    assert(payload == 42);\n}",
+    "options": [
+      "Relaxed ordering establishes no happens-before relationship for non-atomic payload, allowing compiler/CPU reordering and a data race (assertion may fail or UB)",
+      "The while loop can infinitely spin because relaxed loads are never visible across threads",
+      "std::memory_order_relaxed does not guarantee atomicity for bool, so ready may tear",
+      "Only ready.store needs memory_order_release; the load can safely remain memory_order_relaxed"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Relaxed atomic operations only guarantee atomicity and modification order of that single atomic variable, not ordering with surrounding memory accesses. Establishing a synchronizes-with / happens-before edge for payload requires pairing memory_order_release on the store with memory_order_acquire on the load.",
+    "company_tags": [
+      "Jane Street",
+      "NVIDIA",
+      "Google"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 94,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-045",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What bug exists in the lock-free atomic doubling loop below?",
+    "code_snippet": "#include <atomic>\n\nvoid atomic_double(std::atomic<int>& a) {\n    int expected = a.load();\n    int desired = expected * 2;\n    while (!a.compare_exchange_weak(expected, desired)) {\n    }\n}",
+    "options": [
+      "On failure, expected is unchanged, causing an infinite loop whenever another thread modifies a",
+      "On failure, compare_exchange_weak updates expected to a's new value, but desired is never recomputed inside the loop, so a retry writes a stale value",
+      "compare_exchange_weak cannot be used inside a while loop; only compare_exchange_strong can",
+      "compare_exchange_weak returns true on spurious failure, exiting the loop early"
+    ],
+    "correct_option_index": 1,
+    "explanation": "When compare_exchange_weak (or strong) returns false, it overwrites expected with the current value of a. Because desired = expected * 2 was computed outside the loop, any retry after contention or spurious failure would store the stale desired value instead of 2 * expected.",
+    "company_tags": [
+      "Citadel",
+      "Bloomberg",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 95,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-046",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Since C++11, what happens when two threads concurrently call `getInstance()` for the first time in Meyer's singleton?",
+    "code_snippet": "struct Config {\n    Config() { /* expensive init */ }\n};\n\nConfig& getInstance() {\n    static Config instance;\n    return instance;\n}",
+    "options": [
+      "Data race / undefined behavior unless guarded by an explicit std::mutex",
+      "Thread-safe: the runtime guarantees instance is initialized exactly once, and the second thread blocks until the first finishes constructing it",
+      "Both threads construct separate temporary Config objects and one is discarded",
+      "Thread-safe only if Config is trivially constructible"
+    ],
+    "correct_option_index": 1,
+    "explanation": "C++11 standardized thread-safe initialization of block-scope variables with static storage duration (magic statics): if multiple threads enter concurrently while initialization is in progress, competing threads wait until initialization completes (unless initialization recursively re-enters the same function).",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Apple"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 96,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-047",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What does this C++17 program print?",
+    "code_snippet": "#include <iostream>\n\nstruct Counter {\n    int n = 0;\n    void run() {\n        auto f = [=]() { ++n; };\n        f();\n        std::cout << n;\n    }\n};\n\nint main() {\n    Counter c;\n    c.run();\n}",
+    "options": [
+      "0",
+      "1",
+      "Compilation error because lambda [=] is not marked mutable, so n cannot be incremented",
+      "Compilation error because [=] cannot capture member variables"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Inside a member function in C++17, [=] captures the `this` pointer by value rather than copying *this. Because `this` is a non-const pointer to Counter (Counter* const), incrementing `this->n` is legal without `mutable` and mutates `c.n` to 1.",
+    "company_tags": [
+      "Google",
+      "Adobe",
+      "Microsoft"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 97,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-048",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Under `-O2` optimization, why can `check(INT_MAX)` return `true` instead of `false`?",
+    "code_snippet": "#include <climits>\n\nbool check(int x) {\n    return (x + 1) > x;\n}",
+    "options": [
+      "Because signed integer overflow is undefined behavior in C++, allowing the compiler to assume x + 1 never overflows and fold (x + 1) > x to true",
+      "Because > on signed integers compares unsigned representations",
+      "Because two's complement addition of INT_MAX + 1 yields INT_MAX",
+      "Because int is automatically promoted to long long before adding 1"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Signed integer overflow is undefined behavior in C++, unlike unsigned integer arithmetic which wraps modulo 2^n. Optimizing compilers exploit this assumption to simplify (x + 1) > x unconditionally to true at compile time.",
+    "company_tags": [
+      "Jane Street",
+      "Google",
+      "Qualcomm"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 98,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-049",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "Why could `process(std::shared_ptr<A>(new A), std::shared_ptr<B>(new B))` leak memory in C++14 if B's constructor threw, whereas it cannot leak in C++17?",
+    "code_snippet": "struct A {};\nstruct B { B() { throw 1; } };\nvoid process(std::shared_ptr<A>, std::shared_ptr<B>);\n\n// Call site:\n// process(std::shared_ptr<A>(new A), std::shared_ptr<B>(new B));",
+    "options": [
+      "In C++14, subexpressions across function arguments could interleave (new A -> new B -> shared_ptr<A> -> shared_ptr<B>); C++17 makes function argument evaluations indeterminately sequenced, completing one full argument before starting the next",
+      "In C++14, raw new A returned void*; C++17 wraps new expressions in unique_ptr implicitly",
+      "In C++17, std::shared_ptr intercepts exceptions thrown by B's constructor automatically",
+      "In C++17, arguments are strictly evaluated left-to-right and rolled back on exception"
+    ],
+    "correct_option_index": 0,
+    "explanation": "In C++14, argument subexpressions were unsequenced, allowing a compiler to execute `new A`, then `new B` (which throws), before `shared_ptr<A>` took ownership of the allocated A—leaking A. C++17 guarantees each argument expression is indeterminately sequenced (no interleaving), so `shared_ptr<A>(new A)` finishes before `new B` begins.",
+    "company_tags": [
+      "Bloomberg",
+      "Google",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 99,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  },
+  {
+    "id": "mcq-cpp-programming-exp-050",
+    "topic_id": "mcq-cpp-programming",
+    "topic_name": "C++ Language",
+    "topic_category": "CPP_PROGRAMMING",
+    "question": "What does the following exception-handling program print?",
+    "code_snippet": "#include <iostream>\n\nstruct Base {\n    virtual const char* what() const { return \"Base\"; }\n};\nstruct Derived : Base {\n    const char* what() const override { return \"Derived\"; }\n};\n\nint main() {\n    try {\n        try {\n            throw Derived{};\n        } catch (Base& e) {\n            throw e;\n        }\n    } catch (const Base& ex) {\n        std::cout << ex.what();\n    }\n}",
+    "options": [
+      "std::terminate() is called because Derived is sliced during rethrow",
+      "Derived",
+      "Compilation error because Base& cannot be rethrown by value",
+      "Base"
+    ],
+    "correct_option_index": 3,
+    "explanation": "`throw e;` throws a new copy of `e` using its static type `Base`, slicing away the `Derived` part so `ex.what()` prints \"Base\". Writing `throw;` (with no operand) instead would rethrow the original `Derived` exception object.",
+    "company_tags": [
+      "Microsoft",
+      "Amazon",
+      "Adobe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 100,
+    "created_at": "2026-11-28T09:02:57.066904+00:00",
+    "updated_at": "2026-11-28T09:02:57.066904+00:00"
+  }
+]

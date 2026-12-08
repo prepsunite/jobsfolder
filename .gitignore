@@ -40,4 +40,8 @@ scripts/output/*.json
 # Scratch workspace scripts
 scratch/
 
+# Python cache
+__pycache__/
+*.pyc
+
 

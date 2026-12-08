@@ -1,0 +1,1252 @@
+[
+  {
+    "id": "mcq-java-programming-exp-001",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What does the following Java code print?",
+    "code_snippet": "Integer a = 127, b = 127;\nInteger c = 128, d = 128;\nSystem.out.println((a == b) + \" \" + (c == d) + \" \" + (c == 128));",
+    "options": [
+      "true true true",
+      "true false false",
+      "true false true",
+      "false false true"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Integer.valueOf caches values in [-128, 127], so a == b compares the same cached instance (true). 128 is outside the default cache, so c and d are distinct objects (c == d is false). Comparing Integer c with primitive int 128 unboxes c, making c == 128 true.",
+    "company_tags": [
+      "Amazon",
+      "Oracle",
+      "Flipkart"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 51
+  },
+  {
+    "id": "mcq-java-programming-exp-002",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "According to JLS overload resolution rules, what is the output of this program?",
+    "code_snippet": "public class Test {\n    static void test(Object o) { System.out.print(\"Object \"); }\n    static void test(long... l) { System.out.print(\"long... \"); }\n    static void test(Integer i) { System.out.print(\"Integer \"); }\n    public static void main(String[] args) {\n        test(10);\n        test((byte) 10);\n    }\n}",
+    "options": [
+      "Integer Object",
+      "Integer long...",
+      "Integer Integer",
+      "long... Object"
+    ],
+    "correct_option_index": 0,
+    "explanation": "For test(10), int boxes to Integer (more specific than Object in Phase 2, which beats Phase 3 varargs). For test((byte) 10), byte cannot widen-then-box to Integer; instead it boxes to Byte and widens to Object (applicable in Phase 2), beating long... (Phase 3).",
+    "company_tags": [
+      "Google",
+      "Oracle",
+      "Goldman Sachs"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 52
+  },
+  {
+    "id": "mcq-java-programming-exp-003",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What is printed when `new Sub()` is executed?",
+    "code_snippet": "class Base {\n    int x = 10;\n    Base() { show(); }\n    void show() { System.out.print(x + \" \"); }\n}\nclass Sub extends Base {\n    int x = 20;\n    Sub() { show(); }\n    @Override\n    void show() { System.out.print(x + \" \"); }\n}\n// main: new Sub();",
+    "options": [
+      "10 20",
+      "20 20",
+      "10 10",
+      "0 20"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Base() runs before Sub's field initializers execute. Calling show() inside Base() dynamically dispatches to Sub.show(), which reads Sub.x while it still holds its default zero value (0). Then Sub.x is initialized to 20 and Sub() prints 20.",
+    "company_tags": [
+      "Microsoft",
+      "Amazon",
+      "Adobe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 53
+  },
+  {
+    "id": "mcq-java-programming-exp-004",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What does this try-with-resources snippet print?",
+    "code_snippet": "class R implements AutoCloseable {\n    final String name;\n    R(String name) { this.name = name; }\n    public void close() { throw new RuntimeException(name); }\n}\n// inside main:\ntry (R r1 = new R(\"1\"); R r2 = new R(\"2\")) {\n    throw new RuntimeException(\"body\");\n} catch (RuntimeException e) {\n    Throwable[] sup = e.getSuppressed();\n    System.out.println(e.getMessage() + \" \" + sup[0].getMessage() + \" \" + sup[1].getMessage());\n}",
+    "options": [
+      "2 1 body",
+      "body 2 1",
+      "body 1 2",
+      "1 2 body"
+    ],
+    "correct_option_index": 1,
+    "explanation": "In try-with-resources, the exception thrown inside the try block ('body') remains the primary exception, while resources are closed in reverse declaration order (r2 then r1). Exceptions from close() are attached as suppressed exceptions in closing order: '2' then '1'.",
+    "company_tags": [
+      "Google",
+      "Uber",
+      "Atlassian"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 54
+  },
+  {
+    "id": "mcq-java-programming-exp-005",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What is the output of comparing these Strings with `==`?",
+    "code_snippet": "String s1 = \"java\";\nString s2 = \"ja\" + \"va\";\nString part = \"va\";\nString s3 = \"ja\" + part;\nString s4 = s3.intern();\nSystem.out.println((s1 == s2) + \" \" + (s1 == s3) + \" \" + (s1 == s4));",
+    "options": [
+      "true false true",
+      "true true true",
+      "false false true",
+      "true false false"
+    ],
+    "correct_option_index": 0,
+    "explanation": "'ja' + 'va' is a compile-time constant folded to the pooled 'java' literal (s1 == s2 is true). Because part is not final, 'ja' + part is concatenated at runtime into a new String on the heap (s1 == s3 is false). s3.intern() returns the pooled 'java' reference (s1 == s4 is true).",
+    "company_tags": [
+      "Amazon",
+      "PayPal",
+      "Salesforce"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 55
+  },
+  {
+    "id": "mcq-java-programming-exp-006",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What happens when the following code is compiled and executed?",
+    "code_snippet": "List<String> strings = new ArrayList<>();\nList raw = strings;\nraw.add(42);                          // line 3\nObject obj = strings.get(0);          // line 4\nString s = strings.get(0);            // line 5",
+    "options": [
+      "Compilation fails at line 3 due to incompatible types",
+      "ClassCastException is thrown at line 3",
+      "Compiles with an unchecked warning; ClassCastException is thrown at line 5",
+      "ClassCastException is thrown at line 4"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Because of type erasure, raw.add(42) compiles with an unchecked warning and inserts Integer(42) into the underlying Object[] at runtime. Line 4 assigns to Object with no String cast needed. Line 5 has a compiler-inserted (String) cast, throwing ClassCastException at runtime.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Oracle"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 56
+  },
+  {
+    "id": "mcq-java-programming-exp-007",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What does the following `Optional` code print?",
+    "code_snippet": "static String fallback() {\n    System.out.print(\"F\");\n    return \"default\";\n}\n// inside main:\nOptional<String> opt = Optional.of(\"val\");\nString a = opt.orElse(fallback());\nString b = opt.orElseGet(() -> fallback());\nSystem.out.print(a.equals(b));",
+    "options": [
+      "FFtrue",
+      "Ftrue",
+      "true",
+      "Ffalse"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Optional.orElse(T) evaluates its argument eagerly before checking presence, invoking fallback() and printing 'F' even though opt is non-empty. Optional.orElseGet(Supplier) evaluates lazily only when empty, so fallback() is skipped. Both return 'val', so a.equals(b) is true.",
+    "company_tags": [
+      "Amazon",
+      "Netflix",
+      "LinkedIn"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 57
+  },
+  {
+    "id": "mcq-java-programming-exp-008",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What is printed after mutating the `HashMap` key below?",
+    "code_snippet": "class Key {\n    int id;\n    Key(int id) { this.id = id; }\n    public int hashCode() { return id; }\n    public boolean equals(Object o) { return o instanceof Key k && k.id == id; }\n}\n// inside main:\nKey k = new Key(1);\nMap<Key, String> map = new HashMap<>();\nmap.put(k, \"ok\");\nk.id = 2;\nSystem.out.println(map.get(k) + \" \" + map.get(new Key(1)) + \" \" + map.size());",
+    "options": [
+      "ok null 1",
+      "null ok 1",
+      "null null 0",
+      "null null 1"
+    ],
+    "correct_option_index": 3,
+    "explanation": "The entry was stored in the bucket for hash(1). After k.id becomes 2, map.get(k) searches the bucket for hash(2) and finds nothing (null). map.get(new Key(1)) searches bucket 1, finds k, but k.equals(new Key(1)) returns false (2 != 1). The entry remains orphaned, so size() is still 1.",
+    "company_tags": [
+      "Microsoft",
+      "Goldman Sachs",
+      "Uber"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 58
+  },
+  {
+    "id": "mcq-java-programming-exp-009",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Which statement accurately contrasts `Arrays.asList(arr)` with `List.of(arr)`?",
+    "code_snippet": "Integer[] arr = {1, 2, 3};\nList<Integer> a = Arrays.asList(arr);\nList<Integer> b = List.of(arr);",
+    "options": [
+      "Both throw UnsupportedOperationException on set(0, 9), and both reject null elements",
+      "a.add(4) succeeds and grows the array; b.set(0, 9) mutates arr[0]",
+      "a.set(0, 9) mutates arr[0] and allows null; b rejects set() with UnsupportedOperationException and rejects null with NullPointerException",
+      "Both copy arr into an independent list that ignores subsequent changes to arr"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Arrays.asList returns a fixed-size List view backed directly by arr, so set() mutates arr and nulls are allowed, while add()/remove() fail. List.of (Java 9+) creates an unmodifiable copy that forbids all structural/element mutations and throws NullPointerException on null elements.",
+    "company_tags": [
+      "Amazon",
+      "Atlassian",
+      "Intuit"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 59
+  },
+  {
+    "id": "mcq-java-programming-exp-010",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What happens when this `ArrayList` iteration code runs in OpenJDK?",
+    "code_snippet": "List<String> list = new ArrayList<>(List.of(\"a\", \"b\", \"c\"));\nfor (String s : list) {\n    if (s.equals(\"b\")) {\n        list.remove(s);\n    }\n}\nSystem.out.println(list);",
+    "options": [
+      "Throws ConcurrentModificationException during the iteration for \"b\"",
+      "Prints [a, c] without throwing an exception",
+      "Throws ConcurrentModificationException when checking the next element \"c\"",
+      "Prints [a, b, c] because remove fails during iteration"
+    ],
+    "correct_option_index": 1,
+    "explanation": "After returning the second-to-last element 'b', ArrayList's iterator cursor is 2. list.remove('b') shrinks size to 2 and increments modCount. On the next loop check, Itr.hasNext() checks (cursor != size) -> (2 != 2) -> false, exiting the loop before next() ever calls checkForComodification().",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "DE Shaw"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 60
+  },
+  {
+    "id": "mcq-java-programming-exp-011",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Ten threads each execute `count++` 1,000 times on `private volatile int count = 0;`. Why can the final value of `count` be less than 10,000?",
+    "code_snippet": null,
+    "options": [
+      "volatile guarantees visibility and ordering for single reads/writes, not atomicity of the compound read-modify-write in count++",
+      "volatile caches writes in thread-local CPU registers until the thread exits",
+      "volatile prevents instruction reordering only for reference types, not primitives",
+      "The JVM optimizes volatile increments away when no synchronized block is present"
+    ],
+    "correct_option_index": 0,
+    "explanation": "count++ compiles to three separate steps: read count, add 1, write count. While volatile ensures each read sees the latest write across threads, two threads can read the same value concurrently and overwrite each other's increment (lost update). AtomicInteger or synchronization is required for atomicity.",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Qualcomm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 61
+  },
+  {
+    "id": "mcq-java-programming-exp-012",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Why is the following Double-Checked Locking singleton broken under the Java Memory Model?",
+    "code_snippet": "class Registry {\n    private static Registry instance;\n    private int port;\n    private Registry() { this.port = 8080; }\n    public static Registry getInstance() {\n        if (instance == null) {\n            synchronized (Registry.class) {\n                if (instance == null) instance = new Registry();\n            }\n        }\n        return instance;\n    }\n    public int getPort() { return port; }\n}",
+    "options": [
+      "synchronized (Registry.class) does not lock static fields",
+      "instance == null throws NullPointerException when checked outside a synchronized block",
+      "Two threads can enter the synchronized block simultaneously and create two instances",
+      "Without volatile on instance, another thread can observe a non-null instance reference before the write port = 8080 is visible, returning port == 0"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Without volatile (or final fields), the JVM/CPU may reorder object reference publication before constructor field initialization (port = 8080). A second thread reading instance outside synchronized can see non-null and read default port = 0. Making instance volatile establishes a happens-before edge.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Goldman Sachs"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 62
+  },
+  {
+    "id": "mcq-java-programming-exp-013",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What value does `calc()` return?",
+    "code_snippet": "static int calc() {\n    int x = 1;\n    try {\n        x = 2;\n        if (true) throw new RuntimeException();\n        return x;\n    } catch (RuntimeException e) {\n        x = 3;\n        return x;\n    } finally {\n        x = 4;\n    }\n}",
+    "options": [
+      "1",
+      "3",
+      "2",
+      "4"
+    ],
+    "correct_option_index": 1,
+    "explanation": "In the catch block, 'return x;' evaluates x (3) and saves it to the method's return slot before transferring control to finally. The finally block updates local variable x to 4, but since it has no return statement of its own, the saved value 3 is returned.",
+    "company_tags": [
+      "Amazon",
+      "Oracle",
+      "TCS"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 63
+  },
+  {
+    "id": "mcq-java-programming-exp-014",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Consider `CompletableFuture.thenApply(fn)` vs `CompletableFuture.thenApplyAsync(fn)`. Which statement about which thread executes `fn` is true?",
+    "code_snippet": null,
+    "options": [
+      "thenApply(fn) always executes fn on ForkJoinPool.commonPool(), while thenApplyAsync(fn) creates a new Thread per stage",
+      "thenApply(fn) always executes fn on the main thread, regardless of which thread completes the upstream future",
+      "If the upstream future is already complete when registered, thenApply(fn) runs fn on the caller thread; otherwise it runs on the thread that completes the upstream future. thenApplyAsync(fn) always submits fn to an Executor (defaulting to commonPool)",
+      "Both always execute fn on the thread that completed the upstream future unless a custom Executor is provided"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Non-async dependents like thenApply execute synchronously on the registering thread if already complete, or on whichever thread completes the upstream stage. *Async variants always dispatch the callback as a task to the specified Executor (or ForkJoinPool.commonPool()).",
+    "company_tags": [
+      "Uber",
+      "Stripe",
+      "Netflix"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 64
+  },
+  {
+    "id": "mcq-java-programming-exp-015",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "In Java 21 virtual threads, why is `ReentrantLock` recommended over `synchronized` around blocking I/O calls?",
+    "code_snippet": null,
+    "options": [
+      "synchronized blocks throw IllegalMonitorStateException inside virtual threads",
+      "ReentrantLock uses OS kernel mutexes that run faster than JVM monitors",
+      "synchronized disables garbage collection safepoints for the entire ForkJoinPool",
+      "In Java 21, blocking inside a synchronized block pins the virtual thread to its carrier OS thread, preventing unmounting and risking carrier pool starvation, whereas ReentrantLock allows unmounting"
+    ],
+    "correct_option_index": 3,
+    "explanation": "In Java 21 (prior to JEP 491 in Java 24), entering a synchronized monitor pins the virtual thread to its underlying carrier platform thread. Blocking on I/O while pinned stalls that carrier thread. ReentrantLock parks the virtual thread cleanly so the carrier can run other virtual threads.",
+    "company_tags": [
+      "Google",
+      "Netflix",
+      "Databricks"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 65
+  },
+  {
+    "id": "mcq-java-programming-exp-016",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Given `class Animal {}` and `class Dog extends Animal {}`, which statements compile without error?",
+    "code_snippet": "List<? extends Animal> ext = new ArrayList<Dog>(); // 1\next.add(new Dog());                               // 2\nList<? super Dog> sup = new ArrayList<Animal>();  // 3\nsup.add(new Dog());                               // 4",
+    "options": [
+      "1, 3, and 4 compile; 2 fails to compile",
+      "Only 1 and 3 compile",
+      "1, 2, 3, and 4 all compile",
+      "1, 2, and 3 compile; 4 fails to compile"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Under PECS (Producer Extends, Consumer Super), List<? extends Animal> could be a List<Cat> at runtime, so adding any non-null element (line 2) is rejected at compile time. List<? super Dog> guarantees the list accepts any Dog (or subtype), so line 4 compiles.",
+    "company_tags": [
+      "Amazon",
+      "Google",
+      "LinkedIn"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 66
+  },
+  {
+    "id": "mcq-java-programming-exp-017",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What risk arises if the mapping function passed to `ConcurrentHashMap.computeIfAbsent(k1, k -> ...)` updates another key `k2` in the *same* `ConcurrentHashMap`?",
+    "code_snippet": null,
+    "options": [
+      "The map silently drops the update for k2 without throwing or blocking",
+      "It can throw IllegalStateException (\"Recursive update\") if k2 touches the same bin/reservation or cause a deadlock",
+      "ConcurrentHashMap automatically buffers k2's write until k1 finishes",
+      "It throws ConcurrentModificationException immediately on any nested write"
+    ],
+    "correct_option_index": 1,
+    "explanation": "ConcurrentHashMap.computeIfAbsent holds a bin-level lock while executing the mapping function. Mutating the same map inside the callback can collide on the same bin or resize state, throwing IllegalStateException ('Recursive update') in Java 9+ or deadlocking across threads/bins.",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Bloomberg"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 67
+  },
+  {
+    "id": "mcq-java-programming-exp-018",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What does the following `BigDecimal` set comparison print?",
+    "code_snippet": "TreeSet<BigDecimal> ts = new TreeSet<>();\nts.add(new BigDecimal(\"1.0\"));\nts.add(new BigDecimal(\"1.00\"));\nHashSet<BigDecimal> hs = new HashSet<>(ts);\nhs.add(new BigDecimal(\"1.00\"));\nSystem.out.println(ts.size() + \" \" + hs.size());",
+    "options": [
+      "1 1",
+      "2 2",
+      "2 1",
+      "1 2"
+    ],
+    "correct_option_index": 3,
+    "explanation": "BigDecimal's compareTo ignores scale, so '1.0' and '1.00' compare equal (0) and TreeSet keeps only 1 element ('1.0'). However, BigDecimal.equals and hashCode include scale, so HashSet treats '1.0' and '1.00' as distinct elements, giving hs.size() == 2.",
+    "company_tags": [
+      "Goldman Sachs",
+      "Morgan Stanley",
+      "Visa"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 68
+  },
+  {
+    "id": "mcq-java-programming-exp-019",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What is the output of this `Stream` pipeline when the backing list is modified before the terminal operation?",
+    "code_snippet": "List<String> list = new ArrayList<>(List.of(\"a\", \"b\"));\nStream<String> st = list.stream()\n    .filter(s -> {\n        System.out.print(s + \" \");\n        return s.length() > 2;\n    });\nlist.add(\"ccc\");\nlist.add(\"dddd\");\nSystem.out.print(st.findFirst().orElse(\"none\"));",
+    "options": [
+      "a b ccc ccc",
+      "Throws ConcurrentModificationException",
+      "a b none",
+      "a b ccc dddd ccc"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Streams are lazy and ArrayList's Spliterator is late-binding, meaning it binds to list's data only when findFirst() executes—after 'ccc' and 'dddd' were added. Elements flow vertically and findFirst() short-circuits as soon as 'ccc' passes the filter, printing 'a b ccc ' then 'ccc'.",
+    "company_tags": [
+      "Amazon",
+      "Google",
+      "Spotify"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 69
+  },
+  {
+    "id": "mcq-java-programming-exp-020",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What happens when `Collectors.toMap(k -> k, v -> v.length())` encounters duplicate keys in a stream such as `Stream.of(\"a\", \"b\", \"a\")`?",
+    "code_snippet": null,
+    "options": [
+      "The later value overwrites the earlier value, matching HashMap.put()",
+      "The earlier value is kept and the duplicate is ignored",
+      "It throws IllegalStateException reporting a duplicate key",
+      "It collects duplicate values into a List automatically"
+    ],
+    "correct_option_index": 2,
+    "explanation": "The two-argument Collectors.toMap uses a throwingMerger by default, throwing IllegalStateException on duplicate keys. To overwrite or combine duplicates, you must supply a three-argument merge function such as (v1, v2) -> v2.",
+    "company_tags": [
+      "Microsoft",
+      "Adobe",
+      "Paytm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 70
+  },
+  {
+    "id": "mcq-java-programming-exp-021",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Why does an entry inserted into a `WeakHashMap<String, BigObject>` using a string literal key `\"session-1\"` fail to get garbage-collected even after no user code holds a reference to `\"session-1\"`?",
+    "code_snippet": "Map<String, byte[]> cache = new WeakHashMap<>();\ncache.put(\"session-1\", new byte[10_000_000]);\nSystem.gc();",
+    "options": [
+      "WeakHashMap only clears keys when its capacity exceeds 75%",
+      "byte[] values are never eligible for garbage collection inside WeakHashMap",
+      "WeakHashMap uses SoftReferences internally, which are only cleared on OutOfMemoryError",
+      "String literals are strongly referenced by the JVM's String constant pool, keeping the key alive indefinitely"
+    ],
+    "correct_option_index": 3,
+    "explanation": "WeakHashMap evicts entries only when its key is no longer strongly reachable. String literals are interned and strongly referenced by the loaded class's constant pool in the JVM, so the key is never GC'd (whereas `new String(\"session-1\")` could be).",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Datadog"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 71
+  },
+  {
+    "id": "mcq-java-programming-exp-022",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Which `java.lang.ref` class ALWAYS returns `null` from `.get()` and is used with a `ReferenceQueue` for post-mortem native resource cleanup (e.g., via `java.lang.ref.Cleaner`)?",
+    "code_snippet": null,
+    "options": [
+      "SoftReference",
+      "PhantomReference",
+      "WeakReference",
+      "FinalReference"
+    ],
+    "correct_option_index": 1,
+    "explanation": "PhantomReference.get() always returns null so an unreachable object can never be resurrected. When the referent is phantom-reachable, the GC enqueues the PhantomReference onto its ReferenceQueue so cleanup code can safely release native resources.",
+    "company_tags": [
+      "Oracle",
+      "LinkedIn",
+      "Stripe"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 72
+  },
+  {
+    "id": "mcq-java-programming-exp-023",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What does running `Main` print regarding class initialization (`<clinit>`)?",
+    "code_snippet": "class Config {\n    static { System.out.print(\"INIT \"); }\n    public static final int A = 10;\n    public static final int B = \"hello\".length();\n}\npublic class Main {\n    public static void main(String[] args) {\n        System.out.print(Config.A + \" \");\n        System.out.print(Config.B);\n    }\n}",
+    "options": [
+      "INIT 10 5",
+      "10 5",
+      "10 INIT 5",
+      "INIT 10 INIT 5"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Config.A is a compile-time constant expression, so its value (10) is inlined into Main and reading Config.A does NOT trigger Config's static initializer (JLS §12.4.1). Config.B calls length(), so it is not a compile-time constant and triggers Config's <clinit> when accessed.",
+    "company_tags": [
+      "Google",
+      "Oracle",
+      "DE Shaw"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 73
+  },
+  {
+    "id": "mcq-java-programming-exp-024",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Inside an instance method of class `Worker`, how does using `this` inside a lambda expression differ from using `this` inside an anonymous inner class?",
+    "code_snippet": null,
+    "options": [
+      "In a lambda, `this` refers to the enclosing `Worker` instance; in an anonymous inner class, `this` refers to the anonymous class instance itself",
+      "In both cases, `this` refers to the newly created Runnable/functional object",
+      "In a lambda, `this` is illegal and causes a compile error",
+      "In both cases, `this` refers to the enclosing `Worker` instance"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Lambdas are lexically scoped and do not introduce a new shadowing scope or object identity for `this`, so `this` means the enclosing Worker instance. Anonymous inner classes define a distinct class scope where `this` refers to the anonymous instance.",
+    "company_tags": [
+      "Microsoft",
+      "Amazon",
+      "Walmart"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 74
+  },
+  {
+    "id": "mcq-java-programming-exp-025",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What does this program print when comparing a bound method reference with an equivalent lambda?",
+    "code_snippet": "public class RefTest {\n    static String s = \"hello\";\n    public static void main(String[] args) {\n        Supplier<String> sup1 = s::toUpperCase;\n        Supplier<String> sup2 = () -> s.toUpperCase();\n        s = \"world\";\n        System.out.println(sup1.get() + \" \" + sup2.get());\n    }\n}",
+    "options": [
+      "HELLO HELLO",
+      "HELLO WORLD",
+      "WORLD WORLD",
+      "WORLD HELLO"
+    ],
+    "correct_option_index": 1,
+    "explanation": "A bound instance method reference (`s::toUpperCase`) evaluates its receiver expression `s` eagerly at the moment the method reference is created, capturing \"hello\". The lambda `() -> s.toUpperCase()` evaluates static field `s` lazily when get() is called, reading \"world\".",
+    "company_tags": [
+      "Google",
+      "Meta",
+      "Oracle"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 75
+  },
+  {
+    "id": "mcq-java-programming-exp-026",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What is the result of compiling and running this Java 17 `switch` expression?",
+    "code_snippet": "enum Day { MON, TUE, WED }\nDay d = Day.TUE;\nint val = switch (d) {\n    case MON -> 1;\n    case TUE -> {\n        int x = 10;\n        yield x * 2;\n    }\n};",
+    "options": [
+      "val is assigned 20",
+      "Compile error: `yield` can only be used with `:` labels, not `->`",
+      "Throws IllegalArgumentException at runtime if WED were passed",
+      "Compile error: the switch expression does not cover all possible input values (missing WED or default)"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Unlike a switch statement, a switch expression must be exhaustive across all possible values of the selector type. Because Day.WED is not handled and there is no default branch, compilation fails. (Using `yield` inside a `-> { ... }` block is valid.)",
+    "company_tags": [
+      "Amazon",
+      "Oracle",
+      "Intuit"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 76
+  },
+  {
+    "id": "mcq-java-programming-exp-027",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What does the following Java `record` snippet print?",
+    "code_snippet": "record Packet(int id, int[] payload) {}\nPacket p1 = new Packet(1, new int[]{10, 20});\nPacket p2 = new Packet(1, new int[]{10, 20});\nSystem.out.println(p1.equals(p2));",
+    "options": [
+      "false, because the auto-generated equals() compares array components by reference identity (`==` / `Objects.equals`)",
+      "true, because records perform deep structural equality on all components",
+      "Compile error: arrays are forbidden as Java record components",
+      "true, because int[] overrides equals() in Java 17+"
+    ],
+    "correct_option_index": 0,
+    "explanation": "A Java record's synthesized equals() and hashCode() compare reference components using Objects.equals/reference equality, NOT Arrays.equals/Arrays.hashCode. Because p1 and p2 hold two separate int[] instances, p1.equals(p2) evaluates to false unless equals/hashCode are explicitly overridden.",
+    "company_tags": [
+      "Google",
+      "Atlassian",
+      "Stripe"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 77
+  },
+  {
+    "id": "mcq-java-programming-exp-028",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "When defining `public sealed class Shape permits Circle, Rect {}` in Java 17+, what requirement applies to direct subclasses `Circle` and `Rect`?",
+    "code_snippet": null,
+    "options": [
+      "They must both be declared `final`",
+      "They automatically inherit the `sealed` modifier without needing any keyword",
+      "Each must explicitly declare exactly one of `final`, `sealed`, or `non-sealed`",
+      "They must be inner classes nested inside `Shape`"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Every permitted direct subclass of a sealed class must explicitly close or continue the sealing contract by declaring `final` (no further subclasses), `sealed` (restricted subclasses), or `non-sealed` (open to arbitrary subclassing), and reside in the same module (or same package in an unnamed module).",
+    "company_tags": [
+      "Oracle",
+      "Microsoft",
+      "Uber"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 78
+  },
+  {
+    "id": "mcq-java-programming-exp-029",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What happens when compiling this Java 21 pattern-matching `switch`?",
+    "code_snippet": "static String classify(Object obj) {\n    return switch (obj) {\n        case String s -> \"str:\" + s;\n        case String s when s.length() > 5 -> \"long\";\n        default -> \"other\";\n    };\n}",
+    "options": [
+      "Compiles cleanly and returns \"long\" for strings longer than 5",
+      "Compile-time error: the first pattern `case String s` dominates the guarded pattern below it",
+      "Compiles cleanly and always returns \"str:...\" for any String",
+      "Throws MatchException at runtime for non-empty strings"
+    ],
+    "correct_option_index": 1,
+    "explanation": "In Java 21 pattern matching for switch, an unguarded type pattern `case String s` dominates any subsequent pattern of the same or subtype (`case String s when ...`), making the second label unreachable and triggering a compile-time dominance error.",
+    "company_tags": [
+      "Google",
+      "Oracle",
+      "JetBrains"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 79
+  },
+  {
+    "id": "mcq-java-programming-exp-030",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What happens when `sub.size()` is called after `master.add(6)`?",
+    "code_snippet": "List<Integer> master = new ArrayList<>(List.of(1, 2, 3, 4, 5));\nList<Integer> sub = master.subList(1, 4);\nsub.set(0, 99);\nmaster.add(6);\nSystem.out.println(sub.size());",
+    "options": [
+      "Throws ConcurrentModificationException",
+      "Prints 4",
+      "Throws IndexOutOfBoundsException",
+      "Prints 3"
+    ],
+    "correct_option_index": 0,
+    "explanation": "List.subList returns a view backed by master. Non-structural changes via sub (like sub.set) mutate master safely, but structurally modifying master directly (master.add(6)) changes master.modCount without updating sub's expectedModCount, causing sub.size() to throw ConcurrentModificationException.",
+    "company_tags": [
+      "Amazon",
+      "Meta",
+      "Flipkart"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 80
+  },
+  {
+    "id": "mcq-java-programming-exp-031",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Why does `java.util.ArrayDeque` throw `NullPointerException` on `offer(null)` while `LinkedList` permits `null`, and why is `ArrayDeque` generally faster as a stack/queue?",
+    "code_snippet": null,
+    "options": [
+      "LinkedList uses synchronized methods whereas ArrayDeque is lock-free and thread-safe",
+      "ArrayDeque stores elements in a ConcurrentSkipList internally, which forbids null keys",
+      "ArrayDeque guarantees O(1) worst-case insertion without ever resizing, unlike LinkedList",
+      "ArrayDeque uses null internally in its circular array to mark empty slots and avoid ambiguity with poll()/peek(); it also avoids per-node object allocations and improves CPU cache locality"
+    ],
+    "correct_option_index": 3,
+    "explanation": "ArrayDeque uses a resizable circular Object[] where null indicates an empty slot (and poll()/peek() return null when empty). Compared to LinkedList, ArrayDeque eliminates per-node wrapper allocations, lowers GC overhead, and gives far better cache locality (with O(1) amortized resize).",
+    "company_tags": [
+      "Google",
+      "Microsoft",
+      "Bloomberg"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 81
+  },
+  {
+    "id": "mcq-java-programming-exp-032",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Given a `PriorityQueue<Integer> pq`, which statement is true about iterating over `pq` and calling `pq.remove(Object)`?",
+    "code_snippet": null,
+    "options": [
+      "Iterating with a for-each loop visits elements in sorted ascending order, and remove(Object) runs in O(log n)",
+      "Iterating visits elements in sorted order, while remove(Object) takes O(n) time",
+      "The iterator visits elements in heap-array order (not sorted), and remove(Object) takes O(n) time",
+      "The iterator visits elements in insertion order, and remove(Object) takes O(1) time"
+    ],
+    "correct_option_index": 2,
+    "explanation": "PriorityQueue is backed by an array-based binary min-heap. Its iterator traverses the internal array without sorting (only poll() extracts elements in priority order). Finding an arbitrary object in remove(Object) or contains(Object) requires a linear O(n) scan.",
+    "company_tags": [
+      "Amazon",
+      "Google",
+      "DoorDash"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 82
+  },
+  {
+    "id": "mcq-java-programming-exp-033",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "In Java 8+ `HashMap`, when a bucket's collision chain exceeds `TREEIFY_THRESHOLD` (8), what happens if the map's current table capacity is 16?",
+    "code_snippet": null,
+    "options": [
+      "The map resizes (doubles capacity) instead of treeifying, because table capacity is below MIN_TREEIFY_CAPACITY (64)",
+      "The bucket immediately converts into a red-black tree",
+      "The map throws IllegalStateException unless the key implements Comparable",
+      "The bucket converts to a B-tree of order 4"
+    ],
+    "correct_option_index": 0,
+    "explanation": "HashMap only treeifies a bucket when BOTH the bin count reaches TREEIFY_THRESHOLD (8) AND the backing table length is at least MIN_TREEIFY_CAPACITY (64). At capacity 16, HashMap resizes the table first to redistribute colliding entries.",
+    "company_tags": [
+      "Meta",
+      "Amazon",
+      "Oracle"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 83
+  },
+  {
+    "id": "mcq-java-programming-exp-034",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Which pitfall applies to `java.util.concurrent.locks.StampedLock` compared to `ReentrantReadWriteLock`?",
+    "code_snippet": null,
+    "options": [
+      "StampedLock does not support write locks",
+      "StampedLock is not reentrant: a thread holding its write lock will deadlock if it calls writeLock() or readLock() again on the same lock",
+      "StampedLock optimistic reads block all concurrent writers until validate() is called",
+      "StampedLock locks are automatically released when a method returns even without unlock()"
+    ],
+    "correct_option_index": 1,
+    "explanation": "StampedLock trades reentrancy and Condition support for higher throughput and optimistic reads (`tryOptimisticRead()` + `validate(stamp)`). Attempting to re-acquire a read or write lock while the same thread already holds a lock on that StampedLock causes a self-deadlock.",
+    "company_tags": [
+      "Goldman Sachs",
+      "Citadel",
+      "Morgan Stanley"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 84
+  },
+  {
+    "id": "mcq-java-programming-exp-035",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "On an 8-core server, one service uses `list.parallelStream().forEach(this::blockingHttpCall)` heavily. Why can this degrade unrelated `CompletableFuture.supplyAsync(...)` CPU tasks across the application, and how do you prevent it?",
+    "code_snippet": null,
+    "options": [
+      "parallelStream() locks the JVM heap during HTTP calls; switching to Collections.synchronizedList fixes it",
+      "CompletableFuture uses daemon threads with lower OS priority than parallelStream()",
+      "parallelStream() runs on the main thread, blocking event loops; using stream().sequential() makes it non-blocking",
+      "Both parallelStream() and default CompletableFuture.*Async share ForkJoinPool.commonPool() (sized to cores - 1); blocking I/O starves those threads. Isolate blocking work on a dedicated Executor (or use ManagedBlocker)"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Both parallel streams and default CompletableFuture async methods share the single JVM-wide ForkJoinPool.commonPool() (7 workers on an 8-core machine). Blocking those few worker threads on network I/O starves other CPU tasks. Offload blocking I/O to a separate Executor (e.g., virtual threads or dedicated pool).",
+    "company_tags": [
+      "Netflix",
+      "Uber",
+      "Amazon"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 85
+  },
+  {
+    "id": "mcq-java-programming-exp-036",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Why can storing a large `RequestContext` in a `static final ThreadLocal<RequestContext>` inside a Tomcat/worker thread pool cause a memory leak if `.remove()` is omitted?",
+    "code_snippet": null,
+    "options": [
+      "ThreadLocalMap holds a strong reference to the ThreadLocal key and a weak reference to the value",
+      "ThreadLocal variables are allocated in Metaspace, which is never garbage-collected",
+      "ThreadLocalMap entries have a WeakReference only to the key, while the value is strongly referenced; since pooled threads stay alive (and the static ThreadLocal key stays alive), the value is never collected",
+      "ThreadLocal disables garbage collection on the owning Thread object"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Each Thread owns a ThreadLocalMap whose Entry extends WeakReference<ThreadLocal<?>> (the key), but holds a strong reference to the value. In a thread pool, threads are reused indefinitely, so without calling remove() in a finally block, the large RequestContext remains strongly reachable.",
+    "company_tags": [
+      "Amazon",
+      "PayPal",
+      "Salesforce"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 86
+  },
+  {
+    "id": "mcq-java-programming-exp-037",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Class `A` does NOT implement `Serializable` and defines only `public A(int x)`. Class `B extends A implements Serializable` has a valid `B(int x)` constructor. What happens when an instance of `B` is serialized and then deserialized via `ObjectInputStream`?",
+    "code_snippet": null,
+    "options": [
+      "Serialization succeeds, but deserialization fails with InvalidClassException because A lacks an accessible no-arg constructor",
+      "Deserialization succeeds and restores A's fields automatically from the byte stream",
+      "Serialization fails immediately with NotSerializableException because A is not Serializable",
+      "Deserialization skips A's constructor and leaves A's fields at default values"
+    ],
+    "correct_option_index": 0,
+    "explanation": "A Serializable subclass can be serialized even if its superclass is not Serializable. However, during deserialization, the JVM must invoke the no-arg constructor of the first non-Serializable superclass (A) to initialize its state. Without an accessible no-arg constructor on A, InvalidClassException is thrown.",
+    "company_tags": [
+      "Oracle",
+      "Microsoft",
+      "VMware"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 87
+  },
+  {
+    "id": "mcq-java-programming-exp-038",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Why is repeatedly calling `MyEnum.values()` inside a tight loop discouraged, and why is `EnumSet` preferred over `HashSet<MyEnum>`?",
+    "code_snippet": null,
+    "options": [
+      "MyEnum.values() uses reflection on every call; EnumSet uses an array sorted by name",
+      "MyEnum.values() returns an immutable List; EnumSet allows null elements",
+      "MyEnum.values() synchronizes on the Enum class; EnumSet is lock-free and thread-safe",
+      "MyEnum.values() allocates and returns a new cloned array on every call; EnumSet uses a compact bitvector (a single long for <=64 constants) with O(1) bitwise ops"
+    ],
+    "correct_option_index": 3,
+    "explanation": "Because Java arrays are mutable, the compiler-generated values() method clones the internal enum array on every invocation to prevent callers from corrupting it. EnumSet represents membership as bits in a long (RegularEnumSet) or long[] (JumboEnumSet), making operations fast and memory-compact.",
+    "company_tags": [
+      "Google",
+      "Bloomberg",
+      "Atlassian"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 88
+  },
+  {
+    "id": "mcq-java-programming-exp-039",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What happens when the following generic varargs code runs?",
+    "code_snippet": "static <T> T[] toArray(T... args) {\n    return args;\n}\nstatic <T> T[] pair(T a, T b) {\n    return toArray(a, b);\n}\npublic static void main(String[] args) {\n    String[] res = pair(\"x\", \"y\");\n    System.out.println(res.length);\n}",
+    "options": [
+      "Prints 2",
+      "Throws ClassCastException at runtime because `pair` creates an `Object[]` that cannot be cast to `String[]`",
+      "Compile-time error on `String[] res = pair(\"x\", \"y\")`",
+      "Throws ArrayStoreException inside `toArray`"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Inside pair(T a, T b), T is erased to Object, so calling toArray(a, b) allocates a raw Object[] for the varargs parameter and returns it. In main, the compiler inserts a cast to (String[]) on the return value of pair(), which fails at runtime with ClassCastException.",
+    "company_tags": [
+      "Google",
+      "Oracle",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 89
+  },
+  {
+    "id": "mcq-java-programming-exp-040",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "How do Java 9+ Compact Strings reduce heap memory usage compared to Java 8, and why is `StringBuilder` still necessary when concatenating in a loop?",
+    "code_snippet": null,
+    "options": [
+      "Compact Strings compress text using gzip; loops still trigger GC pauses",
+      "Compact Strings intern all strings automatically; StringBuilder avoids the intern table lock",
+      "Compact Strings store a byte[] plus a 1-byte coder (LATIN1 vs UTF16) instead of char[], halving storage for Latin-1 text; loop concatenation `s += x` still allocates O(n) Strings and copies O(n^2) bytes total",
+      "Compact Strings store ASCII in UTF-8; StringBuilder uses native C++ buffers"
+    ],
+    "correct_option_index": 2,
+    "explanation": "Since Java 9, String uses byte[] with a coder byte: 1 byte per character for ISO-8859-1/Latin-1 strings and 2 bytes per character only when needed (UTF-16). However, `s += x` inside a loop still constructs a new String each iteration, leading to O(n^2) total copying without an explicit StringBuilder.",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "LinkedIn"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 90
+  },
+  {
+    "id": "mcq-java-programming-exp-041",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "In HotSpot's C2 JIT compiler, how can allocating a short-lived `new Point(x, y)` inside a hot loop result in zero heap allocations after warmup?",
+    "code_snippet": null,
+    "options": [
+      "Escape Analysis proves the Point object does not escape the method/thread, allowing Scalar Replacement to place x and y directly in registers/stack slots without allocating the object",
+      "HotSpot moves the allocation into Metaspace permanently",
+      "The JVM caches all immutable objects in an internal pool similar to IntegerCache",
+      "G1GC reuses the same TLAB slot without advancing the bump pointer"
+    ],
+    "correct_option_index": 0,
+    "explanation": "When Escape Analysis determines an object is NoEscape (never escapes the method or thread), HotSpot performs Scalar Replacement: it decomposes the object into its primitive fields (scalars) in registers or on the stack, eliminating both heap allocation and GC overhead.",
+    "company_tags": [
+      "Google",
+      "Databricks",
+      "Citadel"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 91
+  },
+  {
+    "id": "mcq-java-programming-exp-042",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Four worker threads must run 3 sequential phases so that all 4 finish phase `i` before any starts phase `i + 1`. Why is `CyclicBarrier(4)` suitable here whereas a single `CountDownLatch(4)` is not?",
+    "code_snippet": null,
+    "options": [
+      "CountDownLatch blocks only one thread and cannot wake multiple waiters",
+      "CountDownLatch throws InterruptedException if await() is called more than once",
+      "CyclicBarrier works across separate JVM processes, unlike CountDownLatch",
+      "CountDownLatch is one-shot (its count cannot be reset once it hits 0), whereas CyclicBarrier automatically resets after all 4 parties reach await(), supporting multiple phases"
+    ],
+    "correct_option_index": 3,
+    "explanation": "CountDownLatch cannot be reset once its count reaches zero, making it single-use. CyclicBarrier (or Phaser) resets its party counter after each barrier trip (and can run a per-phase barrier action), allowing the same 4 threads to synchronize across all 3 phases.",
+    "company_tags": [
+      "Microsoft",
+      "Amazon",
+      "Cisco"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 92
+  },
+  {
+    "id": "mcq-java-programming-exp-043",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What does this `CompletableFuture` pipeline print?",
+    "code_snippet": "String res = CompletableFuture.<String>failedFuture(new RuntimeException(\"err\"))\n    .whenComplete((v, ex) -> System.out.print(ex != null ? \"W \" : \"OK \"))\n    .handle((v, ex) -> ex != null ? \"recovered\" : v)\n    .join();\nSystem.out.print(res);",
+    "options": [
+      "OK recovered",
+      "Prints \"W \" and throws CompletionException at join()",
+      "W recovered",
+      "recovered"
+    ],
+    "correct_option_index": 2,
+    "explanation": "whenComplete() is a side-effect observer: it receives (null, ex), prints 'W ', and passes the original failure downstream unchanged. handle() then receives the failure, recovers by returning 'recovered', and join() returns 'recovered' without throwing.",
+    "company_tags": [
+      "Uber",
+      "Stripe",
+      "Atlassian"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 93
+  },
+  {
+    "id": "mcq-java-programming-exp-044",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Which two issues occur with `Object.clone()` when a class contains a `List<String> tags` field?",
+    "code_snippet": null,
+    "options": [
+      "Object.clone() copies final fields as null and skips superclass fields",
+      "Calling super.clone() without implementing Cloneable throws CloneNotSupportedException; even with Cloneable, super.clone() performs a shallow copy so both objects share the same tags List",
+      "Object.clone() performs a deep copy recursively, causing StackOverflowError on circular references",
+      "Object.clone() invokes the no-arg constructor and discards initialized fields"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Object.clone() is protected and checks `this instanceof Cloneable`, throwing CloneNotSupportedException if missing. When Cloneable is implemented, Object.clone() copies fields bitwise (shallow copy), meaning mutating `clone.tags` also mutates the original object's list.",
+    "company_tags": [
+      "Oracle",
+      "Adobe",
+      "Infosys"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 94
+  },
+  {
+    "id": "mcq-java-programming-exp-045",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What happens when `new D().greet()` is compiled and executed?",
+    "code_snippet": "interface A { default void greet() { System.out.print(\"A\"); } }\ninterface B extends A { default void greet() { System.out.print(\"B\"); } }\nclass C { public void greet() { System.out.print(\"C\"); } }\nclass D extends C implements A, B {}\n// main: new D().greet();",
+    "options": [
+      "Prints C",
+      "Prints B",
+      "Compile-time error: D inherits unrelated defaults for greet() from B and C",
+      "Prints A"
+    ],
+    "correct_option_index": 0,
+    "explanation": "Between A and B, B is more specific (B extends A). Between superclass C and interface B, Java's 'class wins' rule gives concrete superclass methods precedence over interface default methods. Since C.greet() is public, D compiles cleanly and prints C.",
+    "company_tags": [
+      "Google",
+      "Oracle",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 95
+  },
+  {
+    "id": "mcq-java-programming-exp-046",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Why does `new BigDecimal(0.1)` differ from `BigDecimal.valueOf(0.1)`?",
+    "code_snippet": null,
+    "options": [
+      "new BigDecimal(0.1) rounds to 2 decimal places, whereas BigDecimal.valueOf(0.1) preserves full precision",
+      "BigDecimal.valueOf(0.1) is cached only for integers; for 0.1 both produce identical objects",
+      "new BigDecimal(0.1) uses the exact binary IEEE 754 double representation (0.10000000000000000555...), whereas BigDecimal.valueOf(0.1) converts via Double.toString(0.1) to exact 0.1",
+      "new BigDecimal(0.1) throws ArithmeticException due to non-terminating binary expansion"
+    ],
+    "correct_option_index": 2,
+    "explanation": "0.1 cannot be represented exactly in binary floating-point. `new BigDecimal(0.1)` captures that exact imprecise double value, whereas `BigDecimal.valueOf(double)` delegates to `Double.toString(d)` and parses the canonical decimal string \"0.1\".",
+    "company_tags": [
+      "Goldman Sachs",
+      "Visa",
+      "PayPal"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 96
+  },
+  {
+    "id": "mcq-java-programming-exp-047",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "In lock-free programming with `AtomicReference`, Thread 1 reads `head = A`, gets preempted, and while it sleeps Thread 2 pops `A`, pops `B`, and pushes `A` back. Thread 1 then runs `compareAndSet(A, B)` and succeeds unexpectedly. What is this issue called and which standard class mitigates it?",
+    "code_snippet": null,
+    "options": [
+      "False sharing; mitigated by @Contended",
+      "Priority inversion; mitigated by ReentrantLock(true)",
+      "Spurious wakeup; mitigated by Phaser",
+      "The ABA problem; mitigated by AtomicStampedReference (pairing the reference with an integer version stamp)"
+    ],
+    "correct_option_index": 3,
+    "explanation": "This is the ABA problem: CAS checks value equality (A == A) and cannot detect that the node changed and reverted in the interim. AtomicStampedReference pairs the object reference with a monotonically incremented int stamp so CAS fails if the stamp changed.",
+    "company_tags": [
+      "Google",
+      "Citadel",
+      "Meta"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 97
+  },
+  {
+    "id": "mcq-java-programming-exp-048",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "Why should `Files.lines(path).filter(...).findFirst()` always be enclosed in a `try-with-resources` block?",
+    "code_snippet": null,
+    "options": [
+      "Files.lines() reads the entire file into memory eagerly unless closed",
+      "Files.lines() holds an open OS file handle/BufferedReader, and terminal operations like findFirst() do not automatically close the Stream",
+      "findFirst() throws IOException only inside try-with-resources",
+      "Files.lines() locks the file exclusively at the OS level until garbage collection"
+    ],
+    "correct_option_index": 1,
+    "explanation": "Unlike Collection streams, I/O-backed streams from Files.lines(), Files.walk(), or Files.list() retain an underlying OS file descriptor. Stream terminal operations do not call close(), so omitting try-with-resources leaks file descriptors until finalization/GC.",
+    "company_tags": [
+      "Amazon",
+      "Microsoft",
+      "Datadog"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 98
+  },
+  {
+    "id": "mcq-java-programming-exp-049",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What does the following thread interruption snippet print?",
+    "code_snippet": "Thread t = Thread.currentThread();\nt.interrupt();\nSystem.out.print(t.isInterrupted() + \" \");\ntry {\n    Thread.sleep(10);\n} catch (InterruptedException e) {\n    System.out.print(t.isInterrupted() + \" \");\n}\nt.interrupt();\nSystem.out.print(Thread.interrupted() + \" \" + t.isInterrupted());",
+    "options": [
+      "true false true false",
+      "true true true true",
+      "true true false false",
+      "true false false false"
+    ],
+    "correct_option_index": 0,
+    "explanation": "t.isInterrupted() checks the flag without clearing it (true). Thread.sleep() clears the interrupt flag to false before throwing InterruptedException, so the catch block prints false. Later, static Thread.interrupted() returns true AND clears the current thread's flag, making the final t.isInterrupted() false.",
+    "company_tags": [
+      "Google",
+      "Uber",
+      "Goldman Sachs"
+    ],
+    "difficulty": "HARD",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 99
+  },
+  {
+    "id": "mcq-java-programming-exp-050",
+    "topic_id": "mcq-java-programming",
+    "topic_name": "Java Language",
+    "topic_category": "JAVA_PROGRAMMING",
+    "question": "What does `\",a,,\".split(\",\").length + \" \" + \",a,,\".split(\",\", -1).length` print?",
+    "code_snippet": null,
+    "options": [
+      "1 4",
+      "4 4",
+      "2 4",
+      "2 3"
+    ],
+    "correct_option_index": 2,
+    "explanation": "One-arg split(regex) delegates to split(regex, 0), which keeps leading empty strings ([\"\", \"a\"]) but discards trailing empty strings, giving length 2. Passing a negative limit (-1) disables trailing-empty removal ([\"\", \"a\", \"\", \"\"]), giving length 4.",
+    "company_tags": [
+      "Amazon",
+      "Flipkart",
+      "Paytm"
+    ],
+    "difficulty": "MEDIUM",
+    "is_hidden": false,
+    "is_deleted": false,
+    "sort_order": 100
+  }
+]
