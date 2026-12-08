@@ -1,2998 +1,2385 @@
-/**
- * Batch 4 Technical Interview Question Banks & Candidate Hiring Experiences
- * Companies: bosch, kpit, tata-elxsi, accenture, deloitte, ey, kpmg, pwc, ibm, cognizant
- */
-
 export const BATCH_4_INTERVIEWS = {
-  bosch: {
-    qa: [
+  "bosch": {
+    "qa": [
       {
-        topic: 'Embedded C & Memory-Mapped I/O',
-        difficulty: 'Hard',
-        title: 'Preventing Compiler Reordering and Missing Updates on Volatile Hardware Status Registers',
-        prompt:
-          'You are writing a bare-metal SPI driver on a 32-bit ARM Cortex-M ECU. A polling loop waits on a memory-mapped status register at address 0x40013008 until bit 0 (RXNE) goes high, then reads a shared DMA completion flag updated by an ISR. Explain why omitting volatile breaks -O2 builds, why volatile alone does not guarantee thread/ISR ordering on multi-issue cores, and write the exact register access pattern.',
-        whyAsked:
-          'Bosch BGSW interviewers test whether candidates understand the boundary between compiler optimization barriers (volatile) and CPU/bus memory barriers in automotive firmware.',
-        answerHtml:
-          '<p><code>volatile</code> constrains compiler optimizations on the annotated object, while hardware memory barriers constrain CPU out-of-order execution and write-buffer visibility.</p><ul><li><strong>Why Omitting <code>volatile</code> Fails at <code>-O2</code>:</strong> The compiler assumes RAM does not change spontaneously outside the current control flow. A loop like <code>while ((*SR &amp; 0x1U) == 0) {}</code> is hoisted into a single register load followed by an infinite branch, causing the ECU to hang permanently.</li><li><strong>Why <code>volatile</code> Alone Is Insufficient:</strong> In C, accesses to <code>volatile</code> objects are strictly ordered only relative to other <code>volatile</code> objects—not relative to non-volatile DMA payload buffers. If the CPU or compiler reorders reads of the non-volatile RX buffer before the <code>volatile</code> flag check, the driver reads stale payload bytes.</li><li><strong>Correct Register &amp; Barrier Pattern:</strong></li></ul><pre><code>#define SPI1_SR  (*(volatile uint32_t *)0x40013008U)\n#define SPI1_DR  (*(volatile uint32_t *)0x4001300CU)\n\nvolatile uint8_t dma_rx_done = 0;\nuint8_t rx_payload[64]; // non-volatile DMA target\n\nvoid wait_and_read(void) {\n    while ((SPI1_SR &amp; 0x01U) == 0U) { /* spin or timeout */ }\n    while (!dma_rx_done) { /* wait ISR */ }\n    __DMB(); // Data Memory Barrier before reading non-volatile DMA buffer\n    uint8_t first = rx_payload[0];\n}</code></pre><ul><li><strong>Gotcha:</strong> Always add a hardware timeout counter inside register polling loops; an unplugged sensor or clock-gated peripheral must never trigger a watchdog reset via an unbounded <code>while</code> loop.</li></ul>',
-        followUp:
-          'If a hardware register clears its interrupt flags on read (Read-to-Clear), why can inspecting that register in a JTAG debugger or writing <code>reg |= FLAG</code> silently drop pending interrupts?'
+        "topic": "Embedded C & Memory-Mapped I/O",
+        "difficulty": "Hard",
+        "title": "Preventing Compiler Reordering and Missing Updates on Volatile Hardware Status Registers",
+        "prompt": "You are writing a bare-metal SPI driver on a 32-bit ARM Cortex-M ECU. A polling loop waits on a memory-mapped status register at 0x40013008 until bit 0 (RXNE) goes high, then reads a shared DMA completion flag updated by an ISR and consumes a 64-byte rx_payload buffer. Explain why omitting volatile breaks -O2 builds, why volatile alone does not guarantee ordering against rx_payload on out-of-order/buffered buses, and write the safe register pattern.",
+        "whyAsked": "Bosch BGSW interviewers test whether candidates separate compiler optimization barriers (volatile) from CPU/bus memory barriers in safety-critical automotive firmware.",
+        "answerHtml": "<p><code>volatile</code> constrains compiler optimizations on the annotated object, whereas hardware memory barriers constrain CPU/bus reordering and write-buffer visibility.</p><ul><li><strong>Why Omitting <code>volatile</code> Fails at <code>-O2</code>:</strong> The compiler assumes memory does not change asynchronously outside the current execution thread. A loop like <code>while ((*SR &amp; 0x1U) == 0U) {}</code> is hoisted into a single register load followed by an infinite branch, hanging the ECU until watchdog reset.</li><li><strong>Why <code>volatile</code> Alone Is Insufficient:</strong> In ISO C, accesses to <code>volatile</code> objects are strictly ordered only with respect to other <code>volatile</code> accesses—not relative to non-volatile DMA payload buffers. A superscalar core or compiler scheduler can speculatively load <code>rx_payload[0]</code> before observing <code>dma_rx_done == 1</code>.</li><li><strong>Safe Register &amp; Barrier Pattern:</strong></li></ul><pre><code>#define SPI1_SR (*(volatile uint32_t *)0x40013008U)\n\nvolatile uint8_t dma_rx_done = 0U;\nuint8_t rx_payload[64];\n\nbool read_spi_frame(uint8_t *out_first, uint32_t max_spins) {\n    while (((SPI1_SR &amp; 0x01U) == 0U) &amp;&amp; (max_spins-- &gt; 0U)) {}\n    if ((SPI1_SR &amp; 0x01U) == 0U) { return false; }\n    while (!dma_rx_done) {}\n    __DMB(); // Data Memory Barrier before reading non-volatile DMA buffer\n    *out_first = rx_payload[0];\n    return true;\n}</code></pre><ul><li><strong>Gotcha:</strong> Always bound hardware polling loops with a deterministic timeout counter so an unplugged sensor never locks the main loop.</li></ul>",
+        "followUp": "If a peripheral status register clears its interrupt flags on read (Read-to-Clear), why can viewing that register in a JTAG debugger or performing reg |= FLAG silently drop pending interrupts?"
       },
       {
-        topic: 'Embedded C & Type Qualifiers',
-        difficulty: 'Medium-Hard',
-        title: 'Dissecting const and volatile Pointer Combinations for Read-Only Calibration Registers',
-        prompt:
-          'In an engine-control module, you need a pointer to a hardware timer counter register at 0x40000024 whose value changes asynchronously in hardware, while your firmware must neither modify the register value nor accidentally reassign the pointer to another address. Write the exact C declaration, distinguish it from const int *p and int * const p, and explain what happens if a buggy cast writes through it.',
-        whyAsked:
-          'Pointer qualifier precedence is one of the highest-frequency elimination filters in Bosch Embedded C rounds.',
-        answerHtml:
-          '<p>Read C pointer declarations right-to-left around the <code>*</code> token to separate pointee immutability/volatility from pointer immutability.</p><ul><li><strong>Exact Hardware Register Pointer:</strong><pre><code>volatile uint32_t const * const TIM2_CNT = (volatile uint32_t const *)0x40000024U;</code></pre>Here <code>TIM2_CNT</code> is a constant pointer (cannot be reassigned) to a constant volatile 32-bit integer (firmware cannot write to it, yet the compiler re-reads hardware every access because hardware mutates it).</li><li><strong>Qualifier Contrast:</strong><ul><li><code>const int *p</code>: Pointer is mutable; pointee is read-only through <code>p</code>.</li><li><code>int * const p</code>: Pointer address is fixed after initialization; pointee value can be modified.</li><li><code>const int * const p</code>: Both pointer address and pointee are read-only through <code>p</code>.</li></ul></li><li><strong>Casting Away <code>const</code> Undefined Behavior:</strong> If the object actually resides in Flash/RODATA (or is a read-only MMIO register), casting away <code>const</code> and writing triggers a BusFault/MemManage fault on Cortex-M or silently fails on Flash without an unlock sequence, constituting strict Undefined Behavior in ISO C.</li></ul>',
-        followUp:
-          'When is <code>const volatile</code> legitimately used together in safety-critical automotive C besides MMIO read-only registers?'
+        "topic": "Embedded C & Type Qualifiers",
+        "difficulty": "Medium-Hard",
+        "title": "Dissecting const and volatile Pointer Combinations for Read-Only Calibration Registers",
+        "prompt": "In an engine-control module, you need a pointer to a 32-bit hardware timer counter register at 0x40000024 whose value mutates asynchronously in silicon, while firmware must neither write to the register nor reassign the pointer to a different address. Write the exact C declaration, contrast const int *p vs int * const p vs const int * const p, and explain the runtime fault if a buggy cast writes through it.",
+        "whyAsked": "Pointer qualifier precedence and ROM/MMIO fault semantics are high-frequency elimination filters in Bosch Embedded C rounds.",
+        "answerHtml": "<p>Read C pointer declarations right-to-left around the <code>*</code> token to separate pointee immutability/volatility from pointer immutability.</p><ul><li><strong>Exact Timer Register Declaration:</strong><pre><code>volatile uint32_t const * const TIM2_CNT = (volatile uint32_t const *)0x40000024U;</code></pre><code>TIM2_CNT</code> is a constant pointer (cannot be reassigned) to a <code>const volatile</code> 32-bit word (firmware cannot write through it, yet every read emits a fresh bus load).</li><li><strong>Qualifier Matrix:</strong><ul><li><code>const int *p</code>: Pointer address is mutable; pointee is read-only via <code>p</code>.</li><li><code>int * const p</code>: Pointer address is fixed after initialization; pointee is mutable.</li><li><code>const int * const p</code>: Both pointer address and pointee are immutable via <code>p</code>.</li></ul></li><li><strong>Casting Away <code>const</code> Undefined Behavior:</strong> Modifying an object defined as <code>const</code> (often placed in Flash <code>.rodata</code>) or writing a read-only MMIO register triggers a Cortex-M BusFault/MemManage exception or silently fails without Flash unlock—strict Undefined Behavior in C.</li></ul>",
+        "followUp": "Outside of read-only hardware registers, when is combining const and volatile legitimately required in multi-core or shared-memory ECU firmware?"
       },
       {
-        topic: 'Embedded C & Memory Layout',
-        difficulty: 'Medium-Hard',
-        title: 'Struct Alignment, Padding Wastes, and Endianness Traps in CAN Signal Unions',
-        prompt:
-          'Consider a struct containing uint8_t msgId, uint32_t timestamp, uint16_t rpm, and uint8_t crc on a 32-bit little-endian MCU with natural alignment. Compute its exact sizeof and byte offsets, reorder fields to minimize RAM, and explain why overlaying a packed struct/bitfield union directly onto a raw CAN byte array fails across compilers and big-endian ECUs.',
-        whyAsked:
-          'Automotive ECUs pack thousands of CAN signals in tight SRAM; naive struct-to-wire casting causes subtle cross-ECU bugs.',
-        answerHtml:
-          '<p>Natural alignment requires every member of size <code>k</code> to sit at an address divisible by <code>k</code>, and total struct size to be a multiple of its largest alignment requirement.</p><ul><li><strong>Original Layout (12 bytes):</strong><ul><li><code>msgId</code> (1B) at offset <code>0</code> + <strong>3B padding</strong></li><li><code>timestamp</code> (4B) at offset <code>4</code></li><li><code>rpm</code> (2B) at offset <code>8</code></li><li><code>crc</code> (1B) at offset <code>10</code> + <strong>1B tail padding</strong></li><li>Total = <code>12 bytes</code> (4 bytes wasted).</li></ul></li><li><strong>Reordered Descending Alignment (8 bytes):</strong><pre><code>typedef struct {\n    uint32_t timestamp; // offset 0..3\n    uint16_t rpm;       // offset 4..5\n    uint8_t  msgId;     // offset 6\n    uint8_t  crc;       // offset 7\n} CanFrameMeta_t; // sizeof == 8, zero padding</code></pre></li><li><strong>Why Bitfield Unions Over Raw CAN Frames Fail:</strong> C leaves bitfield packing direction (LSB-first vs MSB-first), byte endianness (Motorola big-endian vs Intel little-endian in DBC files), and cross-byte boundary splitting implementation-defined. Moreover, <code>__attribute__((packed))</code> can emit unaligned loads that fault on Cortex-M0/M0+.</li><li><strong>Production Solution:</strong> Always decode/encode raw CAN payloads explicitly via bitmasks and shifts (<code>(buf[1] &lt;&lt; 8) | buf[2]</code>).</li></ul>',
-        followUp:
-          'How does MISRA-C view bitfields on signed integers and unaligned packed structs?'
+        "topic": "Embedded C & Struct Alignment",
+        "difficulty": "Medium-Hard",
+        "title": "Struct Alignment, Padding Waste, and Endianness Traps in CAN Signal Unions",
+        "prompt": "Given a C struct containing uint8_t msgId, uint32_t timestamp, uint16_t rpm, and uint8_t crc on a 32-bit little-endian MCU with natural alignment, compute its exact sizeof and field byte offsets. Reorder fields to eliminate padding waste, and explain why overlaying a packed struct/bitfield union onto a raw CAN byte array fails across compilers and big-endian ECUs.",
+        "whyAsked": "Automotive ECUs carry tight SRAM budgets and cross-endian CAN signals (Motorola vs Intel); naive struct-to-wire casting introduces subtle corruption.",
+        "answerHtml": "<p>Natural alignment places each member of size <code>k</code> at an address divisible by <code>k</code> and pads total struct size to a multiple of its strictest member alignment.</p><ul><li><strong>Original Layout (12 bytes):</strong><ul><li><code>msgId</code> (1B) at offset <code>0</code> + <strong>3B padding</strong></li><li><code>timestamp</code> (4B) at offset <code>4..7</code></li><li><code>rpm</code> (2B) at offset <code>8..9</code></li><li><code>crc</code> (1B) at offset <code>10</code> + <strong>1B tail padding</strong></li><li>Total = <code>12 bytes</code> (33% wasted SRAM).</li></ul></li><li><strong>Descending-Alignment Layout (8 bytes):</strong><pre><code>typedef struct {\n    uint32_t timestamp; // 0..3\n    uint16_t rpm;       // 4..5\n    uint8_t  msgId;     // 6\n    uint8_t  crc;       // 7\n} CanFrameMeta_t; // sizeof == 8, zero padding</code></pre></li><li><strong>Why Bitfield Unions Fail on Raw CAN Payloads:</strong> The C standard leaves bitfield allocation order (LSB-first vs MSB-first), cross-byte boundary packing, and endianness implementation-defined. Furthermore, <code>__attribute__((packed))</code> emits unaligned 32-bit loads that cause HardFaults on Cortex-M0/M0+ cores lacking hardware unaligned access support.</li><li><strong>Production Rule:</strong> Always serialize/deserialize CAN signals with explicit bitmasks and shifts on <code>uint8_t</code> buffers.</li></ul>",
+        "followUp": "How does MISRA-C restrict bitfields on signed types, and what compiler flags expose hidden padding waste in safety builds?"
       },
       {
-        topic: 'Embedded C & Function Pointers',
-        difficulty: 'Medium-Hard',
-        title: 'Designing a Table-Driven ECU State Machine with Typedef Function Pointers',
-        prompt:
-          'Replace a sprawling nested switch-case diagnostic handler in an automotive body control module with an O(1) dispatch table using function pointers. Write the exact typedef for a handler taking (uint8_t event, const uint8_t *payload, uint16_t len) and returning an enum status, and distinguish between int (*arr[4])(int) and int (*(*p)[4])(int).',
-        whyAsked:
-          'Tests syntactic mastery of complex C declarations alongside maintainable embedded state-machine design (AUTOSAR BSW / UDS services).',
-        answerHtml:
-          '<p>Table-driven dispatch decouples state transition topology from handler implementation, keeping cyclomatic complexity low per MISRA guidelines.</p><pre><code>typedef enum { DIAG_OK = 0, DIAG_NRC_INVALID_LEN, DIAG_NRC_COND } DiagStatus_t;\ntypedef DiagStatus_t (*DiagHandler_fn)(uint8_t event, const uint8_t *payload, uint16_t len);\n\ntypedef struct {\n    uint8_t serviceId;\n    DiagHandler_fn handler;\n} DiagDispatchEntry_t;\n\nstatic const DiagDispatchEntry_t kDiagTable[] = {\n    { 0x10U, handleSessionControl },\n    { 0x22U, handleReadDataById },\n    { 0x2EU, handleWriteDataById }\n};</code></pre><ul><li><strong>Declaration Dissection:</strong><ul><li><code>int (*arr[4])(int)</code>: An array of 4 pointers to functions taking <code>int</code> and returning <code>int</code>.</li><li><code>int (*(*p)[4])(int)</code>: A pointer <code>p</code> to an array of 4 function pointers taking <code>int</code> and returning <code>int</code>.</li></ul></li><li><strong>Safety Guardrail:</strong> Before invoking <code>entry.handler(...)</code>, always assert <code>handler != NULL</code> (or store a default safe-stub handler) to prevent branching to address <code>0x0</code> (HardFault) on unmapped diagnostic IDs.</li></ul>',
-        followUp:
-          'If your diagnostic service table has 128 sparse UDS Service IDs (0x10 to 0x87), how do you keep dispatch fast without wasting Flash on empty slots?'
+        "topic": "Embedded C & Function Pointers",
+        "difficulty": "Medium-Hard",
+        "title": "Designing a Table-Driven UDS Diagnostic Dispatcher with Function Pointers",
+        "prompt": "Replace a sprawling nested switch-case UDS diagnostic handler in a Body Control Module with a table-driven O(1)/binary-search dispatcher using function pointers. Write the exact typedef for a handler taking (uint8_t sid, const uint8_t *payload, uint16_t len) and returning DiagStatus_t, and distinguish int (*arr[4])(int) from int (*(*p)[4])(int).",
+        "whyAsked": "Tests syntactic mastery of complex C declarations alongside low-cyclomatic-complexity AUTOSAR/UDS state-machine architecture.",
+        "answerHtml": "<p>Table-driven dispatch decouples state/service routing from handler logic, satisfying MISRA cyclomatic complexity limits while keeping ROM footprint predictable.</p><pre><code>typedef enum { DIAG_OK = 0, DIAG_NRC_LEN = 0x13, DIAG_NRC_UNSUPPORTED = 0x11 } DiagStatus_t;\ntypedef DiagStatus_t (*DiagHandler_fn)(uint8_t sid, const uint8_t *payload, uint16_t len);\n\ntypedef struct {\n    uint8_t serviceId;\n    DiagHandler_fn handler;\n} DiagEntry_t;\n\nstatic const DiagEntry_t kDiagTable[] = {\n    { 0x10U, handleSessionControl },\n    { 0x22U, handleReadDataById },\n    { 0x2EU, handleWriteDataById }\n};</code></pre><ul><li><strong>Declaration Dissection:</strong><ul><li><code>int (*arr[4])(int)</code>: Array of 4 function pointers, each taking <code>int</code> and returning <code>int</code>.</li><li><code>int (*(*p)[4])(int)</code>: Pointer <code>p</code> to an array of 4 function pointers taking <code>int</code> and returning <code>int</code>.</li></ul></li><li><strong>Safety Guardrail:</strong> Always validate <code>entry.handler != NULL</code> (or pre-populate a safe default NRC handler) before indirect branch execution to prevent jumping to address <code>0x0</code> and triggering a HardFault.</li></ul>",
+        "followUp": "If UDS Service IDs span 0x10 to 0x87 sparsely, how do you preserve O(log N) or O(1) lookup without wasting Flash on empty table entries?"
       },
       {
-        topic: 'AUTOSAR & Automotive Architecture',
-        difficulty: 'Hard',
-        title: 'Tracing a Brake-Pedal Sensor Read from MCAL to Application SWC Across AUTOSAR Layers',
-        prompt:
-          'Walk through the exact AUTOSAR Classic Platform stack when an Application Software Component (SWC) reads a brake-pedal ADC signal and transmits a CAN message every 10 ms. Detail the responsibilities of RTE, Services, ECU Abstraction, MCAL, Complex Drivers, and how ARXML configuration binds them without recompiling the Application SWC across hardware variants.',
-        whyAsked:
-          'AUTOSAR Classic layered decoupling is Bosch BGSW core domain knowledge for ECU platform roles.',
-        answerHtml:
-          '<p>AUTOSAR Classic isolates hardware-independent application logic above the Virtual Functional Bus (VFB) realized at build time by the <strong>RTE (Runtime Environment)</strong>.</p><ul><li><strong>1. Application Layer (SWC):</strong> Calls a generated RTE port API such as <code>Rte_Read_rpBrakePedal_RawValue(&amp;val)</code> and <code>Rte_Write_ppCanBrakeStatus_Msg(&amp;msg)</code>. The SWC has zero includes from hardware registers or CAN drivers.</li><li><strong>2. RTE:</strong> Generated from ECU-level <strong>ARXML</strong> system descriptions; maps sender-receiver/client-server ports either directly to intra-ECU variables or across BSW communication stacks.</li><li><strong>3. Basic Software (BSW) Sub-Layers:</strong><ul><li><strong>Services Layer:</strong> OS (10 ms cyclic alarm/task), COM (signal-to-PDU packing), PduR (routing), CanSM, DEM/DCM.</li><li><strong>ECU Abstraction Layer (ECUAL):</strong> <code>IoHwAb</code> abstracts pin/channel IDs; <code>CanIf</code> abstracts internal vs external CAN controllers so upper layers stay transceiver-agnostic.</li><li><strong>MCAL (Microcontroller Abstraction Layer):</strong> Direct register-level drivers (<code>Adc</code>, <code>Can</code>, <code>Dio</code>, <code>Port</code>) tailored to the specific silicon (e.g., Infineon AURIX or NXP S32K).</li></ul></li><li><strong>4. Complex Device Drivers (CDD):</strong> Bypass strict layered traversal for ultra-low-latency needs (e.g., fuel injection timing, motor resolver PWM sync) where RTE/BSW overhead exceeds microsecond budgets.</li></ul>',
-        followUp:
-          'Why does AUTOSAR prohibit an Application SWC from directly calling MCAL functions, and what breaks during ECU migration if a developer bypasses IoHwAb?'
+        "topic": "AUTOSAR Classic Architecture",
+        "difficulty": "Hard",
+        "title": "Tracing a Brake-Pedal Sensor Read from MCAL to Application SWC Across AUTOSAR Layers",
+        "prompt": "Trace the complete AUTOSAR Classic Platform stack when a 10 ms cyclic Application Software Component (SWC) samples a brake-pedal ADC voltage and emits a CAN status signal. Detail the exact boundaries of RTE, Services, ECU Abstraction (ECUAL), MCAL, Complex Device Drivers (CDD), and explain how ARXML configuration enables migrating the SWC across different MCUs without source changes.",
+        "whyAsked": "AUTOSAR Classic layered decoupling is core domain knowledge for Bosch BGSW ECU platform teams.",
+        "answerHtml": "<p>AUTOSAR Classic isolates application control algorithms above the Virtual Functional Bus (VFB), materialized at ECU build time by the generated <strong>RTE (Runtime Environment)</strong>.</p><ul><li><strong>1. Application Layer (SWC):</strong> Invokes generated port APIs like <code>Rte_Read_rpBrakePedal_Raw(&amp;adcRaw)</code> and <code>Rte_Write_ppBrakeCanMsg_State(&amp;msg)</code>. Zero hardware register or MCAL headers are permitted in SWC code.</li><li><strong>2. RTE:</strong> Generated from <strong>ARXML</strong> system/ECU extracts; maps ports either to fast intra-ECU shared variables or across BSW communication stacks.</li><li><strong>3. Basic Software (BSW) Layers:</strong><ul><li><strong>Services Layer:</strong> <code>OS</code> (10 ms alarm/task activation), <code>COM</code> (signal-to-PDU packing &amp; endianness), <code>PduR</code> (gateway/routing), <code>CanSM</code>, and <code>DEM/DCM</code> diagnostics.</li><li><strong>ECU Abstraction (ECUAL):</strong> <code>IoHwAb</code> maps logical sensor channels to physical pins/ADC channels; <code>CanIf</code> abstracts internal vs external SPI CAN transceivers.</li><li><strong>MCAL:</strong> Silicon-specific register drivers (<code>Adc</code>, <code>Can</code>, <code>Port</code>, <code>Dio</code>) provided by the chip vendor (e.g., Infineon AURIX or NXP S32K).</li></ul></li><li><strong>4. Complex Device Drivers (CDD):</strong> Bypass strict layered traversal for sub-microsecond deterministic tasks (e.g., fuel injector timing or resolver PWM synchronization) where RTE/BSW overhead is unacceptable.</li></ul>",
+        "followUp": "What breaks during an Infineon-to-NXP silicon migration if an Application SWC directly includes an MCAL header instead of routing through IoHwAb?"
       },
       {
-        topic: 'CAN Bus & Automotive Networking',
-        difficulty: 'Medium-Hard',
-        title: 'Analyzing CAN Bus Arbitration Collisions and ACK Slot Failures on a 2-Node Bench',
-        prompt:
-          'Two ECUs transmit simultaneously on a 500 kbps CAN 2.0B bus: ECU-A sends ID 0x120 and ECU-B sends ID 0x124. Trace bit-by-bit which node wins arbitration without losing a single bit time. Next, explain why a single isolated ECU transmitting on an open CAN bench immediately enters an error loop and hits Error Passive.',
-        whyAsked:
-          'Tests physical/data-link understanding of wired-AND dominant/recessive CAN signaling—essential for debugging vehicle bus bring-up.',
-        answerHtml:
-          '<p>CAN uses non-destructive bitwise CSMA/CA arbitration over a wired-AND bus where logic <code>0</code> (<strong>Dominant</strong>) overrides logic <code>1</code> (<strong>Recessive</strong>).</p><ul><li><strong>Arbitration Trace (11-bit IDs):</strong><ul><li><code>0x120</code> = <code>001 0010 0000</code></li><li><code>0x124</code> = <code>001 0010 0100</code></li><li>Bits 10 down to 3 match identically. At bit index 2 (weight <code>4</code>), ECU-A drives <strong>0 (Dominant)</strong> while ECU-B drives <strong>1 (Recessive)</strong>.</li><li>Because ECU-B monitors the bus via its RX pin while transmitting, it sees <code>0</code> instead of its own <code>1</code>, immediately ceases transmission, switches to receiver mode, and retries after the frame ends. ECU-A continues uninterrupted with zero throughput loss.</li></ul></li><li><strong>Single-Node ACK Error Loop:</strong> The transmitter always sends a recessive bit in the <strong>ACK Slot</strong>. Any healthy receiving node that passed CRC checks must drive a dominant <code>0</code> in that slot. With only one node (or mismatched baud rate / missing 120-ohm termination), no ACK bit is driven dominant. The node raises an ACK Error, increments its Transmit Error Counter (TEC) by +8, retries continuously, crosses <code>TEC &gt; 127</code> into <strong>Error Passive</strong> (though CAN spec caps single-node ACK-only errors before Bus-Off at TEC 128).</li></ul>',
-        followUp:
-          'Why do CAN transceivers require 120-ohm termination resistors at both physical ends of the twisted pair rather than one 60-ohm resistor in the middle?'
+        "topic": "CAN Bus & Automotive Networking",
+        "difficulty": "Medium-Hard",
+        "title": "Analyzing Bitwise CAN Arbitration Collisions and Single-Node ACK Error Loops",
+        "prompt": "Two ECUs begin transmitting simultaneously on a 500 kbps CAN 2.0B bus: ECU-A transmits 11-bit ID 0x120 and ECU-B transmits 0x124. Trace bit-by-bit how arbitration resolves without wasting a single bit time. Then explain why a single isolated ECU transmitting on an open test bench immediately enters an error loop and hits Error Passive.",
+        "whyAsked": "Tests physical/data-link mastery of wired-AND dominant/recessive signaling essential for vehicle bus bring-up.",
+        "answerHtml": "<p>CAN implements non-destructive bitwise CSMA/CA arbitration over a wired-AND bus where logic <code>0</code> (<strong>Dominant</strong>) overrides logic <code>1</code> (<strong>Recessive</strong>).</p><ul><li><strong>Bitwise Arbitration Trace:</strong><ul><li><code>0x120</code> = <code>001 0010 0000</code></li><li><code>0x124</code> = <code>001 0010 0100</code></li><li>Bits 10 down to 3 match identically. At bit index 2 (weight <code>4</code>), ECU-A drives <strong>0 (Dominant)</strong> while ECU-B drives <strong>1 (Recessive)</strong>.</li><li>Because every CAN controller reads back the bus state via its RX pin during arbitration, ECU-B detects a <code>0</code> mismatch against its transmitted <code>1</code>, immediately drops off the bus without raising an error frame, transitions to receiver mode, and schedules a retry after the frame completes. ECU-A finishes with zero latency penalty.</li></ul></li><li><strong>Single-Node ACK Error Loop:</strong> The transmitter sends a recessive <code>1</code> in the <strong>ACK Slot</strong> and expects at least one healthy receiver that passed CRC to drive a dominant <code>0</code>. On a 1-node bench (or with baud mismatch / missing termination), no ACK arrives. The node flags an ACK Error, increments its Transmit Error Counter (TEC) by +8, retries continuously, and crosses <code>TEC &gt; 127</code> into <strong>Error Passive</strong> (CAN spec prevents ACK-only errors from pushing a lone node all the way to Bus-Off).</li></ul>",
+        "followUp": "Why does the CAN physical layer require two 120-ohm termination resistors at opposite ends of the bus rather than a single 60-ohm resistor placed in the middle?"
       },
       {
-        topic: 'Microcontrollers & Linker Memory Segments',
-        difficulty: 'Medium',
-        title: 'Tracing Startup Copy-Down Across Flash, .data, .bss, Stack, and EEPROM Emulation',
-        prompt:
-          'Before main() executes on an automotive microcontroller, what does the Reset_Handler / startup code perform with .text, .rodata, .data, and .bss? Distinguish microprocessor vs microcontroller system integration, and explain why automotive ECUs emulate EEPROM inside sector-erased Data Flash instead of placing real byte-writable EEPROM on-die.',
-        whyAsked:
-          'Bosch checks whether candidates know how C variables actually land in Flash vs SRAM at boot and how non-volatile fault codes survive ignition-off.',
-        answerHtml:
-          '<p>Because SRAM loses contents on power-off, initialized global/static variables must be persisted in Flash and copied at every reset.</p><ul><li><strong>Memory Segments &amp; Startup Copy-Down:</strong><ul><li><code>.text</code> &amp; <code>.rodata</code>: Machine code and <code>const</code> lookup tables; execute/read directly from non-volatile Flash (XIP).</li><li><code>.data</code>: Initialized non-zero globals/statics (e.g., <code>int x = 5;</code>). Their initial values reside in Flash (LMA), and <code>Reset_Handler</code> copies them into SRAM (VMA) before <code>main()</code>.</li><li><code>.bss</code>: Uninitialized or zero-initialized globals/statics. Occupies zero bytes of Flash image; startup zero-fills the SRAM range.</li></ul></li><li><strong>MCU vs MPU:</strong> An MCU integrates Flash, SRAM, clock PLLs, ADC, CAN, and timers on a single deterministic die for real-time control; an MPU relies on external DRAM/Flash, MMU-backed virtual memory, and higher clock speeds for rich OS workloads.</li><li><strong>Flash-Based EEPROM Emulation (FEE):</strong> True byte-erasable EEPROM requires extra CMOS mask steps and silicon area. Automotive MCUs use NOR Data Flash (e.g., 4 KB sectors) with wear-leveling round-robin page headers so DTCs and odometer calibration survive 100k+ write cycles without hitting single-sector endurance limits.</li></ul>',
-        followUp:
-          'What happens if a sudden battery brownout interrupts a Flash sector erase during EEPROM emulation?'
+        "topic": "Microcontrollers & Linker Memory",
+        "difficulty": "Medium",
+        "title": "Tracing Startup Copy-Down Across Flash, .data, .bss, and EEPROM Emulation",
+        "prompt": "Before main() runs on an automotive MCU, what exact operations does Reset_Handler execute across .text, .rodata, .data, and .bss? Contrast MCU vs MPU integration, and explain why automotive ECUs emulate EEPROM in NOR Data Flash instead of integrating true byte-erasable EEPROM on-die.",
+        "whyAsked": "Bosch checks whether candidates understand how C variables map to Flash vs SRAM at boot and how fault memory survives ignition-off.",
+        "answerHtml": "<p>SRAM is volatile across ignition cycles, so initialized mutable globals must be stored in Flash and relocated into SRAM at boot.</p><ul><li><strong>Linker Segments &amp; Startup Copy-Down:</strong><ul><li><code>.text</code> &amp; <code>.rodata</code>: Instructions and <code>const</code> lookup tables executed/read directly from non-volatile Flash (XIP).</li><li><code>.data</code>: Initialized non-zero globals/statics. Their initial bytes sit at a Load Memory Address (LMA) in Flash, and <code>Reset_Handler</code> copies them to their Virtual Memory Address (VMA) in SRAM before <code>main()</code>.</li><li><code>.bss</code>: Zero-initialized or uninitialized globals/statics. Consumes zero Flash image bytes; startup zero-fills the SRAM region.</li></ul></li><li><strong>MCU vs MPU:</strong> An MCU integrates Flash, SRAM, PLLs, ADC, CAN, and PWM timers on a single deterministic die for hard real-time control; an MPU uses external DRAM/eMMC, an MMU for virtual memory, and higher clock speeds for rich OS applications.</li><li><strong>Flash EEPROM Emulation (FEE):</strong> True byte-writable EEPROM requires extra CMOS process masks and silicon area. Automotive MCUs instead partition sector-erased Data Flash (e.g., 4 KB sectors) with round-robin wear-leveling records so DTCs and odometer values survive 100k+ updates without burning out one sector.</li></ul>",
+        "followUp": "How does a FEE driver recover cleanly if an ignition brownout interrupts a Flash sector swap mid-copy?"
       },
       {
-        topic: 'RTOS & Interrupt Design',
-        difficulty: 'Medium-Hard',
-        title: 'Eliminating Reentrancy Bugs, Stack Overflow, and Blocking Traps Inside Hardware ISRs',
-        prompt:
-          'A junior engineer calls printf(), malloc(), and xSemaphoreTake(mutex, portMAX_DELAY) inside a 1 kHz timer ISR on a FreeRTOS ECU. List every failure mode triggered by each call, and redesign the ISR-to-task handoff using deterministic, ISR-safe primitives.',
-        whyAsked:
-          'Evaluates hard real-time safety instincts: non-reentrant libc locks, heap corruption, and priority/context-switch invariants.',
-        answerHtml:
-          '<p>Interrupt Service Routines execute in handler/interrupt context with no task TCB, making blocking and non-reentrant calls fatal.</p><ul><li><strong>Failure Modes:</strong><ul><li><code>printf()</code>: Heavy formatting bloats ISR latency (missing higher-frequency motor/PWM deadlines), overflows small interrupt stacks, and locks internal stdio buffers—deadlocking if the interrupted task already held that stdio lock.</li><li><code>malloc()</code>: Non-deterministic execution time (violates bounded WCET) and corrupts heap metadata if preempting an ongoing background allocation.</li><li><code>xSemaphoreTake(..., portMAX_DELAY)</code>: Attempts to put the "current task" to sleep, but an ISR is not a schedulable task—causing an RTOS assertion panic or system lockup.</li></ul></li><li><strong>Deterministic ISR-to-Task Pattern:</strong> Keep the ISR strictly under a few microseconds: read hardware register/FIFO, push timestamped event into a pre-allocated lock-free ring buffer or call <code>xQueueSendFromISR(q, &amp;evt, &amp;xHigherPriorityTaskWoken)</code>, clear interrupt flag, and call <code>portYIELD_FROM_ISR(xHigherPriorityTaskWoken)</code> to wake the deferred handler task immediately on ISR exit.</li></ul>',
-        followUp:
-          'How do you measure worst-case interrupt stack usage in production firmware when nested interrupts (NVIC preemption) are enabled?'
+        "topic": "RTOS & Interrupt Design",
+        "difficulty": "Medium-Hard",
+        "title": "Eliminating Reentrancy Bugs, Heap Corruption, and Blocking Traps Inside Hardware ISRs",
+        "prompt": "A junior engineer calls printf(), malloc(), and xSemaphoreTake(mutex, portMAX_DELAY) inside a 1 kHz timer ISR on a FreeRTOS ECU. Identify every failure mode triggered by each call, and redesign the ISR-to-task handoff using deterministic, ISR-safe primitives.",
+        "whyAsked": "Evaluates hard real-time firmware instincts: non-reentrant libc locks, heap metadata corruption, and interrupt-context scheduling invariants.",
+        "answerHtml": "<p>ISRs run in hardware interrupt context with no Task Control Block (TCB), making blocking or non-reentrant calls fatal.</p><ul><li><strong>Failure Modes:</strong><ul><li><code>printf()</code>: Heavy string formatting blows ISR latency budgets (causing missed higher-frequency motor/PWM deadlines), overflows small interrupt stacks, and locks internal stdio buffers—deadlocking permanently if the interrupted task already held that stdio lock.</li><li><code>malloc()</code>: Non-deterministic WCET and heap-freelist corruption if the ISR preempts an in-progress allocation in a lower-priority task.</li><li><code>xSemaphoreTake(..., portMAX_DELAY)</code>: Attempts to suspend the current task, which does not exist in ISR context—triggering a kernel assertion panic or hang.</li></ul></li><li><strong>Deterministic Deferred-ISR Pattern:</strong> Keep the ISR strictly bounded to microseconds: read the hardware register, push a timestamped event via <code>xQueueSendFromISR(q, &amp;evt, &amp;xHigherPriorityTaskWoken)</code> (or a lock-free SPSC ring buffer), clear the IRQ flag, and invoke <code>portYIELD_FROM_ISR(xHigherPriorityTaskWoken)</code> to wake the worker task immediately on ISR exit.</li></ul>",
+        "followUp": "When nested interrupts (NVIC preemption priorities) are enabled, how do you measure worst-case interrupt stack depth in production?"
       },
       {
-        topic: 'Embedded C Macros vs Inline',
-        difficulty: 'Medium',
-        title: 'Diagnosing Macro Side-Effect Traps and Choosing Between Macros, Inline Functions, and Enums',
-        prompt:
-          'A safety module defines #define CLAMP_MAX(a, b) ((a) > (b) ? (a) : (b)) and invokes CLAMP_MAX(readAdc(), threshold++). Trace what actually executes, why parentheses alone cannot fix it, and contrast static inline functions, constexpr/const, and enum constants in modern embedded C.',
-        whyAsked:
-          'Macro double-evaluation bugs are classic causes of subtle hardware over-reads and counter corruption in legacy C codebases.',
-        answerHtml:
-          '<p>Preprocessor macros perform blind textual substitution before type checking, causing arguments with side effects to evaluate multiple times.</p><ul><li><strong>Macro Expansion Trace:</strong><pre><code>((readAdc()) &gt; (threshold++) ? (readAdc()) : (threshold++))</code></pre>If <code>readAdc()</code> exceeds <code>threshold</code>, <code>readAdc()</code> triggers <strong>two ADC conversions</strong> (returning two different samples—possible inconsistency where the comparison used an older sample than the return value!). Otherwise <code>threshold++</code> increments <strong>twice</strong>!</li><li><strong>Why <code>static inline</code> Wins:</strong><pre><code>static inline uint16_t clamp_max_u16(uint16_t a, uint16_t b) {\n    return (a &gt; b) ? a : b;\n}</code></pre>Evaluates arguments exactly once, enforces strict parameter types, respects scoping rules, and still inlines cleanly with zero call overhead under <code>-O2</code>.</li><li><strong><code>enum</code> vs <code>#define</code> for Constants:</strong> Typed <code>enum</code> or <code>static const</code> symbols appear in ELF debug symbols (DWARF) for Lauterbach/JTAG debugging, whereas <code>#define</code> constants vanish after preprocessing.</li></ul>',
-        followUp:
-          'In what narrow situations is a macro still indispensable in Embedded C where a <code>static inline</code> function cannot replace it?'
+        "topic": "Embedded C Macros & Inline Functions",
+        "difficulty": "Medium",
+        "title": "Diagnosing Macro Side-Effect Traps and Choosing Between Macros, Inline Functions, and Enums",
+        "prompt": "A legacy module defines #define CLAMP_MAX(a, b) ((a) > (b) ? (a) : (b)) and calls CLAMP_MAX(readAdc(), threshold++). Trace the exact runtime side effects, explain why extra parentheses cannot prevent it, and contrast static inline functions, const variables, and enums in embedded C.",
+        "whyAsked": "Macro double-evaluation traps cause subtle hardware over-reads and counter corruption in legacy C codebases.",
+        "answerHtml": "<p>Preprocessor macros perform blind textual substitution before type checking or expression evaluation.</p><ul><li><strong>Expansion Trace:</strong><pre><code>((readAdc()) &gt; (threshold++) ? (readAdc()) : (threshold++))</code></pre>If <code>readAdc() &gt; threshold</code>, <code>readAdc()</code> executes <strong>twice</strong> (triggering two separate ADC conversions/side effects); otherwise <code>threshold++</code> increments <strong>twice</strong>. Parentheses only fix operator precedence, never multiple evaluation.</li><li><strong>Modern Embedded C Replacements:</strong><ul><li><code>static inline uint16_t clamp_max(uint16_t a, uint16_t b)</code>: Evaluates arguments strictly once, enforces type checking, allows debugger breakpoints, and inlines at <code>-O2</code> with zero call overhead.</li><li><code>enum</code> constants: True compile-time integer constants requiring zero RAM/Flash storage, ideal for array bounds and switch cases.</li><li><code>const</code> objects: Typed and debuggable, though in C (unlike C++) a file-scope <code>const int N = 10;</code> is not an integer constant expression for static array sizing.</li></ul></li></ul>",
+        "followUp": "Why must a shared header-file helper function be declared static inline rather than plain inline in C99/C11?"
       },
       {
-        topic: 'DSA & Pointer-Based C Coding',
-        difficulty: 'Medium-Hard',
-        title: 'Pointer-Only Substring Search and Iterative In-Place Linked List Reversal Without Heap',
-        prompt:
-          'Without indexing brackets [] or calling <string.h>, implement char *find_substr(const char *haystack, const char *needle) using pure pointer arithmetic in C, handling empty needles and partial-prefix resets cleanly. Then reverse a singly linked list of static CAN message nodes iteratively in O(1) extra space.',
-        whyAsked:
-          'Bosch coding rounds routinely test raw pointer traversal and zero-allocation linked-list manipulation in pure C.',
-        answerHtml:
-          '<p>Pure pointer arithmetic eliminates index multiplication and validates fluency with null-terminator edge conditions.</p><pre><code>const char *find_substr(const char *haystack, const char *needle) {\n    if (*needle == \'\\0\') return haystack;\n    for (; *haystack != \'\\0\'; ++haystack) {\n        const char *h = haystack;\n        const char *n = needle;\n        while (*h != \'\\0\' &amp;&amp; *n != \'\\0\' &amp;&amp; *h == *n) {\n            ++h;\n            ++n;\n        }\n        if (*n == \'\\0\') return haystack;\n        if (*h == \'\\0\') return NULL; // remaining haystack shorter than needle\n    }\n    return NULL;\n}</code></pre><ul><li><strong>Early-Exit Optimization:</strong> Notice <code>if (*h == \'\\0\') return NULL;</code>—once the remaining tail is shorter than <code>needle</code>, no later offset can match.</li><li><strong>In-Place List Reversal:</strong> Maintain <code>prev = NULL</code>, <code>curr = head</code>. Inside <code>while (curr)</code>, save <code>next = curr-&gt;next</code>, set <code>curr-&gt;next = prev</code>, advance <code>prev = curr</code> and <code>curr = next</code>; return <code>prev</code>. Runs in <code>O(N)</code> time and <code>O(1)</code> stack/SRAM.</li></ul>',
-        followUp:
-          'How would you implement KMP prefix-table substring search if dynamic heap allocation (malloc) is prohibited by MISRA-C and needle length is bounded at 32 bytes?'
+        "topic": "Embedded Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Lock-Free Single-Producer Single-Consumer Circular DMA Ring Buffer Without malloc",
+        "prompt": "Design a zero-allocation, lock-free SPSC circular ring buffer in C for transferring CAN frames from a high-frequency RX ISR (producer) to a 10 ms COM task (consumer). Use a power-of-2 capacity N, prevent the full-vs-empty ambiguity without losing a slot or disabling interrupts, and show the exact memory-barrier placement.",
+        "whyAsked": "Bosch evaluates whether candidates can combine algorithmic ring-buffer invariants with bare-metal memory-ordering guarantees.",
+        "answerHtml": "<p>Using free-running unsigned indices (<code>head</code> written only by Producer, <code>tail</code> written only by Consumer) allows full utilization of all <code>N</code> slots without locks.</p><ul><li><strong>Key Invariants (<code>N</code> = power of 2):</strong><ul><li><code>used = (uint32_t)(head - tail)</code> works cleanly across <code>uint32_t</code> wrap-around via unsigned modular arithmetic.</li><li>Buffer is empty when <code>head == tail</code>; full when <code>(uint32_t)(head - tail) == N</code>.</li><li>Physical slot index is <code>idx &amp; (N - 1U)</code> (single bitwise AND instead of expensive modulo division).</li></ul></li><li><strong>Implementation with Barriers:</strong></li></ul><pre><code>#define RING_CAP 64U // must be power of 2\ntypedef struct {\n    CanMsg_t buf[RING_CAP];\n    volatile uint32_t head; // ISR writes\n    volatile uint32_t tail; // Task writes\n} SpscRing_t;\n\nbool ring_push_isr(SpscRing_t *r, const CanMsg_t *m) {\n    uint32_t h = r-&gt;head;\n    uint32_t t = r-&gt;tail;\n    if ((uint32_t)(h - t) == RING_CAP) { return false; } // Full\n    r-&gt;buf[h &amp; (RING_CAP - 1U)] = *m;\n    __DMB(); // Ensure payload writes land before publishing head\n    r-&gt;head = h + 1U;\n    return true;\n}\n\nbool ring_pop_task(SpscRing_t *r, CanMsg_t *out) {\n    uint32_t t = r-&gt;tail;\n    uint32_t h = r-&gt;head;\n    if (h == t) { return false; } // Empty\n    __DMB(); // Acquire head before reading payload\n    *out = r-&gt;buf[t &amp; (RING_CAP - 1U)];\n    __DMB(); // Finish reading payload before advancing tail\n    r-&gt;tail = t + 1U;\n    return true;\n}</code></pre>",
+        "followUp": "What breaks if two different CAN-RX ISRs (preempting each other) call ring_push_isr concurrently on the same SpscRing_t instance?"
       },
       {
-        topic: 'DSA & Algorithmic Edge Cases',
-        difficulty: 'Medium',
-        title: 'Overflow-Safe Binary Search on Sorted Calibration Lookup Tables',
-        prompt:
-          'Automotive ECUs interpolate sensor curves using sorted 16-bit/32-bit lookup tables. Implement both iterative and recursive binary search returning the lower-bound index (first element >= target), explain why (low + high) / 2 causes silent wraparound bugs, and analyze stack risk of recursion in bare-metal firmware.',
-        whyAsked:
-          'Checks attention to integer overflow, exact boundary invariants (lower_bound), and bare-metal stack discipline.',
-        answerHtml:
-          '<p>Always prefer iterative binary search in embedded production code to guarantee O(1) stack footprint.</p><pre><code>size_t lower_bound_u32(const uint32_t *arr, size_t n, uint32_t target) {\n    size_t low = 0, high = n; // half-open [low, high)\n    while (low &lt; high) {\n        size_t mid = low + ((high - low) &gt;&gt; 1);\n        if (arr[mid] &lt; target) {\n            low = mid + 1;\n        } else {\n            high = mid;\n        }\n    }\n    return low;\n}</code></pre><ul><li><strong>Overflow Bug:</strong> Computing <code>(low + high) / 2</code> overflows when <code>low + high &gt; UINT32_MAX</code> (or signed <code>INT32_MAX</code>), yielding a negative or wrapped index and out-of-bounds memory access. Using <code>low + ((high - low) &gt;&gt; 1)</code> eliminates overflow completely.</li><li><strong>Iterative vs Recursive:</strong> Though recursive depth is <code>O(log N)</code>, automotive static stack analyzers (e.g., MISRA/ISO 26262 tools) flag recursion because call-graph depth becomes input-dependent and bloats ISR-vulnerable stacks.</li></ul>',
-        followUp:
-          'Once <code>lower_bound</code> returns adjacent table breakpoints, how do you perform fixed-point linear interpolation without using hardware floating-point units?'
+        "topic": "Embedded Algorithmic Approach",
+        "difficulty": "Medium-Hard",
+        "title": "O(1) Priority-Bitmap RTOS Ready-Queue Scheduler Using Bitwise CLZ Instructions",
+        "prompt": "An automotive RTOS supports 32 priority levels (0 = lowest, 31 = highest) and up to 64 tasks with zero dynamic allocation. Design an O(1) constant-time scheduler that picks the highest-priority ready task and handles round-robin rotation among equal-priority tasks using a 32-bit bitmask register and intrusive linked lists.",
+        "whyAsked": "Tests low-level algorithmic thinking tailored to deterministic WCET kernel scheduling.",
+        "answerHtml": "<p>Scanning an array of 32 queues violates deterministic O(1) scheduling if higher priorities are sparse; a hardware-accelerated bitmask locates the highest set bit in one instruction.</p><ul><li><strong>Data Structures (Static Allocation):</strong><ul><li><code>uint32_t readyBitmap</code>: Bit <code>p</code> is <code>1</code> iff ready queue <code>p</code> is non-empty.</li><li><code>TaskNode_t *heads[32]</code> / <code>tails[32]</code>: Circular intrusive doubly-linked lists embedded directly inside each static <code>TCB_t</code> (no <code>malloc</code>).</li></ul></li><li><strong>O(1) Dispatch &amp; Enqueue:</strong><ul><li><strong>Enqueue ready task at priority <code>p</code>:</strong> Append TCB to <code>tails[p]</code> and set <code>readyBitmap |= (1UL &lt;&lt; p)</code>.</li><li><strong>Select highest priority:</strong> Compute <code>topPrio = 31U - __builtin_clz(readyBitmap)</code> (compiles to a single ARM <code>CLZ</code> instruction in 1 cycle).</li><li><strong>Dequeue / Round-Robin Yield:</strong> Pop <code>heads[topPrio]</code>; if queue becomes empty, clear bit <code>readyBitmap &amp;= ~(1UL &lt;&lt; topPrio)</code>.</li></ul></li><li><strong>Complexity:</strong> Strict <code>O(1)</code> worst-case time and <code>O(1)</code> per-task overhead regardless of active task count.</li></ul>",
+        "followUp": "How would you extend this O(1) bitmap scheme to support 256 priority levels on a 32-bit MCU without sacrificing constant-time dispatch?"
       },
       {
-        topic: 'Behavioral & Engineering Judgment',
-        difficulty: 'Medium',
-        title: 'Responding to a Critical Hardware-in-the-Loop Regression Before SOP Freeze',
-        prompt:
-          'Walk through how you would handle a scenario where a nightly Hardware-in-the-Loop (HIL) test fails intermittently (1 in 40 runs) with an ECU watchdog reset 48 hours before a customer software freeze, while your peer suggests disabling the watchdog threshold temporarily to meet the deadline.',
-        whyAsked:
-          'Bosch evaluates safety culture, root-cause rigor over symptom masking, and calm stakeholder escalation under automotive OEM deadlines.',
-        answerHtml:
-          '<p>In automotive software, masking a watchdog reset is unacceptable because it converts a recoverable detection mechanism into an unmonitored field safety failure.</p><ul><li><strong>Immediate Rejection of Masking:</strong> Explain factually that relaxing the watchdog hides a real CPU starvation, deadlock, or memory-corruption fault rather than fixing it.</li><li><strong>Rapid Evidence Isolation:</strong> Capture the last reset-reason register (<code>RCM_SRS</code> / AURIX SMU alarm), core fault registers (<code>CFSR</code>/<code>HFSR</code>), and last CAN trace timestamps from the failing HIL run; bisect recent commits merged since the last green baseline.</li><li><strong>Transparent Escalation &amp; Contingency:</strong> Flag the regression to the team lead immediately with an impact window, propose either fixing the root cause cleanly or reverting the offending feature branch before freeze—preserving a known-safe release candidate for the customer.</li></ul>',
-        followUp:
-          'If the fault occurs only on physical target silicon and never reproduces in desktop SIL simulation, what instrumentation would you add first?'
+        "topic": "Behavioral & Engineering Judgment",
+        "difficulty": "Medium",
+        "title": "Triaging a Late Intermittent CAN Frame Drop 48 Hours Before HIL ECU Freeze",
+        "prompt": "Two days before a Hardware-in-the-Loop (HIL) software freeze at Bosch, your team observes a 0.1% intermittent drop of a powertrain CAN message under heavy bus load. How do you structure root-cause isolation without making reckless blind patches, and how do you escalate tradeoffs to your lead and OEM stakeholders?",
+        "whyAsked": "Evaluates engineering discipline, reproducible instrumentation, and V-model safety mindset under release pressure.",
+        "answerHtml": "<p>Safety-critical automotive teams prioritize deterministic root-cause proof over guesswork hotfixes.</p><ul><li><strong>1. Instrument Before Patching:</strong> Capture synchronized CANoe/bus trace logs alongside ECU error counters (<code>TEC/REC</code>, CAN RX FIFO overflow flags, and ISR CPU-load high-water marks) to separate physical bus collisions/error frames from internal MCU RX mailbox overrun.</li><li><strong>2. Isolate the Layer:</strong> Check whether the frame arrived at the transceiver (bus trace OK) but was overwritten in MCAL/<code>CanIf</code> due to masked interrupts or a lower-priority polling task, vs dropped at TX due to priority inversion in <code>COM</code>/<code>PduR</code>.</li><li><strong>3. Safe, Minimal Fix &amp; Verification:</strong> Apply the smallest verifiable change (e.g., dedicated hardware RX FIFO/FullCAN object filter or raising the RX deferred task priority), then run a 100%-bus-load stress soak test on the HIL rig plus regression on MISRA/static analysis.</li><li><strong>4. Transparent Escalation:</strong> Report exact reproduction rate, root cause, regression coverage, and residual risk early so the release lead can decide freeze approval with full facts.</li></ul>",
+        "followUp": "If the root cause turns out to be a third-party MCAL driver erratum rather than your SWC code, what interim workaround and documentation do you propose for the release?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Associate Software Engineer (Embedded & AUTOSAR Track)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Cleared the HirePro OA (Aptitude + 25 Embedded C/Microcontroller/OS MCQs + 2 coding problems) followed by one 50-minute deep-dive technical panel and a 20-minute HR round. The technical interviewer spent 30 minutes probing every line of C firmware in an STM32 CAN project.',
-        rounds: [
+        "trackLabel": "On-Campus Associate Software Engineer (Embedded & AUTOSAR Track)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Cleared the HirePro OA (Aptitude + 25 Embedded C/Microcontroller/OS MCQs + 2 coding problems) followed by one 50-minute deep-dive technical panel and a 20-minute HR round. The technical interviewer spent 30 minutes probing every line of C firmware in an STM32 CAN project.",
+        "rounds": [
           {
-            name: 'HirePro Online Assessment',
-            duration: '90 mins',
-            summary:
-              'Mixed Quant/Logical section, heavy C pointer-output and microcontroller register MCQs, plus two medium string/array coding tasks.',
-            actualQuestions: [
-              'Predict output of nested const/volatile pointer casts and struct sizeof with 32-bit alignment.',
-              'Reverse words in a sentence in-place without allocating secondary buffers.'
+            "name": "HirePro Online Assessment",
+            "duration": "90 mins",
+            "summary": "Mixed Quant/Logical section, heavy C pointer-output and microcontroller register MCQs, plus two medium string/array coding tasks.",
+            "actualQuestions": [
+              "Predict output of nested const/volatile pointer casts and struct sizeof with 32-bit alignment.",
+              "Reverse words in a sentence in-place without allocating secondary buffers."
             ]
           },
           {
-            name: 'Technical Interview — Embedded C & AUTOSAR',
-            duration: '50 mins',
-            summary:
-              'Whiteboarded volatile MMIO drivers, CAN arbitration, ISR safety, and explained project schematic choices.',
-            actualQuestions: [
-              'Why is volatile needed for hardware status registers and where does it sit in Flash/SRAM?',
-              'Walk through AUTOSAR Classic layers from Application SWC down to MCAL.',
-              'Trace CAN arbitration between ID 0x120 and 0x124.'
+            "name": "Technical Interview — Embedded C & AUTOSAR",
+            "duration": "50 mins",
+            "summary": "Whiteboarded volatile MMIO drivers, CAN arbitration, ISR safety, and explained project schematic choices.",
+            "actualQuestions": [
+              "Why is volatile needed for hardware status registers and where does it sit in Flash/SRAM?",
+              "Walk through AUTOSAR Classic layers from Application SWC down to MCAL.",
+              "Trace CAN arbitration between ID 0x120 and 0x124."
             ]
           },
           {
-            name: 'HR & Relocation Discussion',
-            duration: '20 mins',
-            summary:
-              'Assessed long-term interest in embedded automotive systems, Bengaluru/Coimbatore mobility, and team conflict scenarios.',
-            actualQuestions: [
-              'How would you respond if a teammate skipped unit tests right before an ECU demo?'
+            "name": "HR & Relocation Discussion",
+            "duration": "20 mins",
+            "summary": "Assessed long-term interest in embedded automotive systems, Bengaluru/Coimbatore mobility, and team conflict scenarios.",
+            "actualQuestions": [
+              "How would you respond if a teammate skipped unit tests right before an ECU demo?"
             ]
           }
         ],
-        takeaways: [
-          'Know every peripheral and interrupt handler in your hardware project cold—be ready to draw the block diagram and register flow.',
-          'Drill C pointer declarations, struct padding, and startup memory copy-down (.data/.bss) until automatic.',
-          'Study AUTOSAR Classic layer boundaries (SWC, RTE, Services, ECUAL, MCAL) even if your college syllabus did not cover it.'
+        "takeaways": [
+          "Know every peripheral and interrupt handler in your hardware project cold—be ready to draw the block diagram and register flow.",
+          "Drill C pointer declarations, struct padding, and startup memory copy-down (.data/.bss) until automatic.",
+          "Study AUTOSAR Classic layer boundaries (SWC, RTE, Services, ECUAL, MCAL) even if your college syllabus did not cover it."
         ]
       },
       {
-        trackLabel: 'Off-Campus Embedded Firmware Engineer (Mobility Solutions)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Targeted drive for candidates with 0–1 year embedded or strong hardware internship experience. Two back-to-back technical panels tested MISRA-compliant C, RTOS synchronization, and live debugging of a broken UART ring-buffer snippet.',
-        rounds: [
+        "trackLabel": "Off-Campus Embedded Firmware Engineer (Mobility Solutions)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Hard",
+        "verdict": "Offer Extended",
+        "overview": "Targeted drive for candidates with 0–1 year embedded or strong hardware internship experience. Two back-to-back technical panels tested MISRA-compliant C, RTOS synchronization, and live debugging of a broken UART ring-buffer snippet.",
+        "rounds": [
           {
-            name: 'SHL Technical Screening',
-            duration: '75 mins',
-            summary:
-              'Focused on C debugging, OS scheduling/deadlocks, digital electronics, and one pointer-based C coding problem.',
-            actualQuestions: [
-              'Implement substring search using only char pointers without array indexing.'
+            "name": "SHL Technical Screening",
+            "duration": "75 mins",
+            "summary": "Focused on C debugging, OS scheduling/deadlocks, digital electronics, and one pointer-based C coding problem.",
+            "actualQuestions": [
+              "Implement substring search using only char pointers without array indexing."
             ]
           },
           {
-            name: 'Technical Round 1 — Live C Debugging & CAN',
-            duration: '60 mins',
-            summary:
-              'Shared screen on a buggy ISR ring buffer and asked to spot race conditions, macro traps, and CAN ACK failure causes.',
-            actualQuestions: [
-              'Identify why this #define MAX macro fires an ADC read twice.',
-              'Why does a single CAN node on a bench enter Error Passive?'
+            "name": "Technical Round 1 — Live C Debugging & CAN",
+            "duration": "60 mins",
+            "summary": "Shared screen on a buggy ISR ring buffer and asked to spot race conditions, macro traps, and CAN ACK failure causes.",
+            "actualQuestions": [
+              "Identify why this #define MAX macro fires an ADC read twice.",
+              "Why does a single CAN node on a bench enter Error Passive?"
             ]
           },
           {
-            name: 'Technical Round 2 — System & Project Architecture',
-            duration: '45 mins',
-            summary:
-              'Discussed Flash wear-leveling for DTC storage, watchdog handling, and HIL regression triage.',
-            actualQuestions: [
-              'How do you prevent Flash sector corruption if ignition cuts off mid-write?'
+            "name": "Technical Round 2 — System & Project Architecture",
+            "duration": "45 mins",
+            "summary": "Discussed Flash wear-leveling for DTC storage, watchdog handling, and HIL regression triage.",
+            "actualQuestions": [
+              "How do you prevent Flash sector corruption if ignition cuts off mid-write?"
             ]
           }
         ],
-        takeaways: [
-          'Practice reading unfamiliar C driver snippets and spotting missing volatile, integer overflow, and ISR race bugs rapidly.',
-          'Prepare concrete explanations for CAN error counters (TEC/REC) and termination resistors.',
-          'Never suggest bypassing safety mechanisms like watchdogs or static assertions to hit deadlines.'
+        "takeaways": [
+          "Practice reading unfamiliar C driver snippets and spotting missing volatile, integer overflow, and ISR race bugs rapidly.",
+          "Prepare concrete explanations for CAN error counters (TEC/REC) and termination resistors.",
+          "Never suggest bypassing safety mechanisms like watchdogs or static assertions to hit deadlines."
         ]
       },
       {
-        trackLabel: 'On-Campus Software Engineer (Post-Mortem — Reject in Tech Round)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Strong DSA score cleared the OA easily, but the candidate struggled when the interviewer shifted away from C++ STL vectors to bare-metal C pointers, memory segments, and MCU peripheral fundamentals.',
-        rounds: [
+        "trackLabel": "On-Campus Software Engineer (Post-Mortem — Reject in Tech Round)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Strong DSA score cleared the OA easily, but the candidate struggled when the interviewer shifted away from C++ STL vectors to bare-metal C pointers, memory segments, and MCU peripheral fundamentals.",
+        "rounds": [
           {
-            name: 'HirePro Aptitude & Core C/OS MCQs',
-            duration: '50 mins',
-            summary:
-              'Cleared Quant/LR and scraped through Embedded C pointer-output and MCU MCQs via elimination.',
-            actualQuestions: [
-              'Predict sizeof of padded 32-bit aligned structs.',
-              'Trace const int *p vs int * const p assignment validity.'
+            "name": "HirePro Aptitude & Core C/OS MCQs",
+            "duration": "50 mins",
+            "summary": "Cleared Quant/LR and scraped through Embedded C pointer-output and MCU MCQs via elimination.",
+            "actualQuestions": [
+              "Predict sizeof of padded 32-bit aligned structs.",
+              "Trace const int *p vs int * const p assignment validity."
             ]
           },
           {
-            name: 'HirePro Coding Section',
-            duration: '40 mins',
-            summary:
-              'Solved both algorithmic tasks cleanly using C++ STL vectors and strings.',
-            actualQuestions: [
-              'Iterative binary search lower-bound query.',
-              'Frequency count compression on alphanumeric strings.'
+            "name": "HirePro Coding Section",
+            "duration": "40 mins",
+            "summary": "Solved both algorithmic tasks cleanly using C++ STL vectors and strings.",
+            "actualQuestions": [
+              "Iterative binary search lower-bound query.",
+              "Frequency count compression on alphanumeric strings."
             ]
           },
           {
-            name: 'Technical Interview — Core C Gap',
-            duration: '40 mins',
-            summary:
-              'Could not distinguish int (*p)[5] vs int *p[5], used malloc inside an example ISR, and confused .bss with heap.',
-            actualQuestions: [
-              'What is stored in .data vs .bss before main() runs?',
-              'Write a function pointer typedef for an ISR callback table.',
-              'Why is malloc avoided inside an ISR?'
+            "name": "Technical Interview — Core C Gap",
+            "duration": "40 mins",
+            "summary": "Could not distinguish int (*p)[5] vs int *p[5], used malloc inside an example ISR, and confused .bss with heap.",
+            "actualQuestions": [
+              "What is stored in .data vs .bss before main() runs?",
+              "Write a function pointer typedef for an ISR callback table.",
+              "Why is malloc avoided inside an ISR?"
             ]
           }
         ],
-        takeaways: [
-          'Do not rely solely on high-level C++ STL or Python for Bosch core embedded roles—interviewers test bare-metal C memory control.',
-          'Explicitly verify pointer precedence and linker section lifetimes (.text, .rodata, .data, .bss, stack, heap).',
-          'If you do not know an AUTOSAR term, admit it cleanly and reason from microcontroller abstraction principles instead of guessing.'
+        "takeaways": [
+          "Do not rely solely on high-level C++ STL or Python for Bosch core embedded roles—interviewers test bare-metal C memory control.",
+          "Explicitly verify pointer precedence and linker section lifetimes (.text, .rodata, .data, .bss, stack, heap).",
+          "If you do not know an AUTOSAR term, admit it cleanly and reason from microcontroller abstraction principles instead of guessing."
         ]
       }
     ]
   },
-
-  kpit: {
-    qa: [
+  "kpit": {
+    "qa": [
       {
-        topic: 'Embedded C & ISO 26262 Safety',
-        difficulty: 'Hard',
-        title: 'Why Dynamic Heap Allocation (malloc/free) Is Banned in Safety-Critical Automotive C',
-        prompt:
-          'ISO 26262 ASIL-B/C/D and MISRA-C prohibit standard malloc() and free() in production ECU firmware. Explain the four deterministic failure modes of dynamic heap allocation in a vehicle running continuously for hours, and show how you implement bounded object allocation using static memory pools instead.',
-        whyAsked:
-          'KPIT engineers build Software-Defined Vehicle (SDV) and ADAS stacks where non-deterministic memory exhaustion is a safety hazard.',
-        answerHtml:
-          '<p>Dynamic heaps trade bounded determinism for flexibility—an unacceptable trade-off in safety-critical automotive control loops.</p><ul><li><strong>Four Failure Modes:</strong><ul><li><strong>External Fragmentation:</strong> Repeated variable-sized allocations leave sufficient total free bytes but no contiguous block large enough for an incoming CAN/Ethernet PDU, failing hours after ignition.</li><li><strong>Unbounded WCET:</strong> Standard allocator coalescing/free-list walks have data-dependent execution latency, violating hard real-time task deadlines.</li><li><strong>Memory Leaks &amp; Dangling Pointers:</strong> Missed <code>free()</code> paths silently exhaust fixed SRAM; double-frees corrupt allocator metadata.</li><li><strong>Non-Reentrancy Without Locking:</strong> Heap locks introduce priority inversion when shared across tasks or ISRs.</li></ul></li><li><strong>Static Fixed-Block Memory Pool Pattern:</strong></li></ul><pre><code>#define POOL_BLOCKS 16U\n#define BLOCK_SIZE  64U\n\ntypedef struct {\n    uint8_t data[POOL_BLOCKS][BLOCK_SIZE];\n    uint32_t usedBitmap; // 1 bit per block =&gt; O(1) alloc/free\n} StaticPool_t;</code></pre><p>Fixed-size pools guarantee zero external fragmentation, O(1) worst-case allocation time, and compile-time RAM budgeting.</p>',
-        followUp:
-          'If an Ethernet SOME/IP stack genuinely requires variable packet buffers, how do segregated fixed-size slab pools solve it safely?'
+        "topic": "Embedded C & ISO 26262 Safety",
+        "difficulty": "Hard",
+        "title": "Replacing malloc/free with a Deterministic O(1) Static Fixed-Block Memory Pool",
+        "prompt": "Why are malloc() and free() prohibited in ISO 26262 ASIL-rated automotive C codebases? Design an O(1) static fixed-block memory pool (MemPool) using a compile-time byte array, an intrusive free-list, and boundary canary checks to detect buffer overruns without dynamic heap allocation.",
+        "whyAsked": "KPIT automotive safety panels test whether candidates understand deterministic WCET, fragmentation hazards, and static-allocation alternatives.",
+        "answerHtml": "<p>Dynamic heap allocation violates safety determinism on multiple fronts.</p><ul><li><strong>Why Heap Is Banned in ISO 26262:</strong><ul><li><strong>Non-Deterministic WCET:</strong> Searching/coalescing variable free blocks breaks bounded real-time deadlines.</li><li><strong>External Fragmentation:</strong> Long-running ECUs (hours/days of driving) can fail an allocation despite sufficient total free bytes, causing unpredictable mid-drive OOM faults.</li><li><strong>Heap Metadata Corruption:</strong> A single 1-byte buffer overflow corrupts allocator headers and crashes unrelated safety tasks.</li></ul></li><li><strong>Static Fixed-Block Pool Design:</strong></li></ul><pre><code>typedef struct FreeNode { struct FreeNode *next; } FreeNode_t;\n\ntypedef struct {\n    uint8_t *base;\n    FreeNode_t *freeHead;\n    uint32_t blockSize;\n} StaticPool_t;\n\nvoid pool_init(StaticPool_t *p, void *mem, uint32_t blkSz, uint32_t count) {\n    // Align blkSz &gt;= sizeof(FreeNode_t) + canary bytes\n    p-&gt;base = (uint8_t *)mem;\n    p-&gt;blockSize = blkSz;\n    p-&gt;freeHead = NULL;\n    for (uint32_t i = 0U; i &lt; count; i++) {\n        FreeNode_t *n = (FreeNode_t *)(p-&gt;base + (i * blkSz));\n        n-&gt;next = p-&gt;freeHead;\n        p-&gt;freeHead = n;\n    }\n}\n\nvoid *pool_alloc(StaticPool_t *p) {\n    // Guard with critical section if shared across priorities\n    FreeNode_t *n = p-&gt;freeHead;\n    if (n == NULL) { return NULL; }\n    p-&gt;freeHead = n-&gt;next;\n    return (void *)n;\n}</code></pre><ul><li><strong>Canary &amp; Double-Free Defense:</strong> Reserve 4 trailing magic bytes (<code>0xDEADBEEF</code>) per block verified on <code>pool_free()</code>, plus a bitmask tracking allocated slot indices to catch double-frees immediately.</li></ul>",
+        "followUp": "What happens if two tasks allocate variable-sized diagnostic payloads (16B vs 512B)—how do you prevent internal waste without reintroducing general heap fragmentation?"
       },
       {
-        topic: 'RTOS Concurrency & Scheduling',
-        difficulty: 'Hard',
-        title: 'Diagnosing Unbounded Priority Inversion and Fixing It with Priority Inheritance',
-        prompt:
-          'Three RTOS tasks share one CPU: Task H (High priority, braking monitor), Task M (Medium priority, telemetry logging), and Task L (Low priority, diagnostics). Task L acquires a mutex protecting a shared SPI bus, gets preempted by H, and then Task M runs. Trace the exact timeline causing unbounded priority inversion, and contrast Priority Inheritance Protocol (PIP) vs Priority Ceiling Protocol (PCP).',
-        whyAsked:
-          'Priority inversion is KPIT’s signature RTOS question (famously tied to the Mars Pathfinder reset) to separate textbook readers from systems thinkers.',
-        answerHtml:
-          '<p>Unbounded priority inversion occurs when a medium-priority task indefinitely delays a high-priority task that is blocked waiting on a resource held by a low-priority task.</p><ul><li><strong>Timeline Trace:</strong><ol><li><code>t0</code>: Task L acquires Mutex <code>M_spi</code>.</li><li><code>t1</code>: Task H wakes up, preempts L, and attempts <code>lock(M_spi)</code>. H blocks because L owns the mutex.</li><li><code>t2</code>: Task M becomes ready. Because M has higher priority than L, M preempts L and runs CPU-bound work.</li><li><code>t3</code>: Task L cannot run to release <code>M_spi</code>, so Task H remains starved for the entire duration of M (and any other medium tasks)—making H’s blocking time <strong>unbounded</strong>.</li></ol></li><li><strong>Priority Inheritance Protocol (PIP):</strong> When H blocks on <code>M_spi</code>, the RTOS temporarily elevates L’s priority to match H’s priority. L preempts M, finishes its critical section, releases <code>M_spi</code>, drops back to low priority, and H executes immediately.</li><li><strong>Priority Ceiling Protocol (PCP):</strong> Assigns each mutex a static ceiling equal to the highest-priority task that can ever lock it; upon locking, L immediately rises to that ceiling—preventing chained deadlocks as well as priority inversion.</li></ul>',
-        followUp:
-          'Why can a binary semaphore NOT implement Priority Inheritance in FreeRTOS while a Mutex can?'
+        "topic": "RTOS Concurrency & Priority Inversion",
+        "difficulty": "Hard",
+        "title": "Tracing Unbounded Priority Inversion and Contrasting Binary Semaphores vs PIP Mutexes",
+        "prompt": "In an ADAS ECU, Task_High (steering control), Task_Med (telemetry logger), and Task_Low (sensor calibration) share an SPI bus. Walk through an exact timeline causing unbounded priority inversion, explain why a Binary Semaphore fails to prevent it while a Mutex with Priority Inheritance Protocol (PIP) solves it, and identify a scenario where PIP still deadlocks.",
+        "whyAsked": "Priority Inversion is the single highest-frequency RTOS deep-dive in KPIT embedded interviews.",
+        "answerHtml": "<p>Priority inversion occurs when a high-priority task is forced to wait indirectly for an unrelated medium-priority task.</p><ul><li><strong>Timeline Trace:</strong><ol><li><code>Task_Low</code> acquires the SPI lock and starts calibration.</li><li><code>Task_High</code> wakes, needs the SPI lock, and blocks waiting on <code>Task_Low</code>.</li><li><code>Task_Med</code> (CPU-heavy logging, needs no SPI lock) becomes ready and preempts <code>Task_Low</code> indefinitely, starving <code>Task_High</code> until the steering watchdog trips.</li></ol></li><li><strong>Binary Semaphore vs PIP Mutex:</strong> A Binary Semaphore has <strong>no concept of ownership</strong>—any task or ISR can signal it, so the kernel cannot know which task to boost. A <strong>Mutex</strong> tracks its current owner; under <strong>Priority Inheritance Protocol (PIP)</strong>, when <code>Task_High</code> blocks on the mutex held by <code>Task_Low</code>, the kernel temporarily elevates <code>Task_Low</code> to <code>Task_High</code>'s priority so <code>Task_Med</code> cannot preempt it, allowing <code>Task_Low</code> to release the lock promptly.</li><li><strong>Where PIP Fails:</strong> PIP does <strong>not</strong> prevent deadlock if <code>Task_Low</code> holds Mutex A and requests Mutex B while <code>Task_High</code> holds Mutex B and requests Mutex A (chained circular wait), nor does it prevent chained blocking across multiple nested locks unless <strong>Priority Ceiling Protocol (PCP)</strong> is used.</li></ul>",
+        "followUp": "How does Priority Ceiling Protocol (PCP) guarantee single-blocking bounds and deadlock freedom compared to basic Priority Inheritance?"
       },
       {
-        topic: 'CAN & CAN FD Protocol Internals',
-        difficulty: 'Hard',
-        title: 'Comparing Classical CAN 2.0B vs CAN FD Throughput and Bus-Off Recovery State Machine',
-        prompt:
-          'Modern SDV zonal gateways migrate from CAN 2.0 (500 kbps, 8-byte payload) to CAN FD (500 kbps arbitration / 2 Mbps data, 64-byte payload). Explain how Bit Rate Switching (BRS) stays backward-compatible during arbitration, and trace the TEC/REC state transitions from Error Active -> Error Passive -> Bus-Off -> Recovery.',
-        whyAsked:
-          'KPIT automotive projects deal heavily with CAN FD gateways, AUTOSAR CanSM Bus-Off recovery, and physical-layer timing.',
-        answerHtml:
-          '<p>CAN FD keeps arbitration slow enough to tolerate full-bus propagation delays while accelerating only the single-winner payload phase.</p><ul><li><strong>Why BRS Works Safely:</strong> During arbitration (SOF through ID), multiple nodes transmit simultaneously, so bit time must exceed twice the bus propagation delay to guarantee bitwise arbitration. Once one node wins arbitration, only that transmitter drives the data phase—allowing the <strong>BRS</strong> dominant/recessive flag after the FDF bit to switch the transceiver baud clock to 2–5 Mbps for up to 64 data bytes (plus stronger 17-bit/21-bit CRC), then returning to 500 kbps at the CRC delimiter for multi-node ACK.</li><li><strong>Error State Machine (TEC = Transmit Error Counter, REC = Receive Error Counter):</strong><ul><li><strong>Error Active</strong> (<code>TEC &lt;= 127</code> &amp; <code>REC &lt;= 127</code>): Node transmits Active Error Flags (6 dominant bits) on error.</li><li><strong>Error Passive</strong> (<code>128 &lt;= TEC &lt;= 255</code> or <code>REC &gt;= 128</code>): Node may only transmit Passive Error Flags (6 recessive bits) so a noisy node cannot continuously jam the bus.</li><li><strong>Bus-Off</strong> (<code>TEC &gt; 255</code>): Node disconnects from the bus entirely. Recovery requires counting 128 occurrences of 11 consecutive recessive bits (or AUTOSAR <code>CanSM</code> fast/slow recovery timers) before re-entering Error Active.</li></ul></li></ul>',
-        followUp:
-          'What happens if you attach a legacy CAN 2.0-only node onto an active CAN FD bus?'
+        "topic": "CAN & CAN FD Protocol Internals",
+        "difficulty": "Hard",
+        "title": "CAN 2.0 vs CAN FD Dual-Bitrate Switching and Bus-Off Recovery State Machine",
+        "prompt": "Compare Standard 11-bit vs Extended 29-bit CAN arbitration overhead, then explain how CAN FD achieves 5 Mbps throughput while preserving 500 kbps arbitration via the BRS bit. Finally, trace the Transmit Error Counter (TEC) transitions through Error Active, Error Passive, and Bus-Off (TEC >= 256), and design a safe Bus-Off recovery strategy.",
+        "whyAsked": "KPIT builds automotive gateways and SDV networks where CAN FD migration and fault-recovery compliance are tested rigorously.",
+        "answerHtml": "<p>CAN FD expands payload capacity from 8 to 64 bytes and decouples arbitration speed from data-phase speed.</p><ul><li><strong>11-bit vs 29-bit Arbitration:</strong> Extended frames insert <code>SRR</code> (recessive) and <code>IDE</code> (recessive) after the 11-bit base ID. Thus, an 11-bit frame with the same base ID (dominant <code>IDE = 0</code>) always wins arbitration over a 29-bit frame, and 29-bit headers add 20 extra overhead bits per frame.</li><li><strong>CAN FD BRS (Bit Rate Switch):</strong> All nodes synchronize on the slow nominal bitrate (e.g., 500 kbps) during arbitration so propagation delays across the whole harness stay valid for wired-AND collision checks. Once arbitration finishes and only one transmitter remains, sampling at the dominant/recessive <code>BRS</code> bit switches the bit-clock to the fast data rate (e.g., 2–5 Mbps) for DLC, up to 64 data bytes, and 17/21-bit CRC, switching back at the CRC delimiter.</li><li><strong>Error State Transitions:</strong><ul><li><strong>Error Active</strong> (<code>TEC &lt;= 127</code>): Sends Active Error Flags (6 dominant bits) immediately on error.</li><li><strong>Error Passive</strong> (<code>128 &lt;= TEC &lt;= 255</code>): Sends Passive Error Flags (recessive) so a flaky node cannot jam healthy bus traffic.</li><li><strong>Bus-Off</strong> (<code>TEC &gt;= 256</code>): Transceiver disconnects logically from the bus.</li></ul></li><li><strong>Safe Bus-Off Recovery:</strong> Per ISO 11898 / AUTOSAR <code>CanSM</code>, wait 128 occurrences of 11 consecutive recessive bits, enforce staggered fast/slow recovery timers (e.g., 50 ms fast retry -> 1000 ms slow retry), and log a DTC if recovery exceeds N attempts to prevent continuous bus disruption from a shorted harness.</li></ul>",
+        "followUp": "Why does a Classic CAN 2.0 node on the same physical wire immediately emit Error Frames if a CAN FD frame is transmitted without a CAN-FD-tolerant transceiver/shield?"
       },
       {
-        topic: 'Embedded C & Fixed-Address MMIO',
-        difficulty: 'Medium-Hard',
-        title: 'Manipulating Bits Atomically at Fixed Hardware Addresses Without Corrupting Sibling Bits',
-        prompt:
-          'Write clean, MISRA-friendly C code to read a 32-bit control register at fixed address 0x5000, set bits [7:4] to 0b1010 without altering the other 28 bits, and explain why a naive read-modify-write across a shared port register fails if an ISR modifies another bit of the same register concurrently.',
-        whyAsked:
-          'Tests exact bitfield masking math plus concurrency awareness on shared GPIO/peripheral registers.',
-        answerHtml:
-          '<p>Bitwise read-modify-write requires clearing the target field mask first, ORing the shifted value, and protecting the sequence if shared across contexts.</p><pre><code>#define CTRL_REG   (*(volatile uint32_t *)0x5000U)\n#define FIELD_MASK (0x0FU &lt;&lt; 4)\n#define FIELD_VAL  (0x0AU &lt;&lt; 4)\n\nvoid configure_ctrl_nibble(void) {\n    uint32_t primask = __get_PRIMASK();\n    __disable_irq(); // Critical section if ISR shares CTRL_REG\n    uint32_t tmp = CTRL_REG;\n    tmp &amp;= ~FIELD_MASK;\n    tmp |= FIELD_VAL;\n    CTRL_REG = tmp;\n    __set_PRIMASK(primask);\n}</code></pre><ul><li><strong>Why Read-Modify-Write Races:</strong> Because <code>CTRL_REG = (CTRL_REG &amp; ~mask) | val</code> compiles into Load -&gt; Mask -&gt; OR -&gt; Store, an ISR firing between Load and Store can write bit 0, which the interrupted task then silently overwrites with its stale <code>tmp</code> copy!</li><li><strong>Hardware Alternatives:</strong> Many modern MCUs provide dedicated atomic <strong>BSRR</strong> (Bit Set/Reset Registers) or hardware bit-banding so single writes set/clear bits without disabling interrupts.</li></ul>',
-        followUp:
-          'Why should you copy <code>CTRL_REG</code> into a local <code>tmp</code> variable before masking/ORing rather than performing two separate <code>CTRL_REG &amp;= ...; CTRL_REG |= ...;</code> writes directly?'
+        "topic": "Embedded C & Fixed-Address MMIO",
+        "difficulty": "Medium-Hard",
+        "title": "Eliminating Read-Modify-Write Races on Shared Hardware Control Registers",
+        "prompt": "Write the exact C statement to set bit 5 and clear bit 2 of a 32-bit hardware peripheral register mapped at address 0x5000 without altering other bits. Then explain how a read-modify-write sequence (REG |= BIT5) shared between main() and an ISR causes silent bit corruption, and show two hardware/software fixes.",
+        "whyAsked": "RMW atomicity hazards on GPIO/interrupt-enable registers are classic causes of intermittent ECU field bugs.",
+        "answerHtml": "<p>Register bit manipulation requires strict bitmask discipline and awareness of non-atomic Read-Modify-Write (RMW) sequences.</p><ul><li><strong>Direct C Register Access:</strong><pre><code>#define PERIPH_CTRL (*(volatile uint32_t *)0x5000U)\n\nPERIPH_CTRL = (PERIPH_CTRL &amp; ~(1UL &lt;&lt; 2U)) | (1UL &lt;&lt; 5U);</code></pre></li><li><strong>The RMW Race Condition:</strong> On RISC cores (ARM Cortex-M), <code>REG |= BIT5</code> compiles into three instructions: <code>LDR</code> (read), <code>ORR</code> (modify), <code>STR</code> (write). If an ISR fires between <code>LDR</code> and <code>STR</code> and sets <code>BIT7</code> on the same register, the main thread's subsequent <code>STR</code> writes back its stale copy and silently wipes out <code>BIT7</code>.</li><li><strong>Two Fixes:</strong><ol><li><strong>Hardware Set/Clear Registers (Preferred):</strong> Use write-only atomic set/reset registers (e.g., STM32 <code>GPIOx-&gt;BSRR</code>) where writing <code>1</code> sets/clears a bit in a single bus write with zero read phase.</li><li><strong>Critical Section Guard:</strong> Wrap the RMW in <code>__disable_irq()</code> / <code>__enable_irq()</code> (saving/restoring <code>PRIMASK</code> so nested critical sections do not unmask interrupts prematurely).</li></ol></li></ul>",
+        "followUp": "Why is saving and restoring PRIMASK safer than calling unconditional __enable_irq() at the end of a driver helper function?"
       },
       {
-        topic: 'Embedded C & Undefined Behavior',
-        difficulty: 'Medium-Hard',
-        title: 'Debugging Compiler Constant-Folding When Casting Away const on Flash vs Stack',
-        prompt:
-          'Examine: const int kLimit = 100; int *ptr = (int *)&kLimit; *ptr = 200; printf("%d %d", kLimit, *ptr); Explain what occurs when kLimit has global/static storage versus automatic local storage, and why both paths violate C standards.',
-        whyAsked:
-          'KPIT panelists love trick output questions that expose whether candidates understand RODATA placement and compiler constant propagation.',
-        answerHtml:
-          '<p>Modifying an object originally defined with <code>const</code> via a non-const pointer is strictly <strong>Undefined Behavior</strong> in ISO C, manifesting very differently depending on storage duration.</p><ul><li><strong>Case 1 — Global / <code>static const</code>:</strong> The linker places <code>kLimit</code> in <code>.rodata</code> inside read-only Flash or write-protected memory pages. Executing <code>*ptr = 200</code> triggers a hardware HardFault / Segmentation Fault at runtime.</li><li><strong>Case 2 — Local automatic <code>const</code> on Stack:</strong> Stack memory is physically writable, so <code>*ptr = 200</code> may overwrite the stack slot without crashing. However, because <code>kLimit</code> was declared <code>const</code>, the compiler performs <strong>constant folding</strong> and substitutes the literal <code>100</code> directly into the <code>printf</code> call—printing <code>100 200</code>!</li><li><strong>Engineering Takeaway:</strong> Never cast away <code>const</code> to mutate an underlying variable; <code>const</code> is a semantic immutability contract to the optimizer, not just a syntax warning.</li></ul>',
-        followUp:
-          'Why is casting away <code>const</code> valid ONLY when the original underlying object was non-const (e.g., passing a mutable buffer through a legacy non-const API)?'
+        "topic": "Embedded C & Undefined Behavior",
+        "difficulty": "Medium-Hard",
+        "title": "Catching Strict Aliasing, Signed Overflow, and Flash const-Cast Undefined Behavior",
+        "prompt": "Explain why type-punning a 4-byte CAN payload into a float via *(float *)&rxBuf[0] breaks under -O2/-fstrict-aliasing, why signed 32-bit sensor accumulation overflow lets GCC delete bounds checks, and how to rewrite both safely in standard MISRA-compliant C.",
+        "whyAsked": "Modern GCC/Clang optimizers aggressively exploit ISO C Undefined Behavior, breaking naive embedded C code.",
+        "answerHtml": "<p>In ISO C, Undefined Behavior gives the compiler license to assume the invalid path never happens and optimize away surrounding checks.</p><ul><li><strong>Strict Aliasing Violation:</strong> Accessing a <code>uint8_t[]</code> buffer through an unrelated <code>float *</code> pointer violates C99/C11 strict aliasing rules (<code>uint8_t</code> may alias anything, but <code>float *</code> may not alias <code>uint8_t[]</code>). Under <code>-O2</code>, the compiler may reorder or omit stores to <code>rxBuf</code> before the <code>float *</code> load, plus risk unaligned bus faults. <strong>Fix:</strong> Use <code>memcpy(&amp;val, rxBuf, sizeof(val))</code> (compiled down to a single register move with zero call overhead) or a byte-shift helper.</li><li><strong>Signed Overflow UB:</strong> Signed integer overflow is UB in C, so an overflow guard like <code>if (adcSum + delta &lt; adcSum)</code> can be deleted entirely by the compiler as mathematically impossible. <strong>Fix:</strong> Perform range checks <em>before</em> arithmetic (<code>if (delta &gt; INT32_MAX - adcSum)</code>) or use unsigned fixed-width arithmetic where modular wrap-around is well-defined.</li></ul>",
+        "followUp": "Why does GCC allow a union containing float and uint32_t for type-punning as a compiler extension, yet strict ISO C / MISRA-C still flags it?"
       },
       {
-        topic: 'ISR-to-Task Lock-Free Queue',
-        difficulty: 'Hard',
-        title: 'Implementing a Race-Free SPSC Ring Buffer Between a UART RX ISR and Processing Task',
-        prompt:
-          'Design a fixed-size circular ring buffer in C connecting a single high-rate UART RX interrupt (producer) to a single RTOS background task (consumer) without disabling global interrupts on every consumer pop. State the exact capacity-vs-full invariant and memory ordering guarantees needed.',
-        whyAsked:
-          'Circular FIFO design separates strong embedded candidates who prevent off-by-one wraparound and torn index reads.',
-        answerHtml:
-          '<p>A Single-Producer Single-Consumer (SPSC) ring buffer achieves lock-free safety when <code>head</code> is written exclusively by the ISR and <code>tail</code> exclusively by the task.</p><pre><code>#define BUF_SIZE 256U // Power of 2 for cheap masking\ntypedef struct {\n    uint8_t buf[BUF_SIZE];\n    volatile uint16_t head; // Written ONLY by ISR\n    volatile uint16_t tail; // Written ONLY by Consumer Task\n} SpscRing_t;\n\nbool ring_push_isr(SpscRing_t *r, uint8_t byte) {\n    uint16_t next = (r-&gt;head + 1U) &amp; (BUF_SIZE - 1U);\n    if (next == r-&gt;tail) return false; // Full (1 slot sentinel)\n    r-&gt;buf[r-&gt;head] = byte;\n    __DMB(); // Ensure payload write is visible BEFORE head index advances\n    r-&gt;head = next;\n    return true;\n}</code></pre><ul><li><strong>Why 1-Slot Sentinel:</strong> Keeping one empty slot distinguishes Full (<code>(head + 1) % N == tail</code>) from Empty (<code>head == tail</code>) without maintaining a shared <code>count</code> variable (which would be mutated by both ISR and task, reintroducing a race!).</li><li><strong>Pop Symmetry:</strong> Consumer checks <code>r-&gt;tail == r-&gt;head</code>; reads <code>r-&gt;buf[r-&gt;tail]</code>, executes barrier, then advances <code>r-&gt;tail</code>.</li></ul>',
-        followUp:
-          'What changes if you add a second producer ISR writing to the same ring buffer, or if <code>head</code> is a 32-bit integer on an 8-bit AVR microcontroller?'
+        "topic": "Serial Buses & Peripheral Interfaces",
+        "difficulty": "Medium-Hard",
+        "title": "Debugging I2C Stuck-SDA Lockups, SPI CPOL/CPHA Mismatches, and UART Baud Drift",
+        "prompt": "Compare SPI, I2C, and UART on wiring, arbitration, and failure modes. Specifically: how do you recover a wedged I2C bus where an MCU reset left a slave holding SDA low, what happens when SPI CPOL/CPHA disagrees by 180 degrees, and what maximum clock mismatch breaks 8N1 UART frames?",
+        "whyAsked": "KPIT bench bring-up engineers regularly debug physical sensor/PMIC buses on oscilloscopes.",
+        "answerHtml": "<p>Each serial bus trades pin count and multi-master support against distinct physical failure signatures.</p><ul><li><strong>I2C Stuck-SDA Recovery:</strong> If the MCU resets mid-read while a slave outputs a <code>0</code> bit, the slave holds open-drain <code>SDA</code> low indefinitely waiting for clock edges, locking the bus busy. <strong>Recovery:</strong> Reconfigure <code>SCL</code> temporarily as a GPIO output, toggle up to 9 clock pulses until the slave releases <code>SDA</code> high, then issue a synthetic <code>STOP</code> condition before re-enabling the I2C peripheral.</li><li><strong>SPI CPOL/CPHA Mismatch:</strong> Mismatched clock polarity/phase shifts MISO sampling onto the data-transition edge instead of the stable center, yielding bit-shifted garbage or metastability on every byte without any hardware error flag.</li><li><strong>UART 8N1 Clock Tolerance:</strong> Over 10 bits (1 Start + 8 Data + 1 Stop), sampling shifts by half a bit width (5%) at the final bit to fail; splitting budget across TX and RX leaves ~<strong>&plusmn;2% to &plusmn;2.5%</strong> max clock drift per side (making internal RC oscillators risky vs crystal oscillators at 115200+ baud).</li></ul>",
+        "followUp": "Why do I2C buses require pull-up resistors sized by bus capacitance and speed (Standard vs Fast-Mode), whereas push-pull SPI does not?"
       },
       {
-        topic: 'Serial Buses & Peripheral Interfaces',
-        difficulty: 'Medium-Hard',
-        title: 'Selecting Between UART, SPI, and I2C for Automotive Sensor Telemetry Under Pin & Timing Constraints',
-        prompt:
-          'An ADAS domain controller must interface with (1) an IMU sampling at 4 kHz over short PCB traces, (2) three slow board temperature sensors sharing 2 PCB traces, and (3) a diagnostic debug console. Assign SPI, I2C, and UART with justification across clock synchronization, bus arbitration, pull-up rise times, and DMA tradeoffs.',
-        whyAsked:
-          'KPIT tests practical hardware interface selection—not just wire counts, but electrical and timing failure modes.',
-        answerHtml:
-          '<p>Match protocol electrical and framing overhead directly to bandwidth, topology, and trace constraints.</p><ul><li><strong>1. High-Rate 4 kHz IMU -&gt; SPI (with DMA):</strong> Push-pull drivers enable 10–50 MHz clocks without open-drain RC rise-time limits, full-duplex simultaneous TX/RX reduces transaction latency, and DMA transfers burst FIFO samples directly to SRAM with near-zero CPU overhead.</li><li><strong>2. Three Temperature Sensors on 2 Wires -&gt; I2C:</strong> Shared SDA/SCL open-drain bus with 7-bit hardware slave addressing supports multi-drop sensors on minimal pins. Requires sizing pull-up resistors carefully against bus capacitance to satisfy 400 kHz Fast-Mode rise-time specs, plus handling clock stretching and stuck-SDA recovery (9 SCL clocks).</li><li><strong>3. Debug Console -&gt; UART:</strong> Asynchronous point-to-point framing (Start/Data/Parity/Stop) requires no shared clock line and tolerates long external harness wires; baud clocks on both sides must match within ~2% to prevent framing errors.</li></ul>',
-        followUp:
-          'In I2C, what causes a slave sensor reset mid-transaction to lock up the entire bus indefinitely, and how does firmware recover it?'
+        "topic": "DMA, Interrupts & Signal Peripherals",
+        "difficulty": "Medium-Hard",
+        "title": "Designing Ping-Pong DMA ADC Sampling and Complementary PWM Dead-Time Protection",
+        "prompt": "A motor-control ECU samples 3-phase currents at 20 kHz via ADC while driving a half-bridge inverter via complementary PWM. Why does single-buffer DMA or per-sample ISR fail, how does Ping-Pong (Double-Buffer) DMA solve it, and why is hardware dead-time insertion mandatory on complementary PWM outputs?",
+        "whyAsked": "Tests real-world peripheral pipeline design for EV powertrain and motor-control roles at KPIT.",
+        "answerHtml": "<p>High-frequency control loops require hardware-synchronized DMA transfers and shoot-through protection in silicon.</p><ul><li><strong>Polling vs ISR vs Ping-Pong DMA:</strong> A 20 kHz per-sample ISR burns massive context-switch overhead, while a single DMA buffer risks the CPU reading samples while DMA overwrites them. <strong>Ping-Pong (Circular Half-Transfer / Transfer-Complete) DMA</strong> splits a <code>2 * M</code> buffer: while DMA fills the second half, the CPU processes the completed first half cleanly without locking or copying.</li><li><strong>PWM Dead-Time Protection:</strong> High-side and low-side MOSFETs/IGBTs have finite turn-off delay. If complementary PWM channels switch simultaneously, both transistors conduct briefly—creating a direct <strong>shoot-through</strong> short across the DC battery bus. Hardware dead-time delays turn-on of the incoming switch by a programmable microsecond gap while both gates remain off.</li></ul>",
+        "followUp": "How do you synchronize ADC sampling instants directly to the midpoint of a center-aligned PWM cycle to avoid switching-noise spikes?"
       },
       {
-        topic: 'RTOS Concepts & Scheduling',
-        difficulty: 'Medium',
-        title: 'Hard vs Soft Real-Time Deadlines, Preemptive vs Cooperative Scheduling, and Context Switch Cost',
-        prompt:
-          'Contrast Hard Real-Time (airbag deployment ECU) with Soft Real-Time (infotainment audio rendering). Why can Cooperative scheduling still fail deadline guarantees despite zero lock contention, and what exact CPU state is saved/restored during a Cortex-M preemptive RTOS context switch?',
-        whyAsked:
-          'Tests core RTOS execution mechanics beyond surface definitions.',
-        answerHtml:
-          '<p>Real-time correctness depends on <strong>deterministic bounded worst-case latency</strong>, not raw average throughput.</p><ul><li><strong>Hard vs Soft Real-Time:</strong> In Hard RTOS, missing even a single deadline constitutes total system failure or safety injury (airbag squib firing, ABS valve timing). In Soft RTOS, missed deadlines degrade QoS (audio crackle, dropped UI frame) without catastrophic failure.</li><li><strong>Cooperative vs Preemptive:</strong> Cooperative tasks yield voluntarily (<code>taskYIELD()</code>). While it eliminates intra-task data races without mutexes, a single runaway computation or unexpected loop in a low-priority task delays an urgent high-priority task past its deadline. Preemptive priority scheduling interrupts lower tasks at the next SysTick or ISR yield.</li><li><strong>Cortex-M Context Switch Mechanics:</strong> Hardware automatically pushes <code>R0–R3, R12, LR, PC, xPSR</code> onto the active task’s PSP stack on PendSV entry; the RTOS PendSV handler saves <code>R4–R11</code> (plus FPU <code>S16–S31</code> if lazy-stacked), updates the TCB stack pointer, swaps PSP to the next highest-ready TCB, pops <code>R4–R11</code>, and returns via <code>EXC_RETURN</code>.</li></ul>',
-        followUp:
-          'Why does FreeRTOS trigger context switches inside the lowest-priority <code>PendSV</code> interrupt instead of directly inside a high-priority peripheral ISR?'
+        "topic": "AUTOSAR SDV & Middleware",
+        "difficulty": "Medium-Hard",
+        "title": "Migrating from Classic AUTOSAR Signal-Based CAN to Adaptive AUTOSAR SOME/IP",
+        "prompt": "As OEMs consolidate domain ECUs into Software-Defined Vehicle (SDV) zonal architectures, contrast Classic AUTOSAR (static OS tasks, CAN signals via COM/PduR) with Adaptive AUTOSAR (POSIX OS, dynamic service discovery via ara::com and SOME/IP over Automotive Ethernet). When does Classic remain mandatory?",
+        "whyAsked": "KPIT explicitly emphasizes SDV and Adaptive AUTOSAR alongside Classic ECU development.",
+        "answerHtml": "<p>SDV platforms split hard real-time actuation on Classic MCUs from high-compute perception/orchestration on Adaptive SoCs.</p><ul><li><strong>Classic vs Adaptive Paradigm:</strong><ul><li><strong>OS &amp; Scheduling:</strong> Classic uses static compile-time OSEK/AUTOSAR OS tasks and fixed ARXML communication matrices; Adaptive runs on POSIX-compliant OS (Linux/QNX) with dynamic processes, virtual memory, and C++14/17 APIs.</li><li><strong>Communication:</strong> Classic pushes fixed cyclic CAN/LIN signals (<code>COM</code>/<code>PduR</code>). Adaptive uses service-oriented <strong>SOME/IP</strong> via <code>ara::com</code> with dynamic Service Discovery (SD), pub-sub events, and RPC methods over Gigabit Ethernet (100BASE-T1 / 1000BASE-T1).</li></ul></li><li><strong>Where Classic Stays Mandatory:</strong> Sub-millisecond safety-critical actuation loops (ABS braking valves, airbag squibs, inverter gate control) require deterministic Flash-based MCUs with bounded boot (&lt;50 ms) that Linux/POSIX Adaptive nodes cannot guarantee alone.</li></ul>",
+        "followUp": "How does Time-Sensitive Networking (TSN) allow mixed-criticality Ethernet frames to coexist without starving ADAS control traffic?"
       },
       {
-        topic: 'Polling vs Interrupt vs DMA & PWM/ADC',
-        difficulty: 'Medium-Hard',
-        title: 'Architecting Continuous Multi-Channel ADC Sampling with Timer-Triggered DMA and PWM Control',
-        prompt:
-          'A traction inverter ECU samples 3 motor phase currents via ADC at 20 kHz synchronized to the center of a complementary PWM carrier. Explain why software polling or per-sample CPU interrupts fail here, and design the hardware Timer -> ADC -> Ping-Pong DMA pipeline.',
-        whyAsked:
-          'Directly models KPIT EV powertrain / motor control workloads.',
-        answerHtml:
-          '<p>Center-aligned PWM current sampling minimizes switching-noise ringing by triggering ADC conversions strictly via hardware timers at the PWM valley/peak.</p><ul><li><strong>Why Polling &amp; Per-Sample ISRs Fail:</strong> At 20 kHz x 3 channels (60k conversions/sec), CPU polling burns 100% of core cycles, while per-conversion ISRs burn thousands of cycles/sec in prologue/epilogue stacking and introduce jitter that corrupts Clarke/Park FOC math.</li><li><strong>Hardware-Synchronized Pipeline:</strong><ol><li><strong>Timer TRGO Trigger:</strong> PWM Timer generates a hardware trigger pulse at counter peak/underflow directly into the ADC trigger mux (zero CPU jitter).</li><li><strong>Scan Conversion + DMA Circular Ping-Pong:</strong> ADC scans all 3 channels and DMA writes them directly into a double-buffered SRAM array (<code>Half-Transfer</code> and <code>Transfer-Complete</code> interrupts).</li><li><strong>Deterministic FOC ISR:</strong> The CPU wakes once per complete frame via DMA interrupt, reads the idle half-buffer while DMA fills the active half-buffer, updates PID duty cycles, and writes PWM compare shadow registers (loaded atomically on next timer update event).</li></ol></li></ul>',
-        followUp:
-          'Why must PWM compare registers use preload/shadow buffering instead of updating immediately mid-period?'
+        "topic": "Embedded C Bitwise & Endianness",
+        "difficulty": "Medium",
+        "title": "Branchless Endianness Swap and Safe Unaligned Bitfield Extraction in C",
+        "prompt": "Write a branchless, UB-free C function to convert a 32-bit big-endian CAN word to host little-endian, and explain why shifting an unsigned 32-bit integer by >= 32 bits (x << 32) is Undefined Behavior in C.",
+        "whyAsked": "Bit-level hygiene and shift-width edge cases are staple coding questions in KPIT technical panels.",
+        "answerHtml": "<p>Bitwise serialization must use strictly unsigned types and bounded shift widths.</p><pre><code>static inline uint32_t read_be32(const uint8_t *buf) {\n    return ((uint32_t)buf[0] &lt;&lt; 24U) |\n           ((uint32_t)buf[1] &lt;&lt; 16U) |\n           ((uint32_t)buf[2] &lt;&lt; 8U)  |\n           ((uint32_t)buf[3]);\n}</code></pre><ul><li><strong>Why Casting <code>(uint32_t)buf[i]</code> Matters:</strong> On 32-bit platforms, <code>uint8_t</code> promotes to signed <code>int</code>; shifting <code>buf[0] &lt;&lt; 24</code> when bit 7 of <code>buf[0]</code> is <code>1</code> shifts into the sign bit of signed <code>int</code>, which is Undefined Behavior in C99/C11.</li><li><strong>Shift-Width UB:</strong> Shifting by a negative count or a count <code>&gt;= width</code> of the promoted left operand (e.g., <code>uint32_t x &lt;&lt; 32</code>) is UB—on x86, shift instructions mask the count mod 32, leaving <code>x</code> unchanged instead of <code>0</code>! Guard dynamic bit-extractors whenever <code>bitLen == 32</code>.</li></ul>",
+        "followUp": "How do you extract a 12-bit Motorola (big-endian) CAN signal starting at bit 19 across two byte boundaries without relying on compiler bitfields?"
       },
       {
-        topic: 'Embedded C Bit Manipulation & Endianness',
-        difficulty: 'Medium',
-        title: 'Extracting Unaligned Cross-Byte Big-Endian CAN Signals Without Undefined Pointer Casting',
-        prompt:
-          'A 12-bit vehicle speed signal (Motorola big-endian format) starts at bit 4 of byte 1 and spans across byte 2 in an 8-byte CAN frame payload uint8_t data[8]. Write a portable, endianness-independent C function to extract this 12-bit unsigned value and convert it with scale 0.125 km/h using fixed-point integer math.',
-        whyAsked:
-          'Automotive CAN DBC signal extraction is a real Day-1 task at KPIT.',
-        answerHtml:
-          '<p>Using explicit byte shifts makes decoding independent of whether the host ECU is little-endian (ARM) or big-endian (PowerPC/TriCore variants).</p><pre><code>// Byte 1: [b7 b6 b5 b4 | sig[11..8]]  (lower 4 bits of byte 1 = MSB 4 bits)\n// Byte 2: [sig[7..0]]                 (all 8 bits of byte 2 = LSB 8 bits)\nuint16_t decode_speed_raw(const uint8_t data[8]) {\n    uint16_t msb = (uint16_t)(data[1] &amp; 0x0FU) &lt;&lt; 8;\n    uint16_t lsb = (uint16_t)data[2];\n    return (uint16_t)(msb | lsb);\n}\n\n// Fixed-point speed in tenths of km/h (avoids float FPU overhead)\nuint32_t raw_to_tenths_kmh(uint16_t raw) {\n    // raw * 0.125 * 10 = (raw * 10) / 8 = (raw * 5) &gt;&gt; 2\n    return ((uint32_t)raw * 5U) &gt;&gt; 2;\n}</code></pre><ul><li><strong>Gotcha:</strong> Always cast <code>uint8_t</code> to <code>uint16_t</code> or <code>uint32_t</code> <em>before</em> left-shifting by 8 or more bits; otherwise, on 16-bit MCUs or strict MISRA rules, shifting an 8-bit expression or overflowing signed promoted <code>int</code> triggers warnings or UB.</li></ul>',
-        followUp:
-          'How does decoding change if the 12-bit signal represents signed two’s complement yaw rate (requiring sign-extension from bit 11 to int16_t)?'
+        "topic": "RTOS Scheduling & Determinism",
+        "difficulty": "Medium",
+        "title": "Rate Monotonic Scheduling (RMS) Utilization Bounds and Preemptive Tick-Jitter Control",
+        "prompt": "Three periodic tasks run on a single-core automotive RTOS with periods and WCETs: T1 (10 ms, 2 ms), T2 (25 ms, 7 ms), T3 (50 ms, 12 ms). Evaluate schedulability using the Liu-Layland RMS utilization bound, compare preemptive vs cooperative scheduling, and explain what happens when total utilization exceeds the bound.",
+        "whyAsked": "Tests mathematical real-time schedulability analysis beyond qualitative textbook definitions.",
+        "answerHtml": "<p>Rate Monotonic Scheduling assigns higher static priority to shorter-period tasks and provides a conservative analytical guarantee.</p><ul><li><strong>Utilization Calculation:</strong><code>U = (2/10) + (7/25) + (12/50) = 0.20 + 0.28 + 0.24 = 0.72</code> (72%).</li><li><strong>Liu-Layland Bound (<code>n = 3</code>):</strong> <code>U_bound = 3 * (2^(1/3) - 1) &approx; 0.7798</code> (77.98%). Because <code>0.72 &le; 0.7798</code>, all deadlines are mathematically guaranteed to be met under preemptive RMS (assuming zero blocking/context-switch overhead).</li><li><strong>Exceeding the Bound:</strong> Exceeding 77.98% does <em>not</em> automatically mean failure (the bound is sufficient, not necessary); exact Response Time Analysis (RTA) checks whether <code>T3</code> finishes before 50 ms despite preemptions from <code>T1</code> and <code>T2</code>.</li><li><strong>Preemptive vs Cooperative:</strong> Cooperative tasks never lose CPU until yielding—breaking <code>T1</code>'s 10 ms deadline if <code>T3</code> runs 12 ms straight. Preemptive scheduling guarantees responsiveness at the cost of explicit synchronization around shared state.</li></ul>",
+        "followUp": "Why can Earliest Deadline First (EDF) achieve 100% theoretical utilization on a single core while RMS caps near 69.3% for large N, yet automotive ECUs still prefer static RMS priorities?"
       },
       {
-        topic: 'DSA & Low-Memory Algorithms',
-        difficulty: 'Medium',
-        title: 'In-Place Cycle Detection and Removal of Duplicate Sensor Packets Under Constant RAM',
-        prompt:
-          'You receive a singly linked list of pre-allocated CAN diagnostic nodes that may contain a corrupted next-pointer forming a cycle, plus a sorted sensor ID array containing duplicates. Detect and break the exact cycle entry node in O(1) space without hash sets, and deduplicate the sorted array in-place keeping at most 2 occurrences per ID.',
-        whyAsked:
-          'Tests O(1)-space Floyd cycle math and two-pointer in-place array compaction suited for memory-constrained targets.',
-        answerHtml:
-          '<p>Both problems avoid dynamic sets/maps entirely, matching embedded SRAM constraints.</p><ul><li><strong>Floyd’s Tortoise &amp; Hare + Cycle Break:</strong> Advance <code>slow</code> by 1 and <code>fast</code> by 2. If they meet, reset <code>slow = head</code> while keeping <code>fast</code> at the meeting point; advance both by 1 until <code>slow-&gt;next == fast-&gt;next</code> (or handle <code>slow == head</code> full-loop corner case by finding tail where <code>ptr-&gt;next == head</code>), then set the predecessor’s <code>next = NULL</code>.</li><li><strong>In-Place Deduplication (At Most K=2):</strong></li></ul><pre><code>size_t dedup_at_most_two(int32_t *a, size_t n) {\n    if (n &lt;= 2) return n;\n    size_t write = 2;\n    for (size_t read = 2; read &lt; n; ++read) {\n        if (a[read] != a[write - 2]) {\n            a[write++] = a[read];\n        }\n    }\n    return write;\n}</code></pre><ul><li><strong>Invariant:</strong> Comparing <code>a[read] != a[write - 2]</code> checks against the already-compacted prefix rather than the overwritten input, guaranteeing <code>O(N)</code> time and <code>O(1)</code> RAM.</li></ul>',
-        followUp:
-          'What is the mathematical proof that resetting one pointer to <code>head</code> and stepping both by 1 lands on the exact cycle entry node?'
+        "topic": "Embedded Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Lock-Free ISR-to-Task Ring Buffer with Wrap-Around Batch DMA Extraction",
+        "prompt": "Extend a fixed-size circular byte buffer of capacity N (power of 2) used by a UART DMA receiver so the consumer task can extract up to K contiguous/wrapped bytes in at most two memcpy operations in O(1) control overhead without locking interrupts.",
+        "whyAsked": "Combines circular buffer modulo arithmetic with zero-allocation high-throughput UART/telemetry stream parsing.",
+        "answerHtml": "<p>Byte-by-byte queue pops waste CPU cycles at high baud rates; splitting wrap-around reads into at most two contiguous chunks achieves peak memory bandwidth.</p><ul><li><strong>Algorithmic Split Logic:</strong><ol><li>Compute <code>avail = (uint32_t)(head - tail)</code> (after an acquire barrier on <code>head</code>).</li><li>Clamp <code>toRead = min(avail, K)</code>.</li><li>Physical start index: <code>start = tail &amp; (N - 1U)</code>.</li><li><code>firstChunk = min(toRead, N - start)</code> bytes copied from <code>&amp;buf[start]</code>.</li><li><code>secondChunk = toRead - firstChunk</code> bytes copied from <code>&amp;buf[0]</code> (if wrapped).</li><li>Issue release barrier <code>__DMB()</code>, then advance <code>tail += toRead</code>.</li></ol></li><li><strong>Complexity:</strong> Strictly <code>O(1)</code> index math + at most two linear <code>memcpy</code> calls, zero branches in the hot copy loop, and zero interrupt masking.</li></ul>",
+        "followUp": "If the UART peripheral uses hardware DMA directly into buf[], how do you obtain the producer head index safely from the DMA NDTR (Remaining Data Counter) register?"
       },
       {
-        topic: 'Digital Logic & Computer Architecture',
-        difficulty: 'Medium',
-        title: 'Eliminating Clock-Domain Crossing (CDC) Metastability and Watchdog Window Violations',
-        prompt:
-          'An external asynchronous ignition wake signal enters an MCU running at a 160 MHz clock. Explain why feeding that raw input straight into combinational state-machine logic causes metastability failures, how a 2-flip-flop synchronizer solves it, and contrast a Window Watchdog (WWDG) with an Independent Watchdog (IWDG).',
-        whyAsked:
-          'KPIT expects embedded engineers to understand basic digital hardware synchronization and dual-watchdog safety patterns.',
-        answerHtml:
-          '<p>Asynchronous transitions violating flip-flop setup/hold windows force outputs into an indeterminate metastable voltage that can propagate corrupt states across branches.</p><ul><li><strong>2-FF Synchronizer:</strong> Passing the asynchronous input through two cascaded flip-flops clocked by the destination 160 MHz domain gives the first FF nearly a full clock period to settle out of metastability before the second FF samples it cleanly. Multi-bit buses must never use independent 2-FF syncs per bit (skew causes invalid intermediate codes); use Gray-code counters or handshake/FIFO protocols instead.</li><li><strong>IWDG vs WWDG:</strong><ul><li><strong>Independent Watchdog (IWDG):</strong> Clocked by an isolated RC oscillator; catches complete CPU hangs or lost main PLL clocks because refreshing stops.</li><li><strong>Window Watchdog (WWDG):</strong> Requires refresh strictly inside a time window <code>[T_min, T_max]</code>. If a runaway loop refreshes the watchdog <em>too fast</em> (before <code>T_min</code>) or too slow (after <code>T_max</code>), WWDG triggers a safety reset.</li></ul></li></ul>',
-        followUp:
-          'Why is a 2-FF synchronizer dangerous for a short 3-nanosecond glitch pulse on an external input?'
+        "topic": "Embedded Algorithmic Approach",
+        "difficulty": "Medium-Hard",
+        "title": "O(1) Static DTC Fault-Code Debounce Counter & Active-Bitmask Manager",
+        "prompt": "An ECU tracks 64 Diagnostic Trouble Codes (DTCs) sampled every 10 ms. A fault latches Confirmed when its signed debounce counter hits +127 (incremented by +10 on fail) and heals at -128 (decremented by -5 on pass), with no heap allocation. Design an O(1)-per-DTC state engine and O(1) check for whether any fault is active.",
+        "whyAsked": "Models real AUTOSAR DEM (Diagnostic Event Manager) counter-based debouncing as a clean fixed-memory algorithmic problem.",
+        "answerHtml": "<p>Counter-based debouncing prevents transient sensor EMI spikes from tripping false dashboard check-engine lights.</p><ul><li><strong>Static State Layout:</strong><ul><li><code>int8_t counters[64]</code> initialized to <code>0</code> (clamped arithmetic in <code>[-128, +127]</code> using widened <code>int16_t</code> intermediates to avoid signed overflow UB).</li><li><code>uint64_t activeMask</code>: Bit <code>i</code> set iff DTC <code>i</code> is latched active.</li></ul></li><li><strong>Saturating Step &amp; O(1) Global Query:</strong><pre><code>void dtc_report(uint8_t id, bool failed) {\n    int16_t next = (int16_t)counters[id] + (failed ? 10 : -5);\n    if (next &gt;= 127) { next = 127; activeMask |= (1ULL &lt;&lt; id); }\n    else if (next &lt;= -128) { next = -128; activeMask &amp;= ~(1ULL &lt;&lt; id); }\n    counters[id] = (int8_t)next;\n}\nbool any_dtc_active(void) { return activeMask != 0ULL; }</code></pre></li><li><strong>Why Bitmask Matters:</strong> Checking <code>activeMask != 0ULL</code> runs in 1–2 CPU instructions instead of scanning 64 entries before allowing ECU sleep mode.</li></ul>",
+        "followUp": "How do you support \"Jump-Up to 0\" on first fail after a pass streak (AUTOSAR DEM Jump-Up feature) inside this exact saturating step?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Software-Defined Vehicle (SDV) & Embedded Trainee',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Superset/Mettl OA combined aptitude, core Embedded C/OS/Digital MCQs, gamified spatial puzzles, and 2 coding tasks. Followed by a sharp 45-minute panel focused on Priority Inversion, volatile/const traps, and CAN bus error states.',
-        rounds: [
+        "trackLabel": "On-Campus Software-Defined Vehicle (SDV) & Embedded Trainee",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Superset/Mettl OA combined aptitude, core Embedded C/OS/Digital MCQs, gamified spatial puzzles, and 2 coding tasks. Followed by a sharp 45-minute panel focused on Priority Inversion, volatile/const traps, and CAN bus error states.",
+        "rounds": [
           {
-            name: 'Mettl OA + Gamified Assessment',
-            duration: '100 mins',
-            summary:
-              'Cleared 2 coding problems (bit-manipulation + ring buffer logic) and Embedded/CN MCQs.',
-            actualQuestions: [
-              'Count set bits and extract bit ranges from a 32-bit telemetry word.',
-              'Predict output of macro expansion with post-increment.'
+            "name": "Mettl OA + Gamified Assessment",
+            "duration": "100 mins",
+            "summary": "Cleared 2 coding problems (bit-manipulation + ring buffer logic) and Embedded/CN MCQs.",
+            "actualQuestions": [
+              "Count set bits and extract bit ranges from a 32-bit telemetry word.",
+              "Predict output of macro expansion with post-increment."
             ]
           },
           {
-            name: 'Technical Panel — Embedded C, RTOS & CAN',
-            duration: '45 mins',
-            summary:
-              'Deeply conversational grilling on FreeRTOS scheduling, Priority Inheritance, and CAN FD arbitration.',
-            actualQuestions: [
-              'Trace Priority Inversion with 3 tasks and explain why Binary Semaphore lacks Priority Inheritance.',
-              'Why is malloc banned in ISO 26262 automotive C?',
-              'How does CAN FD switch bitrates mid-frame safely?'
+            "name": "Technical Panel — Embedded C, RTOS & CAN",
+            "duration": "45 mins",
+            "summary": "Deeply conversational grilling on FreeRTOS scheduling, Priority Inheritance, and CAN FD arbitration.",
+            "actualQuestions": [
+              "Trace Priority Inversion with 3 tasks and explain why Binary Semaphore lacks Priority Inheritance.",
+              "Why is malloc banned in ISO 26262 automotive C?",
+              "How does CAN FD switch bitrates mid-frame safely?"
             ]
           },
           {
-            name: 'HR & Mobility Readiness',
-            duration: '15 mins',
-            summary:
-              'Confirmed Pune/Bengaluru relocation flexibility and readiness for automotive SDV training tracks.',
-            actualQuestions: [
-              'Why automotive embedded software over generic web development?'
+            "name": "HR & Mobility Readiness",
+            "duration": "15 mins",
+            "summary": "Confirmed Pune/Bengaluru relocation flexibility and readiness for automotive SDV training tracks.",
+            "actualQuestions": [
+              "Why automotive embedded software over generic web development?"
             ]
           }
         ],
-        takeaways: [
-          'Master Priority Inversion + Priority Inheritance + Mutex vs Binary Semaphore; almost every KPIT embedded panel asks this.',
-          'Practice writing clean, lock-free SPSC ring buffers and bitwise register masking without using non-portable pointer casts.',
-          'Explain CAN arbitration and Bus-Off TEC/REC counters clearly using dominant 0 / recessive 1 rules.'
+        "takeaways": [
+          "Master Priority Inversion + Priority Inheritance + Mutex vs Binary Semaphore; almost every KPIT embedded panel asks this.",
+          "Practice writing clean, lock-free SPSC ring buffers and bitwise register masking without using non-portable pointer casts.",
+          "Explain CAN arbitration and Bus-Off TEC/REC counters clearly using dominant 0 / recessive 1 rules."
         ]
       },
       {
-        trackLabel: 'Off-Campus Automotive Firmware Engineer (EV Powertrain)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'AI-assisted screening followed by two live technical interviews focusing on ADC/PWM motor control, DMA ping-pong buffering, and debugging undefined behavior in legacy C.',
-        rounds: [
+        "trackLabel": "Off-Campus Automotive Firmware Engineer (EV Powertrain)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Hard",
+        "verdict": "Offer Extended",
+        "overview": "AI-assisted screening followed by two live technical interviews focusing on ADC/PWM motor control, DMA ping-pong buffering, and debugging undefined behavior in legacy C.",
+        "rounds": [
           {
-            name: 'AI Screening & Coding Round',
-            duration: '60 mins',
-            summary:
-              'Automated technical voice/scenario screen plus C coding for endianness conversion and array compaction.',
-            actualQuestions: [
-              'Write a C function to extract a 12-bit Motorola CAN signal across two bytes.'
+            "name": "AI Screening & Coding Round",
+            "duration": "60 mins",
+            "summary": "Automated technical voice/scenario screen plus C coding for endianness conversion and array compaction.",
+            "actualQuestions": [
+              "Write a C function to extract a 12-bit Motorola CAN signal across two bytes."
             ]
           },
           {
-            name: 'Panel Round — Peripherals, DMA & Safety',
-            duration: '55 mins',
-            summary:
-              'Designed a Timer -> ADC -> Circular DMA pipeline and debugged a shared GPIO RMW race condition.',
-            actualQuestions: [
-              'Why do per-sample ADC interrupts fail at high PWM switching frequencies?',
-              'Explain what happens when modifying a local vs global const via pointer cast.'
+            "name": "Panel Round — Peripherals, DMA & Safety",
+            "duration": "55 mins",
+            "summary": "Designed a Timer -> ADC -> Circular DMA pipeline and debugged a shared GPIO RMW race condition.",
+            "actualQuestions": [
+              "Why do per-sample ADC interrupts fail at high PWM switching frequencies?",
+              "Explain what happens when modifying a local vs global const via pointer cast."
             ]
           },
           {
-            name: 'Managerial & HR Wrap-up',
-            duration: '20 mins',
-            summary:
-              'Reviewed internship documentation discipline, MISRA linting experience, and project ownership.',
-            actualQuestions: [
-              'Describe a hardware-software integration bug where both firmware and oscilloscope traces were needed.'
+            "name": "Managerial & HR Wrap-up",
+            "duration": "20 mins",
+            "summary": "Reviewed internship documentation discipline, MISRA linting experience, and project ownership.",
+            "actualQuestions": [
+              "Describe a hardware-software integration bug where both firmware and oscilloscope traces were needed."
             ]
           }
         ],
-        takeaways: [
-          'Understand Timer-triggered ADC + Circular DMA ping-pong buffering for EV/motor roles.',
-          'Always frame register writes around atomic RMW protection (critical sections or BSRR hardware registers).',
-          'Demonstrate genuine enthusiasm for EV/SDV engineering rather than treating it as a backup IT job.'
+        "takeaways": [
+          "Understand Timer-triggered ADC + Circular DMA ping-pong buffering for EV/motor roles.",
+          "Always frame register writes around atomic RMW protection (critical sections or BSRR hardware registers).",
+          "Demonstrate genuine enthusiasm for EV/SDV engineering rather than treating it as a backup IT job."
         ]
       },
       {
-        trackLabel: 'On-Campus Embedded Track (Post-Mortem — Reject in Technical Panel)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared OA coding and gamified puzzles in top quartile, but failed technical validation due to shallow hardware-interface answers and confusing Mutex with Semaphore.',
-        rounds: [
+        "trackLabel": "On-Campus Embedded Track (Post-Mortem — Reject in Technical Panel)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared OA coding and gamified puzzles in top quartile, but failed technical validation due to shallow hardware-interface answers and confusing Mutex with Semaphore.",
+        "rounds": [
           {
-            name: 'Superset Aptitude & Gamified Puzzles',
-            duration: '45 mins',
-            summary:
-              'Scored in top quartile on spatial switch-grid puzzles and Embedded/CN MCQs.',
-            actualQuestions: [
-              'Predict output of macro expansion with post-increment.'
+            "name": "Superset Aptitude & Gamified Puzzles",
+            "duration": "45 mins",
+            "summary": "Scored in top quartile on spatial switch-grid puzzles and Embedded/CN MCQs.",
+            "actualQuestions": [
+              "Predict output of macro expansion with post-increment."
             ]
           },
           {
-            name: 'Mettl Coding Assessment',
-            duration: '45 mins',
-            summary:
-              'Solved both DSA problems cleanly in C++.',
-            actualQuestions: [
-              'Detect cycle in linked list in O(1) space.',
-              'Deduplicate sorted array keeping at most 2 copies.'
+            "name": "Mettl Coding Assessment",
+            "duration": "45 mins",
+            "summary": "Solved both DSA problems cleanly in C++.",
+            "actualQuestions": [
+              "Detect cycle in linked list in O(1) space.",
+              "Deduplicate sorted array keeping at most 2 copies."
             ]
           },
           {
-            name: 'Technical Panel (Gap Area)',
-            duration: '35 mins',
-            summary:
-              'Stated that SPI is slower than I2C because it uses 4 wires, could not explain CAN ACK errors, and gave a textbook definition of mutex without ownership semantics.',
-            actualQuestions: [
-              'Compare SPI vs I2C speed and electrical drivers.',
-              'Explain how 2-FF synchronizers prevent metastability.'
+            "name": "Technical Panel (Gap Area)",
+            "duration": "35 mins",
+            "summary": "Stated that SPI is slower than I2C because it uses 4 wires, could not explain CAN ACK errors, and gave a textbook definition of mutex without ownership semantics.",
+            "actualQuestions": [
+              "Compare SPI vs I2C speed and electrical drivers.",
+              "Explain how 2-FF synchronizers prevent metastability."
             ]
           }
         ],
-        takeaways: [
-          'Understand physical reasons behind protocol behavior (open-drain pull-ups vs push-pull drivers) instead of memorizing wire counts.',
-          'Learn RTOS ownership semantics—a mutex can only be unlocked by the locking task, enabling Priority Inheritance.',
-          'Practice translating C++ habits into MISRA-conscious static C with zero dynamic heap.'
+        "takeaways": [
+          "Understand physical reasons behind protocol behavior (open-drain pull-ups vs push-pull drivers) instead of memorizing wire counts.",
+          "Learn RTOS ownership semantics—a mutex can only be unlocked by the locking task, enabling Priority Inheritance.",
+          "Practice translating C++ habits into MISRA-conscious static C with zero dynamic heap."
         ]
       }
     ]
   },
-
-  'tata-elxsi': {
-    qa: [
+  "tata-elxsi": {
+    "qa": [
       {
-        topic: 'Media & Digital Signal Processing (DSP)',
-        difficulty: 'Hard',
-        title: 'Diagnosing Nyquist Aliasing, Quantization Noise Floor, and Anti-Aliasing Filter Tradeoffs',
-        prompt:
-          'An automotive voice-assistant captures audio containing voice (up to 4 kHz) plus engine electrical whine at 14 kHz, sampled directly at 16 kHz with a 12-bit ADC. Compute where the 14 kHz tone aliases in the digital spectrum, compute the theoretical SNR of the 12-bit quantizer, and explain why digital filtering AFTER sampling cannot remove the aliased whine.',
-        whyAsked:
-          'Tata Elxsi is uniquely strong in Media/Broadcast, Automotive Infotainment, and Medical DSP—this separates candidates who actually understand sampling math from rote learners.',
-        answerHtml:
-          '<p>Once an analog signal above the Nyquist limit (<code>fs / 2</code>) is sampled, its energy folds irreversibly into baseband and becomes indistinguishable from real low-frequency content.</p><ul><li><strong>Aliasing Calculation:</strong> With <code>fs = 16 kHz</code>, Nyquist frequency is <code>8 kHz</code>. A <code>14 kHz</code> tone folds back to:<pre><code>f_alias = |14 kHz - 16 kHz| = 2 kHz</code></pre>It lands dead-center inside the human speech band (2 kHz)!</li><li><strong>Why Post-Sampling Digital Filters Fail:</strong> A digital low-pass filter at 4 kHz sees the aliased energy already sitting at 2 kHz; it cannot distinguish the 2 kHz artifact from genuine speech. You <em>must</em> place an <strong>analog anti-aliasing low-pass filter</strong> before the ADC (or oversample at e.g. 48 kHz and apply a sharp digital decimation filter).</li><li><strong>Quantization SNR (12-bit):</strong> Using <code>SNR_dB ≈ 6.02 * N + 1.76</code> for full-scale sine waves: <code>6.02 * 12 + 1.76 ≈ 74.0 dB</code>. Each extra ADC bit improves dynamic range by ~6 dB.</li></ul>',
-        followUp:
-          'Why do modern sigma-delta audio ADCs sample at megahertz rates (1-bit or multi-bit) instead of needing steep analog 10th-order anti-aliasing filters?'
+        "topic": "Media & Digital Signal Processing (DSP)",
+        "difficulty": "Hard",
+        "title": "Nyquist Aliasing Fold-Back, Quantization SNR, and Fixed-Point Q15 Filter Overflow",
+        "prompt": "An automotive audio pipeline samples at fs = 16 kHz. What happens digitally if a 12 kHz interference tone enters the ADC without an analog anti-aliasing filter? Derive the theoretical SNR gain of 24-bit vs 16-bit PCM quantization, and explain how Q15 fixed-point FIR accumulators avoid wrap-around distortion.",
+        "whyAsked": "Tata Elxsi media/automotive DSP teams probe mathematical sampling fundamentals alongside fixed-point embedded constraints.",
+        "answerHtml": "<p>Sampling above Nyquist is irreversible once aliasing folds high-frequency energy into the baseband.</p><ul><li><strong>Aliasing Fold-Back Calculation:</strong> Nyquist limit is <code>fs / 2 = 8 kHz</code>. An unfiltered <code>12 kHz</code> component aliases to <code>|12 kHz - 16 kHz| = 4 kHz</code>, becoming indistinguishable from a real 4 kHz audio tone—no downstream digital low-pass filter can remove it.</li><li><strong>Quantization SNR (<code>6.02N + 1.76 dB</code>):</strong> Each added bit doubles voltage resolution and adds <code>6.02 dB</code> dynamic range: 16-bit yields ~<code>98 dB</code>, while 24-bit yields ~<code>146 dB</code> (reducing quantization noise floor dramatically for quiet studio headroom).</li><li><strong>Q15 Fixed-Point MAC Safety:</strong> Multiplying two Q15 signed values (<code>int16_t</code>, 1 sign + 15 fractional bits) produces a Q30 intermediate requiring a <strong>32-bit or 40-bit guard-bit accumulator</strong> (<code>int64_t</code> / DSP MAC register). Accumulating directly in 16-bit wraps +1.0 into -1.0 (full-scale audio clicks); after summing taps, apply rounding + saturating clamp before shifting back to Q15.</li></ul>",
+        "followUp": "Why do automotive radar/audio ADCs intentionally oversample by 4x–16x before digital decimation filtering?"
       },
       {
-        topic: 'Media Streaming & Networking',
-        difficulty: 'Hard',
-        title: 'Architecting RTP/RTSP Media Transport Over UDP vs TCP Under Packet Loss and Jitter',
-        prompt:
-          'You are building an embedded camera streaming pipeline (H.264 over RTSP/RTP) for a surgical/automotive surround-view monitor requiring < 80 ms glass-to-glass latency. Why does RTP over UDP outperform TCP here despite packet loss, how do you handle out-of-order UDP datagrams without blocking, and what happens when a single P-frame packet drops?',
-        whyAsked:
-          'Directly mirrors Tata Elxsi’s Media & Broadcast and ADAS camera engineering teams.',
-        answerHtml:
-          '<p>Real-time video prioritizes bounded latency over guaranteed reliable retransmission of stale frames.</p><ul><li><strong>Why TCP Breaks Real-Time Video:</strong> TCP enforces strict in-order delivery and congestion backoff. Losing one packet stalls the entire socket receive buffer (<strong>Head-of-Line blocking</strong>) while waiting 1–2 RTTs for retransmission—causing latency spikes followed by bursty playback stutters.</li><li><strong>RTP Over UDP Design:</strong><ul><li><strong>RTSP (TCP):</strong> Reliable control plane (<code>DESCRIBE</code>, <code>SETUP</code>, <code>PLAY</code>, <code>TEARDOWN</code>).</li><li><strong>RTP + RTCP (UDP):</strong> RTP headers attach monotonic <strong>16-bit Sequence Numbers</strong> (for loss/reorder detection) and <strong>32-bit Media Timestamps</strong> (for AV lip-sync and jitter computation).</li><li><strong>Adaptive Jitter Buffer:</strong> Holds only a tight window (e.g., 10–20 ms) to absorb network packet-arrival variance and reorder bursts without blowing the 80 ms budget.</li></ul></li><li><strong>Dropped P-Frame Recovery:</strong> Dropping a P-frame corrupts dependent subsequent P-frames until the next IDR I-frame. Instead of freezing forever, the receiver sends an RTCP <strong>PLI (Picture Loss Indication)</strong> / FIR feedback packet so the encoder injects an immediate IDR keyframe.</li></ul>',
-        followUp:
-          'How does Forward Error Correction (FEC) or WebRTC NACK balance latency vs bandwidth compared to pure UDP fire-and-forget?'
+        "topic": "Media Streaming & Networking",
+        "difficulty": "Hard",
+        "title": "RTP/RTSP Over UDP vs TCP and Adaptive Playout Jitter Buffer Architecture",
+        "prompt": "Why do Set-Top-Box (STB) live IPTV and ADAS camera streams transport RTP media over UDP instead of TCP, despite UDP packet loss? Contrast RTSP control vs RTP/RTCP roles, and design an adaptive playout jitter buffer that absorbs network burst jitter without accumulating unbounded audio/video lip-sync lag.",
+        "whyAsked": "Tata Elxsi is heavily invested in Broadcast/Media STB, OTT players, and automotive infotainment streaming stacks.",
+        "answerHtml": "<p>Live real-time media prioritizes bounded latency over guaranteed historical retransmission.</p><ul><li><strong>Why UDP Beats TCP for Live Media:</strong> TCP's Head-of-Line (HoL) blocking stalls delivery of all newer packets until a single dropped segment is retransmitted, plus TCP congestion control halves throughput abruptly on one lost packet—freezing live video for seconds. UDP delivers fresh frames immediately while letting the decoder conceal minor macroblock loss.</li><li><strong>Protocol Roles:</strong><ul><li><strong>RTSP (TCP/554):</strong> Session control plane (<code>DESCRIBE</code>, <code>SETUP</code>, <code>PLAY</code>, <code>PAUSE</code>, <code>TEARDOWN</code>).</li><li><strong>RTP (UDP):</strong> Carries media payloads with 16-bit <strong>Sequence Numbers</strong> (loss/reordering detection) and 32-bit media-clock <strong>Timestamps</strong> (sync &amp; jitter measurement).</li><li><strong>RTCP:</strong> Out-of-band QoS feedback (Sender/Receiver Reports tracking packet loss, inter-arrival jitter, and NTP-to-RTP wallclock mapping for A/V lip-sync).</li></ul></li><li><strong>Adaptive Jitter Buffer Design:</strong> Store incoming RTP packets in a ring/min-ordered structure indexed by sequence number; hold playout by an adaptive target depth <code>D = alpha * jitter_est</code> (typically 40–120 ms). Shrink or expand <code>D</code> smoothly during silence suppression (audio) or drop/duplicate frames gracefully when buffer occupancy drifts outside hysteresis bounds.</li></ul>",
+        "followUp": "How do you handle 16-bit RTP sequence number wrap-around (65535 -> 0) and out-of-order UDP packet arrival inside the jitter buffer?"
       },
       {
-        topic: 'Embedded C & Lock-Free Media Buffering',
-        difficulty: 'Hard',
-        title: 'Building a Zero-Copy Frame Ring Buffer in C for Producer-Consumer Audio/Video Streams',
-        prompt:
-          'Implement a C ring buffer capable of passing variable-length encoded H.264 NAL units from a hardware encoder ISR/thread to a network streamer thread without copying the frame payload twice and without mutex blocking on the encoder side. Explain wrap-around contiguous-slice handling.',
-        whyAsked:
-          'Tests practical zero-copy media systems engineering in C.',
-        answerHtml:
-          '<p>Instead of copying megabytes per second through byte-by-byte FIFOs, pass descriptors (pointer/index + length) across a lock-free descriptor ring backed by pre-allocated frame slots.</p><pre><code>#define FRAME_SLOTS 8U\ntypedef struct {\n    uint8_t *buffer; // points to pre-allocated DMA-aligned slot\n    uint32_t len;\n    uint64_t pts_us;\n} MediaFrameDesc_t;\n\ntypedef struct {\n    MediaFrameDesc_t slots[FRAME_SLOTS];\n    volatile uint32_t writeIdx;\n    volatile uint32_t readIdx;\n} FrameRing_t;\n\n// Producer claims slots[writeIdx &amp; 7], DMA/encoder writes directly into slot-&gt;buffer,\n// executes memory barrier, then increments writeIdx. Drop-oldest policy if full.</code></pre><ul><li><strong>Avoiding Wrap-Around Split:</strong> Because each slot holds a whole contiguous frame buffer, the network <code>sendto()</code> / scatter-gather <code>writev()</code> sends the NAL unit directly from DMA memory with zero intermediate <code>memcpy</code>.</li><li><strong>Overflow Policy:</strong> In live streaming, if the consumer lags and the ring is full, drop the incoming non-keyframe (or evict old frames up to the next IDR) rather than blocking the hardware encoder pipeline.</li></ul>',
-        followUp:
-          'If you must use a single contiguous byte ring instead of fixed frame slots, how does virtual-memory double-mapping (mirroring physical pages adjacently) eliminate wrap-around splits?'
+        "topic": "Embedded C & 2D Array Memory",
+        "difficulty": "Medium-Hard",
+        "title": "Fixing Pointer-Decay Bugs When Passing 2D Frame Buffers to C Functions",
+        "prompt": "A developer allocates a contiguous 1080p grayscale image frame uint8_t frame[1080][1920] and passes it to a function declared void filter(uint8_t **img, int h, int w). Explain the exact memory-corruption crash that ensues, and write the correct C99/C11 signatures for fixed-width and VLA 2D frame buffers.",
+        "whyAsked": "Pointer-to-pointer vs pointer-to-array confusion is one of the top C elimination traps in Tata Elxsi interviews.",
+        "answerHtml": "<p>A 2D array in C is a contiguous row-major block, <em>not</em> an array of row pointers.</p><ul><li><strong>Why <code>uint8_t **img</code> Crashes:</strong> When <code>frame</code> decays to a pointer, its type is <code>uint8_t (*)[1920]</code> (pointer to an array of 1920 bytes). Passing it to <code>uint8_t **</code> causes <code>img[0]</code> to reinterpret the first 4 or 8 pixel bytes as a memory address—dereferencing pixel data as a pointer triggers an immediate <code>SIGSEGV</code>.</li><li><strong>Correct C Signatures:</strong><ul><li><strong>Fixed Width:</strong> <code>void filter(uint8_t (*img)[1920], int h)</code> (or <code>uint8_t img[][1920]</code>); column stride <code>1920</code> is mandatory so the compiler computes <code>&amp;img[r][c] = base + r * 1920 + c</code>.</li><li><strong>Dynamic Width (C99 VLA Parameter):</strong> <code>void filter(int h, int w, uint8_t img[static h][w])</code>—passes width <code>w</code> before the array parameter.</li><li><strong>Explicit Flat Stride (Most Portable Embedded Pattern):</strong> <code>void filter(uint8_t *img, int h, int w, int strideBytes)</code> to handle hardware-aligned row padding cleanly.</li></ul></li></ul>",
+        "followUp": "Why do hardware video decoders often require strideBytes > width (e.g., 1920 pixels padded to 2048 bytes per row)?"
       },
       {
-        topic: 'Embedded C & Dynamic Memory',
-        difficulty: 'Medium-Hard',
-        title: 'Comparing malloc, calloc, realloc, and Passing 2D Matrices with Column Bounds in C',
-        prompt:
-          'Contrast malloc() and calloc() at the OS virtual-memory level (demand zeroing vs explicit memset), explain the memory-leak trap inside p = realloc(p, newSize), and show the three valid C signatures to pass a 2D convolution kernel int kernel[M][N] to a function—explaining why int ** fails.',
-        whyAsked:
-          'Classic Tata Elxsi C depth probe checking pointer-to-array vs pointer-to-pointer misconceptions.',
-        answerHtml:
-          '<p>Understanding memory layout distinguishes true C proficiency from superficial syntax familiarity.</p><ul><li><strong><code>malloc</code> vs <code>calloc</code>:</strong> <code>calloc(n, size)</code> checks for multiplication overflow (<code>n * size</code>) and returns zero-initialized memory. For large allocations backed by OS <code>mmap</code>, Linux maps Copy-on-Write zero pages lazily without touching physical RAM until written—faster than <code>malloc</code> + <code>memset</code>!</li><li><strong><code>realloc</code> Leak Trap:</strong> Never write <code>p = realloc(p, sz);</code> directly. If allocation fails, <code>realloc</code> returns <code>NULL</code> while leaving the original block <code>p</code> allocated—losing your only pointer to it. Always assign to a temporary pointer <code>tmp</code> first.</li><li><strong>Passing 2D Arrays (Why <code>int **</code> Fails):</strong> A contiguous <code>int a[3][4]</code> decays to <code>int (*)[4]</code> (pointer to an array of 4 ints), NOT <code>int **</code> (pointer to pointer). Passing it to <code>int **</code> misinterprets integer element data as memory addresses and segfaults.<pre><code>// Valid signatures:\nvoid conv(size_t rows, size_t cols, int mat[rows][cols]); // C99 VLA\nvoid conv_fixed(int (*mat)[4], size_t rows);             // Explicit column stride\nvoid conv_flat(const int *mat, size_t rows, size_t cols);// Manual mat[r * cols + c]</code></pre></li></ul>',
-        followUp:
-          'Why does C require the column dimension (or all dimensions except the leftmost) at compile time for multi-dimensional array indexing?'
+        "topic": "Embedded C & Dynamic Memory",
+        "difficulty": "Medium-Hard",
+        "title": "Diagnosing calloc Copy-on-Write Overcommit, realloc Leaks, and Dangling Pointers",
+        "prompt": "Contrast malloc, calloc, and realloc inside an Embedded Linux media daemon. Explain why calloc(100MB) succeeds faster than malloc(100MB)+memset(0) on Linux due to demand-zero paging, and trace the classic memory-leak bug in buf = realloc(buf, new_size).",
+        "whyAsked": "Tata Elxsi checks practical Linux C memory semantics rather than rote syntax definitions.",
+        "answerHtml": "<p>Embedded Linux virtual memory changes how <code>malloc</code> and <code>calloc</code> behave under the hood.</p><ul><li><strong><code>calloc</code> vs <code>malloc + memset</code>:</strong> Calling <code>malloc</code> + <code>memset(0)</code> immediately faults every 4 KB virtual page into physical RAM. For large allocations, glibc <code>calloc</code> requests anonymous pages from the kernel via <code>mmap</code>, which maps all virtual pages lazily to a single shared hardware <strong>zero page</strong> (Copy-on-Write)—allocating physical RAM only when each page is actually written.</li><li><strong>The <code>realloc</code> Pointer-Overwrite Bug:</strong><pre><code>buf = realloc(buf, new_size); // BUG!</code></pre>If allocation fails, <code>realloc</code> returns <code>NULL</code> <em>without</em> freeing the original block. Overwriting <code>buf</code> destroys the sole pointer to the existing allocation, causing an immediate memory leak. <strong>Fix:</strong><pre><code>uint8_t *tmp = realloc(buf, new_size);\nif (tmp == NULL) { /* handle OOM, buf still valid! */ }\nelse { buf = tmp; }</code></pre></li><li><strong>Dangling Pointer Hygiene:</strong> Always set freed pointers to <code>NULL</code> in owner structs so subsequent cleanup paths do not trigger double-free heap corruption.</li></ul>",
+        "followUp": "What happens on Embedded Linux without swap space when physical RAM exhausts after optimistic malloc overcommit?"
       },
       {
-        topic: 'Embedded C Storage Classes & Linkage',
-        difficulty: 'Medium',
-        title: 'Tracing static Across Block Scope, File Scope, and Cross-Translation-Unit Linkage',
-        prompt:
-          'Explain all three distinct semantic effects of the static keyword in C: inside a function body, at file scope on global variables/functions, and inside array parameter brackets int arr[static 16]. How does static interact with linker symbol tables and unit-test mocking?',
-        whyAsked:
-          'Tests deep C linkage and compiler optimization awareness beyond "static remembers values."',
-        answerHtml:
-          '<p><code>static</code> controls either <strong>storage duration</strong> (lifetime across the entire program) or <strong>internal linkage</strong> (visibility restricted to one <code>.c</code> translation unit).</p><ul><li><strong>1. Block-Scope <code>static</code>:</strong> Variable persists in <code>.data</code> or <code>.bss</code> across calls instead of the stack, initialized once before first use. Caution: makes the function <strong>non-reentrant</strong> and unsafe for multi-threaded/ISR callers.</li><li><strong>2. File-Scope <code>static</code>:</strong> Gives global variables and helper functions <em>internal linkage</em>—preventing symbol collisions across <code>.c</code> modules and allowing the compiler to inline/dead-strip functions aggressively because external callers cannot take their address by name.</li><li><strong>3. C99 Parameter <code>int buf[static 16]</code>:</strong> Promises the compiler that <code>buf</code> is non-NULL and points to at least 16 valid elements, enabling aggressive vectorization and non-null checks.</li><li><strong>Unit Testing Trade-off:</strong> Excessive <code>static</code> functions cannot be directly linked by external test runners unless tests <code>#include</code> the <code>.c</code> file or use a conditional <code>STATIC</code> macro during test builds.</li></ul>',
-        followUp:
-          'What is a tentative definition in C when two <code>.c</code> files declare <code>int g_counter;</code> without <code>extern</code> or <code>static</code> under modern GCC (<code>-fno-common</code>)?'
+        "topic": "Embedded C Storage Classes & Linkage",
+        "difficulty": "Medium",
+        "title": "Controlling Symbol Visibility and Multi-File Linker Collisions with static and extern",
+        "prompt": "Contrast static inside a function vs static at file scope vs extern across translation units. Explain how forgetting static on helper functions or global state causes silent One-Definition-Rule linker failures or subtle ABI overrides when linking two third-party media codec libraries.",
+        "whyAsked": "Tests compilation, linkage, and ELF symbol-table understanding required for large C SDK integration.",
+        "answerHtml": "<p><code>static</code> controls two orthogonal concepts depending on scope: storage duration (inside blocks) and symbol linkage (at file scope).</p><ul><li><strong>Block-Scope <code>static</code>:</strong> Variable has static lifetime (placed in <code>.data</code> or <code>.bss</code>, surviving across function calls) while visibility remains strictly local to the function. Caution: makes the function <strong>non-reentrant / non-thread-safe</strong>.</li><li><strong>File-Scope <code>static</code> (Internal Linkage):</strong> Restricts symbol visibility to the current <code>.c</code> translation unit (local ELF symbol, never exported to the linker). Prevents symbol collisions when two separate codec modules both define <code>init_tables()</code> or <code>g_state</code>.</li><li><strong><code>extern</code> (External Linkage):</strong> Declares a variable/function defined in another translation unit without allocating storage. Best practice: declare <code>extern</code> in a shared <code>.h</code> file included by <em>both</em> the defining <code>.c</code> file and callers so the compiler catches type mismatches at compile time.</li></ul>",
+        "followUp": "What happens at link time on Linux if two .c files define an uninitialized global int g_flag; without static or extern (GCC -fcommon vs -fno-common)?"
       },
       {
-        topic: 'OS & Virtual Memory Management',
-        difficulty: 'Medium-Hard',
-        title: 'Implementing an O(1) LRU Page-Replacement Cache and Detecting Belady’s Anomaly',
-        prompt:
-          'Implement an O(1) get/put LRU cache simulating OS frame replacement (Hash Map + Doubly Linked List) without using language-ordered-map shortcuts. Explain why LRU never suffers from Belady’s Anomaly unlike FIFO, and how real Linux kernels approximate LRU using Second-Chance / Clock algorithms.',
-        whyAsked:
-          'Tata Elxsi frequently pairs OS paging theory with clean data-structure coding.',
-        answerHtml:
-          '<p>Pairing a hash map (key -&gt; node pointer) with an intrusive doubly linked list yields strict O(1) lookup, promotion, and tail eviction.</p><ul><li><strong>Implementation Structure:</strong> Maintain sentinel <code>head</code> (MRU) and <code>tail</code> (LRU) dummy nodes to eliminate null-pointer edge checks during unlinking. On <code>get(k)</code>, unlink node and splice right after <code>head</code>. On <code>put(k, v)</code>, update/promote if present; otherwise evict <code>tail-&gt;prev</code> when at capacity and erase its key from the map before inserting the new node.</li><li><strong>Why LRU Avoids Belady’s Anomaly:</strong> LRU satisfies the <strong>stack inclusion property</strong>: the set of pages resident in a cache of size <code>C</code> is always a subset of the pages resident in size <code>C + 1</code> for any reference string. Thus adding frames can never increase page faults, unlike FIFO.</li><li><strong>OS Clock Approximation:</strong> Updating a linked list on every memory reference is impossible in hardware MMUs; Linux instead uses active/inactive lists with hardware PTE <em>Accessed</em> bits scanned lazily by a clock hand.</li></ul>',
-        followUp:
-          'How would you evolve an LRU cache into an LFU (Least Frequently Used) cache while keeping both <code>get</code> and <code>put</code> strictly O(1)?'
+        "topic": "OS & Virtual Memory Management",
+        "difficulty": "Medium-Hard",
+        "title": "Minor vs Major Page Faults, Belady Anomaly, and O(1) LRU Frame Cache Design",
+        "prompt": "Distinguish minor vs major page faults during 4K video decoder startup. Explain why FIFO page replacement suffers from Belady Anomaly while LRU does not (stack property), and sketch the exact O(1) data structure implementing LRU page replacement.",
+        "whyAsked": "Tata Elxsi combines OS virtual memory internals with classic LRU algorithmic implementation.",
+        "answerHtml": "<p>Page faults dictate cold-start latency and frame-drop spikes in memory-constrained Embedded Linux media systems.</p><ul><li><strong>Minor vs Major Faults:</strong> A <strong>minor fault</strong> resolves entirely in RAM (e.g., mapping a newly touched zero-page or linking a shared <code>.so</code> page already cached in kernel page cache—microseconds). A <strong>major fault</strong> stalls the thread waiting for slow Flash/eMMC I/O (milliseconds), risking audio/video underruns.</li><li><strong>Belady's Anomaly &amp; Stack Property:</strong> FIFO can paradoxically incur <em>more</em> faults when given more physical frames because its resident set with <code>k</code> frames is not a subset of its set with <code>k+1</code> frames. <strong>LRU satisfies the stack inclusion property</strong>, guaranteeing monotonic improvement with additional frames.</li><li><strong>O(1) LRU Cache Structure:</strong> Combine a <strong>Hash Table</strong> (<code>pageId -&gt; Node*</code>) for O(1) lookup with an <strong>intrusive Doubly-Linked List</strong> (MRU at head, LRU at tail) for O(1) promotion and tail eviction.</li></ul>",
+        "followUp": "Why do Linux kernels use the Clock (Second-Chance) approximation instead of maintaining an exact doubly-linked LRU list on every single memory read?"
       },
       {
-        topic: 'RTOS Synchronization & Deadlocks',
-        difficulty: 'Medium-Hard',
-        title: 'Mutex Ownership vs Counting Semaphore Signaling and Breaking Circular Deadlocks',
-        prompt:
-          'Two video-processing threads require both Mutex_Encoder and Mutex_DMA. Thread A locks Encoder then DMA; Thread B locks DMA then Encoder. Prove how all four Coffman deadlock conditions hold simultaneously, and list three architectural fixes ranked by overhead.',
-        whyAsked:
-          'Tests formal deadlock analysis applied to real multi-threaded multimedia pipelines.',
-        answerHtml:
-          '<p>Deadlock requires all four Coffman conditions simultaneously; breaking any single one eliminates the deadlock structurally.</p><ul><li><strong>Coffman Conditions Verified:</strong> (1) <em>Mutual Exclusion</em> on both mutexes; (2) <em>Hold and Wait</em> while requesting the second lock; (3) <em>No Preemption</em> of an acquired mutex; (4) <em>Circular Wait</em> (A waits on B’s DMA lock while B waits on A’s Encoder lock).</li><li><strong>Ranked Architectural Fixes:</strong><ol><li><strong>Global Lock Ordering (Zero Runtime Overhead):</strong> Enforce strict canonical lock hierarchy (<code>lock(Encoder)</code> always precedes <code>lock(DMA)</code> across all threads), breaking Circular Wait.</li><li><strong>Try-Lock with Exponential Backoff:</strong> Acquire second lock via <code>trylock()</code>; on failure, release the first lock and back off briefly, breaking Hold-and-Wait (watch out for livelock without jitter).</li><li><strong>Coarse-Grained Serialization / Actor Queue:</strong> Funnel state mutations through one owner thread/queue, removing multi-lock acquisition entirely.</li></ol></li></ul>',
-        followUp:
-          'Why is a Counting Semaphore still the right primitive for producer-consumer buffer slots while a Mutex is wrong there?'
+        "topic": "RTOS Synchronization & Deadlocks",
+        "difficulty": "Medium-Hard",
+        "title": "Preventing Deadlocks and Ownership Bugs Across Mutexes and Counting Semaphores",
+        "prompt": "In a media player pipeline, AudioTask and VideoTask both need DecoderMutex and DisplayBufferMutex, acquiring them in opposite orders. Identify the exact Coffman conditions satisfied, contrast Mutex ownership vs Counting Semaphore producer-consumer signaling, and eliminate the deadlock without coarse single-lock serialization.",
+        "whyAsked": "Synchronization correctness across concurrent decode/render threads is core to both RTOS and Embedded Linux roles.",
+        "answerHtml": "<p>Deadlocks arise only when all four Coffman conditions hold simultaneously; breaking any one prevents deadlock structurally.</p><ul><li><strong>Coffman Conditions Present:</strong> Mutual Exclusion (exclusive locks), Hold-and-Wait (holding one mutex while requesting the second), No Preemption, and Circular Wait (Audio holds Decoder -> wants Display; Video holds Display -> wants Decoder).</li><li><strong>Mutex vs Counting Semaphore:</strong> A <strong>Mutex</strong> enforces strict <em>ownership</em> (only the locking thread may unlock it) and supports Priority Inheritance. A <strong>Counting Semaphore</strong> is a lockless resource/event counter where a producer thread (or ISR via <code>sem_post</code>) signals work to a separate consumer thread.</li><li><strong>Deadlock Elimination:</strong> Enforce a global <strong>Lock-Ordering Hierarchy</strong> (always acquire <code>DecoderMutex</code> before <code>DisplayBufferMutex</code> across every task), breaking Circular Wait while preserving fine-grained concurrency when tasks only need one resource.</li></ul>",
+        "followUp": "How can lock-ordering break down when callbacks invoke user plugins whose internal lock order is unknown, and how does try-lock backoff help?"
       },
       {
-        topic: 'In-Place C Algorithms',
-        difficulty: 'Medium',
-        title: 'Zero-Allocation Palindrome Validation and Pitfalls of Temp-Free XOR Swapping',
-        prompt:
-          'Write a C function that validates whether a mixed-case alphanumeric string (ignoring spaces/punctuation) is a palindrome in-place with O(1) space. Also critique the classic XOR swap a ^= b; b ^= a; a ^= b;—giving the exact pointer-aliasing bug that silently zeros out an element during array sorting.',
-        whyAsked:
-          'Tata Elxsi often asks temp-free swap/string challenges and then checks whether candidates know the aliasing trap of XOR swap.',
-        answerHtml:
-          '<p>Two-pointer inward scanning solves filtered palindrome verification without copying strings.</p><pre><code>bool is_alnum_palindrome(const char *s) {\n    if (!s) return false;\n    size_t l = 0, r = 0;\n    while (s[r] != \'\\0\') ++r;\n    if (r == 0) return true;\n    --r;\n    while (l &lt; r) {\n        while (l &lt; r &amp;&amp; !isalnum((unsigned char)s[l])) ++l;\n        while (l &lt; r &amp;&amp; !isalnum((unsigned char)s[r])) --r;\n        if (tolower((unsigned char)s[l]) != tolower((unsigned char)s[r])) return false;\n        ++l;\n        --r;\n    }\n    return true;\n}</code></pre><ul><li><strong>Aliasing Bug in XOR Swap:</strong> If a sorting or reversal loop invokes <code>xor_swap(&amp;arr[i], &amp;arr[j])</code> when <code>i == j</code> (for instance, the middle element in array reversal or an equal-pivot step in QuickSort), <code>*a ^= *b</code> operates on the <em>exact same memory address</em>, immediately setting <code>arr[i] = 0</code>! Furthermore, XOR swap introduces serial data dependencies that stall superscalar CPU register renaming compared to a temp variable.</li><li><strong>Bonus Gotcha:</strong> Always cast <code>char</code> to <code>(unsigned char)</code> before passing to <code>isalnum()</code>/<code>tolower()</code>; negative signed chars trigger Undefined Behavior in libc ctype lookup tables.</li></ul>',
-        followUp:
-          'Why does arithmetic temp-free swap <code>a = a + b; b = a - b; a = a - b;</code> also fail on signed 32-bit integers?'
+        "topic": "Embedded Linux & Concurrency",
+        "difficulty": "Medium-Hard",
+        "title": "Zero-Copy DMA-BUF Video Pipelines and Spurious Wakeup Guards in POSIX Threads",
+        "prompt": "Passing decoded 4K RGBA frames (33 MB each at 60 fps = ~2 GB/s) via user-space memcpy saturates DDR bandwidth on an embedded SoC. Explain how zero-copy DMA-BUF fd sharing (V4L2 -> GPU/Display) eliminates CPU copies, and write the exact pthread_cond_wait loop explaining why if (!ready) is a fatal bug.",
+        "whyAsked": "Tests real-world Embedded Linux media throughput engineering and POSIX synchronization accuracy.",
+        "answerHtml": "<p>Modern SoCs rely on hardware buffer sharing so the CPU never touches bulk video pixels.</p><ul><li><strong>Zero-Copy DMA-BUF Architecture:</strong> The hardware video decoder writes directly into physically contiguous/scatter-gather CMA memory and exports a kernel <strong><code>dma_buf</code> file descriptor</strong>. User space passes only the lightweight integer FD (over Unix socket/binder) to the compositor/display controller, which imports the same physical pages via IOMMU—achieving <strong>0 CPU copies</strong>.</li><li><strong>POSIX Condition Variable Pattern:</strong></li></ul><pre><code>pthread_mutex_lock(&amp;mtx);\nwhile (!frame_ready) { // MUST be while, NEVER if!\n    pthread_cond_wait(&amp;cv, &amp;mtx);\n}\nprocess_frame();\npthread_mutex_unlock(&amp;mtx);</code></pre><ul><li><strong>Why <code>while</code> Is Mandatory:</strong> POSIX allows <strong>spurious wakeups</strong> (kernel signals wake up the thread without <code>pthread_cond_signal</code>), and another consumer thread may steal the frame between signal and mutex re-acquisition.</li></ul>",
+        "followUp": "What cache-coherency hazard occurs if the CPU inspects a DMA-BUF frame after the hardware decoder finishes without calling DMA_BUF_IOCTL_SYNC?"
       },
       {
-        topic: 'DSA & Matrix/Stream Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Median Filtering a Sliding Window Over Real-Time Noisy Sensor Frames',
-        prompt:
-          'To strip impulse ("salt-and-pepper") noise from a 1D radar distance stream of length N = 10^5, compute the median of every sliding window of size K (1 <= K <= N). Implement an O(N log K) dual-heap (or balanced multiset) solution handling lazy deletions cleanly.',
-        whyAsked:
-          'Bridges signal-processing noise filtering with non-trivial dual-heap / lazy-deletion DSA rigor.',
-        answerHtml:
-          '<p>A 1D median filter rejects single-sample outliers far better than a moving average, and dual heaps maintain the median in O(log K) per sample.</p><ul><li><strong>Dual-Heap Invariant:</strong> Maintain <code>maxHeap</code> (lower half) and <code>minHeap</code> (upper half) where <code>validSize(maxHeap) == validSize(minHeap)</code> or <code>validSize(maxHeap) == validSize(minHeap) + 1</code>.</li><li><strong>Lazy Deletion Across Slides:</strong> Standard binary heaps lack O(log K) arbitrary-value removal. Track logical counts in a hash map <code>delayedDelete[val]</code> and keep explicit <code>lowCount</code> / <code>highCount</code> of active elements. Whenever the top of either heap exists in <code>delayedDelete</code>, pop and decrement until a live element surfaces (<code>prune()</code>).</li><li><strong>Rebalance Sequence:</strong> Insert incoming <code>nums[i]</code>, mark outgoing <code>nums[i - K]</code> in <code>delayedDelete</code> (adjusting <code>lowCount</code>/<code>highCount</code> based on comparison with <code>maxHeap.top()</code>), rebalance counts by at most one transfer, and prune both tops before reading median.</li><li><strong>Complexity:</strong> <code>O(N log K)</code> time and <code>O(K)</code> space.</li></ul>',
-        followUp:
-          'When sensor values are bounded 8-bit/12-bit integers (0..4095), how can you eliminate heaps altogether using a histogram or Fenwick tree?'
+        "topic": "Embedded C & Bitwise Frame Packing",
+        "difficulty": "Medium",
+        "title": "Branchless Pixel Clamping and Safe Unsigned Bitwise Color Packing",
+        "prompt": "In an embedded color-space converter (YUV to RGB888), intermediate R/G/B values can underflow below 0 or exceed 255. Write a branchless C helper to clamp int32_t x to [0, 255] avoiding pipeline misprediction stalls, and pack RGB into ARGB8888 safely without signed-shift Undefined Behavior.",
+        "whyAsked": "Evaluates high-throughput inner-loop C optimization used in embedded imaging and display drivers.",
+        "answerHtml": "<p>Per-pixel branches inside 1080p/4K loops cause costly CPU branch-misprediction flushes.</p><pre><code>static inline uint8_t clamp_u8_branchless(int32_t x) {\n    // If negative: ~(x &gt;&gt; 31) masks to 0; if &gt; 255: saturate to 255\n    x &amp;= ~(x &gt;&gt; 31); // implementation-defined arithmetic right shift on signed; portable alt below:\n    uint32_t ux = (x &lt; 0) ? 0U : (uint32_t)x;\n    return (ux &gt; 255U) ? 255U : (uint8_t)ux; // Compiles to ARM USAT / conditional move!\n}\n\nstatic inline uint32_t pack_argb(uint8_t a, uint8_t r, uint8_t g, uint8_t b) {\n    return ((uint32_t)a &lt;&lt; 24U) | ((uint32_t)r &lt;&lt; 16U) |\n           ((uint32_t)g &lt;&lt; 8U)  | (uint32_t)b;\n}</code></pre><ul><li><strong>Key Insight:</strong> Writing clean ternary bounds checks on 32-bit values allows ARM/RISC-V compilers to emit single-cycle hardware saturation instructions (<code>USAT #8</code>) with zero branches and zero signed right-shift portability assumptions.</li></ul>",
+        "followUp": "How does SIMD (ARM NEON VQMOVUN) accelerate YUV-to-RGB clamping across 8 or 16 pixels simultaneously?"
       },
       {
-        topic: 'Embedded Linux & Concurrency',
-        difficulty: 'Medium-Hard',
-        title: 'Diagnosing High CPU Load in User-Space vs Kernel Interrupt Context on Embedded Linux',
-        prompt:
-          'An infotainment Yocto Linux board drops video frames while top shows CPU usage at 35% user, 10% sys, and 55% si (software interrupt). Explain what si represents, why user-space thread priority tuning fails to fix it, and how NAPI / threaded IRQs mitigate softirq starvation.',
-        whyAsked:
-          'Tata Elxsi infotainment & telematics teams run embedded Linux extensively and value kernel-vs-userspace profiling literacy.',
-        answerHtml:
-          '<p><code>%si</code> measures CPU time spent executing <strong>softirqs</strong> (deferred kernel bottom-halves such as <code>NET_RX_SOFTIRQ</code> and <code>TIMER_SOFTIRQ</code>).</p><ul><li><strong>Why User-Space Tuning Fails:</strong> Softirqs run in interrupt/atomic context at higher execution priority than <em>all</em> normal user-space processes—even <code>SCHED_FIFO</code> real-time media threads when softirqs monopolize a core or wake <code>ksoftirqd</code>. High <code>%si</code> typically stems from high packet-rate Ethernet/CAN-FD traffic or unthrottled USB/camera IRQ storms.</li><li><strong>Mitigations:</strong><ul><li><strong>NAPI Polling &amp; Interrupt Coalescing:</strong> NIC drivers disable RX interrupts during bursts and poll batches via <code>napi_poll</code> budgets, cutting interrupt-entry overhead.</li><li><strong><code>PREEMPT_RT</code> Threaded IRQs &amp; IRQ Affinity:</strong> Pin network/camera IRQs to Core 0 (<code>/proc/irq/*/smp_affinity</code>) while isolating the video decoder on Core 1/2 via <code>isolcpus</code> and <code>taskset</code>.</li></ul></li></ul>',
-        followUp:
-          'What is the difference between a kernel tasklet, a softirq, and a workqueue in terms of sleepability and concurrency across CPU cores?'
+        "topic": "Embedded Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Lock-Free Circular Audio Buffer with Scatter-Gather Wrap-Around Splitting",
+        "prompt": "Design a lock-free SPSC circular PCM audio buffer of power-of-2 capacity N frames. Write the C read/write algorithms supporting variable-length blocks of L frames that seamlessly split across the physical end-of-array wrap-around boundary in O(1) index arithmetic without heap allocation or byte-by-byte loops.",
+        "whyAsked": "Classic Tata Elxsi audio/video driver algorithmic probe testing buffer-boundary invariants.",
+        "answerHtml": "<p>Separating physical wrap-around into two contiguous spans unlocks SIMD <code>memcpy</code> speed while maintaining lock-free SPSC safety.</p><ul><li><strong>Write Algorithm (<code>L</code> frames):</strong><ol><li>Load consumer <code>tail</code>; compute <code>freeSpace = N - (uint32_t)(head - tail)</code>.</li><li>If <code>freeSpace &lt; L</code>, drop/return <code>false</code> (or write partial <code>freeSpace</code>).</li><li><code>start = head &amp; (N - 1U)</code>; <code>part1 = min(L, N - start)</code>; <code>part2 = L - part1</code>.</li><li><code>memcpy(&amp;ring[start], src, part1 * frameBytes)</code>; if <code>part2 &gt; 0</code>, <code>memcpy(&amp;ring[0], src + part1, part2 * frameBytes)</code>.</li><li>Issue release barrier <code>__DMB()</code>, then commit <code>head += L</code>.</li></ol></li><li><strong>Read Algorithm:</strong> Symmetric mirror checking <code>avail = (uint32_t)(head - tail) &gt;= L</code>, copying <code>part1</code>/<code>part2</code>, issuing barrier, then committing <code>tail += L</code>.</li><li><strong>Complexity:</strong> <code>O(1)</code> control overhead + linear bulk memory copy.</li></ul>",
+        "followUp": "What subtle audio glitch happens if you write partial frames during an overrun instead of dropping or overwriting an entire stereo/5.1 frame?"
       },
       {
-        topic: 'DSA & Bitwise Logic',
-        difficulty: 'Medium-Hard',
-        title: 'Computing Next Greater Element in a Circular Frame Buffer and Bit-Reversal Lookup',
-        prompt:
-          'Given a circular array of N frame timestamps (up to 10^5), find for every index the next strictly larger value moving cyclically clockwise in O(N) time. Additionally, design an O(1)-per-byte bit-reversal routine (MSB-to-LSB) commonly used in CRC/FFT bit-reversed addressing.',
-        whyAsked:
-          'Combines monotonic stack traversal on circular indices with classic DSP/CRC bitwise optimization.',
-        answerHtml:
-          '<p>Unroll the circular pass into length <code>2N</code> using modulo indexing and a decreasing monotonic stack.</p><pre><code>// Next Greater Element in Circular Array: O(N) time, O(N) space\nvector&lt;int&gt; nextGreaterCircular(const vector&lt;int&gt;&amp; a) {\n    int n = a.size();\n    vector&lt;int&gt; ans(n, -1);\n    vector&lt;int&gt; st; // stores indices\n    for (int i = 0; i &lt; 2 * n; ++i) {\n        int idx = i % n;\n        while (!st.empty() &amp;&amp; a[st.back()] &lt; a[idx]) {\n            ans[st.back()] = a[idx];\n            st.pop_back();\n        }\n        if (i &lt; n) st.push_back(idx);\n    }\n    return ans;\n}</code></pre><ul><li><strong>O(1) Bit Reversal (Divide-and-Conquer Masks):</strong> For 8-bit bytes without a 256-entry ROM table (or using <code>RBIT</code> instruction on ARM): swap adjacent 4-bit nibbles (<code>0xF0</code>/<code>0x0F</code>), swap adjacent 2-bit pairs (<code>0xCC</code>/<code>0x33</code>), then swap odd/even bits (<code>0xAA</code>/<code>0x55</code>) in just 3 parallel steps.</li></ul>',
-        followUp:
-          'In Cooley-Tukey iterative FFT, why are input indices bit-reversed before computing butterfly stages?'
+        "topic": "Embedded Algorithmic Approach",
+        "difficulty": "Medium-Hard",
+        "title": "Fixed-Memory Sliding-Window Max Jitter Tracker Using a Static Monotonic Deque",
+        "prompt": "To monitor 60 fps RTP frame inter-arrival jitter in real time with zero malloc, maintain the maximum arrival-delta over the last W = 64 frames in O(1) amortized time per frame. Design the monotonic deque strictly inside fixed static arrays.",
+        "whyAsked": "Demonstrates adapting a classic sliding-window maximum algorithm to static-memory embedded media telemetry.",
+        "answerHtml": "<p>Scanning the last <code>W</code> deltas takes <code>O(W)</code> per frame; a monotonic decreasing deque inside a static circular array achieves strict <code>O(1)</code> amortized time and bounded RAM.</p><ul><li><strong>Static Data Structure:</strong><ul><li><code>int32_t valBuf[64]</code>, <code>uint32_t idxBuf[64]</code> (circular deque arrays of capacity 64).</li><li><code>uint8_t dqHead = 0, dqTail = 0</code> (with 64-slot ring mask <code>&amp; 63U</code>).</li></ul></li><li><strong>Per-Frame Step (<code>frameIdx</code>, <code>delta</code>):</strong><ol><li>Pop expired front if <code>dqHead != dqTail &amp;&amp; (frameIdx - idxBuf[dqHead &amp; 63U]) &gt;= 64U</code>: <code>dqHead++</code>.</li><li>Pop smaller backs while <code>dqHead != dqTail &amp;&amp; valBuf[(dqTail - 1U) &amp; 63U] &lt;= delta</code>: <code>dqTail--</code>.</li><li>Push <code>(frameIdx, delta)</code> at <code>dqTail &amp; 63U</code>, <code>dqTail++</code>.</li><li>Current window max = <code>valBuf[dqHead &amp; 63U]</code>.</li></ol></li><li><strong>Complexity:</strong> Each element enters and leaves the deque at most once -> <code>O(1)</code> amortized time, <code>512 bytes</code> total static RAM.</li></ul>",
+        "followUp": "Why is storing monotonic values directly without their frameIdx insufficient to know when the front maximum expires?"
       },
       {
-        topic: 'Analytical Puzzles & Engineering Communication',
-        difficulty: 'Medium',
-        title: 'Solving the Multi-Toll Resource Conservation Puzzle and Handling Constraint-Driven Introductions',
-        prompt:
-          'Tata Elxsi panels frequently open with an adaptive communication/logic check: (1) A logistics vehicle starts with 90 fuel/data units and passes 30 toll gates, each charging 1 unit per sack carried (max 30 units per sack, 3 sacks total, and you may drop/abandon empty sacks at any gate to stop paying for them). Maximize units remaining at the end. (2) Explain a complex technical project to a non-engineering hospital clinician in 60 seconds.',
-        whyAsked:
-          'Tests structured mathematical optimization under step-wise constraints alongside client-facing clarity for Tata Elxsi’s medical/broadcast clients.',
-        answerHtml:
-          '<p>Breaking discrete optimization problems into threshold phases yields exact answers quickly without brute force.</p><ul><li><strong>Toll Gate Optimization (30 units/sack, 3 sacks = 90 units):</strong><ul><li><em>Phase 1 (3 sacks carried):</em> Each gate costs 3 units. Cross 10 gates (<code>10 * 3 = 30</code> units spent). Now 60 units remain—pack them into <strong>2 sacks</strong> and discard the empty 3rd sack!</li><li><em>Phase 2 (2 sacks carried):</em> Each gate costs 2 units. Cross 15 gates (<code>15 * 2 = 30</code> units spent). Now 30 units remain—pack into <strong>1 sack</strong> and discard the 2nd sack!</li><li><em>Phase 3 (1 sack carried):</em> Remaining gates = <code>30 - 10 - 15 = 5</code> gates, costing <code>5 * 1 = 5</code> units.</li><li><strong>Maximum Remaining:</strong> <code>30 - 5 = 25 units</code>.</li></ul></li><li><strong>Non-Technical Framing Strategy:</strong> Replace jargon (CNN, RTOS, DMA) with clinical outcomes: state the patient/user problem, what inputs the device watches, the safety check it guarantees, and measurable time/accuracy gains.</li></ul>',
-        followUp:
-          'If each gate charged a fractional toll proportional to remaining weight instead of whole sacks, how would the remaining total change?'
+        "topic": "Analytical Puzzles & Engineering Communication",
+        "difficulty": "Medium",
+        "title": "Audio-Video Clock Drift Reconciliation & Constrained Analytical Invariants",
+        "prompt": "An STB plays 48 kHz audio (driven by an audio DAC crystal) and 60 fps video (driven by HDMI VSYNC crystal) with a +50 ppm crystal mismatch. Compute the A/V drift accumulated over 1 hour and explain your sync correction policy. Plus: solve the 4-person night bridge crossing puzzle (1, 2, 5, 10 min, max 2 with 1 torch) minimizing total time.",
+        "whyAsked": "Tata Elxsi pairs practical media clock-domain debugging with structured puzzle articulation.",
+        "answerHtml": "<p>Independent hardware crystals always drift; production players anchor one master clock and slave the other.</p><ul><li><strong>Crystal Drift Math:</strong> <code>50 ppm = 50 &times; 10^-6</code>. Over <code>3600 seconds</code> (1 hour), drift = <code>3600 &times; 50 &times; 10^-6 = 0.18 seconds</code> (180 ms)—far exceeding the human ~40 ms lip-sync tolerance threshold. <strong>Fix:</strong> Anchor Audio as master clock (human ears immediately hear audio pitch warps/clicks) and drop or repeat a single 16.67 ms video frame whenever drift crosses &plusmn;20 ms (or adjust PLL fractional divider).</li><li><strong>Bridge Crossing Optimal Invariant (17 min, not 19!):</strong> Naive greedy (10+1, 5+1, 2+1 = 19 min) wastes the fastest runner ferrying slow runners separately. Pair the two slowest together: (1, 2) cross -> <strong>2m</strong>; (1) returns -> <strong>1m</strong>; (5, 10) cross -> <strong>10m</strong>; (2) returns -> <strong>2m</strong>; (1, 2) cross -> <strong>2m</strong>. Total = <code>17 minutes</code>.</li></ul>",
+        "followUp": "If you must resample audio instead of dropping video frames in a multi-room synchronized speaker system, how do you avoid audible pitch shift?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Embedded & Media Engineer (Infotainment / Broadcast Track)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          '90-minute OA covering Quant, Verbal, C/OS MCQs, and 2 coding problems, followed by a 40-minute technical interview blending Embedded C pointers, RTOS synchronization, and audio/video sampling questions, plus a creative HR round.',
-        rounds: [
+        "trackLabel": "On-Campus Embedded & Media Engineer (Infotainment / Broadcast Track)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "90-minute OA covering Quant, Verbal, C/OS MCQs, and 2 coding problems, followed by a 40-minute technical interview blending Embedded C pointers, RTOS synchronization, and audio/video sampling questions, plus a creative HR round.",
+        "rounds": [
           {
-            name: 'Online Aptitude & Coding Assessment',
-            duration: '90 mins',
-            summary:
-              'Scored cleanly on C pointer output MCQs and solved both coding tasks (alphanumeric palindrome + sliding window).',
-            actualQuestions: [
-              'Validate mixed alphanumeric palindrome ignoring symbols in O(1) space.',
-              'Predict output of static local vs global variables across multiple translation units.'
+            "name": "Online Aptitude & Coding Assessment",
+            "duration": "90 mins",
+            "summary": "Scored cleanly on C pointer output MCQs and solved both coding tasks (alphanumeric palindrome + sliding window).",
+            "actualQuestions": [
+              "Validate mixed alphanumeric palindrome ignoring symbols in O(1) space.",
+              "Predict output of static local vs global variables across multiple translation units."
             ]
           },
           {
-            name: 'Technical Interview — C, RTOS & Signals',
-            duration: '40 mins',
-            summary:
-              'Tested passing 2D arrays in C, malloc vs calloc, LRU cache logic, and Nyquist aliasing math.',
-            actualQuestions: [
-              'Why does passing int a[3][4] to int **mat fail?',
-              'Calculate alias frequency of a 14 kHz tone sampled at 16 kHz.',
-              'Explain RTP over UDP vs TCP for low-latency streaming.'
+            "name": "Technical Interview — C, RTOS & Signals",
+            "duration": "40 mins",
+            "summary": "Tested passing 2D arrays in C, malloc vs calloc, LRU cache logic, and Nyquist aliasing math.",
+            "actualQuestions": [
+              "Why does passing int a[3][4] to int **mat fail?",
+              "Calculate alias frequency of a 14 kHz tone sampled at 16 kHz.",
+              "Explain RTP over UDP vs TCP for low-latency streaming."
             ]
           },
           {
-            name: 'HR + Icebreaker Puzzle Round',
-            duration: '20 mins',
-            summary:
-              'Asked to introduce oneself without using tech buzzwords, followed by the 3-sack toll-gate optimization puzzle.',
-            actualQuestions: [
-              'Introduce yourself in 60 seconds without mentioning coding languages or college projects.',
-              'Solve the 90-camel / 30-toll-gate optimization puzzle.'
+            "name": "HR + Icebreaker Puzzle Round",
+            "duration": "20 mins",
+            "summary": "Asked to introduce oneself without using tech buzzwords, followed by the 3-sack toll-gate optimization puzzle.",
+            "actualQuestions": [
+              "Introduce yourself in 60 seconds without mentioning coding languages or college projects.",
+              "Solve the 90-camel / 30-toll-gate optimization puzzle."
             ]
           }
         ],
-        takeaways: [
-          'If targeting Tata Elxsi Media/Medical/Automotive divisions, revise Nyquist sampling, quantization SNR, and UDP/RTP streaming alongside core C.',
-          'Nail C 2D array pointer decay (int (*)[COLS]) and static linkage nuances.',
-          'Expect an unconventional icebreaker or logic puzzle in HR—stay calm and decompose mathematically.'
+        "takeaways": [
+          "If targeting Tata Elxsi Media/Medical/Automotive divisions, revise Nyquist sampling, quantization SNR, and UDP/RTP streaming alongside core C.",
+          "Nail C 2D array pointer decay (int (*)[COLS]) and static linkage nuances.",
+          "Expect an unconventional icebreaker or logic puzzle in HR—stay calm and decompose mathematically."
         ]
       },
       {
-        trackLabel: 'Off-Campus Systems & Media Software Engineer',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Technical panel focused heavily on Linux/C systems programming, lock-free frame buffers for camera pipelines, and multi-threaded deadlock prevention.',
-        rounds: [
+        "trackLabel": "Off-Campus Systems & Media Software Engineer",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Hard",
+        "verdict": "Offer Extended",
+        "overview": "Technical panel focused heavily on Linux/C systems programming, lock-free frame buffers for camera pipelines, and multi-threaded deadlock prevention.",
+        "rounds": [
           {
-            name: 'Technical Screening Test',
-            duration: '75 mins',
-            summary:
-              'OS/CN/C heavy assessment plus circular next-greater-element coding.',
-            actualQuestions: [
-              'Next greater element in a circular buffer in O(N).',
-              'Distinguish softirq vs user-space RT threads.'
+            "name": "Technical Screening Test",
+            "duration": "75 mins",
+            "summary": "OS/CN/C heavy assessment plus circular next-greater-element coding.",
+            "actualQuestions": [
+              "Next greater element in a circular buffer in O(N).",
+              "Distinguish softirq vs user-space RT threads."
             ]
           },
           {
-            name: 'Technical Round — Lock-Free Buffers & Streaming',
-            duration: '50 mins',
-            summary:
-              'Whiteboarded a zero-copy video frame ring buffer and discussed P-frame loss recovery over RTP.',
-            actualQuestions: [
-              'Design a zero-copy C ring buffer for H.264 NAL units.',
-              'How do you recover from dropped P-frames without TCP stalls?'
+            "name": "Technical Round — Lock-Free Buffers & Streaming",
+            "duration": "50 mins",
+            "summary": "Whiteboarded a zero-copy video frame ring buffer and discussed P-frame loss recovery over RTP.",
+            "actualQuestions": [
+              "Design a zero-copy C ring buffer for H.264 NAL units.",
+              "How do you recover from dropped P-frames without TCP stalls?"
             ]
           },
           {
-            name: 'Managerial & HR Alignment',
-            duration: '25 mins',
-            summary:
-              'Assessed client communication clarity and willingness to work across Pune/Trivandrum/Bengaluru centers.',
-            actualQuestions: [
-              'Explain your final-year signal processing project to a hospital clinician.'
+            "name": "Managerial & HR Alignment",
+            "duration": "25 mins",
+            "summary": "Assessed client communication clarity and willingness to work across Pune/Trivandrum/Bengaluru centers.",
+            "actualQuestions": [
+              "Explain your final-year signal processing project to a hospital clinician."
             ]
           }
         ],
-        takeaways: [
-          'Frame multimedia problems around latency budgets, zero-copy descriptors, and drop-frame recovery.',
-          'Review Coffman deadlock conditions and lock ordering hierarchies.',
-          'Practice translating technical jargon into plain business/clinical impact.'
+        "takeaways": [
+          "Frame multimedia problems around latency budgets, zero-copy descriptors, and drop-frame recovery.",
+          "Review Coffman deadlock conditions and lock ordering hierarchies.",
+          "Practice translating technical jargon into plain business/clinical impact."
         ]
       },
       {
-        trackLabel: 'On-Campus Embedded Track (Post-Mortem — Reject in Technical Round)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared OA via Python coding, but struggled in technical round when asked to write realloc safety checks in C and trace LRU page replacement.',
-        rounds: [
+        "trackLabel": "On-Campus Embedded Track (Post-Mortem — Reject in Technical Round)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared OA via Python coding, but struggled in technical round when asked to write realloc safety checks in C and trace LRU page replacement.",
+        "rounds": [
           {
-            name: 'Aptitude & C/Embedded MCQ Section',
-            duration: '45 mins',
-            summary:
-              'Passed Quant/LR and Verbal sections cleanly, scraping through basic C output questions.',
-            actualQuestions: [
-              'Identify storage duration of block-scope vs file-scope static variables.'
+            "name": "Aptitude & C/Embedded MCQ Section",
+            "duration": "45 mins",
+            "summary": "Passed Quant/LR and Verbal sections cleanly, scraping through basic C output questions.",
+            "actualQuestions": [
+              "Identify storage duration of block-scope vs file-scope static variables."
             ]
           },
           {
-            name: 'Online Coding Assessment',
-            duration: '45 mins',
-            summary:
-              'Solved coding problems using high-level Python string/list primitives.',
-            actualQuestions: [
-              'In-place swap and string compression.'
+            "name": "Online Coding Assessment",
+            "duration": "45 mins",
+            "summary": "Solved coding problems using high-level Python string/list primitives.",
+            "actualQuestions": [
+              "In-place swap and string compression."
             ]
           },
           {
-            name: 'Technical Interview (C & OS Gaps)',
-            duration: '35 mins',
-            summary:
-              'Wrote p = realloc(p, sz) leaking original pointer on failure, confused Belady’s anomaly with thrashing, and struggled with XOR swap aliasing bug.',
-            actualQuestions: [
-              'What happens when realloc fails if assigned back to the same pointer?',
-              'Why does XOR swap fail when indices are equal?',
-              'How does LRU avoid Belady’s anomaly?'
+            "name": "Technical Interview (C & OS Gaps)",
+            "duration": "35 mins",
+            "summary": "Wrote p = realloc(p, sz) leaking original pointer on failure, confused Belady’s anomaly with thrashing, and struggled with XOR swap aliasing bug.",
+            "actualQuestions": [
+              "What happens when realloc fails if assigned back to the same pointer?",
+              "Why does XOR swap fail when indices are equal?",
+              "How does LRU avoid Belady’s anomaly?"
             ]
           }
         ],
-        takeaways: [
-          'Always practice writing memory-safe C manually (NULL checks, temp realloc pointer, unsigned char casts).',
-          'Know exact definitions and causes of OS thrashing vs Belady’s anomaly vs internal fragmentation.',
-          'Be ready to justify every line of a bitwise or pointer trick against edge cases.'
+        "takeaways": [
+          "Always practice writing memory-safe C manually (NULL checks, temp realloc pointer, unsigned char casts).",
+          "Know exact definitions and causes of OS thrashing vs Belady’s anomaly vs internal fragmentation.",
+          "Be ready to justify every line of a bitwise or pointer trick against edge cases."
         ]
       }
     ]
   },
-  accenture: {
-    qa: [
+  "accenture": {
+    "qa": [
       {
-        topic: 'DSA & Linked List Manipulation',
-        difficulty: 'Medium-Hard',
-        title: 'Reversing Alternate K-Node Blocks in a Singly Linked List Without Extra Space',
-        prompt:
-          'Given the head of a singly linked list of up to 10^5 nodes and an integer K >= 1, reverse every alternate block of K nodes (reverse nodes 1..K, keep K+1..2K intact, reverse 2K+1..3K, and so on). If the final remaining tail in a reversed block has fewer than K nodes, still reverse it (and clarify how you parameterize strict-K vs partial-tail behavior). Achieve O(N) time and O(1) auxiliary space.',
-        whyAsked:
-          'Accenture AASE/PADA coding and tech interviews frequently test pointer re-wiring invariants on alternate K-group reversal.',
-        answerHtml:
-          '<p>Iterative block-by-block reversal with a sentinel dummy node avoids O(N/K) recursion stack overflow on 10^5-node lists.</p><pre><code>Node* reverseAlternateK(Node* head, int k) {\n    if (!head || k &lt;= 1) return head;\n    Node dummy(0, head);\n    Node* prevGroupTail = &amp;dummy;\n    Node* curr = head;\n    bool doReverse = true;\n\n    while (curr != nullptr) {\n        if (doReverse) {\n            Node* blockHead = curr;\n            Node* prev = nullptr;\n            int cnt = 0;\n            while (curr != nullptr &amp;&amp; cnt &lt; k) {\n                Node* nxt = curr-&gt;next;\n                curr-&gt;next = prev;\n                prev = curr;\n                curr = nxt;\n                cnt++;\n            }\n            prevGroupTail-&gt;next = prev;\n            blockHead-&gt;next = curr;\n            prevGroupTail = blockHead;\n        } else {\n            int cnt = 0;\n            while (curr != nullptr &amp;&amp; cnt &lt; k) {\n                prevGroupTail = curr;\n                curr = curr-&gt;next;\n                cnt++;\n            }\n        }\n        doReverse = !doReverse;\n    }\n    return dummy.next;\n}</code></pre><ul><li><strong>Complexity:</strong> Single linear pass <code>O(N)</code> time, <code>O(1)</code> space.</li><li><strong>Gotcha:</strong> Always confirm with the interviewer whether a trailing partial reversed segment (&lt; K nodes) should be reversed or left untouched; strict-K requires a pre-scan count check before entering the reversal loop.</li></ul>',
-        followUp:
-          'How do you adapt the loop if only complete groups of size K may be reversed, and how would you detect a corrupted cycle before starting?'
+        "topic": "Networking & HTTP/TLS Tracing",
+        "difficulty": "Hard",
+        "title": "End-to-End Trace of an HTTPS Checkout Request From Browser to Database Commit",
+        "prompt": "Trace every network, TLS, proxy, application, and database layer involved when a user submits an HTTPS POST /orders request in a browser until the Spring Boot backend commits to PostgreSQL. Identify where connection pooling, TLS termination, and Hibernate L1 caching sit.",
+        "whyAsked": "Accenture AASE/PADA technical interviews probe full-stack architectural fluency beyond isolated definitions.",
+        "answerHtml": "<p>A single user click traverses seven distinct state machines across the network and JVM stack.</p><ul><li><strong>1. DNS Resolution:</strong> Browser checks local cache -> OS resolver -> recursive DNS to map domain to Load Balancer VIP.</li><li><strong>2. TCP 3-Way Handshake:</strong> <code>SYN</code> -> <code>SYN-ACK</code> -> <code>ACK</code> establishes reliable byte stream (1 RTT).</li><li><strong>3. TLS 1.3 Handshake:</strong> ClientHello/ServerHello negotiate cipher suite, verify X.509 certificate chain against root CAs, and derive ephemeral ECDHE session keys (1 RTT).</li><li><strong>4. L7 Load Balancer / Reverse Proxy:</strong> Terminates TLS, inspects HTTP path/headers, injects <code>X-Forwarded-For</code> / <code>traceparent</code>, and forwards over a warm keep-alive pool to an app instance.</li><li><strong>5. Spring Boot Controller &amp; Filters:</strong> Security filter validates JWT/session -> <code>DispatcherServlet</code> routes to <code>@RestController</code> -> Jackson deserializes JSON -> <code>@Transactional</code> AOP proxy starts DB transaction.</li><li><strong>6. Hibernate L1 Cache &amp; HikariCP:</strong> Service borrows an existing TCP connection from HikariCP, queries/persists entities inside the transaction-scoped Persistence Context (L1 cache coalesces writes), flushes SQL at commit, and returns the connection to the pool.</li></ul>",
+        "followUp": "If the Load Balancer times out at 30 seconds while the Spring Boot DB transaction takes 35 seconds, what duplicate-order risk arises if the client retries?"
       },
       {
-        topic: 'DSA & Subarray Optimization',
-        difficulty: 'Medium-Hard',
-        title: 'Maximizing Subarray Average After Uniform Decrement Operations Under Prefix Constraints',
-        prompt:
-          'You are given an integer array A of length N (up to 10^5, values up to 10^9) and an integer K. In one operation you may decrement any element by 1 (up to M total operations allowed across the array) OR find the maximum-average contiguous subarray of length at least K. Derive the O(N log(MaxVal)) binary-search + prefix-minimum formulation for max-average subarray of length >= K.',
-        whyAsked:
-          'Tests whether candidates can transform fractional average constraints into a linear sliding-prefix check instead of brute-forcing O(N^2) subarrays.',
-        answerHtml:
-          '<p>Checking whether any subarray of length <code>&gt;= K</code> has average <code>&gt;= X</code> reduces cleanly to shifting every element by <code>-X</code> and checking for a nonnegative subarray sum of length <code>&gt;= K</code>.</p><ul><li><strong>Mathematical Reduction:</strong><pre><code>(A[l] + ... + A[r]) / (r - l + 1) &gt;= X\n&lt;=&gt; sum_{i=l..r} (A[i] - X) &gt;= 0</code></pre></li><li><strong>O(N) Feasibility Check:</strong> Compute prefix sums <code>P[i]</code> of <code>B[i] = A[i] - X</code>. As <code>r</code> moves from <code>K</code> to <code>N</code>, track <code>minPrefix = min(minPrefix, P[r - K])</code>. If <code>P[r] - minPrefix &gt;= 0</code> at any <code>r</code>, an average <code>&gt;= X</code> exists!</li><li><strong>Binary Search Precision:</strong> Binary search <code>X</code> in <code>[min(A), max(A)]</code> for ~60 iterations (achieving <code>1e-6</code> precision) in <code>O(N log(Range / eps))</code> time and <code>O(N)</code> space.</li><li><strong>Decrement Variant Insight:</strong> If minimizing operations to bring every length-K window average below threshold <code>T</code>, greedily decrement the rightmost element inside each violating window from left to right using a running sliding sum so each decrement covers maximum future windows.</li></ul>',
-        followUp:
-          'In the greedy window-decrement variant, how do you enforce non-negativity constraints (A[i] >= 0) when the rightmost element hits zero?'
+        "topic": "Java Internals & Collections",
+        "difficulty": "Medium-Hard",
+        "title": "HashMap Bucket Collisions, 0.75 Load-Factor Resizing, and Java 8 Red-Black Treeification",
+        "prompt": "Explain step-by-step what happens internally when inserting keys into a Java 8+ HashMap. Why is capacity always a power of 2, why is the default load factor 0.75, when does a collision bucket convert into a Red-Black Tree (8/64/6), and what fails silently if a mutable object is used as a HashMap key?",
+        "whyAsked": "HashMap internals remain the single highest-frequency Core Java depth filter across Accenture ASE/AASE panels.",
+        "answerHtml": "<p>Java <code>HashMap</code> balances O(1) expected access with O(log N) worst-case adversarial collision protection.</p><ul><li><strong>Power-of-2 Capacity &amp; Bit Perturbation:</strong> Bucket index is computed via <code>(n - 1) &amp; hash</code> (fast bitwise AND instead of modulo). Java perturbs hashes via <code>(h = key.hashCode()) ^ (h &gt;&gt;&gt; 16)</code> so high bits influence low-order bucket selection.</li><li><strong>Load Factor <code>0.75</code>:</strong> Balances Poisson collision probability (mean chain length &lt; 0.5) against memory waste; exceeding <code>capacity * 0.75</code> doubles capacity and splits each bucket cleanly into two deterministic buckets (<code>bit == 0</code> stays at <code>i</code>, <code>bit == 1</code> moves to <code>i + oldCap</code>).</li><li><strong>Java 8 Treeification Thresholds:</strong> When a single bucket reaches <strong>8 nodes</strong> AND total table capacity is <strong>&ge; 64</strong> (otherwise it resizes first), the linked list converts into a <strong>Red-Black Tree</strong> (<code>O(log K)</code> lookup instead of <code>O(K)</code>). When shrinkage drops below <strong>6 nodes</strong>, it untreeifies back to a linked list (hysteresis gap 8 vs 6 prevents thrashing).</li><li><strong>Mutable Key Trap:</strong> Mutating a field used in <code>hashCode()</code> after insertion leaves the entry stranded in the old bucket—<code>get()</code> searches the new hash bucket and returns <code>null</code> while the entry leaks in memory.</li></ul>",
+        "followUp": "Why does HashMap allow one null key whereas ConcurrentHashMap throws NullPointerException on null keys or values?"
       },
       {
-        topic: 'DSA & String Parsing',
-        difficulty: 'Medium',
-        title: 'Expanding Hash-Encoded Segments and Reversing Alternate Words In-Place',
-        prompt:
-          'Given a compressed command string where "#" followed by a digit d (1..9) repeats the immediately preceding character d additional times, AND an output requirement to reverse every alternate token separated by single spaces without regex splitting overhead, trace edge cases (leading "#", consecutive "##", trailing spaces) and implement in O(N) time.',
-        whyAsked:
-          'Accenture coding rounds frequently combine clean character state-machine parsing with edge-case resilience.',
-        answerHtml:
-          '<p>Model parsing as an explicit finite state machine rather than chained string replacements, which trigger O(N^2) reallocations.</p><ul><li><strong>Single-Pass Builder:</strong> Maintain a mutable <code>StringBuilder</code>/buffer. Keep track of <code>lastChar</code> and whether a character exists to repeat:<ul><li>If <code>s[i] == \'#\'</code> and <code>i + 1 &lt; n</code> and <code>isdigit(s[i+1])</code>: if <code>sb</code> is non-empty, append <code>lastChar</code> <code>(s[i+1] - \'0\')</code> times and advance <code>i += 1</code>; if <code>sb</code> is empty (leading <code>#</code>), reject or treat literally per spec.</li><li>Watch consecutive <code>#</code> like <code>a#2#3</code>: clarify whether <code>#3</code> repeats <code>a</code> or is literal.</li></ul></li><li><strong>Alternate Token Reversal:</strong> Maintain a word index counter while scanning space boundaries <code>[start, end)</code>. Reverse odd-indexed tokens in-place via two pointers inside the final char buffer, yielding strict <code>O(N)</code> time.</li></ul>',
-        followUp:
-          'What happens if repeat counts can be multi-digit numbers (e.g., <code>a#12</code>) and the output size could exceed memory bounds (zip-bomb protection)?'
+        "topic": "Java Runtime & String Memory",
+        "difficulty": "Medium",
+        "title": "String Pool Interning, Immutability Security, and StringBuilder Amortization",
+        "prompt": "Contrast String, StringBuilder, and StringBuffer in memory layout and thread safety. Trace why new String(\"abc\") == \"abc\" evaluates false while intern() changes it, and explain why concatenating strings inside a 10,000-iteration loop degrades to O(N^2) allocations.",
+        "whyAsked": "Tests JVM heap vs String Constant Pool mechanics and real-world allocation profiling.",
+        "answerHtml": "<p>Immutability makes <code>String</code> thread-safe and poolable, at the cost of allocation on mutation.</p><ul><li><strong>Heap vs String Constant Pool:</strong> The literal <code>\"abc\"</code> resolves to a unique reference in the heap-backed String Constant Pool. Calling <code>new String(\"abc\")</code> forces a distinct wrapper object on the regular heap, so <code>==</code> (reference equality) is <code>false</code>, whereas <code>.equals()</code> is <code>true</code>. Calling <code>.intern()</code> returns the pooled reference.</li><li><strong>Why Immutability Matters:</strong> Prevents security tampering (e.g., changing a validated file path or DB connection URL after validation checks) and caches <code>hashCode()</code> safely for <code>HashMap</code> keys.</li><li><strong>Loop Concatenation O(N^2) Trap:</strong> <code>s += item</code> inside a loop allocates a fresh backing byte array and copies all prior characters on every iteration. Using <code>StringBuilder</code> (unsynchronized, resizable buffer doubling capacity) achieves <strong>O(N) amortized</strong> time; <code>StringBuffer</code> adds coarse <code>synchronized</code> locks rarely needed for local buffers.</li></ul>",
+        "followUp": "Starting in Java 9 (Compact Strings), how did the JVM cut String memory footprint for ASCII text nearly in half?"
       },
       {
-        topic: 'Pseudocode & Pointer Tracing',
-        difficulty: 'Medium-Hard',
-        title: 'Tracing Bitwise Recursion, Short-Circuit Evaluation, and Pointer Aliasing Traps in Pseudocode',
-        prompt:
-          'Trace the exact return value and side effects of this Accenture-style pseudocode trap: Integer fun(Integer a, Integer b): if ((a & b) > 0 && (a = a ^ b) > 0) return fun(a >> 1, b - 1) + (a & 1); else return a + b;. Evaluate fun(6, 5) step-by-step and explain how short-circuiting alters state if a == 0.',
-        whyAsked:
-          'Round 1 Cognitive & Technical eliminates over half of applicants via tricky bitwise + recursion + mutation pseudocode traces.',
-        answerHtml:
-          '<p>Discipline in tracking parameter values frame-by-frame—especially inline assignment inside short-circuit conditions—prevents off-by-one guesses.</p><ul><li><strong>Call Trace for <code>fun(6, 5)</code>:</strong><ol><li><strong>Frame 1 (<code>a=6, b=5</code>):</strong> <code>6 &amp; 5 = 4 &gt; 0</code> (true). Evaluate RHS: <code>a = 6 ^ 5 = 3 &gt; 0</code> (true! Note <code>a</code> is now <code>3</code>). Calls <code>fun(3 &gt;&gt; 1, 5 - 1) = fun(1, 4)</code>, then adds <code>(3 &amp; 1) = 1</code>.</li><li><strong>Frame 2 (<code>a=1, b=4</code>):</strong> <code>1 &amp; 4 = 0 &gt; 0</code> (false!). <strong>Short-circuit triggers:</strong> RHS <code>(a = a ^ b)</code> does <em>NOT</em> execute! Enters <code>else</code> and returns <code>1 + 4 = 5</code>.</li><li><strong>Unwind to Frame 1:</strong> <code>5 + (3 &amp; 1) = 5 + 1 = 6</code>.</li></ol></li><li><strong>Critical Trap:</strong> Candidates often forget that <code>a</code> mutated to <code>3</code> inside the condition <em>before</em> computing <code>(a &amp; 1)</code> on the return expression, or erroneously execute <code>a = a ^ b</code> even when the LHS of <code>&amp;&amp;</code> is false.</li></ul>',
-        followUp:
-          'If the condition used bitwise <code>&amp;</code> instead of logical <code>&amp;&amp;</code> (in languages where integers coerce), why would Frame 2 behave completely differently?'
+        "topic": "OOP Design & Polymorphism",
+        "difficulty": "Medium-Hard",
+        "title": "Static vs Dynamic Dispatch, Abstract Class vs Interface, and Liskov Substitution Traps",
+        "prompt": "Distinguish compile-time overloading from runtime overriding when static, private, or final methods are involved. Contrast Abstract Classes vs Java 8+ Interfaces with default methods, and explain how a naive Square extends Rectangle design violates the Liskov Substitution Principle (LSP).",
+        "whyAsked": "Moves beyond memorizing the 4 OOP pillars into actual dispatch rules and SOLID design judgment.",
+        "answerHtml": "<p>Polymorphism only dispatches dynamically on non-private, non-static, non-final instance methods.</p><ul><li><strong>Static vs Dynamic Binding:</strong> Method <strong>overloading</strong> resolves at compile time from the declared reference type (not runtime object). <code>static</code>, <code>private</code>, and <code>final</code> methods cannot be overridden—declaring a matching <code>static</code> method in a subclass merely <em>hides</em> the parent method based on reference type.</li><li><strong>Abstract Class vs Interface:</strong> Abstract classes hold mutable instance state, constructors, and represent an <em>is-a</em> template; interfaces define a <em>can-do</em> capability contract supporting multiple inheritance. If two interfaces provide conflicting <code>default</code> methods, the implementing class must explicitly override and resolve via <code>InterfaceA.super.method()</code>.</li><li><strong>LSP Violation (<code>Square extends Rectangle</code>):</strong> Code expecting a <code>Rectangle</code> assumes <code>r.setWidth(5); r.setHeight(4); assert(r.area() == 20);</code>. A <code>Square</code> subclass that couples width and height breaks that postcondition (returning 16), proving inheritance should model behavioral substitutability, not naive geometry.</li></ul>",
+        "followUp": "When returning a subclass instance from an overridden method in Java, why is narrowing the return type (covariant return type) legal while widening thrown checked exceptions is rejected?"
       },
       {
-        topic: 'Java Runtime & Memory Internals',
-        difficulty: 'Medium',
-        title: 'String Immutability, String Pool Interning, and StringBuilder Buffer Resizing Cost',
-        prompt:
-          'In a high-throughput REST microservice generating 50,000 JSON audit payloads/sec, explain why string concatenation in a loop degrades both latency and GC pause times, contrast StringBuilder vs StringBuffer synchronization, and trace heap vs String Pool references for new String("abc").intern() == "abc".',
-        whyAsked:
-          'Accenture AASE/Java panels probe whether candidates understand JVM String Pool semantics and GC pressure beyond textbook definitions.',
-        answerHtml:
-          '<p>Because Java <code>String</code> objects are immutable, concatenating inside a loop of <code>N</code> iterations allocates <code>O(N)</code> intermediate arrays totaling <code>O(N^2)</code> bytes copied—flooding Eden space and triggering frequent Young GC pauses.</p><ul><li><strong><code>StringBuilder</code> vs <code>StringBuffer</code>:</strong> Both use a mutable backing array (<code>byte[]</code> compact strings since Java 9) resizing via <code>(oldCap * 2) + 2</code>. <code>StringBuffer</code> synchronizes every method on <code>this</code>, adding lock-acquisition overhead even when confined to one thread; <code>StringBuilder</code> is unsynchronized and always preferred for local builders (pre-size with <code>new StringBuilder(estimatedLen)</code> to avoid resize copies).</li><li><strong>String Pool &amp; <code>intern()</code> Trace:</strong><ul><li><code>String s1 = "abc";</code> points to the canonical instance in the String Pool (heap-backed since Java 7+).</li><li><code>String s2 = new String("abc");</code> allocates a distinct wrapper object on the regular heap sharing/copying the backing array, so <code>s1 == s2</code> is <code>false</code>.</li><li><code>s2.intern() == s1</code> returns <code>true</code> because <code>intern()</code> returns the canonical pooled reference.</li></ul></li></ul>',
-        followUp:
-          'Why did Java 8 remove PermGen and move the String Pool into the main heap, and when can calling <code>intern()</code> on dynamic user IDs hurt performance?'
+        "topic": "DBMS & SQL Internals",
+        "difficulty": "Medium-Hard",
+        "title": "B+ Tree Clustered vs Non-Clustered Indexes and the LEFT JOIN ON vs WHERE Trap",
+        "prompt": "Contrast Clustered vs Non-Clustered B+ Tree indexes on leaf-node contents, range-scan speed, and INSERT write amplification. Next, trace why moving a filter on the right table from ON to WHERE silently converts a LEFT JOIN into an INNER JOIN, and write the correct query.",
+        "whyAsked": "Accenture project/SQL interviews catch candidates who memorize JOIN syntax without understanding execution order.",
+        "answerHtml": "<p>Index physical layout governs query latency, while SQL logical clause order governs correctness.</p><ul><li><strong>Clustered vs Non-Clustered B+ Tree:</strong><ul><li><strong>Clustered Index:</strong> Leaf pages store the actual full data rows sorted by primary key (one per table). Range scans on PK are contiguous and fast, but random UUID inserts cause B+ Tree <strong>page splits</strong> and write amplification.</li><li><strong>Non-Clustered Index:</strong> Leaf pages store the indexed key plus a row pointer (or PK value in InnoDB). Covering queries avoid the extra <strong>key lookup</strong> back to the clustered table.</li></ul></li><li><strong><code>LEFT JOIN</code> <code>ON</code> vs <code>WHERE</code> Trap:</strong> SQL evaluates <code>JOIN ... ON</code> <em>before</em> <code>WHERE</code>. Filtering <code>WHERE orders.status = 'PAID'</code> discards every unmatched customer row whose <code>orders.status</code> was padded with <code>NULL</code>, turning it into an <code>INNER JOIN</code>!</li></ul><pre><code>-- Correct: preserve all customers even if they have zero PAID orders\nSELECT c.id, COUNT(o.id) AS paid_orders\nFROM customers c\nLEFT JOIN orders o\n  ON o.customer_id = c.id AND o.status = 'PAID'\nGROUP BY c.id;</code></pre>",
+        "followUp": "Why does a random UUIDv4 primary key degrade InnoDB insert throughput compared to time-ordered UUIDv7 or auto-increment BIGINT?"
       },
       {
-        topic: 'OOP Design & Polymorphism',
-        difficulty: 'Medium-Hard',
-        title: 'Static vs Dynamic Dispatch, Method Hiding, and Liskov Substitution Violations in OOP',
-        prompt:
-          'Consider a base class PaymentProcessor with a static method validate() and an instance method charge(double amt), extended by UpiProcessor overriding charge() and re-declaring static validate(). Predict what executes when called via PaymentProcessor ref = new UpiProcessor(); and explain how a naive Rectangle/Square inheritance hierarchy breaks Liskov Substitution Principle.',
-        whyAsked:
-          'Tests real polymorphic binding rules vs static compile-time dispatch and clean OOP architecture judgment.',
-        answerHtml:
-          '<p>Instance methods use runtime dynamic dispatch based on the actual object type, whereas <code>static</code> methods, <code>private</code> methods, and fields resolve at compile time via the reference type.</p><ul><li><strong>Dispatch Trace on <code>PaymentProcessor ref = new UpiProcessor();</code>:</strong><ul><li><code>ref.charge(500)</code> invokes <code>UpiProcessor.charge()</code> (dynamic vtable/invokevirtual lookup).</li><li><code>ref.validate()</code> invokes <code>PaymentProcessor.validate()</code>! Static methods are <strong>hidden</strong>, not overridden, because they belong to the class descriptor rather than the instance.</li></ul></li><li><strong>Rectangle vs Square LSP Violation:</strong> If <code>Square extends Rectangle</code> overrides <code>setWidth(w)</code> to mutate both width and height, any client holding a <code>Rectangle</code> reference asserting <code>r.setWidth(5); r.setHeight(4); assert r.area() == 20;</code> silently fails (getting 16). Prefer a shared immutable <code>Shape</code> interface instead of forcing behavioral coupling.</li></ul>',
-        followUp:
-          'In Java, what happens to covariant return types and checked exception signatures when overriding a parent method?'
+        "topic": "OS Internals & Concurrency",
+        "difficulty": "Medium-Hard",
+        "title": "Coffman Deadlock Conditions, Context-Switch Costs, and Virtual Memory Thrashing",
+        "prompt": "Explain what happens inside the CPU and MMU during a Process context switch vs a Thread context switch within the same process. Define Coffman's 4 deadlock conditions with a practical banking/resource fix, and diagnose Virtual Memory thrashing when working-set size exceeds RAM.",
+        "whyAsked": "Tests core OS mechanics that explain real application slowdowns under concurrency and memory pressure.",
+        "answerHtml": "<p>Understanding OS scheduling and memory isolation separates surface knowledge from systems engineering.</p><ul><li><strong>Process vs Thread Context Switch:</strong> Both save/restore CPU registers, program counter, and kernel stack. However, switching <strong>processes</strong> swaps the page-table base register (<code>CR3</code> on x86), flushing or invalidating <strong>TLB</strong> entries (unless tagged via PCID/ASID) and causing cold-cache misses. Threads share the same virtual address space and TLB mappings, making thread switches markedly cheaper.</li><li><strong>Coffman Deadlock Prevention:</strong> Mutual Exclusion, Hold-and-Wait, No Preemption, and Circular Wait. In concurrent fund transfers, sorting account IDs (<code>lock(min(a,b))</code> then <code>lock(max(a,b))</code>) breaks <strong>Circular Wait</strong> deterministically.</li><li><strong>Thrashing:</strong> When active processes' working sets exceed physical frames, the OS spends almost 100% of time swapping pages to/from disk instead of executing instructions (CPU utilization collapses while disk I/O spikes). Mitigated by Working-Set admission control (suspending jobs) or adding RAM.</li></ul>",
+        "followUp": "How does a Linux Zombie process differ from an Orphan process, and why can too many Zombies block new process creation?"
       },
       {
-        topic: 'SQL & Relational Database Design',
-        difficulty: 'Medium-Hard',
-        title: 'Join Filtering Placement (ON vs WHERE) and Preventing Orphan Integrity Breaks Across Normalized Tables',
-        prompt:
-          'You have Customers(cust_id PK, name, tier) and Orders(order_id PK, cust_id FK, amount, status). Write a query returning EVERY Gold-tier customer along with their count and sum of "COMPLETED" orders (showing 0 for Gold customers with no completed orders). Explain why putting o.status = \'COMPLETED\' in the WHERE clause silently converts your LEFT JOIN into an INNER JOIN.',
-        whyAsked:
-          'This exact ON-vs-WHERE outer join trap catches 70% of candidates in Accenture and consulting SQL rounds.',
-        answerHtml:
-          '<p>Filtering the nullable right-hand table inside <code>WHERE</code> discards unmatched <code>NULL</code>-padded rows produced by <code>LEFT JOIN</code>.</p><pre><code>SELECT c.cust_id, c.name,\n       COUNT(o.order_id) AS completed_count,\n       COALESCE(SUM(o.amount), 0) AS total_spend\nFROM Customers c\nLEFT JOIN Orders o\n  ON c.cust_id = o.cust_id\n AND o.status = \'COMPLETED\'\nWHERE c.tier = \'GOLD\'\nGROUP BY c.cust_id, c.name;</code></pre><ul><li><strong>Execution Order Trap:</strong> SQL evaluates <code>FROM</code> + <code>JOIN ... ON</code> before <code>WHERE</code>. If <code>o.status = \'COMPLETED\'</code> sits in <code>WHERE</code>, any Gold customer without completed orders gets <code>o.status = NULL</code> from the <code>LEFT JOIN</code>, which fails <code>NULL = \'COMPLETED\'</code> and vanishes!</li><li><strong>Aggregate Nuance:</strong> Use <code>COUNT(o.order_id)</code> rather than <code>COUNT(*)</code>; <code>COUNT(*)</code> counts the single <code>NULL</code>-padded row as <code>1</code> instead of <code>0</code>.</li></ul>',
-        followUp:
-          'How do <code>ON DELETE RESTRICT</code>, <code>ON DELETE CASCADE</code>, and soft-delete flags compare when archiving historical financial orders?'
+        "topic": "Runtime Tracing & Pointer Semantics",
+        "difficulty": "Medium-Hard",
+        "title": "Dissecting Pseudocode Aliasing, Bitwise XOR Swap Bugs, and Short-Circuit Traps",
+        "prompt": "Accenture Round 1 Cognitive/Technical MCQs heavily test tricky pseudocode traces. Trace the failure when an in-place XOR swap (a ^= b; b ^= a; a ^= b;) receives aliased pointers pointing to the same array element (arr[i] and arr[j] when i == j), and trace side effects of increment expressions inside && / || short-circuit chains.",
+        "whyAsked": "Pseudocode tracing in Accenture R1 eliminates candidates who skim loops without tracking aliasing and short-circuit evaluation.",
+        "answerHtml": "<p>Clever tricks without aliasing guards silently corrupt state in edge cases.</p><ul><li><strong>XOR Swap Self-Aliasing Bug:</strong> Suppose <code>swap(&amp;arr[i], &amp;arr[j])</code> executes with <code>i == j</code> (both pointers refer to the same memory cell holding <code>42</code>):<ol><li><code>*a ^= *b</code> sets <code>arr[i] = 42 ^ 42 = 0</code> (destroying the value in both aliases!).</li><li><code>*b ^= *a</code> executes <code>0 ^ 0 = 0</code>.</li><li><code>*a ^= *b</code> leaves <code>arr[i] = 0</code>—data permanently lost!</li></ol>Always guard <code>if (a == b) return;</code> or prefer a temporary variable (which modern compilers optimize into a register swap anyway).</li><li><strong>Short-Circuit Evaluation Trap:</strong> In <code>if (a++ &gt; 0 || ++b &gt; 5)</code>, if <code>a++ &gt; 0</code> evaluates <code>true</code>, <code>++b</code> is <strong>never executed</strong>—leaving <code>b</code> unchanged. Always read left-to-right and track exact evaluation before branching.</li></ul>",
+        "followUp": "In C/C++, why is writing arr[i] = i++; Undefined Behavior whereas in Java it has deterministic left-to-right evaluation?"
       },
       {
-        topic: 'Cloud & Application Security',
-        difficulty: 'Medium',
-        title: 'Defending Enterprise Login Pipelines Against Phishing, Credential Stuffing, and Key Compromise',
-        prompt:
-          'An Accenture enterprise client faces automated credential-stuffing bursts alongside targeted spear-phishing against SSO logins. Design a defense-in-depth authentication architecture covering TLS key exchange (asymmetric vs symmetric), phishing-resistant MFA (FIDO2/WebAuthn vs SMS OTP), and rate-limiting/device-risk signals.',
-        whyAsked:
-          'Accenture Cognitive/Technical MCQs and Tech interviews probe real-world cloud security tradeoffs beyond textbook definitions.',
-        answerHtml:
-          '<p>Modern enterprise auth combines cryptographic origin binding with adaptive abuse throttling.</p><ul><li><strong>Hybrid Cryptography in TLS:</strong> Asymmetric primitives (ECDHE / RSA / ECDSA) authenticate the server certificate and negotiate an ephemeral shared session key with Forward Secrecy; symmetric encryption (AES-GCM / ChaCha20-Poly1305) then encrypts bulk payload traffic orders of magnitude faster.</li><li><strong>Phishing Resistance (WebAuthn/FIDO2 vs SMS OTP):</strong> SMS OTP and TOTP codes can be relayed in real time by adversary-in-the-middle (AiTM) reverse-proxy phishing kits. WebAuthn binds cryptographic assertions directly to the browser’s verified <code>origin</code> domain—making cross-domain phishing replays mathematically invalid.</li><li><strong>Credential Stuffing Controls:</strong> Hash stored passwords with Argon2id (never bare SHA-256), enforce leaky-bucket rate limits per IP + account + ASN, check breached-password bloom filters at login, and require step-up MFA on anomalous impossible-travel logins.</li></ul>',
-        followUp:
-          'Why does ECDHE provide Perfect Forward Secrecy whereas static RSA key transport does not?'
+        "topic": "Cloud & Application Security",
+        "difficulty": "Medium-Hard",
+        "title": "TLS Hybrid Cryptography, Stateless JWT Revocation Tradeoffs, and CSRF Defense",
+        "prompt": "Explain why HTTPS combines asymmetric (RSA/ECDHE) and symmetric (AES-GCM) cryptography instead of encrypting payloads directly with RSA. Contrast stateless JWTs vs opaque server-side sessions when immediate user logout/revocation is required, and explain how SameSite cookies + anti-CSRF tokens stop cross-site attacks.",
+        "whyAsked": "Accenture cloud/security assessments test practical authentication and transport security reasoning.",
+        "answerHtml": "<p>Modern web security pairs asymmetric key exchange with fast symmetric bulk encryption and explicit state boundaries.</p><ul><li><strong>Hybrid TLS Encryption:</strong> Asymmetric crypto (RSA/ECDH) is ~100–1000x slower than symmetric AES-GCM and restricted by block size. TLS uses asymmetric signatures/ECDH purely to authenticate the server and agree on a shared ephemeral key, then encrypts all HTTP traffic using fast hardware-accelerated <strong>AES-GCM</strong> (providing both confidentiality and integrity).</li><li><strong>Stateless JWT Revocation Dilemma:</strong> Pure stateless JWTs cannot be invalidated before <code>exp</code> without breaking statelessness. Production workarounds include short-lived access tokens (5–15 min) paired with revocable database-backed Refresh Tokens, or a Redis JTI denylist for emergency logouts.</li><li><strong>CSRF Defense:</strong> Browsers automatically attach cookies on cross-origin form/fetch requests. Setting <code>SameSite=Lax/Strict</code> plus requiring a custom header or synchronizer CSRF token ensures forged third-party sites cannot trigger state-changing mutations.</li></ul>",
+        "followUp": "Why is storing a JWT in browser localStorage vulnerable to XSS while storing it in an HttpOnly cookie shifts the risk surface toward CSRF?"
       },
       {
-        topic: 'DSA & Physics/Simulation Coding',
-        difficulty: 'Medium',
-        title: 'Exact Rebound Height Simulation vs Geometric Series Precision and Cycle Termination',
-        prompt:
-          'A ball dropped from height H (floating point, up to 10^9) bounces back to fraction r * H (0 < r < 1) per rebound. Count rebounds until height drops strictly below threshold eps, and also compute total vertical distance traveled in O(1) vs simulation. Compare floating-point drift when r = 0.3 across 10,000 steps.',
-        whyAsked:
-          'Rebound height / physical bounce problems appear frequently in Accenture coding slots, testing boundary inequalities and floating-point accuracy.',
-        answerHtml:
-          '<p>Closed-form logarithms/geometric sums prevent both <code>O(N)</code> simulation timeouts when <code>r -&gt; 1</code> and iterative floating-point drift.</p><ul><li><strong>Closed-Form Total Distance (Infinite Limit vs Finite):</strong><ul><li>Total infinite distance: <code>H + 2 * H * r / (1 - r) = H * (1 + r) / (1 - r)</code>.</li><li>Number of bounces while <code>H * r^k &gt;= eps</code>: take logs carefully—<code>k = floor(log(eps / H) / log(r))</code>, verifying boundary step <code>k</code> and <code>k + 1</code> against IEEE-754 rounding error.</li></ul></li><li><strong>Simulation Gotcha:</strong> If looping iteratively, guard <code>r &gt;= 1.0</code> or <code>eps &lt;= 0.0</code> to avoid infinite loops, and watch IEEE-754 subnormal underflow where repeated multiplication by <code>0.3</code> drifts by several ULPs compared to <code>H * pow(r, k)</code>.</li></ul>',
-        followUp:
-          'If restitution factor <code>r</code> degrades by 5% after each bounce (<code>r_i = r_0 * 0.95^i</code>), why is a capped iterative loop with double precision required?'
+        "topic": "System Design & Delivery Triage",
+        "difficulty": "Medium-Hard",
+        "title": "Eliminating 10x Traffic Bottlenecks in a Capstone Web App (Pools, Sync APIs, Idempotency)",
+        "prompt": "Your final-year full-stack project works cleanly for 10 users, but collapses at 10x concurrent traffic with 504 timeouts and duplicate records. Walk through how you audit DB connection pools, synchronous third-party email/PDF calls, and missing idempotency keys to harden the architecture.",
+        "whyAsked": "Accenture interviewers probe your capstone project to verify whether you understand production failure modes.",
+        "answerHtml": "<p>Most student projects fail under modest concurrency because synchronous slow I/O ties up finite threads and DB connections.</p><ul><li><strong>1. Decouple Slow External I/O:</strong> Calling an SMTP server or PDF generator synchronously inside a REST handler holds an HTTP worker thread and often an open DB transaction for seconds. Move slow work onto an <strong>async message queue</strong> (RabbitMQ/SQS) returning <code>202 Accepted</code> immediately.</li><li><strong>2. Size DB Connection Pools &amp; Timeouts:</strong> An unbounded pool thrashes PostgreSQL context switches; an undersized pool starves requests. Configure HikariCP bounds (e.g., <code>2 * CPU_cores + spindles</code>) with explicit <code>connectionTimeout</code> and statement timeouts so slow queries fail fast instead of cascading.</li><li><strong>3. Add Idempotency Keys:</strong> Client retries on timeouts cause duplicate orders/charges. Require a client-generated UUID <code>Idempotency-Key</code> backed by a DB unique constraint so retries safely return the original outcome.</li></ul>",
+        "followUp": "How do you decide which read endpoints belong in Redis cache-aside vs hitting PostgreSQL read replicas directly?"
       },
       {
-        topic: 'System Design & Project Architecture',
-        difficulty: 'Medium-Hard',
-        title: 'Diagnosing N+1 Query Bottlenecks and Securing Stateless JWT Microservices in Capstone Projects',
-        prompt:
-          'Walk through a full-stack web or cloud capstone project on your resume. Suppose an enterprise client adopts it for 20,000 concurrent employees: identify the top two database/API bottlenecks (such as ORM N+1 queries or missing pagination/caching) and explain how you handle JWT token revocation on immediate employee offboarding.',
-        whyAsked:
-          'Accenture combined interviews routinely dissect final-year projects to verify genuine authorship and production scaling awareness.',
-        answerHtml:
-          '<p>Interviewers look for concrete bottleneck diagnosis rather than vague claims of "adding microservices."</p><ul><li><strong>ORM N+1 Elimination &amp; Cursor Pagination:</strong> Fetching 100 orders and lazily loading customer profiles triggers 101 round-trips. Fix via explicit <code>JOIN FETCH</code> / batch <code>IN</code> loading, add composite covering indexes on filter+sort columns, and switch deep <code>OFFSET</code> pagination to keyset (<code>WHERE id &gt; last_seen_id LIMIT 50</code>) to avoid scanning discarded rows.</li><li><strong>Immediate JWT Revocation Trade-off:</strong> Pure stateless JWTs cannot be revoked before expiry. Use short-lived Access Tokens (5–10 mins) paired with Redis-backed Refresh Tokens (deleted instantly on offboarding), OR maintain a lightweight Redis revocation/version-stamp set checked only for privileged/sensitive endpoints.</li><li><strong>Caching Guardrail:</strong> Place read-heavy catalog queries behind Redis with bounded TTL + jitter to prevent simultaneous cache-expiration stampedes.</li></ul>',
-        followUp:
-          'How do you keep a Redis cache consistent with PostgreSQL updates without introducing dual-write race conditions?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "Reversing Alternate K-Node Segments in a Singly Linked List in O(1) Auxiliary Space",
+        "prompt": "Given the head of a singly linked list and an integer K, reverse the first K nodes, skip the next K nodes, reverse the next K nodes, and continue alternating until the end (if fewer than K remain in a reversed segment, reverse them). Achieve O(N) time and O(1) iterative auxiliary space without recursion stack overflow.",
+        "whyAsked": "A classic Accenture Coding Round pointer-manipulation problem testing clean invariant maintenance across segment boundaries.",
+        "answerHtml": "<p>Iterative pointer rewiring with a dummy sentinel node avoids <code>O(N/K)</code> recursion stack usage and cleanly tracks segment boundaries.</p><ul><li><strong>Algorithmic Invariant:</strong><ol><li>Attach <code>dummy.next = head</code>; maintain <code>prevTail = dummy</code>, <code>curr = head</code>, and boolean <code>shouldReverse = true</code>.</li><li>If <code>shouldReverse</code>: reverse up to <code>K</code> nodes starting at <code>curr</code> (saving <code>segHead = curr</code>, which becomes the segment tail after reversal). Link <code>prevTail.next = revHead</code>, <code>segHead.next = nextNode</code>, and advance <code>prevTail = segHead</code>.</li><li>Else (skip segment): advance <code>curr</code> and <code>prevTail</code> forward up to <code>K</code> steps without reversing.</li><li>Toggle <code>shouldReverse = !shouldReverse</code> and repeat until <code>curr == null</code>.</li></ol></li><li><strong>Complexity:</strong> <code>O(N)</code> single pass (each node visited at most twice) and <code>O(1)</code> auxiliary space.</li></ul>",
+        "followUp": "How does the boundary condition change if a trailing partial segment of size < K must NOT be reversed?"
       },
       {
-        topic: 'Database Normalization & Transactions',
-        difficulty: 'Medium-Hard',
-        title: 'Resolving Update Anomalies from 1NF to 3NF/BCNF and Choosing Isolation Levels',
-        prompt:
-          'Given an unnormalized project allocation table (EmpID, EmpName, DeptID, DeptHead, ProjectID, ProjectHours, SkillsList), decompose it cleanly up to 3NF/BCNF showing exact primary/foreign keys and functional dependencies. Then explain a Lost Update anomaly under Read Committed isolation and fix it via optimistic locking.',
-        whyAsked:
-          'Checks applied database modeling rather than memorized slogans about 1NF/2NF/3NF.',
-        answerHtml:
-          '<p>Each normal form eliminates a specific class of redundant dependency that causes insert, update, or delete anomalies.</p><ul><li><strong>Stepwise Decomposition:</strong><ul><li><strong>1NF:</strong> Split multi-valued <code>SkillsList</code> into a separate atomic table <code>EmployeeSkill(EmpID, Skill)</code>.</li><li><strong>2NF (Eliminate Partial Dependencies on Composite Key <code>(EmpID, ProjectID)</code>):</strong> Move <code>EmpName, DeptID, DeptHead</code> into <code>Employee(EmpID PK, EmpName, DeptID FK)</code>, leaving <code>Allocation(EmpID FK, ProjectID FK, ProjectHours)</code>.</li><li><strong>3NF (Eliminate Transitive Dependency <code>EmpID -&gt; DeptID -&gt; DeptHead</code>):</strong> Extract <code>Department(DeptID PK, DeptHead)</code> so updating a Department Head touches 1 row instead of 10,000 employee rows.</li></ul></li><li><strong>Lost Update &amp; Optimistic Locking:</strong> Under <code>READ COMMITTED</code>, two concurrent managers reading <code>ProjectHours = 10</code> and writing <code>10 + 5</code> and <code>10 + 2</code> overwrite each other to <code>12</code> instead of <code>17</code>. Add a <code>version</code> column and execute <code>UPDATE Allocation SET hours = ?, version = version + 1 WHERE emp_id = ? AND proj_id = ? AND version = ?</code>, retrying on <code>0 rows affected</code>.</li></ul>',
-        followUp:
-          'Give a concrete schema example that satisfies 3NF yet still violates Boyce-Codd Normal Form (BCNF).'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium",
+        "title": "Fixed-Window Subarray Average Thresholding & Prefix-Sum Optimization",
+        "prompt": "Given an array of N integers (N <= 10^5) and thresholds K and T, count all contiguous subarrays of length K whose average is >= T, and contrast how the approach changes if subarray length is arbitrary (>= 1) with negative numbers.",
+        "whyAsked": "Accenture R2 coding frequently tests avoiding O(N*K) nested loops via sliding window and prefix sums.",
+        "answerHtml": "<p>Fixed-size average checks reduce cleanly to integer sum comparisons without floating-point precision errors.</p><ul><li><strong>Fixed Length <code>K</code> (Sliding Window):</strong> Multiply target by <code>K</code> using 64-bit integer arithmetic (<code>targetSum = (long)T * K</code>) to eliminate floating-point rounding bugs. Maintain a running window sum across indices <code>[i - K + 1 .. i]</code>: add <code>arr[i]</code>, subtract <code>arr[i - K]</code>, and increment count whenever <code>winSum &gt;= targetSum</code>. Complexity: <strong>O(N) time, O(1) space</strong>.</li><li><strong>Variable Length with Negatives:</strong> Sliding window breaks when elements can be negative because expanding/shrinking loses monotonicity. Transform <code>b[i] = arr[i] - T</code> so the condition becomes subarray sum <code>&gt;= 0</code>, then count prefix-sum pairs <code>P[j] - P[i] &gt;= 0</code> (<code>P[j] &gt;= P[i]</code>) in <strong>O(N log N)</strong> using Merge-Sort inversion/order counting or Fenwick Tree.</li></ul>",
+        "followUp": "Why is checking winSum / (double)K >= T dangerous compared to comparing 64-bit integer products?"
       },
       {
-        topic: 'Behavioral & Consulting Delivery',
-        difficulty: 'Medium',
-        title: 'Handling Scope Creep and Production Outage Triage During a Client Sprint Demo',
-        prompt:
-          'Two hours before a scheduled client sprint demo, a configuration push breaks staging authentication, and simultaneously the client stakeholder asks to squeeze three unestimated UI filters into the current release. Walk through your exact prioritization, communication, and remediation steps.',
-        whyAsked:
-          'Accenture evaluates calm delivery ownership, structured stakeholder negotiation, and adherence to change-control discipline.',
-        answerHtml:
-          '<p>Stabilizing the live release path always takes precedence over unplanned feature additions.</p><ul><li><strong>1. Incident Stabilization (First 30 mins):</strong> Immediately roll back the suspect configuration commit rather than hot-patching blindly in staging; verify auth health checks via automated smoke tests, then perform post-demo root-cause analysis on the diff.</li><li><strong>2. Fact-Based Stakeholder Communication:</strong> Inform the engagement lead and client transparently before the demo if any degraded scope remains, presenting a working baseline environment rather than risking a live failure.</li><li><strong>3. Managing Scope Creep:</strong> Acknowledge the value of the three new filters, document them as formal backlog items with QA/regression estimates, and offer a concrete trade-off (either schedule them cleanly in Sprint N+1 or swap out lower-priority Sprint N stories) so delivery quality stays protected.</li></ul>',
-        followUp:
-          'If the client insists the demo cannot proceed without the broken feature, how do you present a safe fallback without misrepresenting completion status?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium",
+        "title": "Single-Pass Stack & Two-Pointer Parsing for Encoded Hash-Repeat Strings",
+        "prompt": "Given a command string containing lowercase letters and # characters (where # triggers reversing or repeating the accumulated segment depending on the variant), process the string in O(N) time without triggering O(N^2) immutable string reallocations.",
+        "whyAsked": "Accenture string-manipulation prompts target quadratic string-concatenation pitfalls under large inputs.",
+        "answerHtml": "<p>Using a mutable <code>StringBuilder</code>/<code>deque</code> prevents quadratic copying when manipulating segments.</p><ul><li><strong>Reversal / Segment Expansion Pattern:</strong><ul><li>Maintain a mutable <code>Deque&lt;Character&gt;</code> plus a boolean <code>reversed</code> flag! Instead of physically reversing the entire buffer in <code>O(N)</code> every time a reversal marker appears (which degrades to <code>O(N^2)</code> on alternating markers), simply flip <code>reversed = !reversed</code> in <code>O(1)</code>.</li><li>Append normal characters to the <strong>back</strong> if <code>!reversed</code>, or to the <strong>front</strong> if <code>reversed</code>.</li><li>At the end, iterate forward or backward once depending on the final state of <code>reversed</code>.</li></ul></li><li><strong>Complexity:</strong> Strict <code>O(N)</code> time and <code>O(N)</code> space, avoiding every worst-case quadratic trap.</li></ul>",
+        "followUp": "How do you adapt the deque trick if only a localized K-character suffix needs reversing rather than the entire accumulated string?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Advanced Associate Software Engineer (AASE Track)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Four-stage funnel: Cognitive/Technical MCQ round (heavy pseudocode & cloud security), 45-minute 2-question coding round, automated Communication Assessment, and a 35-minute combined Tech + HR interview focused heavily on project architecture and SQL.',
-        rounds: [
+        "trackLabel": "On-Campus Advanced Associate Software Engineer (AASE Track)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Four-stage funnel: Cognitive/Technical MCQ round (heavy pseudocode & cloud security), 45-minute 2-question coding round, automated Communication Assessment, and a 35-minute combined Tech + HR interview focused heavily on project architecture and SQL.",
+        "rounds": [
           {
-            name: 'R1 — Cognitive & Technical Assessment',
-            duration: '90 mins',
-            summary:
-              'Cleared Verbal, Abstract Reasoning, MS Office/Cloud Security MCQs, and tricky bitwise/recursion pseudocode traces.',
-            actualQuestions: [
-              'Trace short-circuited bitwise assignment inside recursive pseudocode.',
-              'Identify symmetric vs asymmetric TLS cipher roles and phishing mitigation.'
+            "name": "R1 — Cognitive & Technical Assessment",
+            "duration": "90 mins",
+            "summary": "Cleared Verbal, Abstract Reasoning, MS Office/Cloud Security MCQs, and tricky bitwise/recursion pseudocode traces.",
+            "actualQuestions": [
+              "Trace short-circuited bitwise assignment inside recursive pseudocode.",
+              "Identify symmetric vs asymmetric TLS cipher roles and phishing mitigation."
             ]
           },
           {
-            name: 'R2 — Coding Assessment',
-            duration: '45 mins',
-            summary:
-              'Solved both coding questions cleanly in Java within 30 minutes, unlocking automatic progression to Communication round.',
-            actualQuestions: [
-              'Reverse alternate K nodes in a singly linked list.',
-              'Expand #-encoded repeated characters and reverse alternate words.'
+            "name": "R2 — Coding Assessment",
+            "duration": "45 mins",
+            "summary": "Solved both coding questions cleanly in Java within 30 minutes, unlocking automatic progression to Communication round.",
+            "actualQuestions": [
+              "Reverse alternate K nodes in a singly linked list.",
+              "Expand #-encoded repeated characters and reverse alternate words."
             ]
           },
           {
-            name: 'R3 — Automated Communication Test',
-            duration: '30 mins',
-            summary:
-              'Read-aloud sentences, repeat-back audio prompts, story retelling, and 45-second open speaking in a quiet headset setup.',
-            actualQuestions: [
-              'Retell a 4-sentence workplace scenario clearly without long pauses.'
+            "name": "R3 — Automated Communication Test",
+            "duration": "30 mins",
+            "summary": "Read-aloud sentences, repeat-back audio prompts, story retelling, and 45-second open speaking in a quiet headset setup.",
+            "actualQuestions": [
+              "Retell a 4-sentence workplace scenario clearly without long pauses."
             ]
           },
           {
-            name: 'R4 — Combined Technical + HR Interview',
-            duration: '35 mins',
-            summary:
-              'Probed final-year project database schema, ON-vs-WHERE LEFT JOIN traps, String vs StringBuilder, and company/CEO awareness.',
-            actualQuestions: [
-              'Why does filtering the right table in WHERE break a LEFT JOIN?',
-              'How would you scale your capstone project auth layer for 20,000 users?'
+            "name": "R4 — Combined Technical + HR Interview",
+            "duration": "35 mins",
+            "summary": "Probed final-year project database schema, ON-vs-WHERE LEFT JOIN traps, String vs StringBuilder, and company/CEO awareness.",
+            "actualQuestions": [
+              "Why does filtering the right table in WHERE break a LEFT JOIN?",
+              "How would you scale your capstone project auth layer for 20,000 users?"
             ]
           }
         ],
-        takeaways: [
-          'Do not underestimate the Automated Communication round—use a noise-canceling mic in a dead-quiet room and speak at a steady, natural pace.',
-          'Practice Accenture pseudocode bitwise/short-circuit traps; they are the #1 eliminator in Round 1.',
-          'Prepare a 3-minute architectural walkthrough of your top resume project covering DB schema, bottlenecks, and security.'
+        "takeaways": [
+          "Do not underestimate the Automated Communication round—use a noise-canceling mic in a dead-quiet room and speak at a steady, natural pace.",
+          "Practice Accenture pseudocode bitwise/short-circuit traps; they are the #1 eliminator in Round 1.",
+          "Prepare a 3-minute architectural walkthrough of your top resume project covering DB schema, bottlenecks, and security."
         ]
       },
       {
-        trackLabel: 'Off-Campus Packaged App Development Associate (PADA)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Medium',
-        verdict: 'Offer Extended',
-        overview:
-          'Virtually proctored drive emphasizing Java/OOP fundamentals, SQL normalization, and clear business communication for enterprise ERP/Cloud delivery pods.',
-        rounds: [
+        "trackLabel": "Off-Campus Packaged App Development Associate (PADA)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Medium",
+        "verdict": "Offer Extended",
+        "overview": "Virtually proctored drive emphasizing Java/OOP fundamentals, SQL normalization, and clear business communication for enterprise ERP/Cloud delivery pods.",
+        "rounds": [
           {
-            name: 'Cognitive, Tech & Coding Funnel',
-            duration: '135 mins',
-            summary:
-              'Passed MCQ cutoff and solved 1.5/2 coding tasks (full rebound height simulation + partial subarray optimization).',
-            actualQuestions: [
-              'Compute rebound bounces and total vertical distance below threshold eps.'
+            "name": "Cognitive, Tech & Coding Funnel",
+            "duration": "135 mins",
+            "summary": "Passed MCQ cutoff and solved 1.5/2 coding tasks (full rebound height simulation + partial subarray optimization).",
+            "actualQuestions": [
+              "Compute rebound bounces and total vertical distance below threshold eps."
             ]
           },
           {
-            name: 'Communication Screening',
-            duration: '30 mins',
-            summary:
-              'Scored well on pronunciation clarity, grammar correction, and spontaneous topic response.',
-            actualQuestions: [
-              'Speak 45 seconds on adapting to unfamiliar technology stacks quickly.'
+            "name": "Communication Screening",
+            "duration": "30 mins",
+            "summary": "Scored well on pronunciation clarity, grammar correction, and spontaneous topic response.",
+            "actualQuestions": [
+              "Speak 45 seconds on adapting to unfamiliar technology stacks quickly."
             ]
           },
           {
-            name: 'Tech + HR Panel',
-            duration: '30 mins',
-            summary:
-              'Tested OOP method hiding vs overriding, 1NF-3NF decomposition, and shift/relocation flexibility.',
-            actualQuestions: [
-              'Contrast static method hiding vs runtime polymorphism in Java.',
-              'Normalize an employee-project allocation table up to 3NF.'
+            "name": "Tech + HR Panel",
+            "duration": "30 mins",
+            "summary": "Tested OOP method hiding vs overriding, 1NF-3NF decomposition, and shift/relocation flexibility.",
+            "actualQuestions": [
+              "Contrast static method hiding vs runtime polymorphism in Java.",
+              "Normalize an employee-project allocation table up to 3NF."
             ]
           }
         ],
-        takeaways: [
-          'Even for PADA roles, solving at least 1.5–2 coding problems cleanly differentiates your profile for faster interview scheduling.',
-          'Keep OOP examples concrete (PaymentProcessor, Liskov bounds) instead of reciting textbook animal/vehicle analogies.',
-          'Know Accenture’s core service pillars (Cloud, Security, Strategy & Consulting, Technology) and leadership accurately.'
+        "takeaways": [
+          "Even for PADA roles, solving at least 1.5–2 coding problems cleanly differentiates your profile for faster interview scheduling.",
+          "Keep OOP examples concrete (PaymentProcessor, Liskov bounds) instead of reciting textbook animal/vehicle analogies.",
+          "Know Accenture’s core service pillars (Cloud, Security, Strategy & Consulting, Technology) and leadership accurately."
         ]
       },
       {
-        trackLabel: 'On-Campus ASE/AASE Track (Post-Mortem — Reject in Final Interview)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared OA and Communication test cleanly, but faltered in the combined interview when unable to explain own resume project’s SQL queries and giving inconsistent answers on String interning and team conflict.',
-        rounds: [
+        "trackLabel": "On-Campus ASE/AASE Track (Post-Mortem — Reject in Final Interview)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared OA and Communication test cleanly, but faltered in the combined interview when unable to explain own resume project’s SQL queries and giving inconsistent answers on String interning and team conflict.",
+        "rounds": [
           {
-            name: 'R1 & R2 — Cognitive, Technical & Coding',
-            duration: '135 mins',
-            summary:
-              'Cleared Cognitive/Pseudocode MCQs and solved 2/2 coding tasks within 35 minutes.',
-            actualQuestions: [
-              'Maximum average subarray of length >= K.'
+            "name": "R1 & R2 — Cognitive, Technical & Coding",
+            "duration": "135 mins",
+            "summary": "Cleared Cognitive/Pseudocode MCQs and solved 2/2 coding tasks within 35 minutes.",
+            "actualQuestions": [
+              "Maximum average subarray of length >= K."
             ]
           },
           {
-            name: 'R3 — Automated Communication Test',
-            duration: '30 mins',
-            summary:
-              'Completed read-aloud, repeat-back, and story-retelling prompts cleanly.',
-            actualQuestions: [
-              'Speak 45 seconds on managing competing project deadlines.'
+            "name": "R3 — Automated Communication Test",
+            "duration": "30 mins",
+            "summary": "Completed read-aloud, repeat-back, and story-retelling prompts cleanly.",
+            "actualQuestions": [
+              "Speak 45 seconds on managing competing project deadlines."
             ]
           },
           {
-            name: 'R4 — Combined Tech + HR Interview (Gap Area)',
-            duration: '30 mins',
-            summary:
-              'Used MongoDB in project yet could not explain why NoSQL was picked over SQL, missed COUNT(*) vs COUNT(col) NULL handling in LEFT JOIN, and gave a defensive answer on sprint scope creep.',
-            actualQuestions: [
-              'Why did your project use NoSQL instead of a relational DB?',
-              'What happens to COUNT(*) vs COUNT(order_id) on unmatched LEFT JOIN rows?'
+            "name": "R4 — Combined Tech + HR Interview (Gap Area)",
+            "duration": "30 mins",
+            "summary": "Used MongoDB in project yet could not explain why NoSQL was picked over SQL, missed COUNT(*) vs COUNT(col) NULL handling in LEFT JOIN, and gave a defensive answer on sprint scope creep.",
+            "actualQuestions": [
+              "Why did your project use NoSQL instead of a relational DB?",
+              "What happens to COUNT(*) vs COUNT(order_id) on unmatched LEFT JOIN rows?"
             ]
           }
         ],
-        takeaways: [
-          'Every technology listed on your resume (database, auth, framework) invites "Why this over alternative X?"—prepare crisp trade-offs.',
-          'Review SQL NULL semantics across JOINs and aggregates before the interview.',
-          'Practice calm, collaborative STAR responses for client scope creep and debugging failures.'
+        "takeaways": [
+          "Every technology listed on your resume (database, auth, framework) invites \"Why this over alternative X?\"—prepare crisp trade-offs.",
+          "Review SQL NULL semantics across JOINs and aggregates before the interview.",
+          "Practice calm, collaborative STAR responses for client scope creep and debugging failures."
         ]
       }
     ]
   },
-
-  deloitte: {
-    qa: [
+  "deloitte": {
+    "qa": [
       {
-        topic: 'SQL Window Functions & Ranking',
-        difficulty: 'Medium-Hard',
-        title: 'Department-Wise Nth Highest Salary Without Subquery Fan-Out or Tie Errors',
-        prompt:
-          'Given Employee(emp_id, name, dept_id, salary) and Department(dept_id, dept_name), write a single ANSI SQL query returning the top 3 distinct salary earners per department (handling salary ties accurately so two tied 2nd-highest earners do not skip rank 3, and excluding departments with zero employees unless requested). Contrast ROW_NUMBER(), RANK(), and DENSE_RANK().',
-        whyAsked:
-          'Deloitte NLA interviews test SQL ranking accuracy and NULL/tie awareness on multi-table enterprise schemas.',
-        answerHtml:
-          '<p><code>DENSE_RANK()</code> preserves consecutive ranks across salary ties, ensuring "Nth highest distinct salary" works predictably.</p><pre><code>WITH RankedSalaries AS (\n    SELECT d.dept_name,\n           e.emp_id,\n           e.name,\n           e.salary,\n           DENSE_RANK() OVER (\n               PARTITION BY e.dept_id\n               ORDER BY e.salary DESC\n           ) AS sal_rank\n    FROM Employee e\n    INNER JOIN Department d ON e.dept_id = d.dept_id\n)\nSELECT dept_name, emp_id, name, salary, sal_rank\nFROM RankedSalaries\nWHERE sal_rank &lt;= 3\nORDER BY dept_name, sal_rank, emp_id;</code></pre><ul><li><strong>Window Comparison (Salaries: 100, 100, 90, 80):</strong><ul><li><code>ROW_NUMBER()</code>: <code>1, 2, 3, 4</code> (arbitrarily breaks ties; misses <code>80</code> if filtering <code>&lt;= 3</code>!).</li><li><code>RANK()</code>: <code>1, 1, 3, 4</code> (skips rank 2; misses <code>80</code>!).</li><li><code>DENSE_RANK()</code>: <code>1, 1, 2, 3</code> (returns all earners across the top 3 distinct tiers).</li></ul></li><li><strong>Performance Tip:</strong> Create a composite index on <code>Employee(dept_id, salary DESC)</code> so the engine can scan pre-ordered partitions without a massive external filesort.</li></ul>',
-        followUp:
-          'How would you rewrite this cleanly to return ONLY the exact Nth highest salary per department while gracefully returning NULL for departments having fewer than N distinct salaries?'
+        "topic": "ORM & System Scaling",
+        "difficulty": "Hard",
+        "title": "Diagnosing and Eliminating Hibernate N+1 Query Explosion Under a 10x Traffic Spike",
+        "prompt": "Deloitte's signature capstone stress-test asks: \"If traffic jumps 10x tomorrow, where does your app break?\" Suppose your Spring Boot / JPA endpoint loads 100 orders and serializes each order.getItems() (lazy-loaded @OneToMany). Trace the exact SQL explosion, HikariCP pool starvation, and three production fixes.",
+        "whyAsked": "Deloitte NLA interviewers evaluate whether you understand ORM internals and real production bottlenecks beyond toy CRUD.",
+        "answerHtml": "<p>Lazy-loaded ORM collections inside serialization loops turn a single endpoint into a database denial-of-service vector.</p><ul><li><strong>Failure Cascade Trace:</strong><ol><li>Initial query executes <code>SELECT * FROM orders LIMIT 100</code> (<strong>1 query</strong>).</li><li>Jackson serializer invokes <code>order.getItems()</code> for each of the 100 orders, triggering <strong>100 synchronous round-trip queries</strong> (<code>N + 1 = 101 queries</code> per HTTP request).</li><li>At 10x traffic (say 500 RPS), the DB receives <strong>50,500 queries/sec</strong>, saturating HikariCP connections and causing cascading 504 timeouts across unrelated endpoints.</li></ol></li><li><strong>Production Fixes:</strong><ul><li><strong><code>JOIN FETCH</code> / <code>@EntityGraph</code>:</strong> Fetch parent and child rows in 1 SQL join (caution: avoid Cartesian explosion across multiple collections simultaneously, and never mix <code>JOIN FETCH</code> on collections with DB pagination without sub-ID selection).</li><li><strong><code>@BatchSize(size = 50)</code>:</strong> Reduces <code>N</code> queries into <code>ceil(N/50)</code> <code>IN (...)</code> queries safely alongside pagination.</li><li><strong>DTO Projection + Redis Cache-Aside:</strong> Query only needed columns directly into immutable DTOs and cache hot read responses with TTL jitter.</li></ul></li></ul>",
+        "followUp": "Why does combining JOIN FETCH on a @OneToMany collection with Spring Data Pageable trigger an in-memory HHH90003004 pagination warning and OOM risk?"
       },
       {
-        topic: 'DSA & O(1)-Space Array Manipulation',
-        difficulty: 'Medium',
-        title: 'Overflow-Safe Missing Element Detection and Order-Preserving Zero Compaction',
-        prompt:
-          'Solve both in O(N) time and O(1) space: (1) An array of size N-1 holds distinct integers from 1..N (up to N = 10^9 conceptually via stream, or N = 10^6 in memory); find the missing number without risking integer overflow. (2) Move all zeros in an array to the end while preserving the exact relative order of all non-zero elements and minimizing array writes.',
-        whyAsked:
-          'Deloitte NLA coding evaluates clean in-place invariants, overflow prevention, and write-minimization optimization.',
-        answerHtml:
-          '<p>Avoid naive summation on large <code>N</code> and avoid swapping zeros unnecessarily when write count matters.</p><ul><li><strong>1. Missing Number via XOR (Zero Overflow):</strong> Sum formula <code>N*(N+1)/2</code> overflows 32-bit signed ints once <code>N &gt; 65,535</code>. XORing all indices <code>1..N</code> with all array elements cancels every present pair (<code>x ^ x = 0</code>), leaving the missing integer in <code>O(N)</code> time and <code>O(1)</code> space with zero overflow risk.</li><li><strong>2. Write-Optimal Zero Compaction:</strong></li></ul><pre><code>void moveZerosMinimalWrites(int nums[], int n) {\n    int write = 0;\n    for (int read = 0; read &lt; n; ++read) {\n        if (nums[read] != 0) {\n            if (read != write) {\n                nums[write] = nums[read];\n                nums[read] = 0;\n            }\n            ++write;\n        }\n    }\n}</code></pre><ul><li><strong>Why Guard <code>if (read != write)</code>:</strong> When leading elements are already non-zero, skipping self-assignment avoids redundant memory writes—a subtle optimization interviewers love seeing.</li></ul>',
-        followUp:
-          'If TWO distinct numbers are missing from <code>1..N</code> instead of one, how can you still recover both in O(N) time and O(1) space using XOR bit-splitting?'
+        "topic": "DBMS & SQL Window Analytics",
+        "difficulty": "Medium-Hard",
+        "title": "Department-Wise Nth Highest Salary via DENSE_RANK and Execution-Order Traps",
+        "prompt": "Write a single SQL query returning the 2nd highest distinct salary per department (handling ties cleanly and excluding departments with < 2 distinct salaries). Contrast ROW_NUMBER(), RANK(), and DENSE_RANK(), and explain why SQL rejects referencing a window-function alias directly inside the WHERE clause.",
+        "whyAsked": "Window functions and SQL logical query execution order are staple Deloitte NLA technical checks.",
+        "answerHtml": "<p>Logical SQL execution runs <code>FROM/JOIN -&gt; WHERE -&gt; GROUP BY -&gt; HAVING -&gt; WINDOW -&gt; SELECT -&gt; ORDER BY</code>, which is why window aliases cannot appear in <code>WHERE</code>.</p><pre><code>WITH RankedSalaries AS (\n    SELECT\n        dept_id,\n        emp_name,\n        salary,\n        DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rnk\n    FROM employees\n)\nSELECT dept_id, emp_name, salary\nFROM RankedSalaries\nWHERE rnk = 2;</code></pre><ul><li><strong>Function Contrast (salaries <code>[100, 100, 90]</code>):</strong><ul><li><code>ROW_NUMBER()</code>: <code>1, 2, 3</code> (arbitrary tie-breaking—returns <code>100</code> as 2nd highest!).</li><li><code>RANK()</code>: <code>1, 1, 3</code> (skips rank <code>2</code>, returning zero rows for <code>rnk = 2</code>!).</li><li><code>DENSE_RANK()</code>: <code>1, 1, 2</code> (preserves contiguous dense ranks—correctly returns <code>90</code>).</li></ul></li><li><strong>Performance Note:</strong> Indexing <code>(dept_id, salary DESC)</code> eliminates expensive external disk sorts inside the window operator.</li></ul>",
+        "followUp": "How does a correlated subquery (WHERE 1 = (SELECT COUNT(DISTINCT e2.salary)...)) degrade asymptotically vs DENSE_RANK() on 1 million rows?"
       },
       {
-        topic: 'DSA & String Optimization',
-        difficulty: 'Medium-Hard',
-        title: 'Grouping Anagrams and Removing Duplicates Across Large Streaming Inputs',
-        prompt:
-          'Given an array of M strings (total characters up to 10^6, lowercase ASCII or full Unicode), group all anagrams together without O(M * L log L) per-string sorting overhead. Then discuss how to deduplicate an unsorted stream of 10^8 user IDs when RAM is capped at 1 GB.',
-        whyAsked:
-          'Bridges Deloitte NLA string fundamentals with real enterprise data-engineering memory constraints.',
-        answerHtml:
-          '<p>Replace character sorting with frequency-signature hashing, and transition to external/probabilistic structures at 10^8 scale.</p><ul><li><strong>O(M * L) Anagram Grouping:</strong> For lowercase ASCII, count 26 character frequencies per word and build a canonical delimiter key (e.g., <code>"2#0#1#..."</code>) or polynomial rolling hash over the 26 counts. Use that key in a HashMap to collect groups in linear time relative to total characters. (For Unicode, fall back to sorting codepoints or frequency TreeMap).</li><li><strong>10^8 Stream Deduplication Under 1 GB RAM:</strong><ul><li>10^8 64-bit IDs alone consume ~800 MB raw—hash-table object overhead would explode past 1 GB (OOM).</li><li><strong>Exact Approaches:</strong> External Merge-Sort on disk chunks (sort chunks in 500 MB RAM, k-way merge skipping equal adjacent IDs), OR hash-partition the stream into 16 disk buckets by <code>hash(id) % 16</code> so each bucket fits comfortably inside an in-memory HashSet.</li><li><strong>Approximate Approach:</strong> If slight false-positive drop is tolerable, a Bloom Filter uses ~120 MB for 10^8 items at 1% FP rate.</li></ul></li></ul>',
-        followUp:
-          'Why is a HashSet of <code>java.lang.Long</code> objects roughly 4x larger in JVM memory than a primitive <code>long[]</code> array?'
+        "topic": "DBMS Internals & Isolation Levels",
+        "difficulty": "Hard",
+        "title": "SQL Isolation Levels, Dirty/Phantom Reads, MVCC Snapshots, and DELETE vs TRUNCATE",
+        "prompt": "Map Dirty Reads, Non-Repeatable Reads, and Phantom Reads across READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ, and SERIALIZABLE. Explain how PostgreSQL/InnoDB MVCC serves consistent reads without blocking writers, and contrast DELETE vs TRUNCATE on transaction logs, triggers, and rollback behavior.",
+        "whyAsked": "Tests core relational database ACID mechanics required for enterprise consulting engagements.",
+        "answerHtml": "<p>Isolation levels trade concurrency overhead against read consistency anomalies.</p><ul><li><strong>Anomaly Matrix:</strong><ul><li><code>READ UNCOMMITTED</code>: Allows Dirty, Non-Repeatable, and Phantom reads.</li><li><code>READ COMMITTED</code> (PostgreSQL/Oracle default): Prevents Dirty Reads; each statement sees a fresh committed snapshot, so Non-Repeatable and Phantom reads can still occur.</li><li><code>REPEATABLE READ</code> (MySQL InnoDB default): Transaction-wide MVCC snapshot prevents Non-Repeatable Reads (and InnoDB Next-Key locks prevent Phantoms on locking reads, while PostgreSQL Snapshot Isolation also avoids Phantoms except write-skew).</li><li><code>SERIALIZABLE</code>: Eliminates all anomalies (including Write Skew) via Serializable Snapshot Isolation (SSI) or 2PL range locks.</li></ul></li><li><strong>MVCC Mechanics:</strong> Writers create row versions tagged with transaction IDs instead of overwriting in place; readers check visibility against their snapshot ID without acquiring shared read locks, so <strong>readers never block writers and writers never block readers</strong>.</li><li><strong><code>DELETE</code> vs <code>TRUNCATE</code>:</strong> <code>DELETE</code> (DML) logs every removed row in undo/redo logs, fires row triggers, and preserves identity counters; <code>TRUNCATE</code> (DDL) deallocates whole data pages with minimal logging, resets auto-increment, cannot target subsets via <code>WHERE</code>, and acquires a schema-level table lock.</li></ul>",
+        "followUp": "Give a concrete business example of a Write Skew anomaly under Snapshot Isolation (Repeatable Read) and how SELECT ... FOR UPDATE or SERIALIZABLE prevents it."
       },
       {
-        topic: 'System Architecture & Scaling Stress-Test',
-        difficulty: 'Hard',
-        title: 'Diagnosing a 10x Traffic Spike Across API Connection Pools, Database Locks, and Read Replicas',
-        prompt:
-          'Walk through the backend architecture of your primary project. Suppose tomorrow a marketing campaign spikes concurrent traffic 10x (from 200 RPS to 2,000 RPS): identify the first three components that will cascade into failure (DB connection pool exhaustion, slow queries, unthrottled retries) and design an actionable remediation roadmap.',
-        whyAsked:
-          'Deloitte panelists explicitly ask the "10x traffic bottleneck" stress-test to separate candidates who built real systems from copy-paste tutorials.',
-        answerHtml:
-          '<p>Under a 10x surge, systems rarely fail uniformly—the database connection pool saturates first, causing upstream thread exhaustion and retry storms.</p><ul><li><strong>1. Connection Pool Exhaustion:</strong> Every app instance opening 50 connections across 20 autoscaled pods creates 1,000 active DB connections, thrashing PostgreSQL context switching and exhausting <code>max_connections</code>. <strong>Fix:</strong> Introduce PgBouncer (transaction pooling), cap pool sizes conservatively (<code>~2 * CPU_cores + spindle</code>), and enforce strict statement timeouts.</li><li><strong>2. Read Contention &amp; Slow Joins:</strong> Heavy dashboard queries lock buffers. <strong>Fix:</strong> Route read-only endpoints to Read Replicas, cache hot aggregations in Redis (cache-aside with jittered TTL), and eliminate unindexed full-table scans via <code>EXPLAIN ANALYZE</code>.</li><li><strong>3. Synchronous Downstream Blocking &amp; Retry Storms:</strong> Slow email/PDF/payment webhooks hold HTTP worker threads hostage while clients furiously retry. <strong>Fix:</strong> Offload non-critical side effects to a durable message queue (SQS/RabbitMQ/Kafka), enforce circuit breakers + timeouts, and return <code>429 Too Many Requests</code> with rate limiting at the API gateway.</li></ul>',
-        followUp:
-          'If you introduce Read Replicas, how do you prevent a user from updating their profile and immediately seeing stale data on the next page refresh (Read-Your-Own-Writes consistency)?'
+        "topic": "Java & C++ Memory Internals",
+        "difficulty": "Medium-Hard",
+        "title": "C++ vtable Dispatch & Virtual Destructors vs Java Generational Garbage Collection",
+        "prompt": "Explain how C++ implements runtime polymorphism via vptr/vtable and why deleting a derived object through a non-virtual Base* leaks resources. Contrast deterministic RAII destruction in C++ with Java generational garbage collection (Eden, Survivor, Old Gen) and why Java still needs try-with-resources.",
+        "whyAsked": "Deloitte interviews cross-examine OOP memory models in whichever primary language appears on your resume.",
+        "answerHtml": "<p>C++ binds cleanup deterministically to lexical scope; Java decouples memory reclamation from external resource release.</p><ul><li><strong>C++ <code>vptr</code>/<code>vtable</code> &amp; Destructor Leak:</strong> Every polymorphic class holds a hidden <code>vptr</code> pointing to its class's <code>vtable</code> of virtual function addresses. If <code>~Base()</code> is non-virtual, <code>delete basePtr</code> dispatches statically to <code>~Base()</code> only—skipping <code>~Derived()</code> and leaking derived sockets/buffers. Declaring <code>virtual ~Base()</code> routes destruction through the <code>vtable</code> from Derived up to Base.</li><li><strong>Java Generational GC:</strong> Most objects die young (weak generational hypothesis). New objects allocate quickly in <strong>Eden</strong> via bump-the-pointer TLABs; minor GC copies survivors across <strong>S0/S1</strong> and promotes long-lived objects to <strong>Old Gen</strong> (reclaimed by G1/ZGC).</li><li><strong>Why Java Needs <code>try-with-resources</code>:</strong> GC only tracks heap RAM and runs unpredictably—never promptly closing DB connections or file descriptors. <code>AutoCloseable</code> inside <code>try-with-resources</code> emits deterministic bytecode <code>finally</code> cleanup without waiting for GC.</li></ul>",
+        "followUp": "Why does implementing finalize() in Java hurt GC throughput and risk object resurrection bugs compared to Cleaner or try-with-resources?"
       },
       {
-        topic: 'OOP & Language Internals',
-        difficulty: 'Medium-Hard',
-        title: 'Interface vs Abstract Class Design Tradeoffs and C++ Virtual Destructor Memory Leaks',
-        prompt:
-          'Compare Abstract Classes and Interfaces in modern Java/C# (considering default methods, constructors, and state fields). Then explain the exact memory-corruption / leak bug that occurs in C++ when deleting a Derived object through a Base* pointer whose destructor is non-virtual, and contrast this with JVM Garbage Collection.',
-        whyAsked:
-          'Deloitte NLA interviewers frequently probe both Java/C# enterprise OOP design and C++ resource cleanup mechanics.',
-        answerHtml:
-          '<p>Choose <strong>Interfaces</strong> to define behavioral contracts across unrelated types, and <strong>Abstract Classes</strong> to share protected state, constructor invariants, and template-method skeletons across tightly coupled subtypes.</p><ul><li><strong>Structural Distinctions:</strong> Abstract classes hold mutable instance fields, constructors, and access modifiers (<code>protected</code>/package); Interfaces support multiple inheritance of type without diamond state ambiguity (even with Java 8+ <code>default</code> methods, conflicts must be explicitly disambiguated in the implementing class).</li><li><strong>C++ Non-Virtual Destructor Bug:</strong><pre><code>class Base { public: ~Base() {} }; // Non-virtual!\nclass Derived : public Base { int* buf = new int[1000]; public: ~Derived() { delete[] buf; } };\nBase* ptr = new Derived();\ndelete ptr; // Undefined Behavior: only ~Base() runs, buf leaks!</code></pre>Without <code>virtual ~Base()</code>, the compiler performs static binding on <code>Base*</code> and skips <code>~Derived()</code> completely.</li><li><strong>Java GC Contrast:</strong> JVM GC reclaims unreachable object graphs by memory allocation headers rather than static pointer types, though native OS handles (files, sockets) still require explicit <code>try-with-resources</code> (<code>AutoCloseable</code>) determinism.</li></ul>',
-        followUp:
-          'In Java, if a class implements two interfaces that both define an identical <code>default void log()</code> method, how does the compiler resolve it?'
+        "topic": "OOP & SOLID Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "Applying Strategy & Dependency Inversion Patterns to Refactor Brittle Pricing Chains",
+        "prompt": "Contrast Abstract Class vs Interface and Overload vs Override dispatch, then refactor an enterprise tax/discount calculator that uses a 400-line if-else chain across 12 client regions using SOLID principles (Open/Closed + Strategy + Dependency Inversion).",
+        "whyAsked": "Checks whether candidates can translate abstract OOP buzzwords into clean maintainable enterprise Java/C#.",
+        "answerHtml": "<p>Extensibility requires isolating volatile business rules behind stable abstractions.</p><ul><li><strong>Overload vs Override:</strong> Overloading varies parameter lists in the same scope (static compile-time resolution); overriding replaces an inherited signature in a subclass (dynamic runtime dispatch).</li><li><strong>Refactoring the 400-Line Chain:</strong><ol><li>Define a <code>TaxStrategy</code> interface (<code>BigDecimal calculate(OrderCtx ctx)</code>) instead of branching on region strings.</li><li>Implement isolated classes (<code>IndiaGstStrategy</code>, <code>EuVatStrategy</code>) registered in a Spring/DI <code>Map&lt;RegionCode, TaxStrategy&gt;</code>.</li><li>The checkout service depends solely on the <code>TaxStrategy</code> abstraction (<strong>Dependency Inversion</strong>). Adding a 13th region requires zero edits to core checkout logic (<strong>Open/Closed Principle</strong>).</li></ol></li></ul>",
+        "followUp": "Why should financial amounts in enterprise Java/SQL never use float or double, using BigDecimal / NUMERIC instead?"
       },
       {
-        topic: 'DBMS Keys, Constraints & DML/DDL',
-        difficulty: 'Medium',
-        title: 'Primary Key vs Unique Key NULL Semantics and DELETE vs TRUNCATE Rollback Mechanics',
-        prompt:
-          'Compare PRIMARY KEY vs UNIQUE KEY across NULL handling (specifically how PostgreSQL, MySQL InnoDB, and Oracle treat multiple NULLs in a UNIQUE column) and clustered index storage. Then contrast DELETE, TRUNCATE, and DROP across write-ahead logging, identity sequence reset, triggers, and transaction rollback.',
-        whyAsked:
-          'Tests precision in enterprise RDBMS behavior rather than hand-wavy textbook comparisons.',
-        answerHtml:
-          '<p>Understanding physical index layout and transaction log overhead determines safe data-maintenance scripts in production.</p><ul><li><strong>PRIMARY KEY vs UNIQUE KEY:</strong><ul><li>A table has at most one <code>PRIMARY KEY</code> (no <code>NULL</code>s allowed; in MySQL InnoDB and SQL Server, it defaults to the <strong>clustered index</strong> storing row data directly in leaf B+Tree pages).</li><li>A table can have multiple <code>UNIQUE</code> constraints (secondary non-clustered indexes). Per SQL standard, <code>NULL != NULL</code>, so PostgreSQL and MySQL allow <strong>multiple NULL rows</strong> in a <code>UNIQUE</code> column (though SQL Server treats two NULLs as a duplicate unless filtered, and PostgreSQL 15+ adds <code>NULLS NOT DISTINCT</code>).</li></ul></li><li><strong>DELETE vs TRUNCATE vs DROP:</strong><ul><li><code>DELETE</code> (DML): Row-by-row deletion, fires <code>ON DELETE</code> triggers, logs every row in undo/WAL (slow on 10M rows), does not reset auto-increment, fully rollbackable.</li><li><code>TRUNCATE</code> (DDL): Deallocates entire data pages/extents in minimal log entries, bypasses row triggers, resets identity seeds. In PostgreSQL/SQL Server it can roll back inside an explicit transaction; in MySQL/Oracle DDL causes an <strong>implicit commit</strong>!</li><li><code>DROP</code> (DDL): Removes schema definition, indexes, grants, and data completely.</li></ul></li></ul>',
-        followUp:
-          'Why can <code>TRUNCATE TABLE</code> fail on a table referenced by an active Foreign Key even when the child table is completely empty?'
+        "topic": "Networking & HTTP/TLS Lifecycle",
+        "difficulty": "Medium-Hard",
+        "title": "Dissecting HTTPS Request Latency Breakdown and HTTP/2 Head-of-Line Blocking",
+        "prompt": "A client dashboard experiences 1.8s Time-to-First-Byte on mobile networks. Walk through the exact handshake overhead of DNS + TCP + TLS 1.3 (1-RTT vs 0-RTT), explain TCP Slow Start, and contrast HTTP/1.1 connection limits against HTTP/2 multiplexing and HTTP/3 QUIC.",
+        "whyAsked": "Tests core networking depth when diagnosing real enterprise web performance issues.",
+        "answerHtml": "<p>Perceived latency is dominated by round-trip handshake chains and transport head-of-line stalls.</p><ul><li><strong>Connection Setup Overhead:</strong> Uncached DNS lookup (1+ RTT) + TCP 3-way handshake (1 RTT) + TLS 1.3 handshake (1 RTT; TLS 1.2 took 2 RTT). TLS 1.3 0-RTT resumes prior sessions immediately, though replayable GETs only—never mutating POSTs!</li><li><strong>TCP Slow Start:</strong> New TCP connections begin with a small congestion window (typically IW10 = ~14 KB), taking multiple RTTs to ramp bandwidth for large payloads.</li><li><strong>HTTP/1.1 vs HTTP/2 vs HTTP/3:</strong> HTTP/1.1 opens ~6 parallel TCP connections per origin to avoid serial stalls. <strong>HTTP/2</strong> multiplexes many streams over <em>one</em> TCP connection, eliminating application HoL blocking—yet a single dropped packet stalls <em>every</em> HTTP/2 stream at the TCP kernel layer! <strong>HTTP/3 (QUIC over UDP)</strong> gives independent per-stream recovery and merges transport+TLS setup into 1 RTT.</li></ul>",
+        "followUp": "Why does enabling HTTP Keep-Alive dramatically cut CPU usage on backend TLS/reverse-proxy tiers?"
       },
       {
-        topic: 'SQL Joins & Aggregation Traps',
-        difficulty: 'Medium-Hard',
-        title: 'Diagnosing Multiplicative Row Fan-Out in Multi-Table Joins and Filtering Aggregates with HAVING',
-        prompt:
-          'Suppose Customer has 1 row, Orders has 3 rows for that customer, and Payments has 2 rows for that customer (linked only by cust_id, not order_id). What happens if an analyst runs SELECT SUM(o.amount), SUM(p.amount) FROM Customer c JOIN Orders o ON c.id = o.cust_id JOIN Payments p ON c.id = p.cust_id? Explain the Cartesian fan-out bug and fix it cleanly.',
-        whyAsked:
-          'Join fan-out (double counting) is one of the costliest real consulting analytics bugs Deloitte tests.',
-        answerHtml:
-          '<p>Joining two independent 1-to-many child tables to the same parent creates a <strong>multiplicative cross-product</strong> (<code>3 x 2 = 6</code> rows) before aggregation!</p><ul><li><strong>The Silent Corruption:</strong> Each Order amount gets counted <strong>2x</strong> (once per Payment row) and each Payment amount gets counted <strong>3x</strong> (once per Order row)—inflating financial reports with zero SQL errors!</li><li><strong>Clean Remediation (Pre-Aggregate Before Joining):</strong></li></ul><pre><code>WITH OrderTotals AS (\n    SELECT cust_id, SUM(amount) AS total_ordered\n    FROM Orders\n    GROUP BY cust_id\n),\nPaymentTotals AS (\n    SELECT cust_id, SUM(amount) AS total_paid\n    FROM Payments\n    GROUP BY cust_id\n)\nSELECT c.id, c.name,\n       COALESCE(o.total_ordered, 0) AS total_ordered,\n       COALESCE(p.total_paid, 0) AS total_paid\nFROM Customer c\nLEFT JOIN OrderTotals o ON c.id = o.cust_id\nLEFT JOIN PaymentTotals p ON c.id = p.cust_id\nHAVING COALESCE(o.total_ordered, 0) &gt; COALESCE(p.total_paid, 0);</code></pre><p>Pre-aggregating ensures a 1-to-1 cardinality before joining back to <code>Customer</code>.</p>',
-        followUp:
-          'When is it strictly better to filter a condition in <code>WHERE</code> versus <code>HAVING</code> when both appear valid?'
+        "topic": "OS Internals & Virtual Memory",
+        "difficulty": "Medium",
+        "title": "Demand Paging, Page-Fault Cost, and Mutex vs Semaphore Ownership Invariants",
+        "prompt": "Trace how the OS kernel handles a virtual memory page fault when an application touches newly mmap-ed memory, distinguish thrashing from normal swapping, and explain why unlocking a Mutex from a different thread than the one that acquired it breaks ownership invariants.",
+        "whyAsked": "Reinforces clean OS fundamentals expected in Deloitte technical screening.",
+        "answerHtml": "<p>Virtual memory decouples address reservation from physical RAM commitment via hardware page-table traps.</p><ul><li><strong>Page Fault Sequence:</strong> CPU MMU finds PTE invalid -> raises trap to kernel -> kernel checks VMA permissions (if invalid, raises <code>SIGSEGV</code>) -> allocates/loads physical frame (zero-fill or disk read) -> updates PTE &amp; TLB -> restarts faulting instruction transparently.</li><li><strong>Thrashing vs Normal Paging:</strong> Occasional cold-page loading is normal; thrashing happens when the active working set exceeds RAM so frames evicted are immediately needed again, dropping useful CPU work near zero.</li><li><strong>Mutex Ownership vs Semaphore:</strong> A Mutex enforces thread ownership (supports priority inheritance and recursive/owner checks—unlocking from another thread is UB/error); a Semaphore is a signaling counter intentionally allowing Producer thread A to signal Consumer thread B.</li></ul>",
+        "followUp": "What is Copy-on-Write (CoW) during Unix fork(), and why does Redis BGSAVE rely on it?"
       },
       {
-        topic: 'DSA & Binary Search / Optimization',
-        difficulty: 'Medium-Hard',
-        title: 'Detecting Duplicate Records in a Read-Only Immutable Array Using Cycle Finding',
-        prompt:
-          'An array of length N + 1 contains integers strictly in the range [1, N]. Prove why at least one duplicate must exist, and find a duplicate value WITHOUT modifying the input array and using strictly O(1) extra space (no hash set, no sorting, no bitset). Analyze worst-case runtime.',
-        whyAsked:
-          'Combines mathematical Pigeonhole reasoning with Floyd’s linked-list cycle mapping inside a static array.',
-        answerHtml:
-          '<p>By the <strong>Pigeonhole Principle</strong>, placing <code>N + 1</code> values into <code>N</code> distinct slots guarantees at least one repeated value. Treating <code>arr[i]</code> as a <code>next</code> pointer turns the array into a functional graph with a cycle.</p><ul><li><strong>Why Index 0 Starts Outside the Cycle:</strong> Because all array values lie in <code>[1, N]</code>, no index ever points back to index <code>0</code>! Thus starting at index <code>0</code> guarantees we walk along a tail into a cycle whose entry node is pointed to by at least two distinct indices—meaning the entry index value itself is a duplicate.</li><li><strong>Floyd’s Two-Phase Algorithm:</strong><pre><code>int findDuplicate(const int* nums, int n) {\n    int slow = nums[0], fast = nums[0];\n    do {\n        slow = nums[slow];\n        fast = nums[nums[fast]];\n    } while (slow != fast);\n    slow = nums[0];\n    while (slow != fast) {\n        slow = nums[slow];\n        fast = nums[fast];\n    }\n    return slow;\n}</code></pre></li><li><strong>Complexity:</strong> <code>O(N)</code> time and <code>O(1)</code> space without mutating the read-only buffer.</li></ul>',
-        followUp:
-          'How could you solve the same problem using Binary Search on the value range <code>[1, N]</code>, and what is its time-space tradeoff vs Floyd?'
+        "topic": "Cloud, APIs & Security Hygiene",
+        "difficulty": "Medium-Hard",
+        "title": "Idempotent REST Payments, Token-Bucket Rate Limiting, and SQL Injection Prevention",
+        "prompt": "Design a payment-confirmation REST API safe against double-clicks and network retries using Idempotency Keys, compare Token Bucket vs Fixed-Window rate limiting against burst boundary spikes, and explain at the SQL parser level why Prepared Statements neutralize SQL Injection.",
+        "whyAsked": "Deloitte cloud consulting teams expect secure-by-default API design instincts.",
+        "answerHtml": "<p>Reliable APIs enforce atomic state invariants across retries, bursts, and untrusted inputs.</p><ul><li><strong>Idempotent <code>POST /payments</code>:</strong> Client sends <code>Idempotency-Key: uuid</code>. Server inserts key into an <code>idempotency_records</code> table with a <code>UNIQUE</code> constraint inside the payment transaction (or Redis lock + stored response). Duplicate retries catch the unique conflict and replay the saved <code>200 OK</code> response instead of charging twice.</li><li><strong>Token Bucket vs Fixed Window:</strong> Fixed Windows allow 2x burst traffic across minute boundaries (e.g., 100 requests at 00:59 + 100 at 01:00). <strong>Token Bucket</strong> refills tokens smoothly at rate <code>r</code> up to capacity <code>b</code>, enforcing sustained averages while permitting bounded short bursts.</li><li><strong>Prepared Statements (AST Separation):</strong> The DB compiles the SQL syntax tree with placeholders (<code>?</code>) <em>before</em> binding parameter values—treating user strings strictly as scalar literals, never executable SQL tokens.</li></ul>",
+        "followUp": "Why can Prepared Statements still fail to stop SQL Injection if table/column names for ORDER BY must be interpolated dynamically?"
       },
       {
-        topic: 'OOP Design & Solid Principles',
-        difficulty: 'Medium',
-        title: 'Overloading Resolution Ambiguities vs Overriding Runtime Exceptions in Enterprise Java',
-        prompt:
-          'Predict the compilation/runtime outcome of calling obj.process(null) when a class overloads void process(Object o), void process(String s), and void process(Integer i). Explain Java’s "most specific type" resolution rule and why overloading across unrelated sibling types triggers a compile-time ambiguity error.',
-        whyAsked:
-          'Deloitte NLA Java MCQs and live interviews love compile-time overloading traps.',
-        answerHtml:
-          '<p>Overload resolution happens entirely at <strong>compile time</strong> based on static argument types, choosing the <em>most specific</em> applicable signature in the inheritance hierarchy.</p><ul><li><strong>Ambiguity Trace:</strong><ul><li>With only <code>process(Object)</code> and <code>process(String)</code>: <code>String</code> is strictly a subtype of <code>Object</code>, so <code>process(null)</code> deterministically binds to <code>process(String)</code>.</li><li>Adding <code>process(Integer)</code>: Both <code>String</code> and <code>Integer</code> are equally specific subtypes of <code>Object</code>, with neither extending the other! Calling <code>obj.process(null)</code> fails compilation with <code>reference to process is ambiguous</code> unless explicitly cast via <code>(String) null</code>.</li></ul></li><li><strong>Overloading vs Overriding Contrast:</strong> Overloading varies parameter lists within the same/subclass scope (compile-time polymorphism); Overriding preserves identical parameters (with covariant return allowed) in a subclass and narrows or drops checked exceptions (runtime polymorphism).</li></ul>',
-        followUp:
-          'How does autoboxing vs widening interact during overload resolution when calling <code>foo(5)</code> against <code>foo(long)</code> vs <code>foo(Integer)</code>?'
+        "topic": "Consulting Judgment & Delivery",
+        "difficulty": "Medium",
+        "title": "Managing Mid-Sprint Client Scope Creep Before UAT Freeze Without Burning Quality",
+        "prompt": "Four days before UAT sign-off on a Deloitte client portal, the client director asks to add custom CSV export and role-based approval notifications \"real quick.\" How do you assess technical risk, structure the tradeoff conversation, and prevent silent regression bugs?",
+        "whyAsked": "Assesses stakeholder communication, scope control, and consulting maturity.",
+        "answerHtml": "<p>Never say a flat \"no\" or an unexamined \"yes\"—quantify impact and present structured options.</p><ul><li><strong>1. Rapid Technical Impact Assessment:</strong> Break down hidden scope (large CSV export OOM/streaming risk, RBAC permission checks, email queue failure handling, and regression test time across UAT data).</li><li><strong>2. Present Concrete Tradeoff Options (MoSCoW):</strong><ul><li><em>Option A (Recommended):</em> Lock current UAT build on schedule for core go-live; ship CSV/notifications as a fast-follow Sprint+1 release.</li><li><em>Option B:</em> Include the new scope now by explicitly sliding UAT freeze by 5 days or descoping a lower-priority Must-Have item.</li></ul></li><li><strong>3. Protect Quality Gates:</strong> Insist on automated integration tests and RBAC checks so a \"quick\" feature never introduces a data-leak vulnerability into production.</li></ul>",
+        "followUp": "If leadership approves Option A, how do you document the deferred feature cleanly so it does not turn into unbilled informal scope?"
       },
       {
-        topic: 'Cloud, APIs & Security Hygiene',
-        difficulty: 'Medium-Hard',
-        title: 'Preventing IDOR, Mass Assignment, and Slowloris DoS on a Client-Facing REST API',
-        prompt:
-          'During a Deloitte enterprise portal audit, you discover: (1) GET /api/invoices/1042 returns another tenant’s invoice if a user increments the ID; (2) PATCH /api/users/me accepts {"role": "ADMIN"} directly in JSON; and (3) a slow client holds 500 open sockets sending 1 byte/sec. Name each vulnerability and implement concrete code/infra defenses.',
-        whyAsked:
-          'Tests applied backend security judgment essential for enterprise consulting developers.',
-        answerHtml:
-          '<p>Each flaw exploits missing server-side trust boundaries rather than exotic cryptography breaks.</p><ul><li><strong>1. Broken Object Level Authorization (BOLA / IDOR):</strong> Never rely on client-supplied sequential IDs or UI hiding. Enforce tenant/ownership predicates directly in the data query using the authenticated session principal (<code>WHERE invoice_id = :id AND tenant_id = :jwtTenantId</code>), and optionally use non-enumerable UUIDv4/ULIDs as defense-in-depth.</li><li><strong>2. Mass Assignment:</strong> Binding raw request JSON directly onto ORM entities lets attackers overwrite sensitive attributes like <code>role</code> or <code>isVerified</code>. Always bind incoming payloads to strict allow-listed <strong>DTO schemas</strong> (e.g., Zod/Pydantic/Java Records) containing only user-editable fields.</li><li><strong>3. Slowloris / Slow-Read DoS:</strong> Reverse proxies (Nginx/ALB) must buffer entire HTTP headers/bodies before forwarding to application workers, enforce tight <code>client_header_timeout</code> / <code>client_body_timeout</code> limits, and cap concurrent connections per IP.</li></ul>',
-        followUp:
-          'Why is switching sequential integer IDs to UUIDv4 WITHOUT adding ownership checks still insecure?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "Recovering Missing and Duplicate Numbers in [1..N] in O(N) Time and O(1) Auxiliary Space",
+        "prompt": "Given an integer array of length N containing values in [1..N] where one value appears twice and one is missing (or general missing 1..N+1), recover both in O(N) time and O(1) extra space. Contrast index-sign-negation, cyclic sort, and why naive sum/sum-of-squares math overflows 32-bit integers.",
+        "whyAsked": "Deloitte OA frequently asks missing/duplicate variants and probes overflow & read-only tradeoffs in the interview.",
+        "answerHtml": "<p>Three distinct O(N)/O(1) strategies trade array mutability against overflow safety.</p><ul><li><strong>1. Cyclic Sort / Index Sign-Negation (Mutating):</strong> Negate <code>arr[abs(x) - 1]</code>; seeing an already-negative slot reveals the duplicate, and the sole positive index remaining reveals the missing value. Safe from overflow, requires writable array.</li><li><strong>2. Sum &amp; Sum-of-Squares Overflow Hazard:</strong> Computing <code>sum(i^2)</code> for <code>N = 10^5</code> reaches <code>~3.3 &times; 10^14</code>, overflowing signed 32-bit <code>int</code> (<code>2.14 &times; 10^9</code>) immediately unless widened to <code>int64</code>/<code>BigInteger</code>.</li><li><strong>3. XOR Bit-Partitioning (Read-Only, Zero Overflow):</strong> XOR all array elements and <code>1..N</code> to obtain <code>dup ^ miss</code>, isolate the lowest set bit <code>lsb = xr &amp; -xr</code>, and partition both sets by <code>lsb</code> into two buckets yielding <code>dup</code> and <code>miss</code> cleanly in <code>O(N)</code> time and <code>O(1)</code> space without mutating input.</li></ul>",
+        "followUp": "How do you distinguish which of the two XOR-isolated numbers is the duplicate vs the missing one in a single final pass?"
       },
       {
-        topic: 'OS & Concurrency Fundamentals',
-        difficulty: 'Medium',
-        title: 'Processes vs Threads, Context-Switch TLB Shootdowns, and Thread-Pool Sizing',
-        prompt:
-          'Contrast OS processes and threads across virtual address spaces, page-table switches, and crash isolation. Then explain how you size a Java/Python backend thread pool differently for a CPU-bound matrix job vs an I/O-bound REST aggregator running on an 8-vCPU container.',
-        whyAsked:
-          'Checks practical systems intuition needed for configuring microservice workers and preventing thread thrashing.',
-        answerHtml:
-          '<p>Threads share heap, file descriptors, and virtual memory mappings within a process, making communication cheap at the expense of shared-memory isolation.</p><ul><li><strong>Process vs Thread Context Switch:</strong> Switching processes requires swapping the hardware page-table base register (<code>CR3</code> on x86) and flushing/tagging TLB entries, incurring heavy cache/TLB misses afterward. Switching threads within the same process preserves the virtual address map and TLB entries, saving only CPU registers and stack pointers.</li><li><strong>Thread-Pool Sizing on 8 vCPUs:</strong><ul><li><strong>CPU-Bound Work:</strong> Size pool to <code>N_cores + 1</code> (~8–9 threads). Spawning 200 threads causes pure context-switch overhead and L1/L2 cache thrashing with zero extra CPU throughput.</li><li><strong>I/O-Bound Work:</strong> Threads spend most time waiting on DB/HTTP sockets, so size using Little’s Law / Wait-to-Compute ratio: <code>N_cores * (1 + WaitTime / ServiceTime)</code> (or better yet, use async event loops / Java 21 Virtual Threads to handle thousands of concurrent I/O waits on 8 carrier threads).</li></ul></li></ul>',
-        followUp:
-          'Why can setting a fixed thread pool of 100 in a 2-vCPU Kubernetes pod trigger CPU CFS throttling even when CPU utilization looks low?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium",
+        "title": "Stable Single-Pass Two-Pointer Zero Partitioning Preserving Relative Order",
+        "prompt": "Move all zeros in an integer array to the end while strictly preserving the relative order of all non-zero elements in O(N) time and O(1) space. Explain why standard swap-with-end breaks order and minimize unnecessary writes when most elements are non-zero.",
+        "whyAsked": "Tests loop invariants and write-minimization optimization beyond a brute-force copy.",
+        "answerHtml": "<p>A two-pointer write-compaction invariant preserves relative order while minimizing memory writes.</p><ul><li><strong>Optimal Single-Pass Swap Variant:</strong> Maintain <code>writeIdx = 0</code> pointing to the next slot for a non-zero value. For each <code>readIdx</code> from <code>0</code> to <code>N-1</code>: if <code>arr[readIdx] != 0</code>, swap only when <code>readIdx != writeIdx</code>, then increment <code>writeIdx</code>.</li><li><strong>Why Self-Swap Guard Matters:</strong> When the array starts with 100,000 non-zero entries, guarding <code>if (readIdx != writeIdx)</code> avoids 100,000 redundant RAM writes (or use overwrite + trailing zero-fill for half the memory traffic).</li><li><strong>Complexity:</strong> <code>O(N)</code> time, <code>O(1)</code> space, stable across all non-zero values.</li></ul>",
+        "followUp": "How does the problem change if zeros must move to the FRONT while still preserving relative order of non-zero elements in O(1) space?"
       },
       {
-        topic: 'Consulting Judgment & SDLC Delivery',
-        difficulty: 'Medium',
-        title: 'Diagnosing Ambiguous Client Requirements and Defending Testing Rigor Under Tight Go-Live',
-        prompt:
-          'In an enterprise ERP/cloud rollout, business analysts hand over conflicting requirements for tax rounding rules two days before UAT sign-off. How do you resolve the ambiguity, prevent regression in existing modules, and present technical risk transparently to non-technical engagement leadership?',
-        whyAsked:
-          'Deloitte NLA evaluates structured consulting communication, accountability, and risk articulation.',
-        answerHtml:
-          '<p>Consulting engineers bridge technical execution and client business impact by forcing explicit, documented decisions early.</p><ul><li><strong>Written Clarification Matrix:</strong> Summarize the exact conflicting scenarios with concrete numeric examples (e.g., line-item vs invoice-level rounding penny variance), schedule a 15-minute sign-off call with the BA and client tax lead, and record the final rule in the ticket before writing code.</li><li><strong>Regression Isolation:</strong> Encapsulate the tax strategy behind unit-tested boundary cases (zero, fractional cents, multi-currency) and run the full automated regression suite on the billing module before UAT promotion.</li><li><strong>Executive Risk Framing:</strong> Present leadership with clear options (e.g., deploy verified fix for UAT with 4-hour soak window vs defer edge-case currency rule to post-go-live patch) backed by impact metrics rather than vague reassurance.</li></ul>',
-        followUp:
-          'Describe a time your initial technical assumption in a project proved wrong during testing—how did you catch and correct it?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "Binary Search on Answer for Monotonic Capacity & Allocation Problems",
+        "prompt": "Given N task durations (up to 10^5) and D working days, find the minimum daily worker capacity needed to finish all tasks in order within D days. Prove why the search predicate is monotonic, set exact low/high bounds, and analyze time complexity.",
+        "whyAsked": "Tests stepping up from basic sorted-array binary search to monotonic predicate optimization.",
+        "answerHtml": "<p>Whenever feasibility exhibits a monotonic <code>[false, ..., false, true, ..., true]</code> boundary, Binary Search on Answer solves optimization in <code>O(N log Sum)</code>.</p><ul><li><strong>Monotonicity Proof:</strong> If daily capacity <code>C</code> completes all tasks in <code>&le; D</code> days, any capacity <code>C' &gt; C</code> strictly needs the same or fewer days—guaranteeing zero false dips above the threshold.</li><li><strong>Exact Bounds:</strong><ul><li><code>low = max(tasks)</code> (must at least handle the single largest task without splitting).</li><li><code>high = sum(tasks)</code> (finishes everything in 1 day).</li></ul></li><li><strong>Greedy Feasibility Check (<code>canFinish(C)</code>):</strong> Accumulate tasks onto current day; whenever adding <code>task[i]</code> exceeds <code>C</code>, increment <code>daysUsed</code> and reset day load to <code>task[i]</code>. Return <code>daysUsed &lt;= D</code>.</li><li><strong>Complexity:</strong> <code>O(N log(sum - max))</code> time, <code>O(1)</code> auxiliary space.</li></ul>",
+        "followUp": "Why does setting low = 0 or low = 1 fail if a single task exceeds mid before checking?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Analyst Trainee (Deloitte NLA — Technology & Transformation)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Cleared the HirePro NLA online test (Aptitude, Verbal, CS/Output MCQs, and 2 coding problems), followed by one decisive 40-minute combined Tech + HR interview centered on project scaling bottlenecks, SQL window queries, and OOP design.',
-        rounds: [
+        "trackLabel": "On-Campus Analyst Trainee (Deloitte NLA — Technology & Transformation)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Cleared the HirePro NLA online test (Aptitude, Verbal, CS/Output MCQs, and 2 coding problems), followed by one decisive 40-minute combined Tech + HR interview centered on project scaling bottlenecks, SQL window queries, and OOP design.",
+        "rounds": [
           {
-            name: 'Stage 1 — HirePro NLA Aptitude, Verbal & CS MCQs',
-            duration: '50 mins',
-            summary:
-              'Scored cleanly across Quantitative/Logical sections, SQL output questions, and Java/C++ OOP MCQs.',
-            actualQuestions: [
-              'Trace compile-time overload resolution with null arguments across sibling types.'
+            "name": "Stage 1 — HirePro NLA Aptitude, Verbal & CS MCQs",
+            "duration": "50 mins",
+            "summary": "Scored cleanly across Quantitative/Logical sections, SQL output questions, and Java/C++ OOP MCQs.",
+            "actualQuestions": [
+              "Trace compile-time overload resolution with null arguments across sibling types."
             ]
           },
           {
-            name: 'Stage 2 — HirePro NLA Coding Section',
-            duration: '40 mins',
-            summary:
-              'Solved both coding tasks cleanly with optimal O(N) time and O(1) auxiliary space.',
-            actualQuestions: [
-              'Find missing number in 1..N without integer overflow.',
-              'Move all zeros to the end while keeping relative order of non-zero items.'
+            "name": "Stage 2 — HirePro NLA Coding Section",
+            "duration": "40 mins",
+            "summary": "Solved both coding tasks cleanly with optimal O(N) time and O(1) auxiliary space.",
+            "actualQuestions": [
+              "Find missing number in 1..N without integer overflow.",
+              "Move all zeros to the end while keeping relative order of non-zero items."
             ]
           },
           {
-            name: 'Stage 3 — Combined Tech + HR Interview',
-            duration: '40 mins',
-            summary:
-              'Deeply grilled on full-stack project database choices, a 10x traffic spike stress test, DENSE_RANK SQL, and Abstract Class vs Interface.',
-            actualQuestions: [
-              'Write SQL for department-wise 3rd highest salary handling ties cleanly.',
-              'If your capstone project gets 10x traffic tomorrow, what breaks first?',
-              'Why does a C++ non-virtual destructor leak memory on Base* deletion?'
+            "name": "Stage 3 — Combined Tech + HR Interview",
+            "duration": "40 mins",
+            "summary": "Deeply grilled on full-stack project database choices, a 10x traffic spike stress test, DENSE_RANK SQL, and Abstract Class vs Interface.",
+            "actualQuestions": [
+              "Write SQL for department-wise 3rd highest salary handling ties cleanly.",
+              "If your capstone project gets 10x traffic tomorrow, what breaks first?",
+              "Why does a C++ non-virtual destructor leak memory on Base* deletion?"
             ]
           }
         ],
-        takeaways: [
-          'Expect the "10x traffic spike on your project" question—prepare connection pooling, indexing, caching, and async queues.',
-          'Practice DENSE_RANK() vs RANK() vs ROW_NUMBER() and multi-table JOIN fan-out traps.',
-          'Keep your resume honest; Deloitte interviewers drill straight into whatever database or framework you claim.'
+        "takeaways": [
+          "Expect the \"10x traffic spike on your project\" question—prepare connection pooling, indexing, caching, and async queues.",
+          "Practice DENSE_RANK() vs RANK() vs ROW_NUMBER() and multi-table JOIN fan-out traps.",
+          "Keep your resume honest; Deloitte interviewers drill straight into whatever database or framework you claim."
         ]
       },
       {
-        trackLabel: 'Off-Campus Advisory & Consulting Tech Analyst',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'NLA off-campus cohort drive testing analytical communication, DBMS integrity constraints, REST API security flaws (IDOR/Mass Assignment), and collaborative client scenarios.',
-        rounds: [
+        "trackLabel": "Off-Campus Advisory & Consulting Tech Analyst",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "NLA off-campus cohort drive testing analytical communication, DBMS integrity constraints, REST API security flaws (IDOR/Mass Assignment), and collaborative client scenarios.",
+        "rounds": [
           {
-            name: 'Stage 1 — NLA Virtual Assessment (Aptitude + CS)',
-            duration: '50 mins',
-            summary:
-              'Cleared verbal, analytical reasoning, and DBMS/OS fundamentals sections.',
-            actualQuestions: [
-              'Compare PRIMARY KEY vs UNIQUE KEY NULL semantics.'
+            "name": "Stage 1 — NLA Virtual Assessment (Aptitude + CS)",
+            "duration": "50 mins",
+            "summary": "Cleared verbal, analytical reasoning, and DBMS/OS fundamentals sections.",
+            "actualQuestions": [
+              "Compare PRIMARY KEY vs UNIQUE KEY NULL semantics."
             ]
           },
           {
-            name: 'Stage 2 — NLA Coding Assessment',
-            duration: '40 mins',
-            summary:
-              'Solved anagram grouping and duplicate detection tasks within time limits.',
-            actualQuestions: [
-              'Group anagrams cleanly without O(N * L log L) sort per string.'
+            "name": "Stage 2 — NLA Coding Assessment",
+            "duration": "40 mins",
+            "summary": "Solved anagram grouping and duplicate detection tasks within time limits.",
+            "actualQuestions": [
+              "Group anagrams cleanly without O(N * L log L) sort per string."
             ]
           },
           {
-            name: 'Stage 3 — Technical & Behavioral Panel',
-            duration: '45 mins',
-            summary:
-              'Two panelists (Senior Consultant + Manager) tested SQL DELETE vs TRUNCATE, IDOR security fixes, and ambiguous client requirement resolution.',
-            actualQuestions: [
-              'Compare DELETE vs TRUNCATE rollback semantics across MySQL and PostgreSQL.',
-              'How do you remediate an IDOR vulnerability on /api/invoices/{id}?',
-              'How do you handle conflicting client requirements two days before UAT?'
+            "name": "Stage 3 — Technical & Behavioral Panel",
+            "duration": "45 mins",
+            "summary": "Two panelists (Senior Consultant + Manager) tested SQL DELETE vs TRUNCATE, IDOR security fixes, and ambiguous client requirement resolution.",
+            "actualQuestions": [
+              "Compare DELETE vs TRUNCATE rollback semantics across MySQL and PostgreSQL.",
+              "How do you remediate an IDOR vulnerability on /api/invoices/{id}?",
+              "How do you handle conflicting client requirements two days before UAT?"
             ]
           }
         ],
-        takeaways: [
-          'Combine technical accuracy with structured business framing ("impact -> root cause -> mitigation").',
-          'Review basic OWASP web API security (IDOR, Mass Assignment, SQLi) for consulting developer roles.',
-          'Demonstrate composure when panelists push back on your project design—treat pushback as collaborative design review.'
+        "takeaways": [
+          "Combine technical accuracy with structured business framing (\"impact -> root cause -> mitigation\").",
+          "Review basic OWASP web API security (IDOR, Mass Assignment, SQLi) for consulting developer roles.",
+          "Demonstrate composure when panelists push back on your project design—treat pushback as collaborative design review."
         ]
       },
       {
-        trackLabel: 'On-Campus NLA Drive (Post-Mortem — Reject in Combined Interview)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Passed HirePro OA coding cleanly, but stumbled during the combined interview due to SQL join fan-out errors, vague project deployment knowledge, and rambling behavioral answers.',
-        rounds: [
+        "trackLabel": "On-Campus NLA Drive (Post-Mortem — Reject in Combined Interview)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Passed HirePro OA coding cleanly, but stumbled during the combined interview due to SQL join fan-out errors, vague project deployment knowledge, and rambling behavioral answers.",
+        "rounds": [
           {
-            name: 'Stage 1 — HirePro NLA Aptitude & MCQs',
-            duration: '50 mins',
-            summary:
-              'Cleared Quant, Verbal, and CS multiple-choice sections comfortably.',
-            actualQuestions: [
-              'Compare process vs thread TLB context-switch overhead.'
+            "name": "Stage 1 — HirePro NLA Aptitude & MCQs",
+            "duration": "50 mins",
+            "summary": "Cleared Quant, Verbal, and CS multiple-choice sections comfortably.",
+            "actualQuestions": [
+              "Compare process vs thread TLB context-switch overhead."
             ]
           },
           {
-            name: 'Stage 2 — HirePro NLA Coding Test',
-            duration: '40 mins',
-            summary:
-              'Solved both coding problems cleanly.',
-            actualQuestions: [
-              'Find duplicate in read-only N+1 array.',
-              'Check if two strings are anagrams.'
+            "name": "Stage 2 — HirePro NLA Coding Test",
+            "duration": "40 mins",
+            "summary": "Solved both coding problems cleanly.",
+            "actualQuestions": [
+              "Find duplicate in read-only N+1 array.",
+              "Check if two strings are anagrams."
             ]
           },
           {
-            name: 'Stage 3 — Combined Tech + HR Interview (Gap Area)',
-            duration: '30 mins',
-            summary:
-              'Joined two 1-to-many child tables without pre-aggregating (double counting sums), could not explain how JWT auth worked in own project, and failed to clarify overload resolution with null.',
-            actualQuestions: [
-              'Predict output of overloaded process(Object) vs process(String) vs process(Integer) with null.',
-              'Explain how your project stores passwords and verifies user sessions.'
+            "name": "Stage 3 — Combined Tech + HR Interview (Gap Area)",
+            "duration": "30 mins",
+            "summary": "Joined two 1-to-many child tables without pre-aggregating (double counting sums), could not explain how JWT auth worked in own project, and failed to clarify overload resolution with null.",
+            "actualQuestions": [
+              "Predict output of overloaded process(Object) vs process(String) vs process(Integer) with null.",
+              "Explain how your project stores passwords and verifies user sessions."
             ]
           }
         ],
-        takeaways: [
-          'Never skip testing your own project’s auth, hashing, and database schema explanations before interviews.',
-          'Know how to avoid Cartesian fan-out when joining multiple 1-to-many tables in SQL.',
-          'Structure behavioral answers concisely (Situation, Action, Outcome) in under 90 seconds.'
+        "takeaways": [
+          "Never skip testing your own project’s auth, hashing, and database schema explanations before interviews.",
+          "Know how to avoid Cartesian fan-out when joining multiple 1-to-many tables in SQL.",
+          "Structure behavioral answers concisely (Situation, Action, Outcome) in under 90 seconds."
         ]
       }
     ]
   },
-
-  ey: {
-    qa: [
+  "ey": {
+    "qa": [
       {
-        topic: 'DBMS & SQL Deduplication',
-        difficulty: 'Medium-Hard',
-        title: 'Detecting and Safely Purging Duplicate Records Using HAVING vs Window CTEs',
-        prompt:
-          'An enterprise CRM table Leads(lead_id PK, email, phone, created_at, source) ingested duplicate rows with identical lowercase email addresses. (1) Write a query listing all duplicate emails and their duplicate count. (2) Write an atomic, safe DELETE statement retaining ONLY the earliest created_at record per email (breaking ties by smallest lead_id) without scanning the table quadratically.',
-        whyAsked:
-          'EY GDS technical panels test SQL duplicate detection and safe production cleanup queries aggressively.',
-        answerHtml:
-          '<p>Detecting duplicates uses <code>GROUP BY ... HAVING COUNT(*) &gt; 1</code>, while deterministic deletion relies on <code>ROW_NUMBER()</code> inside a CTE.</p><pre><code>-- 1. Identify duplicate emails (case-normalized)\nSELECT LOWER(TRIM(email)) AS norm_email, COUNT(*) AS dup_count\nFROM Leads\nGROUP BY LOWER(TRIM(email))\nHAVING COUNT(*) &gt; 1;\n\n-- 2. Retain earliest record per normalized email\nWITH RankedLeads AS (\n    SELECT lead_id,\n           ROW_NUMBER() OVER (\n               PARTITION BY LOWER(TRIM(email))\n               ORDER BY created_at ASC, lead_id ASC\n           ) AS rn\n    FROM Leads\n)\nDELETE FROM Leads\nWHERE lead_id IN (\n    SELECT lead_id FROM RankedLeads WHERE rn &gt; 1\n);</code></pre><ul><li><strong>Gotcha:</strong> In MySQL, you cannot directly reference the target table inside a subquery of <code>DELETE</code> without wrapping it or using a multi-table <code>DELETE l FROM Leads l JOIN RankedLeads r ON l.lead_id = r.lead_id WHERE r.rn &gt; 1</code>! Also add a functional unique index on <code>LOWER(TRIM(email))</code> afterward to prevent re-ingestion.</li></ul>',
-        followUp:
-          'If <code>Leads</code> contains 50 million rows and 10 million duplicates, why should you batch the deletion in chunks of 50,000 rather than running one giant <code>DELETE</code>?'
+        "topic": "DBMS Internals & ACID Recovery",
+        "difficulty": "Hard",
+        "title": "Write-Ahead Logging (WAL), Crash Recovery, and Concurrent Transfer Isolation",
+        "prompt": "Explain how a relational database enforces Atomicity and Durability across sudden power loss using Write-Ahead Logging (WAL) and ARIES redo/undo phases. Then trace a concurrent transfer bug where two threads read balance = 1000 and both deduct 600 under READ COMMITTED, and contrast pessimistic vs optimistic locking fixes.",
+        "whyAsked": "EY GDS technical panels probe deep DBMS transaction mechanics behind financial/audit ledgers.",
+        "answerHtml": "<p>Databases decouple fast sequential log persistence from random data-page flushes to preserve ACID guarantees at high throughput.</p><ul><li><strong>Write-Ahead Logging (WAL) Invariant:</strong> Before any dirty data page is flushed to disk (or before commit returns success), its log record must be sequentially flushed to stable storage. On crash restart, ARIES runs <strong>Analysis -&gt; Redo</strong> (replaying committed/in-flight pages to crash state) -&gt; <strong>Undo</strong> (rolling back uncommitted transactions via Compensation Log Records).</li><li><strong>Lost-Update / Overdraft Bug:</strong> Under <code>READ COMMITTED</code>, two concurrent <code>SELECT balance</code> reads both observe <code>1000</code> and independently write <code>400</code>, dropping the account to <code>400</code> instead of rejecting the second <code>600</code> withdrawal!</li><li><strong>Two Fixes:</strong><ul><li><strong>Pessimistic Locking:</strong> <code>SELECT balance FROM accounts WHERE id = ? FOR UPDATE</code> acquires an exclusive row lock until commit—ideal under high contention.</li><li><strong>Optimistic Concurrency Control:</strong> Add a <code>version</code> column and execute <code>UPDATE accounts SET balance = balance - 600, version = version + 1 WHERE id = ? AND version = ? AND balance &gt;= 600</code>, retrying on 0 affected rows.</li></ul></li></ul>",
+        "followUp": "Why does performing balance = balance - 600 directly inside a single atomic UPDATE ... WHERE balance >= 600 avoid the read-then-write race without explicit SELECT FOR UPDATE?"
       },
       {
-        topic: 'DBMS Internals & ACID Transactions',
-        difficulty: 'Hard',
-        title: 'Preventing Lost Updates, Dirty Reads, and Phantom Reads Across ACID Isolation Levels',
-        prompt:
-          'Explain how a banking transfer violates Atomicity/Isolation without explicit transactions. Contrast Dirty Read, Non-Repeatable Read, and Phantom Read with concrete interleaved timelines, map each to SQL standard isolation levels (Read Uncommitted, Read Committed, Repeatable Read, Serializable), and explain how PostgreSQL/InnoDB MVCC avoids read locks.',
-        whyAsked:
-          'EY GDS builds financial audit and ERP ledgers where transaction isolation anomalies corrupt balances.',
-        answerHtml:
-          '<p>SQL isolation levels trade concurrency throughput against increasingly subtle multi-statement read anomalies.</p><ul><li><strong>Anomaly Matrix:</strong><ul><li><strong>Dirty Read:</strong> Txn B reads uncommitted balance written by Txn A, which later rolls back. Blocked at <code>READ COMMITTED</code> and above.</li><li><strong>Non-Repeatable Read:</strong> Txn A reads row <code>id=5</code> twice; between reads, Txn B updates/commits row <code>id=5</code>, yielding different values. Blocked at <code>REPEATABLE READ</code> (via MVCC snapshot) and <code>SERIALIZABLE</code>.</li><li><strong>Phantom Read:</strong> Txn A runs <code>SELECT COUNT(*) WHERE dept=\'Audit\'</code> twice; Txn B inserts a new Audit row matching the predicate in between. Strict SQL standard requires <code>SERIALIZABLE</code> (or InnoDB Next-Key gap locks in <code>REPEATABLE READ</code>) to prevent phantoms.</li></ul></li><li><strong>MVCC Mechanics:</strong> Instead of blocking readers behind writers, MVCC tags row versions with transaction IDs (<code>xmin</code>/<code>xmax</code>). Each snapshot reads consistent committed row versions without acquiring shared read locks—so readers never block writers and writers never block readers.</li></ul>',
-        followUp:
-          'What is a Write Skew anomaly under Snapshot Isolation (Repeatable Read), and why does only true <code>SERIALIZABLE</code> (SSI or 2PL) catch it?'
+        "topic": "DBMS & SQL Deduplication",
+        "difficulty": "Medium-Hard",
+        "title": "Auditing and Safely Deduplicating Millions of Legacy Records Without Table-Wide Locks",
+        "prompt": "A client CRM table contains duplicate customer rows sharing identical (email, tenant_id). Write a query to audit duplicate groups using GROUP BY / HAVING, then write a CTE using ROW_NUMBER() to delete duplicate rows while retaining the earliest created_at record, and explain how to execute this safely on 20M rows in production.",
+        "whyAsked": "Data-cleaning SQL deduplication is one of the highest-frequency EY GDS live-SQL probes.",
+        "answerHtml": "<p>Blindly running a massive single-statement delete locks tables, bloats transaction logs, and breaks foreign keys.</p><pre><code>-- 1. Audit Duplicate Groups\nSELECT email, tenant_id, COUNT(*) AS dup_count\nFROM customers\nGROUP BY email, tenant_id\nHAVING COUNT(*) &gt; 1;\n\n-- 2. CTE Deduplication Retaining Earliest Record\nWITH Ranked AS (\n    SELECT id,\n           ROW_NUMBER() OVER (\n               PARTITION BY email, tenant_id\n               ORDER BY created_at ASC, id ASC\n           ) AS rn\n    FROM customers\n)\nDELETE FROM customers\nWHERE id IN (SELECT id FROM Ranked WHERE rn &gt; 1);</code></pre><ul><li><strong>Production Safety Steps (20M Rows):</strong><ol><li>Check Foreign Key references first—re-point child <code>orders.customer_id</code> to the surviving <code>rn = 1</code> ID before deleting.</li><li>Batch deletes (e.g., 5,000 IDs per transaction) to avoid filling WAL/undo logs and starving live traffic.</li><li>Add a <code>UNIQUE (tenant_id, email)</code> constraint afterward so duplicates never recur.</li></ol></li></ul>",
+        "followUp": "Why is id ASC included as a secondary tie-breaker inside ORDER BY created_at ASC, id ASC?"
       },
       {
-        topic: 'DSA & Linear-Time Partitioning',
-        difficulty: 'Medium-Hard',
-        title: 'Negatives-Before-Positives Partitioning: Comparing Unstable O(1)-Space vs Stable Merging',
-        prompt:
-          'Rearrange an integer array so all negative numbers precede all non-negative numbers. Solve first with O(N) time and O(1) space when relative order does not matter; then solve the follow-up where original relative order of negatives and non-negatives MUST be preserved without using O(N) auxiliary arrays.',
-        whyAsked:
-          'EY GDS coding tests whether candidates recognize the critical leap between unstable QuickSort-partition and stable O(1)-space block rotation.',
-        answerHtml:
-          '<p>Two-pointer Hoare/Lomuto partitioning runs in O(N) time and O(1) space when order is irrelevant, whereas preserving relative order in O(1) space requires divide-and-conquer block reversal.</p><ul><li><strong>Unstable O(N) / O(1) Partition:</strong> Maintain <code>left = 0</code>, <code>right = n - 1</code>; advance <code>left</code> past negatives, retreat <code>right</code> past non-negatives, and swap when <code>left &lt; right</code>.</li><li><strong>Stable In-Place Partition (O(N log N) time, O(log N) stack):</strong> Use Merge-Sort style divide-and-conquer: recursively partition left half into <code>[Neg_L | Pos_L]</code> and right half into <code>[Neg_R | Pos_R]</code>. To merge into <code>[Neg_L | Neg_R | Pos_L | Pos_R]</code> in-place, swap adjacent blocks <code>Pos_L</code> and <code>Neg_R</code> using the <strong>3-reversal rotation trick</strong>: reverse <code>Pos_L</code>, reverse <code>Neg_R</code>, then reverse <code>Pos_L + Neg_R</code> together!</li><li><strong>Gotcha:</strong> Note why stable in-place partitioning jumps from <code>O(N)</code> to <code>O(N log N)</code> unless <code>O(N)</code> buffer space is allowed.</li></ul>',
-        followUp:
-          'How do you adapt the 3-way Dutch National Flag partition to handle negatives, zeros, and positives cleanly?'
+        "topic": "DBMS Keys & BCNF Normalization",
+        "difficulty": "Medium-Hard",
+        "title": "Resolving 3NF vs BCNF Overlapping Candidate Keys and Surrogate vs Natural PK Choice",
+        "prompt": "Contrast Super Key, Candidate Key, Primary Key, Alternate Key, and Composite Key. Give a concrete Functional Dependency example that satisfies 3NF yet violates BCNF (overlapping composite candidate keys), decompose it to BCNF, and weigh Surrogate UUIDv7 vs Natural Composite Primary Keys.",
+        "whyAsked": "EY tests normalization at a functional-dependency level rather than reciting textbook 1NF/2NF/3NF slogans.",
+        "answerHtml": "<p>BCNF closes a subtle redundancy loophole left open by 3NF when non-prime attributes determine part of a candidate key.</p><ul><li><strong>Key Hierarchy:</strong> Any attribute set uniquely identifying rows is a <strong>Super Key</strong>; a minimal Super Key is a <strong>Candidate Key</strong>; one chosen Candidate Key is the <strong>Primary Key</strong> while others are <strong>Alternate Keys</strong>.</li><li><strong>3NF but NOT BCNF Example:</strong> Table <code>Enroll(Student, Subject, Professor)</code> where each Professor teaches only 1 Subject (<code>Professor -&gt; Subject</code>), and a Student+Subject maps to 1 Professor (<code>(Student, Subject) -&gt; Professor</code>). Candidate keys: <code>(Student, Subject)</code> and <code>(Student, Professor)</code>. This is in 3NF (because <code>Subject</code> is prime—part of a candidate key), yet violates BCNF since <code>Professor</code> is not a superkey, duplicating <code>(Professor, Subject)</code> pairs! <strong>Fix:</strong> Split into <code>ProfSubject(Professor, Subject)</code> and <code>StudentProf(Student, Professor)</code>.</li><li><strong>Surrogate vs Natural PK:</strong> Surrogate keys (<code>BIGINT</code> or time-ordered <code>UUIDv7</code>) stay compact in secondary indexes and survive business changes (e.g., email/SSN updates), while natural composite keys remain useful in pure junction tables.</li></ul>",
+        "followUp": "What anomaly does decomposing to BCNF occasionally risk losing (dependency preservation), and why do architects sometimes denormalize back to 3NF/star schemas for analytics?"
       },
       {
-        topic: 'DSA & Stack/String Recovery',
-        difficulty: 'Medium-Hard',
-        title: 'Validating Multi-Bracket Nesting and Finding Minimum Removals for Balanced Expressions',
-        prompt:
-          'Given an expression string containing (), [], {} alongside alphanumeric tokens, validate proper nesting in O(N) time. Then solve the Medium-Hard twist: return the modified string with the MINIMUM number of mismatched brackets removed so the expression becomes valid.',
-        whyAsked:
-          'Moves past trivial Valid Parentheses into index-tracking stack invariants.',
-        answerHtml:
-          '<p>Storing <em>indices</em> instead of raw characters on the stack lets you mark exact unmatched positions for removal in a single pass.</p><pre><code>string minRemoveValid(const string&amp; s) {\n    vector&lt;int&gt; st; // stores indices of unmatched opening brackets\n    vector&lt;bool&gt; drop(s.size(), false);\n    auto matches = [](char open, char close) {\n        return (open == \'(\' &amp;&amp; close == \')\') ||\n               (open == \'[\' &amp;&amp; close == \']\') ||\n               (open == \'{\' &amp;&amp; close == \'}\');\n    };\n    for (int i = 0; i &lt; (int)s.size(); ++i) {\n        char c = s[i];\n        if (c == \'(\' || c == \'[\' || c == \'{\') {\n            st.push_back(i);\n        } else if (c == \')\' || c == \']\' || c == \'}\') {\n            if (!st.empty() &amp;&amp; matches(s[st.back()], c)) {\n                st.pop_back();\n            } else {\n                drop[i] = true; // unmatched or mismatched closer\n            }\n        }\n    }\n    for (int idx : st) drop[idx] = true;\n    string out;\n    out.reserve(s.size());\n    for (int i = 0; i &lt; (int)s.size(); ++i)\n        if (!drop[i]) out.push_back(s[i]);\n    return out;\n}</code></pre><ul><li><strong>Complexity:</strong> <code>O(N)</code> time and <code>O(N)</code> space. Note that for mixed mismatched types like <code>"([)]"</code>, greedy stack matching drops unmatched closers cleanly, while true global minimum edit across cross-type conflicts requires DP if replacements were allowed.</li></ul>',
-        followUp:
-          'When there is only one bracket type <code>()</code>, how can you achieve minimum bracket removal in <code>O(1)</code> extra space (aside from the output string) without any stack?'
+        "topic": "SQL Multi-Table Joins & Null Traps",
+        "difficulty": "Medium-Hard",
+        "title": "Multi-Table Reporting: COUNT(*) vs COUNT(col) NULL Traps and Self-Join Hierarchies",
+        "prompt": "Write a SQL report returning every manager's name alongside their direct report count (including managers with 0 reports) and total approved expense amount. Explain why COUNT(*) on a LEFT JOIN produces 1 instead of 0 for managers with zero reports, and fix both traps.",
+        "whyAsked": "EY reporting queries routinely catch candidates off-guard on LEFT JOIN NULL counting semantics.",
+        "answerHtml": "<p><code>COUNT(*)</code> counts null-padded join rows as 1; only <code>COUNT(right_table.id)</code> ignores unmatched NULL rows.</p><pre><code>SELECT\n    m.emp_id,\n    m.emp_name AS manager_name,\n    COUNT(DISTINCT r.emp_id) AS direct_reports,\n    COALESCE(SUM(e.amount), 0) AS total_approved_expense\nFROM employees m\nLEFT JOIN employees r\n    ON r.manager_id = m.emp_id\nLEFT JOIN expenses e\n    ON e.emp_id = r.emp_id AND e.status = 'APPROVED'\nGROUP BY m.emp_id, m.emp_name;</code></pre><ul><li><strong>Two Critical Traps Avoided:</strong><ol><li><strong><code>COUNT(*)</code> Bug:</strong> A manager with 0 reports still produces 1 row with <code>r.emp_id = NULL</code>; <code>COUNT(*)</code> returns <code>1</code> while <code>COUNT(DISTINCT r.emp_id)</code> returns <code>0</code>.</li><li><strong>Cartesian Fan-Out &amp; <code>NULL</code> Sum:</strong> Joining two one-to-many child tables multiplies counts (fixed by <code>DISTINCT</code> or pre-aggregated CTEs), and wrapping <code>SUM()</code> in <code>COALESCE(..., 0)</code> prevents <code>NULL</code> totals on empty groups.</li></ol></li></ul>",
+        "followUp": "How do you extend this self-join to compute the entire recursive management subtree (direct + indirect reports) in standard SQL?"
       },
       {
-        topic: 'DSA & 2D Matrix Manipulation',
-        difficulty: 'Medium-Hard',
-        title: 'In-Place 90-Degree Matrix Rotation and Row-Column Sorted Matrix Search',
-        prompt:
-          'Given an N x N matrix representing financial grid weights: (1) Rotate it 90 degrees clockwise in-place in O(N^2) time and O(1) space. (2) Given an R x C matrix where every row is sorted ascending AND every column is sorted ascending (not strictly flattened), search for target X in O(R + C) time.',
-        whyAsked:
-          'EY GDS coding rounds test 2D index arithmetic and staircase search elimination.',
-        answerHtml:
-          '<p>Linear-algebra transpose + row reflection handles rotation cleanly, while top-right staircase elimination discards a whole row or column per step.</p><ul><li><strong>1. In-Place 90-Degree Clockwise Rotation:</strong><ol><li>Transpose across main diagonal: swap <code>mat[i][j]</code> with <code>mat[j][i]</code> for all <code>0 &lt;= i &lt; j &lt; N</code>.</li><li>Reverse each row horizontally: swap <code>mat[i][l]</code> and <code>mat[i][r]</code>.</li></ol>(For counter-clockwise 90 degrees, reverse each row first, then transpose—or transpose then reverse columns.)</li><li><strong>2. O(R + C) Staircase Search:</strong> Start at top-right corner <code>(r = 0, c = C - 1)</code>. If <code>mat[r][c] == X</code>, return true. If <code>mat[r][c] &gt; X</code>, everything below in column <code>c</code> is even larger—decrement <code>c--</code>. If <code>mat[r][c] &lt; X</code>, everything left in row <code>r</code> is smaller—increment <code>r++</code>.</li><li><strong>Gotcha:</strong> Starting at top-left <code>(0, 0)</code> fails because both down and right increase, giving no deterministic elimination choice!</li></ul>',
-        followUp:
-          'If each row’s first element is strictly greater than the previous row’s last element, how do you improve search complexity from <code>O(R + C)</code> to <code>O(log(R * C))</code>?'
+        "topic": "OOP & Inheritance Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "Solving Diamond Ambiguity, Designing Financial Hierarchies, and Composition Over Inheritance",
+        "prompt": "Explain the Diamond Problem in C++ multiple inheritance (and how virtual base classes fix duplicate subobject state) vs how Java avoids state diamonds while resolving interface default-method collisions. Then design an extensible BankAccount domain supporting Savings, Current, and OverdraftFee policies using Composition over deep inheritance.",
+        "whyAsked": "EY evaluates practical object-oriented modeling for financial enterprise domains.",
+        "answerHtml": "<p>Deep inheritance trees become brittle when orthogonal policies (interest vs overdraft vs KYC tier) multiply.</p><ul><li><strong>Diamond Problem Contrast:</strong> In C++, if <code>B</code> and <code>C</code> inherit non-virtually from <code>A</code>, <code>D : B, C</code> contains <em>two</em> separate <code>A</code> subobjects (ambiguous member access). Inheriting <code>class B : virtual public A</code> merges them into a single shared <code>A</code> subobject via virtual-base pointer offsets. Java permits multiple interfaces (stateless contracts); if two interfaces share a <code>default</code> method signature, the compiler forces the class to override and disambiguate via <code>I1.super.m()</code>.</li><li><strong>Composition-First BankAccount Design:</strong> Instead of creating 8 subclasses (<code>SavingsWithFee</code>, <code>CurrentWithOverdraft</code>), keep a single <code>Account</code> aggregate composing <code>InterestPolicy</code> and <code>OverdraftPolicy</code> interfaces—allowing runtime policy swaps (e.g., upgrading an account tier) without re-instantiating the entity.</li></ul>",
+        "followUp": "How do you enforce thread-safe atomic balance updates inside Account when transfer(from, to, amt) locks two Account instances simultaneously?"
       },
       {
-        topic: 'OOP & Inheritance Architecture',
-        difficulty: 'Medium-Hard',
-        title: 'Resolving the Diamond Inheritance Problem and Designing Extensible Employee/Bank Hierarchies',
-        prompt:
-          'Explain why C++ requires virtual inheritance to resolve the Diamond Problem while Java avoids state ambiguity via single class inheritance + Interfaces (yet must resolve default method conflicts). Then design an Employee payroll / Bank account hierarchy obeying the Open-Closed Principle so adding a new ContractorTaxRule or CryptoSettlementAccount touches zero existing classes.',
-        whyAsked:
-          'EY GDS technical interviewers almost universally ask Diamond Problem mechanics and real-world Employee/Bank OOP modeling.',
-        answerHtml:
-          '<p>The Diamond Problem arises when class <code>D</code> inherits from both <code>B</code> and <code>C</code>, which both inherit from base <code>A</code>—creating duplicate copies of <code>A</code>’s fields and ambiguous method resolution.</p><ul><li><strong>Language Resolutions:</strong><ul><li><strong>C++:</strong> Without <code>virtual</code> base inheritance (<code>class B : virtual public A</code>), <code>D</code> embeds two sub-objects of <code>A</code>, failing compilation on <code>d.aField</code>. Virtual inheritance introduces a vptr offset table so <code>D</code> constructs a single shared <code>A</code> instance (initialized directly by the most-derived class <code>D</code>!).</li><li><strong>Java / C#:</strong> Single class inheritance eliminates duplicate field sub-objects; if two interfaces declare conflicting <code>default</code> methods, the implementing class <em>must</em> explicitly override and optionally delegate via <code>InterfaceA.super.method()</code>.</li></ul></li><li><strong>Open-Closed Bank/Payroll Design:</strong> Avoid giant <code>switch(empType)</code> inside <code>PayrollCalculator</code>. Inject a polymorphic <code>PayStrategy</code> / <code>TaxRule</code> interface into <code>Employee</code> (Composition over Inheritance), allowing new contractor or regional rules to plug in as new strategy implementations without modifying existing calculator code.</li></ul>',
-        followUp:
-          'Why is Composition preferred over deep Inheritance when an Employee can simultaneously transition between FullTime, OnLeave, and CommissionEligible states?'
+        "topic": "Java Collections & Equals/HashCode",
+        "difficulty": "Medium-Hard",
+        "title": "Fixing HashSet Lookup Failures, Java 8 Treeification, and ConcurrentHashMap Locking",
+        "prompt": "A developer overrides equals() on an Employee class without overriding hashCode(), inserts an Employee into a HashSet, and finds set.contains(new Employee(sameId)) returns false. Trace the exact bucket failure, explain Java 8 HashMap treeification (8/64/6), and contrast ConcurrentHashMap vs Collections.synchronizedMap.",
+        "whyAsked": "Standard Core Java internals check in EY technical rounds.",
+        "answerHtml": "<p><code>HashMap</code> and <code>HashSet</code> require consistent <code>hashCode()</code> to locate the correct bucket before invoking <code>equals()</code>.</p><ul><li><strong>The Broken Contract:</strong> Default <code>Object.hashCode()</code> derives from memory/object identity. Two distinct <code>Employee</code> instances with identical IDs land in completely different buckets—<code>contains()</code> inspects the wrong bucket and returns <code>false</code> without ever calling <code>equals()</code>. <strong>Rule:</strong> <code>a.equals(b) == true</code> MUST imply <code>a.hashCode() == b.hashCode()</code>.</li><li><strong>Java 8 Treeification:</strong> Bucket lists exceeding <strong>8 nodes</strong> (when table size &ge; <strong>64</strong>) convert to Red-Black Trees (<code>O(log K)</code>), reverting to linked lists at <strong>6 nodes</strong>.</li><li><strong><code>ConcurrentHashMap</code> vs <code>synchronizedMap</code>:</strong> <code>synchronizedMap</code> wraps every operation in a single global mutex (serializing all readers and writers). <code>ConcurrentHashMap</code> (Java 8+) uses lock-free <code>volatile</code>/CAS reads and synchronizes only on the individual bucket head node during writes—scaling linearly across cores.</li></ul>",
+        "followUp": "Why is ConcurrentHashMap.size() weakly consistent under concurrent mutations, and why does iterating its keySet fail-safe instead of throwing ConcurrentModificationException?"
       },
       {
-        topic: 'DBMS Keys & BCNF Normalization',
-        difficulty: 'Medium-Hard',
-        title: 'Distinguishing Candidate, Composite, Super, and Foreign Keys Across 3NF vs BCNF',
-        prompt:
-          'Given relation Enrollments(student_id, course_id, instructor_id, room_no) where (student_id, course_id) -> instructor_id, each instructor teaches only one course (instructor_id -> course_id), and each instructor uses one fixed room (instructor_id -> room_no): list all Super Keys, Candidate Keys, prove why this table is in 3NF yet violates BCNF, and decompose it to BCNF.',
-        whyAsked:
-          'Tests exact formal mastery of relational keys and BCNF decomposition rather than surface definitions.',
-        answerHtml:
-          '<p>Identifying overlapping composite candidate keys exposes subtle redundancy that 3NF tolerates but BCNF eliminates.</p><ul><li><strong>Keys:</strong><ul><li><strong>Candidate Keys (minimal unique identifiers):</strong> <code>(student_id, course_id)</code> AND <code>(student_id, instructor_id)</code> (since <code>instructor_id -&gt; course_id</code>, knowing student + instructor uniquely determines course and room!).</li><li><strong>Super Keys:</strong> Any superset of either candidate key (e.g., <code>(student_id, course_id, room_no)</code>).</li></ul></li><li><strong>Why 3NF Holds Yet BCNF Fails:</strong> In <code>instructor_id -&gt; course_id</code>, the RHS <code>course_id</code> is a <em>prime attribute</em> (part of a candidate key), which 3NF permits. However, <code>instructor_id</code> is NOT a super key, violating BCNF (and similarly <code>instructor_id -&gt; room_no</code> violates 3NF/BCNF). An instructor’s course/room cannot be stored until at least one student enrolls!</li><li><strong>BCNF Decomposition:</strong> Split into <code>InstructorInfo(instructor_id PK, course_id, room_no)</code> and <code>StudentInstructor(student_id, instructor_id FK)</code>. Note that BCNF occasionally sacrifices dependency preservation of <code>(student_id, course_id) -&gt; instructor_id</code> without an extra trigger/assertion.</li></ul>',
-        followUp:
-          'In practice, when do database architects intentionally denormalize a 3NF/BCNF schema back into 2NF/1NF star schemas?'
+        "topic": "Networking, REST & Microservice Boundaries",
+        "difficulty": "Medium",
+        "title": "HTTP Idempotency Semantics and Diagnosing 502 Bad Gateway vs 504 Gateway Timeout",
+        "prompt": "Trace a REST request from API Gateway -> Auth Service -> Order Service -> PostgreSQL. Distinguish HTTP method safety and idempotency across GET, PUT, PATCH, and POST, and explain the exact root-cause difference between receiving HTTP 502 vs 504 at the client.",
+        "whyAsked": "EY enterprise integration teams regularly triage API gateway errors and retry semantics.",
+        "answerHtml": "<p>Clear HTTP semantics govern safe automatic retries in API gateways and service meshes.</p><ul><li><strong>Safety &amp; Idempotency:</strong><ul><li><code>GET</code>: Safe (no state mutation) and Idempotent.</li><li><code>PUT</code> / <code>DELETE</code>: Not safe, but <strong>Idempotent</strong> (repeating identical full-replacement <code>PUT</code> or <code>DELETE</code> leaves server state unchanged after the first call).</li><li><code>POST</code> (and often relative <code>PATCH</code> like increment): Neither safe nor idempotent unless guarded by an explicit <code>Idempotency-Key</code>.</li></ul></li><li><strong><code>502 Bad Gateway</code> vs <code>504 Gateway Timeout</code>:</strong><ul><li><strong>502:</strong> The gateway reached the upstream service, which returned a malformed/invalid response or crashed mid-socket (e.g., upstream OOM-killed or closed TCP connection prematurely).</li><li><strong>504:</strong> The gateway forwarded the request, and the upstream service stayed silent past the proxy read timeout (e.g., slow unindexed DB lock wait or deadlock). Never blindly retry non-idempotent <code>POST</code>s on 504!</li></ul></li></ul>",
+        "followUp": "Why can a keep-alive race condition between an NGINX proxy and a Node/Spring backend cause intermittent 502 errors under idle traffic?"
       },
       {
-        topic: 'DSA & Hash/Two-Sum Variants',
-        difficulty: 'Medium',
-        title: 'All-Pairs Two-Sum Streaming vs Sorted Two-Pointer Deduplication Under Duplicate Elements',
-        prompt:
-          'Given an integer array A of length N (up to 10^5, possibly containing negatives and duplicates) and target K, return all UNIQUE value pairs (a, b) such that a + b == K without returning duplicate pairs like (2, 5) twice. Compare the O(N) HashSet approach vs O(N log N) sorted two-pointer approach when memory is tight.',
-        whyAsked:
-          'Checks clean deduplication invariants on classic Two-Sum rather than returning only the first pair of indices.',
-        answerHtml:
-          '<p>Handling duplicate elements without emitting duplicate answer pairs requires explicit seen-tracking or sorted pointer skipping.</p><ul><li><strong>O(N) Time / O(N) Space (Two Sets):</strong> Maintain <code>seen</code> and <code>usedFirst</code> HashSets. For each <code>x</code>, let <code>comp = K - x</code>. If <code>seen.contains(comp)</code>, normalize pair <code>lo = min(x, comp)</code>; if <code>!usedFirst.contains(lo)</code>, emit <code>(lo, K - lo)</code> and add <code>lo</code> to <code>usedFirst</code>. Always add <code>x</code> to <code>seen</code>.</li><li><strong>O(N log N) Time / O(1) Aux Space (Sorted Two Pointers):</strong> Sort <code>A</code> in-place. Move <code>l = 0, r = n - 1</code>. When <code>A[l] + A[r] == K</code>, record pair, advance <code>l++</code> while <code>A[l] == A[l-1]</code>, and retreat <code>r--</code> while <code>A[r] == A[r+1]</code>.</li><li><strong>Edge Case Trap:</strong> When <code>x == comp == K / 2</code> (e.g. <code>K = 10</code>, array has one <code>5</code> vs two <code>5</code>s), verify <code>5</code> was already in <code>seen</code> <em>before</em> inserting the current <code>5</code>, avoiding self-pairing.</li></ul>',
-        followUp:
-          'How does this extend cleanly to 3-Sum and K-Sum without duplicating tuples?'
+        "topic": "OS & Database Concurrency",
+        "difficulty": "Medium-Hard",
+        "title": "Diagnosing DB Deadlock Wait-For Graphs and Sizing Thread Pools with Little's Law",
+        "prompt": "Explain how a database detects circular row-lock deadlocks at runtime using Wait-For Graphs, and how you size an application server thread pool differently for a CPU-bound image processor vs an I/O-bound REST microservice.",
+        "whyAsked": "Connects OS concurrency theory directly to production microservice capacity tuning.",
+        "answerHtml": "<p>Sizing thread pools poorly either starves CPU cores or triggers thrashing via excessive context switching.</p><ul><li><strong>Wait-For Graph Deadlock Detection:</strong> The DB lock manager maintains a directed graph (Transaction <code>T1 -&gt; T2</code> if <code>T1</code> waits on a row lock held by <code>T2</code>). A background detector finds cycles and aborts the cheapest victim transaction (fewest undo log records) returning a retryable deadlock error.</li><li><strong>Thread Pool Sizing:</strong><ul><li><strong>CPU-Bound Work:</strong> Optimal threads &approx; <code>N_cores</code> (or <code>N_cores + 1</code>). Extra threads only add context-switch and cache-flush overhead.</li><li><strong>I/O-Bound Work:</strong> Threads spend most time blocked waiting on DB/network sockets: <code>N_threads &approx; N_cores * (1 + WaitTime / ComputeTime)</code> (constrained further by downstream DB pool capacity so excess app threads do not just queue on HikariCP).</li></ul></li></ul>",
+        "followUp": "How do Java 21 Virtual Threads (Project Loom) change this I/O-bound thread-pool sizing formula?"
       },
       {
-        topic: 'DSA & Word/Frequency Processing',
-        difficulty: 'Medium',
-        title: 'In-Place Word-Order Reversal with Whitespace Normalization and Character Run-Length Encoding',
-        prompt:
-          'Given a mutable character array containing leading, trailing, and multiple internal spaces between words, normalize all spaces to single spaces and reverse the word order completely in-place in O(N) time and O(1) extra space. Also implement in-place Run-Length Encoding (compressing "aaabbc" -> "a3b2c1" or single-char omission) handling multi-digit counts.',
-        whyAsked:
-          'Tests disciplined two-pointer buffer compaction without allocating split arrays.',
-        answerHtml:
-          '<p>In-place word reversal succeeds in three clean phases: compact spaces, reverse entire buffer, then reverse each word.</p><ul><li><strong>Phase 1 (Normalize Spaces):</strong> Use slow/fast pointers to collapse multiple spaces into one and trim leading/trailing spaces, yielding clean length <code>L</code>.</li><li><strong>Phase 2 &amp; 3 (Double Reverse):</strong> Reverse <code>buf[0..L-1]</code>, then scan word boundaries and reverse each individual word slice—total <code>O(N)</code> time, <code>O(1)</code> space.</li><li><strong>In-Place Run-Length Compression Gotcha:</strong> When counts exceed 9 (e.g., 12 occurrences -&gt; <code>"12"</code>), convert digits forward or into a small temporary digit buffer of max 10 chars, then copy sequentially using a <code>write</code> pointer strictly lagging behind <code>read</code> (note: if single-char counts like <code>"a1"</code> expand length 1 -&gt; 2, clarify whether count <code>1</code> is omitted like LeetCode 443 so compressed length never exceeds input length!).</li></ul>',
-        followUp:
-          'Why is omitting count <code>1</code> (<code>"a"</code> stays <code>"a"</code>, not <code>"a1"</code>) mathematically necessary to guarantee in-place compression never overflows the input buffer?'
+        "topic": "Client Communication & Consulting Execution",
+        "difficulty": "Medium",
+        "title": "Translating Vague Client Latency Complaints into Measurable SLIs and Phased Fixes",
+        "prompt": "An audit partner tells you: \"The reporting dashboard feels sluggish every Monday morning—fix it before Friday.\" How do you structure client discovery, isolate P95/P99 latency metrics, and communicate a zero-downtime remediation roadmap?",
+        "whyAsked": "EY GDS evaluates client-facing structured thinking alongside technical execution.",
+        "answerHtml": "<p>Consulting engineers turn subjective complaints into quantified bottlenecks before proposing code changes.</p><ul><li><strong>1. Quantify &amp; Slice:</strong> Inspect APM traces and browser timings specifically during Monday 9–11 AM spikes—separating P95 API compute, slow SQL queries, and frontend bundle size rather than optimizing the wrong tier.</li><li><strong>2. Quick Win vs Structural Fix:</strong> Deliver an immediate low-risk mitigation by Friday (e.g., adding a missing composite index or pre-warming cache at 8:30 AM Monday) while scheduling structural changes (materialized summary tables or async report generation) for the next sprint.</li><li><strong>3. Executive Readout:</strong> Report before/after P95 latency numbers (e.g., 4.2s -&gt; 280ms) clearly without burying the partner in raw stack traces.</li></ul>",
+        "followUp": "What monitoring alerts would you attach post-fix so your team catches regressions before the client notices next Monday?"
       },
       {
-        topic: 'SQL Multi-Table Reporting',
-        difficulty: 'Medium-Hard',
-        title: 'Comparing Correlated Subqueries vs EXISTS vs Windowed Joins on Client Audit Datasets',
-        prompt:
-          'Write a SQL query finding all clients whose average transaction value in 2025 exceeded their overall historical average across all years, and list their single largest 2025 transaction ID without double-joining. Contrast IN vs EXISTS performance when the subquery returns NULLs.',
-        whyAsked:
-          'EY GDS SQL assessments specifically test NULL traps in NOT IN vs NOT EXISTS and multi-grain comparisons.',
-        answerHtml:
-          '<p>Never use <code>NOT IN (subquery)</code> if the subquery column can return even one <code>NULL</code>, because <code>x NOT IN (1, NULL)</code> evaluates to <code>UNKNOWN</code> and returns zero rows!</p><pre><code>WITH ClientStats AS (\n    SELECT client_id,\n           txn_id,\n           amount,\n           AVG(amount) OVER (PARTITION BY client_id) AS all_time_avg,\n           AVG(CASE WHEN txn_year = 2025 THEN amount END)\n               OVER (PARTITION BY client_id) AS avg_2025,\n           ROW_NUMBER() OVER (\n               PARTITION BY client_id, txn_year\n               ORDER BY amount DESC, txn_id ASC\n           ) AS rn_year\n    FROM Transactions\n)\nSELECT client_id, txn_id AS top_2025_txn, amount AS top_2025_amt,\n       avg_2025, all_time_avg\nFROM ClientStats\nWHERE avg_2025 &gt; all_time_avg\n  AND rn_year = 1\n  AND txn_id IN (SELECT txn_id FROM Transactions WHERE txn_year = 2025);</code></pre><ul><li><strong><code>EXISTS</code> vs <code>IN</code>:</strong> <code>EXISTS</code> short-circuits on the first matching row and handles <code>NULL</code>s safely via <code>NOT EXISTS</code>, whereas <code>NOT IN</code> silently yields empty results whenever a <code>NULL</code> enters the inner set.</li></ul>',
-        followUp:
-          'In the CTE above, how can we avoid the final <code>IN</code> check by filtering <code>txn_year = 2025</code> cleanly inside the outer <code>WHERE</code> clause?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "3-Way Dutch National Flag Partitioning vs Order-Preserving Partition Tradeoffs",
+        "prompt": "Partition an array of positive, zero, and negative integers into [negatives, zeros, positives] in O(N) time and O(1) space. Contrast the 3-way Dutch National Flag pointer invariant against the lower-bound constraint when relative order within signs must also be preserved in O(1) space.",
+        "whyAsked": "EY OA asks negative/positive partitioning; interviewers probe stability vs O(1)-space complexity tradeoffs.",
+        "answerHtml": "<p>Choosing between <code>O(N)</code> non-stable swaps and order-preserving partitioning requires understanding space/time tradeoffs.</p><ul><li><strong>3-Way Dutch National Flag (Unstable, O(N) Time, O(1) Space):</strong> Maintain <code>low = 0, mid = 0, high = N - 1</code>:<ul><li><code>arr[mid] &lt; 0</code>: swap <code>arr[low++]</code> and <code>arr[mid++]</code>.</li><li><code>arr[mid] == 0</code>: <code>mid++</code>.</li><li><code>arr[mid] &gt; 0</code>: swap <code>arr[mid]</code> and <code>arr[high--]</code> (do NOT increment <code>mid</code> yet—inspect swapped element).</li></ul></li><li><strong>If Relative Order Must Be Preserved:</strong> With <code>O(N)</code> extra buffer, a simple 2-pass filter takes <code>O(N)</code> time. Restricting to strictly <code>O(1)</code> space and preserving order requires block-rotation merge-partitioning in <code>O(N log N)</code> time (or <code>O(N^2)</code> insertion shifts).</li></ul>",
+        "followUp": "Why must you NOT increment mid after swapping arr[mid] with arr[high]?"
       },
       {
-        topic: 'RDBMS vs NoSQL & Indexing Internals',
-        difficulty: 'Medium',
-        title: 'B+Tree Index Selectivity, Composite Column Ordering, and Choosing RDBMS vs Document Stores',
-        prompt:
-          'A query filters WHERE status = \'PENDING\' AND created_at >= \'2025-01-01\' ORDER BY amount DESC. Why does a composite index on (amount, status, created_at) fail to speed up the WHERE filter, and what exact column order optimizes both filtering and sorting? Also explain when a DBMS (RDBMS) loses out to a NoSQL store.',
-        whyAsked:
-          'Tests B+Tree leftmost-prefix index intuition and pragmatic architecture trade-offs.',
-        answerHtml:
-          '<p>B+Tree composite indexes follow the <strong>Leftmost Prefix</strong> and <strong>Equality-Before-Range</strong> rules.</p><ul><li><strong>Why <code>(amount, status, created_at)</code> Fails:</strong> Because <code>amount</code> leads the index without any equality/range predicate on <code>amount</code> in <code>WHERE</code>, the query engine must scan the entire index leaf chain to check <code>status</code> and <code>created_at</code>.</li><li><strong>Optimal Equality-Sort-Range Trade-off:</strong> Place equality columns first (<code>status</code>), then either sort column (<code>amount</code>) if avoiding a sort step is critical, OR range column (<code>created_at</code>) if <code>created_at</code> selectivity narrows rows down to a tiny slice before sorting. Specifically, <code>(status, created_at)</code> narrows matching rows rapidly via range scan; <code>(status, amount)</code> avoids sorting if <code>created_at</code> matches most rows.</li><li><strong>DBMS vs RDBMS &amp; NoSQL:</strong> True RDBMS enforces relational algebra, foreign keys, and multi-row ACID (ideal for accounting/banking), whereas NoSQL document/wide-column stores trade cross-document joins/strict schema for horizontal sharding and flexible per-tenant attribute payloads.</li></ul>',
-        followUp:
-          'What is an Index-Only Scan (Covering Index), and why does adding <code>INCLUDE (amount)</code> help PostgreSQL avoid heap fetches?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "Minimum Removals for Valid Parentheses Using Two-Pass Counter & Index Stack",
+        "prompt": "Given a string of lowercase letters, '(', and ')', remove the minimum number of parentheses to make the string valid in O(N) time. Show both the index-stack approach and how to eliminate the explicit stack using a two-pass balance scan.",
+        "whyAsked": "Elevates EY's Valid Parentheses coding probe into minimum-edit recovery and O(1)-extra-state optimization.",
+        "answerHtml": "<p>Tracking unmatched indices turns bracket validation into minimal structural repair.</p><ul><li><strong>Approach 1 (Index Stack):</strong> Push indices of <code>'('</code> onto a stack. On <code>')'</code>, pop if non-empty; otherwise mark that <code>')'</code> index for deletion. After scanning, any remaining indices on the stack are unmatched <code>'('</code>—mark them for deletion too, then build the output string in one pass (<code>O(N)</code> time, <code>O(N)</code> space).</li><li><strong>Approach 2 (Two-Pass Balance):</strong> Pass left-to-right maintaining <code>open</code> count and dropping excess <code>')'</code> whenever <code>open == 0</code>. Then pass right-to-left (or drop excess trailing <code>'('</code> while <code>open &gt; 0</code> from the right!).</li><li><strong>Why Deleting Excess '(' From the Right Works:</strong> Every valid prefix remains valid when removing surplus <code>'('</code> closest to the end, keeping <code>O(N)</code> time with zero auxiliary stack object allocation.</li></ul>",
+        "followUp": "How does the problem change if there are three bracket types (), [], {} and mismatches like \"([)]\" can occur?"
       },
       {
-        topic: 'Client Communication & Consulting Execution',
-        difficulty: 'Medium',
-        title: 'Explaining Technical Debt and Data Quality Failures to Non-Technical Audit Stakeholders',
-        prompt:
-          'During an EY client data migration, you discover 14% of legacy customer records have corrupted dates and missing tax IDs, which will delay the client’s target cutover if scrubbed properly. Frame how you communicate this finding to a non-technical Finance Director without triggering panic or hiding schedule impact.',
-        whyAsked:
-          'EY GDS places strong weight on client-facing poise, structured clarity, and transparent risk ownership.',
-        answerHtml:
-          '<p>Strong client communication leads with business impact and concrete remediation choices rather than defensive technical jargon.</p><ul><li><strong>1. Quantify Business Exposure Plainly:</strong> Translate "null foreign keys and malformed ISO timestamps" into business risk: "14% of records cannot pass tax-compliance validation, which would cause automated invoice rejections after go-live."</li><li><strong>2. Present Segmented Action Options:</strong><ul><li><em>Option A (Recommended):</em> Migrate the clean 86% immediately on schedule and quarantine the 14% into an exception dashboard for a 5-day business-team cleanup sprint before final batch sync.</li><li><em>Option B:</em> Delay full cutover by 1 week to scrub 100% upfront.</li></ul></li><li><strong>3. Prevent Recurrence:</strong> Implement automated schema-validation gates at ingestion so future uploads reject malformed rows with actionable row-level error CSVs.</li></ul>',
-        followUp:
-          'How do you push back diplomatically if the client asks you to backfill missing tax IDs with dummy zeros just to hit the cutover date?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "In-Place 90-Degree 2D Matrix Rotation via Transpose + Row Reverse",
+        "prompt": "Rotate an N x N integer matrix 90 degrees clockwise strictly in-place (O(1) auxiliary space). Prove why transposing along the main diagonal (j > i only!) followed by reversing every row yields an exact 90-degree rotation, and contrast how to rotate 90 degrees counter-clockwise.",
+        "whyAsked": "Tests clean 2D matrix coordinate invariants frequently coded live in EY GDS interviews.",
+        "answerHtml": "<p>Decomposing geometric rotations into two simple reflections avoids error-prone 4-way ring index bookkeeping.</p><ul><li><strong>Mathematical Proof:</strong> Element <code>(r, c)</code> rotated 90&deg; clockwise lands at <code>(c, N - 1 - r)</code>.<ul><li>Step 1 (Transpose across main diagonal): <code>(r, c) -&gt; (c, r)</code>. Loop <code>r</code> from <code>0..N-1</code> and <code>c</code> from <code>r+1..N-1</code> (looping full <code>c = 0..N-1</code> swaps every pair twice, leaving the matrix unchanged!).</li><li>Step 2 (Reverse each row): <code>(c, r) -&gt; (c, N - 1 - r)</code>. Matches target exactly!</li></ul></li><li><strong>Counter-Clockwise 90&deg;:</strong> Either reverse each row first then transpose, or transpose then reverse each column (<code>(r, c) -&gt; (N - 1 - c, r)</code>).</li><li><strong>Complexity:</strong> <code>O(N^2)</code> time, <code>O(1)</code> space, friendly to row-major CPU cache lines.</li></ul>",
+        "followUp": "If the matrix is non-square (M x N, M != N), why is strictly O(1)-space in-place transpose significantly harder than square matrices?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus GDS Technology Consulting Analyst (Data & Software Track)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'AMCAT/SHL OA tested Quant/Verbal, CS MCQs, and 2 medium coding tasks. The 45-minute technical interview focused heavily on live SQL query writing (duplicates + joins), ACID isolation anomalies, and OOP inheritance design, followed by a crisp managerial HR round.',
-        rounds: [
+        "trackLabel": "On-Campus GDS Technology Consulting Analyst (Data & Software Track)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "AMCAT/SHL OA tested Quant/Verbal, CS MCQs, and 2 medium coding tasks. The 45-minute technical interview focused heavily on live SQL query writing (duplicates + joins), ACID isolation anomalies, and OOP inheritance design, followed by a crisp managerial HR round.",
+        "rounds": [
           {
-            name: 'Online Aptitude & Coding Test',
-            duration: '90 mins',
-            summary:
-              'Cleared aptitude cutoffs and solved both coding tasks (Valid Parentheses + Negative/Positive array partition).',
-            actualQuestions: [
-              'Validate balanced brackets and compute minimum removals.',
-              'Partition negatives before positives in-place.'
+            "name": "Online Aptitude & Coding Test",
+            "duration": "90 mins",
+            "summary": "Cleared aptitude cutoffs and solved both coding tasks (Valid Parentheses + Negative/Positive array partition).",
+            "actualQuestions": [
+              "Validate balanced brackets and compute minimum removals.",
+              "Partition negatives before positives in-place."
             ]
           },
           {
-            name: 'Technical Interview — DBMS, SQL & OOP',
-            duration: '45 mins',
-            summary:
-              'Live screen-share SQL coding and whiteboarding Employee/Payroll OOP hierarchy without switch-case coupling.',
-            actualQuestions: [
-              'Write SQL to find and safely delete duplicate emails keeping earliest created_at.',
-              'Explain Dirty Read vs Non-Repeatable Read vs Phantom Read.',
-              'How does C++ virtual inheritance fix the Diamond Problem?'
+            "name": "Technical Interview — DBMS, SQL & OOP",
+            "duration": "45 mins",
+            "summary": "Live screen-share SQL coding and whiteboarding Employee/Payroll OOP hierarchy without switch-case coupling.",
+            "actualQuestions": [
+              "Write SQL to find and safely delete duplicate emails keeping earliest created_at.",
+              "Explain Dirty Read vs Non-Repeatable Read vs Phantom Read.",
+              "How does C++ virtual inheritance fix the Diamond Problem?"
             ]
           },
           {
-            name: 'Managerial & HR Interview',
-            duration: '25 mins',
-            summary:
-              'Scenario checks on client communication under data-migration delays and project ownership.',
-            actualQuestions: [
-              'How would you explain a 14% legacy data corruption delay to a Finance Director?'
+            "name": "Managerial & HR Interview",
+            "duration": "25 mins",
+            "summary": "Scenario checks on client communication under data-migration delays and project ownership.",
+            "actualQuestions": [
+              "How would you explain a 14% legacy data corruption delay to a Finance Director?"
             ]
           }
         ],
-        takeaways: [
-          'EY GDS technical rounds are unusually DBMS-heavy—master normalization up to BCNF, isolation levels, and duplicate cleanup SQL.',
-          'Practice live coding on Two Sum duplicates, Valid Parentheses, and 2D matrix rotation/search.',
-          'Show polished, structured client communication in Managerial/HR rounds.'
+        "takeaways": [
+          "EY GDS technical rounds are unusually DBMS-heavy—master normalization up to BCNF, isolation levels, and duplicate cleanup SQL.",
+          "Practice live coding on Two Sum duplicates, Valid Parentheses, and 2D matrix rotation/search.",
+          "Show polished, structured client communication in Managerial/HR rounds."
         ]
       },
       {
-        trackLabel: 'Off-Campus Assurance & Technology Risk Associate',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Virtual pool drive prioritizing SQL reporting accuracy, B+Tree indexing logic, and clear presentation of capstone architecture.',
-        rounds: [
+        "trackLabel": "Off-Campus Assurance & Technology Risk Associate",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Virtual pool drive prioritizing SQL reporting accuracy, B+Tree indexing logic, and clear presentation of capstone architecture.",
+        "rounds": [
           {
-            name: 'SHL Technical Screening',
-            duration: '75 mins',
-            summary:
-              'Focused on SQL output prediction, DBMS keys, and 1 matrix coding problem.',
-            actualQuestions: [
-              'Rotate an N x N matrix 90 degrees clockwise in-place.'
+            "name": "SHL Technical Screening",
+            "duration": "75 mins",
+            "summary": "Focused on SQL output prediction, DBMS keys, and 1 matrix coding problem.",
+            "actualQuestions": [
+              "Rotate an N x N matrix 90 degrees clockwise in-place."
             ]
           },
           {
-            name: 'Technical Panel',
-            duration: '40 mins',
-            summary:
-              'Asked to compare IN vs EXISTS with NULLs, optimize a composite index for WHERE + ORDER BY, and trace word reversal in-place.',
-            actualQuestions: [
-              'Why does NOT IN fail silently when the subquery contains a NULL?',
-              'Order columns in a composite index for equality + range + ORDER BY.',
-              'Compare Candidate Key, Super Key, and BCNF decomposition.'
+            "name": "Technical Panel",
+            "duration": "40 mins",
+            "summary": "Asked to compare IN vs EXISTS with NULLs, optimize a composite index for WHERE + ORDER BY, and trace word reversal in-place.",
+            "actualQuestions": [
+              "Why does NOT IN fail silently when the subquery contains a NULL?",
+              "Order columns in a composite index for equality + range + ORDER BY.",
+              "Compare Candidate Key, Super Key, and BCNF decomposition."
             ]
           },
           {
-            name: 'Partner / HR Wrap-Up',
-            duration: '20 mins',
-            summary:
-              'Assessed consulting adaptability, willingness to travel/relocate, and teamwork mindset.',
-            actualQuestions: [
-              'Tell me about a tough trade-off you had to defend in a group project.'
+            "name": "Partner / HR Wrap-Up",
+            "duration": "20 mins",
+            "summary": "Assessed consulting adaptability, willingness to travel/relocate, and teamwork mindset.",
+            "actualQuestions": [
+              "Tell me about a tough trade-off you had to defend in a group project."
             ]
           }
         ],
-        takeaways: [
-          'Always test your SQL intuition against NULL edge cases (NOT IN, COUNT(*), LEFT JOIN filters).',
-          'Understand leftmost-prefix composite indexing rules rather than memorizing "indexes make queries fast."',
-          'Keep explanations concise, polite, and structured—EY evaluates consulting presence throughout.'
+        "takeaways": [
+          "Always test your SQL intuition against NULL edge cases (NOT IN, COUNT(*), LEFT JOIN filters).",
+          "Understand leftmost-prefix composite indexing rules rather than memorizing \"indexes make queries fast.\"",
+          "Keep explanations concise, polite, and structured—EY evaluates consulting presence throughout."
         ]
       },
       {
-        trackLabel: 'On-Campus GDS Drive (Post-Mortem — Reject in Technical Round)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared OA cleanly, but stumbled in the technical interview when asked to write SQL beyond simple SELECT * FROM JOIN and could not explain how MVCC or BCNF works.',
-        rounds: [
+        "trackLabel": "On-Campus GDS Drive (Post-Mortem — Reject in Technical Round)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared OA cleanly, but stumbled in the technical interview when asked to write SQL beyond simple SELECT * FROM JOIN and could not explain how MVCC or BCNF works.",
+        "rounds": [
           {
-            name: 'AMCAT Aptitude & CS Fundamentals',
-            duration: '50 mins',
-            summary:
-              'Cleared Quant, LR, Verbal, and DBMS/OOP MCQ cutoffs.',
-            actualQuestions: [
-              'Distinguish 2NF partial dependency from 3NF transitive dependency.'
+            "name": "AMCAT Aptitude & CS Fundamentals",
+            "duration": "50 mins",
+            "summary": "Cleared Quant, LR, Verbal, and DBMS/OOP MCQ cutoffs.",
+            "actualQuestions": [
+              "Distinguish 2NF partial dependency from 3NF transitive dependency."
             ]
           },
           {
-            name: 'AMCAT Coding Section',
-            duration: '40 mins',
-            summary:
-              'Solved 2/2 coding tasks in Python.',
-            actualQuestions: [
-              'Two Sum unique pairs.',
-              'Character frequency count.'
+            "name": "AMCAT Coding Section",
+            "duration": "40 mins",
+            "summary": "Solved 2/2 coding tasks in Python.",
+            "actualQuestions": [
+              "Two Sum unique pairs.",
+              "Character frequency count."
             ]
           },
           {
-            name: 'Technical Panel (DBMS Gap)',
-            duration: '35 mins',
-            summary:
-              'Struggled to write GROUP BY HAVING COUNT(*) > 1 without errors, confused Dirty Read with Phantom Read, and gave a buggy O(N^2) matrix rotation using extra space.',
-            actualQuestions: [
-              'Write a SQL query to delete duplicate rows keeping the oldest timestamp.',
-              'Differentiate 3NF and BCNF with an example.'
+            "name": "Technical Panel (DBMS Gap)",
+            "duration": "35 mins",
+            "summary": "Struggled to write GROUP BY HAVING COUNT(*) > 1 without errors, confused Dirty Read with Phantom Read, and gave a buggy O(N^2) matrix rotation using extra space.",
+            "actualQuestions": [
+              "Write a SQL query to delete duplicate rows keeping the oldest timestamp.",
+              "Differentiate 3NF and BCNF with an example."
             ]
           }
         ],
-        takeaways: [
-          'Write raw SQL queries by hand without relying on ORM helpers or autocomplete.',
-          'Practice in-place 2D matrix transformations and stable partitioning invariants.',
-          'Know exact definitions and examples for every ACID isolation anomaly.'
+        "takeaways": [
+          "Write raw SQL queries by hand without relying on ORM helpers or autocomplete.",
+          "Practice in-place 2D matrix transformations and stable partitioning invariants.",
+          "Know exact definitions and examples for every ACID isolation anomaly."
         ]
       }
     ]
   },
-
-  kpmg: {
-    qa: [
+  "kpmg": {
+    "qa": [
       {
-        topic: 'Cybersecurity & Threat Modeling',
-        difficulty: 'Hard',
-        title: 'Performing Threat Modeling on Your Capstone Architecture Using STRIDE and CIA Tradeoffs',
-        prompt:
-          'Examine the primary web/cloud project on your resume through a KPMG Cyber lens. Walk through the top three concrete vulnerabilities in its current architecture (e.g., broken JWT validation, unvalidated file uploads, missing egress/rate controls), map each to Confidentiality/Integrity/Availability tradeoffs, and detail exact code-level + infra remediations.',
-        whyAsked:
-          'KPMG KGS Cyber & Risk interviewers routinely challenge candidates to attack and harden their own resume projects.',
-        answerHtml:
-          '<p>Effective threat modeling evaluates trust boundaries, attacker capabilities, and blast radius rather than listing generic buzzwords.</p><ul><li><strong>1. File Upload / SSRF Vector (Integrity &amp; Availability):</strong> If users upload PDFs/images or supply webhook URLs without strict checks, attackers can trigger Server-Side Request Forgery (probing cloud metadata <code>169.254.169.254</code>) or polyglot SVG XSS. <strong>Fix:</strong> Validate magic bytes server-side, strip metadata/re-encode images, store uploads in isolated non-executable object buckets with randomized keys, and block private RFC1918/link-local IPs in outbound fetchers.</li><li><strong>2. Weak Session / AuthZ Boundaries (Confidentiality):</strong> Accepting <code>alg: none</code> JWTs or trusting client-passed <code>userId</code> parameters enables account takeover and IDOR. <strong>Fix:</strong> Pin exact verification algorithms (<code>RS256</code>/<code>HS256</code>), enforce server-side RBAC/ABAC checks per resource query, and set <code>HttpOnly; Secure; SameSite=Strict</code> cookies.</li><li><strong>3. CIA Tradeoff Example:</strong> Enforcing strict Availability via aggressive WAF CAPTCHAs can lock out automated API partners; enforcing strict Confidentiality via hardware HSM key decryption adds millisecond latency—documenting these tradeoffs shows risk maturity.</li></ul>',
-        followUp:
-          'How does a cloud metadata SSRF attack work on AWS EC2 IMDSv1, and how does IMDSv2 mitigate it?'
+        "topic": "Cybersecurity & Threat Modeling",
+        "difficulty": "Hard",
+        "title": "STRIDE Threat Modeling a Capstone Architecture & Resolving CIA Triad Conflicts",
+        "prompt": "KPMG interviewers ask: \"Where is the single biggest vulnerability in your capstone project?\" Walk through how you apply STRIDE threat modeling across an API Gateway, Auth Service, file upload endpoint, and SQL DB, and give a real-world enterprise example where strict Confidentiality directly conflicts with Availability.",
+        "whyAsked": "KPMG Cyber teams test structured risk analysis rather than memorized security buzzwords.",
+        "answerHtml": "<p>Effective threat modeling maps data flows and trust boundaries before hunting individual bugs.</p><ul><li><strong>STRIDE Applied to a Web Architecture:</strong><ul><li><strong>Spoofing:</strong> Weak JWT secrets or missing <code>alg: none</code> checks -> enforce RS256/ES256 verification and strict issuer/audience checks.</li><li><strong>Tampering:</strong> Unverified client-supplied price/role fields or SQLi -> derive prices server-side and parameterize queries.</li><li><strong>Repudiation:</strong> Admin actions lacking immutable logs -> write append-only audit logs with actor, IP, and timestamp.</li><li><strong>Information Disclosure:</strong> Verbose stack traces, S3 public buckets, or IDOR (<code>/invoices/102</code>) -> enforce object-level ownership checks and generic error payloads.</li><li><strong>Denial of Service:</strong> Unbounded file uploads or regex backtracking (ReDoS) -> size caps, rate limiting, and async scanning.</li><li><strong>Elevation of Privilege:</strong> Mass assignment binding <code>isAdmin=true</code> -> explicit DTO allow-lists.</li></ul></li><li><strong>CIA Conflict Example:</strong> In a hospital ER system, aggressive account lockouts after 3 bad PINs or strict MFA hardware tokens protect Confidentiality but risk fatal Availability delays during trauma care—resolved via break-glass audited emergency accounts.</li></ul>",
+        "followUp": "In a file upload endpoint accepting PDFs/images, why is checking the Content-Type header or file extension insufficient to stop remote code execution?"
       },
       {
-        topic: 'Application Security & OWASP Top 10',
-        difficulty: 'Hard',
-        title: 'Defeating Second-Order SQL Injection and Stored XSS Beyond Naive Input Blacklisting',
-        prompt:
-          'A developer tries to block SQL Injection by stripping the keywords "SELECT", "UNION", and "--" via regex, and blocks XSS by stripping "<script>". Show exact bypass payloads for both, explain Second-Order SQLi, and provide the structurally sound parameterized query + output-encoding + CSP defenses.',
-        whyAsked:
-          'KPMG Cyber Security interviews test whether candidates understand AST-level injection defense vs broken regex sanitization.',
-        answerHtml:
-          '<p>Blacklisting keywords fails universally against encoding tricks, case alternation, and recursive stripping.</p><ul><li><strong>Bypassing Naive Filters:</strong><ul><li>SQLi filter stripping <code>SELECT</code> once turns <code>SELSELECTECT</code> into <code>SELECT</code>, or uses stacked queries / boolean blind probes without <code>UNION</code>.</li><li>XSS filter stripping <code>&lt;script&gt;</code> is bypassed instantly by <code>&lt;img src=x onerror=fetch(...)&gt;</code> or <code>&lt;svg onload=...&gt;</code>.</li></ul></li><li><strong>Second-Order SQLi:</strong> User registers username <code>admin\'--</code>, which is safely inserted via a parameterized <code>INSERT</code>. Later, a legacy admin batch script reads that stored username from the DB and interpolates it into raw string SQL—triggering injection from "trusted" DB data!</li><li><strong>Structural Defenses:</strong><ul><li><strong>SQLi:</strong> Always use <strong>Prepared Statements / Parameterized Queries</strong> so the SQL parser compiles the AST before binding untrusted scalar literals (note: dynamic column/table names in <code>ORDER BY</code> cannot be bound as parameters and MUST use a strict allow-list map!).</li><li><strong>XSS:</strong> Apply context-aware output encoding (HTML body vs attribute vs JS context), avoid dangerous sinks (<code>innerHTML</code>), and enforce a strict <strong>Content Security Policy (CSP)</strong> disabling inline scripts (<code>script-src \'self\' \'nonce-...\'</code>).</li></ul></li></ul>',
-        followUp:
-          'Why do parameterized queries still fail to protect dynamic <code>ORDER BY ${sortCol}</code> clauses, and how do you secure them?'
+        "topic": "Application Security & OWASP Top 10",
+        "difficulty": "Hard",
+        "title": "Neutralizing SQL Injection, Stored/DOM XSS (CSP Nonces), and Broken Object-Level AuthZ",
+        "prompt": "Contrast Authentication (AuthN) vs Authorization (AuthZ) and explain how Broken Object-Level Authorization (IDOR) bypasses valid JWT login checks. Detail how Prepared Statements defeat SQL Injection, and how context-aware output encoding + strict Content Security Policy (CSP) nonces defeat Stored and DOM XSS.",
+        "whyAsked": "OWASP Top 10 remediation depth is mandatory for KPMG Data & Cyber Analyst roles.",
+        "answerHtml": "<p>Passing Authentication does not verify Authorization—most real-world API breaches exploit AuthZ gaps or mixed code/data parsing.</p><ul><li><strong>AuthN vs AuthZ &amp; IDOR:</strong> AuthN verifies identity (login/JWT); AuthZ verifies permission on the target resource. An authenticated user changing <code>GET /api/orders/105</code> to <code>/106</code> exploits <strong>IDOR</strong> if the backend fails to filter <code>WHERE id = ? AND user_id = currentUser.id</code>.</li><li><strong>SQL Injection Defense:</strong> Prepared Statements pre-compile the SQL AST with typed bind slots; user input is strictly parsed as literal data, never SQL syntax.</li><li><strong>XSS Defense-in-Depth:</strong><ul><li>Use context-aware output escaping (HTML body vs attribute vs JS context) and safe DOM APIs (<code>textContent</code> instead of <code>innerHTML</code>).</li><li>Set <code>HttpOnly</code> on session cookies so scripts cannot read them.</li><li>Deploy a strict <strong>CSP with cryptographic nonces</strong> (<code>script-src 'nonce-xyz' 'strict-dynamic'</code>, banning <code>unsafe-inline</code>) so injected <code>&lt;script&gt;</code> tags refuse to execute.</li></ul></li></ul>",
+        "followUp": "Why does escaping single quotes manually (replace(\"'\", \"''\")) fail to prevent Second-Order SQL Injection or SQLi inside unquoted numeric parameters?"
       },
       {
-        topic: 'Network Security & TLS Internals',
-        difficulty: 'Hard',
-        title: 'Tracing TLS 1.3 Handshake, MitM Certificate Pinning, and Firewall vs IDS vs IPS Tradeoffs',
-        prompt:
-          'Trace a client establishing an HTTPS (TLS 1.3) session: how do asymmetric certificates, ECDHE key agreement, and AES-GCM symmetric encryption work together in 1-RTT, and how does an attacker attempt a Man-in-the-Middle (MitM) downgrade? Then contrast Stateless Firewall, NGFW, IDS, and inline IPS in an enterprise SOC.',
-        whyAsked:
-          'Tests core networking + defensive SOC architecture essential for KPMG KGS Cyber Analyst roles.',
-        answerHtml:
-          '<p>TLS 1.3 strips legacy weak ciphers (RSA key transport, CBC, SHA-1) and completes key exchange in a single round trip.</p><ul><li><strong>TLS 1.3 1-RTT Flow:</strong><ol><li><strong>ClientHello:</strong> Sends supported cipher suites + ephemeral ECDHE key share right away.</li><li><strong>ServerHello + EncryptedExtensions + Certificate + CertificateVerify + Finished:</strong> Server picks ECDHE share, derives handshake keys immediately, signs transcript hash with its private key to prove certificate ownership, and transitions to encrypted application traffic.</li><li><strong>Bulk Encryption:</strong> Both sides switch to symmetric AEAD (<code>AES-256-GCM</code> or <code>ChaCha20-Poly1305</code>) for low-latency integrity + confidentiality.</li></ol></li><li><strong>MitM Defense:</strong> Browsers validate the certificate chain up to trusted Root CAs, check revocation (OCSP stapling), enforce HSTS to block SSL-stripping HTTP downgrades, and mobile/IoT clients add public-key pinning against rogue CA proxies.</li><li><strong>Firewall vs IDS vs IPS:</strong><ul><li><strong>Firewall / NGFW:</strong> Enforces L3/L4 port-IP policy (and L7 app inspection on NGFW) at network perimeters.</li><li><strong>IDS (Out-of-Band / TAP):</strong> Passively mirrors traffic to alert SOC analysts on signatures/anomalies—zero inline latency/outage risk, but cannot block fast automated payloads.</li><li><strong>IPS (Inline):</strong> Sits directly in the packet path to drop malicious flows in real time—high protection, but false positives can cause business outages (Availability risk).</li></ul></li></ul>',
-        followUp:
-          'How can SOC teams inspect encrypted TLS 1.3 east-west or egress payloads for malware without breaking end-user trust?'
+        "topic": "Network Security & mTLS Internals",
+        "difficulty": "Hard",
+        "title": "TLS 1.3 vs Mutual TLS (mTLS) Handshake Trace and Detecting Downgrade/MitM Attacks",
+        "prompt": "Trace a complete TLS 1.3 handshake and explain what extra verification steps occur in Mutual TLS (mTLS) for service-to-service banking APIs. Explain Forward Secrecy (ECDHE), certificate revocation checks (CRL/OCSP stapling), and how HTTPS prevents passive eavesdropping and active MitM tampering.",
+        "whyAsked": "KPMG cyber interviews require deep packet/handshake understanding of transport security.",
+        "answerHtml": "<p>Standard TLS authenticates only the server; mTLS cryptographically authenticates both endpoints at Layer 5/6.</p><ul><li><strong>TLS 1.3 + mTLS Handshake Flow:</strong><ol><li><code>ClientHello</code>: Supported TLS versions, cipher suites, and client ECDHE key share.</li><li><code>ServerHello</code> + Encrypted Extensions + <code>Certificate</code> + <code>CertificateVerify</code> (signed over handshake transcript) + <code>CertificateRequest</code> (for mTLS).</li><li>Client verifies server cert chain up to trusted Root CA, validates hostname/SAN, checks OCSP staple freshness, then sends its own <code>Certificate</code> + <code>CertificateVerify</code> signed by client private key.</li><li>Both derive identical symmetric session keys via ECDHE.</li></ol></li><li><strong>Forward Secrecy (ECDHE):</strong> Ephemeral Diffie-Hellman keys exist only in RAM for that session; stealing the server's long-term RSA/ECDSA private key later cannot decrypt captured past traffic.</li><li><strong>MitM Prevention:</strong> An active attacker cannot forge <code>CertificateVerify</code> without the private key, and TLS 1.3 removes weak legacy ciphers (RC4, SHA-1, static RSA) to block downgrade attacks.</li></ul>",
+        "followUp": "Why do microservices inside a service mesh (Istio/Envoy) prefer short-lived mTLS X.509 certificates over long-lived static API keys?"
       },
       {
-        topic: 'Cryptography & Ransomware Defense',
-        difficulty: 'Medium-Hard',
-        title: 'Comparing AES-GCM vs RSA-OAEP and Containing an Active Enterprise Ransomware Outbreak',
-        prompt:
-          'Why would encrypting a 10 GB database backup directly with RSA-2048 fail both practically and mathematically, and how does envelope encryption solve it? Next, a SOC alert flags rapid SMB file-rename entropy spikes on a finance file server at 2 AM—outline your incident containment and recovery playbook.',
-        whyAsked:
-          'KPMG Cyber IR/VAPT roles check practical crypto engineering and calm SOC incident response sequencing.',
-        answerHtml:
-          '<p>Envelope encryption pairs fast symmetric bulk ciphers with asymmetric key wrapping, while ransomware response balances immediate containment against forensic preservation.</p><ul><li><strong>Why Pure RSA Fails for Bulk Data:</strong> RSA can only encrypt payloads smaller than its modulus (~214 bytes for RSA-2048 with OAEP padding) and runs ~1,000x slower than hardware-accelerated AES-NI. <strong>Envelope Encryption:</strong> Generate a random 256-bit Data Encryption Key (DEK), encrypt the 10 GB backup using <code>AES-256-GCM</code>, and wrap only the 32-byte DEK using KMS’s asymmetric RSA/EC Key Encryption Key (KEK).</li><li><strong>2 AM Ransomware Containment Playbook:</strong><ol><li><strong>Isolate, Don’t Power Off:</strong> Quarantine the host’s network interface via EDR/switch ACL immediately to stop lateral SMB/WinRM spread while preserving volatile RAM encryption keys/IOCs.</li><li><strong>Revoke Compromised Credentials:</strong> Disable suspect service/domain-admin accounts and rotate Kerberos KRBTGT if AD compromise is suspected.</li><li><strong>Verify Immutable Backups:</strong> Never restore onto uncleaned hosts; rebuild from golden images and restore strictly from air-gapped/immutable WORM snapshots after confirming patient-zero entry vector is patched.</li></ol></li></ul>',
-        followUp:
-          'Why is AES-ECB mode dangerous for encrypting structured records or images even with a 256-bit key, and how does AES-GCM fix it?'
+        "topic": "Cryptography & Ransomware Defense",
+        "difficulty": "Medium-Hard",
+        "title": "AES-GCM vs RSA/ECDSA, Password Hashing (Argon2id), and Ransomware Containment",
+        "prompt": "Contrast AES-256-GCM (authenticated symmetric), RSA/ECDSA (asymmetric), and Argon2id/bcrypt (password KDFs)—explaining why using plain SHA-256 for password storage fails against GPU cracking. Then outline a layered defense and containment playbook against enterprise ransomware.",
+        "whyAsked": "Tests applied cryptographic hygiene alongside incident-response readiness.",
+        "answerHtml": "<p>Using the wrong cryptographic primitive (e.g., fast hash for passwords, ECB mode for data) creates silent security collapses.</p><ul><li><strong>Cryptographic Primitive Roles:</strong><ul><li><strong>AES-256-GCM:</strong> Fast symmetric encryption + built-in authentication tag (prevents ciphertext tampering/padding-oracle attacks unlike unauthenticated AES-CBC/ECB).</li><li><strong>RSA/ECDSA:</strong> Digital signatures &amp; key exchange; never bulk data encryption.</li><li><strong>Argon2id / bcrypt:</strong> Memory-hard, intentionally slow KDFs with unique per-user salts. Plain SHA-256 runs at billions of hashes/sec on GPUs, cracking weak passwords in minutes.</li></ul></li><li><strong>Ransomware Containment &amp; Recovery:</strong> Prevent via MFA everywhere, network segmentation (blocking lateral SMB/RDP), and EDR behavioral blocking. On detection: isolate infected hosts immediately (keep RAM/logs intact if forensic capture needed, cut network share/AD access), and restore from <strong>immutable 3-2-1 air-gapped backups</strong> (not live NAS shares!).</li></ul>",
+        "followUp": "What catastrophic failure occurs in AES-GCM if the exact same 96-bit Nonce/IV is reused twice under the same AES key?"
       },
       {
-        topic: 'VAPT, Governance & Compliance',
-        difficulty: 'Medium',
-        title: 'Vulnerability Scanning vs Penetration Testing, AuthN vs AuthZ, and ISO 27001 / GDPR Controls',
-        prompt:
-          'Distinguish an automated Vulnerability Assessment (Nessus/Qualys scan) from a manual Penetration Test in scope, chaining depth, and business deliverable. Contrast AuthN vs AuthZ with an RBAC privilege-escalation flaw, and explain how ISO 27001 Annex A controls and GDPR 72-hour breach rules shape technical logging.',
-        whyAsked:
-          'Directly maps to KPMG’s core Cyber Advisory, VAPT, and Governance/Risk/Compliance (GRC) practices.',
-        answerHtml:
-          '<p>Automated scanners maximize breadth across known CVEs; penetration testers prove real-world exploitability by chaining business-logic flaws.</p><ul><li><strong>VA Scan vs PenTest:</strong> Vulnerability scanning enumerates known missing patches/misconfigs automatically (high false positives, zero exploit chaining). Penetration testing simulates a motivated adversary exploiting multi-step logic flaws (e.g., combining low-severity info leak + SSRF + weak IAM role to dump S3 PII) to quantify actual business risk.</li><li><strong>AuthN vs AuthZ:</strong> <em>Authentication</em> verifies identity ("Who are you?" via OIDC/mTLS/passkey); <em>Authorization</em> enforces permission ("Can you approve wire transfer X?" via RBAC/ABAC). An authenticated regular employee calling an admin endpoint missing role middleware is an AuthZ failure (Broken Function Level Authorization), not an AuthN failure.</li><li><strong>ISO 27001 &amp; GDPR Operational Impact:</strong> Demands least-privilege IAM, encryption at rest/in transit, data minimization, immutable centralized audit logs (SIEM) retained to determine affected PII scope within GDPR’s strict <strong>72-hour</strong> supervisory breach notification clock.</li></ul>',
-        followUp:
-          'What is the difference between CVSS base severity score and actual contextual risk when prioritizing patches across an internal vs internet-facing asset?'
+        "topic": "VAPT, Governance & Compliance",
+        "difficulty": "Medium",
+        "title": "Automated Vulnerability Scanning vs Manual PenTesting and ISO 27001 / GDPR Governance",
+        "prompt": "Distinguish Vulnerability Assessment (VA) from Penetration Testing (PT) with a concrete example of chaining low-severity findings into Critical impact. Explain how CVSS scores differ from business-risk prioritization, and map key ISO 27001 / SOC 2 / GDPR breach obligations.",
+        "whyAsked": "KPMG advisory blends technical security testing with governance, risk, and compliance (GRC).",
+        "answerHtml": "<p>Scanning finds known signatures; penetration testing proves exploitability and business blast radius.</p><ul><li><strong>VA vs PT:</strong> Automated VA tools (Nessus, Qualys) catalog missing patches and misconfigurations rapidly at scale, often with false positives. Manual <strong>PenTesting</strong> thinks like an adversary—chaining a low-severity SSRF + exposed cloud metadata endpoint (<code>169.254.169.254</code>) + overly permissive IAM role into full database exfiltration.</li><li><strong>CVSS vs Contextual Risk:</strong> A CVSS 9.8 library bug inside an isolated air-gapped node may rank below a CVSS 7.5 auth bypass on an internet-facing payment gateway.</li><li><strong>Compliance Frameworks:</strong> <strong>ISO 27001</strong> establishes an ISMS with Annex A controls; <strong>SOC 2</strong> audits Trust Services Criteria (Security, Availability, Confidentiality); <strong>GDPR</strong> mandates data minimization, breach notification to regulators within <strong>72 hours</strong>, and strict PII processing lawfulness.</li></ul>",
+        "followUp": "When auditing a vendor under SOC 2, what is the operational difference between a Type I and a Type II report?"
       },
       {
-        topic: 'Linux Log Forensics & CLI',
-        difficulty: 'Medium-Hard',
-        title: 'Triaging SSH Brute-Force & Web Shell Intrusion Artifacts via Linux Audit CLI',
-        prompt:
-          'An Ubuntu bastion host behaves suspiciously. Using standard Linux CLI pipelines (grep, awk, sort, uniq, ss, lsof, journalctl), write exact commands to: (1) extract the top 10 source IPs with failed SSH logins from /var/log/auth.log, (2) detect hidden deleted-but-still-open malware binaries holding sockets, and (3) explain why a compromised binary under /tmp survives chmod -x via ld-linux.',
-        whyAsked:
-          'KPMG KGS Technical Analyst rounds frequently probe hands-on Linux log analysis and security mechanics.',
-        answerHtml:
-          '<p>Rapid forensic triage extracts attacker IPs, persistence paths, and active sockets without altering disk timestamps unnecessarily.</p><pre><code># 1. Top 10 offending IPs for Failed SSH attempts\ngrep "Failed password" /var/log/auth.log | awk \'{print $(NF-3)}\' | sort | uniq -c | sort -nr | head -n 10\n\n# 2. Active outbound sockets + owning processes &amp; deleted executables\nss -tupna\nls -la /proc/*/exe 2&gt;/dev/null | grep "(deleted)"\nlsof +L1</code></pre><ul><li><strong>Fileless / Deleted Binary Persistence:</strong> Attackers launch an ELF payload from <code>/tmp/dropper</code> and immediately <code>unlink()</code> it; the kernel keeps the inode alive in RAM as long as the process runs, appearing as <code>(deleted)</code> in <code>/proc/&lt;pid&gt;/exe</code>.</li><li><strong>Bypassing Missing Execute Bit:</strong> Even without <code>+x</code> on a script or shared object, an attacker can invoke <code>/lib64/ld-linux-x86-64.so.2 /tmp/payload</code> or <code>python3 /tmp/script.py</code> unless the filesystem is mounted <code>noexec</code> (and interpreters restricted via AppArmor/SELinux).</li></ul>',
-        followUp:
-          'If an attacker modifies <code>/var/log/auth.log</code> locally to erase their IP, how does centralized SIEM forwarding via TLS syslog/auditd preserve forensic integrity?'
+        "topic": "Linux Log Forensics & Audit CLI",
+        "difficulty": "Medium-Hard",
+        "title": "Triaging SSH Brute-Force & Privilege Escalation via Linux Logs and Socket Telemetry",
+        "prompt": "You suspect a production Linux server suffered an SSH credential brute-force followed by a suspicious reverse shell. Write the exact Linux commands to extract top offending IPs from auth logs, inspect active outbound TCP sockets mapped to PIDs, check sudo/auditd escalation trails, and verify modified setuid binaries.",
+        "whyAsked": "KPMG Cyber Tech rounds routinely test hands-on Linux log grep/awk forensics.",
+        "answerHtml": "<p>Rapid incident triage correlates authentication trails, live network sockets, and filesystem integrity.</p><ul><li><strong>1. Top Offending SSH IPs:</strong><pre><code>grep \"Failed password\" /var/log/auth.log | awk '{print $(NF-3)}' | sort | uniq -c | sort -nr | head -n 20</code></pre>(Also check <code>grep \"Accepted\"</code> around the same window to see if any brute-force succeeded!)</li><li><strong>2. Active Sockets &amp; Owning Processes:</strong><pre><code>ss -tulpna    # Inspect listening &amp; ESTABLISHED sockets with PIDs/programs\nlsof -i -P -n # Open network files without slow DNS lookups</code></pre></li><li><strong>3. Privilege Escalation &amp; Persistence Checks:</strong> Inspect <code>/var/log/sudo.log</code> or <code>ausearch -m USER_CMD</code> (<code>auditd</code>), check unexpected cron jobs (<code>/etc/crontab</code>, <code>/var/spool/cron</code>), and scan anomalous SUID binaries via <code>find / -perm -4000 -type f 2&gt;/dev/null</code>.</li></ul>",
+        "followUp": "Why can relying solely on ps aux miss a malicious process if an attacker tampered with user-space binaries via LD_PRELOAD or a kernel rootkit?"
       },
       {
-        topic: 'Core Networking & Packet Tracing',
-        difficulty: 'Medium',
-        title: 'OSI vs TCP/IP Layers, TCP 3-Way Handshake SYN Floods, and UDP Amplification Risks',
-        prompt:
-          'Trace a browser resolving DNS and opening an API connection through TCP/IP layers. Explain how SYN Flood attacks exhaust server half-open connection queues, how SYN Cookies mitigate them without storing per-SYN state, and why UDP-based DNS/NTP services are prime vectors for DDoS amplification.',
-        whyAsked:
-          'Tests foundational network protocol mechanics tied directly to DDoS and perimeter defense.',
-        answerHtml:
-          '<p>Understanding state allocation per packet explains why connection-oriented and stateless protocols fail in completely opposite ways under attack.</p><ul><li><strong>TCP SYN Flood &amp; SYN Cookies:</strong> Normally, receiving a spoofed <code>SYN</code> allocates a TCB struct in the kernel <code>SYN backlog</code> while waiting for the final <code>ACK</code>. Spoofed source IPs fill the backlog and block legitimate clients. <strong>SYN Cookies</strong> encode connection parameters + cryptographic hash directly into the 32-bit server Initial Sequence Number (ISN) in the <code>SYN-ACK</code>, freeing zero backlog RAM until the client returns a valid <code>ACK</code> carrying <code>ISN + 1</code>!</li><li><strong>UDP Reflection/Amplification:</strong> Because UDP performs no handshake, attackers spoof the victim’s IP as source in tiny 60-byte DNS <code>ANY</code> or NTP <code>monlist</code> queries; open resolvers reflect massive 3,000-byte responses straight at the victim (50x amplification). Mitigation requires BCP38 source-IP egress filtering and disabling open recursion.</li></ul>',
-        followUp:
-          'Why does TCP require a <code>TIME_WAIT</code> state (2 * MSL) after active connection close, and what port-exhaustion problem occurs in high-RPS reverse proxies?'
+        "topic": "Core Networking & Perimeter Defense",
+        "difficulty": "Medium",
+        "title": "Stateful Firewalls vs IDS/IPS Tuning and TCP SYN-Flood Mitigation",
+        "prompt": "Compare a stateless packet filter, a stateful firewall, an IDS, and an IPS (and WAF) on OSI inspection depth and inline latency risk. Explain how a TCP SYN flood exhausts server resources and how SYN cookies neutralize it without dropping legitimate users.",
+        "whyAsked": "Tests core network security architecture concepts asked in KPMG cyber infrastructure interviews.",
+        "answerHtml": "<p>Defense-in-depth layers Layer 3/4 connection state with Layer 7 payload inspection.</p><ul><li><strong>Firewall vs IDS vs IPS vs WAF:</strong><ul><li><strong>Stateful Firewall:</strong> Tracks TCP connection states (<code>NEW, ESTABLISHED</code>) at L3/L4; blocks unsolicited inbound traffic.</li><li><strong>IDS (Passive):</strong> Receives mirrored TAP/SPAN traffic out-of-band; alerts SOC without blocking (zero inline outage risk, but cannot stop live exploits).</li><li><strong>IPS (Inline):</strong> Drops malicious signatures/anomalies in real time at L3–L7 (high false-positive tuning discipline needed so legitimate traffic is not blackholed).</li><li><strong>WAF:</strong> Reverse proxy inspecting parsed HTTP/JSON payloads for OWASP attacks (SQLi, XSS).</li></ul></li><li><strong>SYN Flood &amp; SYN Cookies:</strong> Attackers flood spoofed <code>SYN</code> packets, filling the kernel's half-open backlog queue waiting for non-existent final <code>ACK</code>s. <strong>SYN Cookies</strong> encode connection parameters cryptographically inside the server's initial TCP Sequence Number (ISN) and allocate <em>zero</em> kernel backlog state until the client proves reachability by returning <code>ACK = ISN + 1</code>.</li></ul>",
+        "followUp": "Why do legacy NIDS appliances lose visibility when enterprise internal traffic moves to encrypted TLS 1.3 without TLS inspection proxies?"
       },
       {
-        topic: 'Data Engineering & SQL Analytics',
-        difficulty: 'Medium-Hard',
-        title: 'Multi-Table Anomaly Detection Query Across User Sessions, Alerts, and Correlated Subqueries',
-        prompt:
-          'Given Users(user_id, dept, risk_tier), AuthLogs(log_id, user_id, ip_addr, login_ts, status), and SensitiveExports(export_id, user_id, bytes_out, export_ts), write a SQL query flagging any user who had >= 3 failed logins followed within 15 minutes by a successful login from a DIFFERENT IP and a SensitiveExport > 100 MB the same day.',
-        whyAsked:
-          'KPMG KGS Data & Cyber analysts blend multi-table SQL joins/window functions to build real SIEM/fraud correlation rules.',
-        answerHtml:
-          '<p>Windowing adjacent authentication events with <code>LAG()</code> avoids expensive self-joins over multi-million-row log tables.</p><pre><code>WITH OrderedLogins AS (\n    SELECT user_id, ip_addr, login_ts, status,\n           COUNT(CASE WHEN status = \'FAIL\' THEN 1 END) OVER (\n               PARTITION BY user_id\n               ORDER BY login_ts\n               RANGE BETWEEN INTERVAL \'15 minutes\' PRECEDING AND CURRENT ROW\n           ) AS recent_fails,\n           FIRST_VALUE(CASE WHEN status = \'FAIL\' THEN ip_addr END) OVER (\n               PARTITION BY user_id\n               ORDER BY login_ts DESC\n           ) AS last_fail_ip\n    FROM AuthLogs\n)\nSELECT DISTINCT l.user_id, u.dept, l.ip_addr AS success_ip,\n       e.bytes_out, e.export_ts\nFROM OrderedLogins l\nJOIN Users u ON l.user_id = u.user_id\nJOIN SensitiveExports e ON l.user_id = e.user_id\nWHERE l.status = \'SUCCESS\'\n  AND l.recent_fails &gt;= 3\n  AND l.ip_addr &lt;&gt; l.last_fail_ip\n  AND e.bytes_out &gt; 104857600\n  AND DATE(e.export_ts) = DATE(l.login_ts);</code></pre><ul><li><strong>Indexing Strategy:</strong> Index <code>AuthLogs(user_id, login_ts)</code> and <code>SensitiveExports(user_id, export_ts)</code> so partition windows and joins stream chronologically.</li></ul>',
-        followUp:
-          'Notice <code>FIRST_VALUE(...)</code> above can return <code>NULL</code> if a non-fail row is most recent—how would you replace it using conditional aggregation or a filtered CTE to guarantee the exact last failed IP?'
+        "topic": "DBMS & SQL Security Analytics",
+        "difficulty": "Medium-Hard",
+        "title": "Detecting Anomalous Login Bursts via SQL Window Functions & Least-Privilege DB Roles",
+        "prompt": "Given an audit_events(user_id, event_time, status, src_ip) table, write a SQL query using window functions (LAG or RANGE INTERVAL) to flag users experiencing >= 5 failed logins within any 10-minute window. Then explain Least-Privilege DB schema separation and SQL vs NoSQL injection surfaces.",
+        "whyAsked": "Combines KPMG Data & Cyber tracks: SQL analytics for threat detection plus DB hardening.",
+        "answerHtml": "<p>Time-bounded SQL window frames detect credential-stuffing bursts directly in warehouse/SIEM tables.</p><pre><code>WITH FailRolling AS (\n    SELECT\n        user_id,\n        event_time,\n        src_ip,\n        COUNT(*) OVER (\n            PARTITION BY user_id\n            ORDER BY event_time\n            RANGE BETWEEN INTERVAL '10 minutes' PRECEDING AND CURRENT ROW\n        ) AS fails_10m\n    FROM audit_events\n    WHERE status = 'FAIL'\n)\nSELECT DISTINCT user_id, src_ip, event_time, fails_10m\nFROM FailRolling\nWHERE fails_10m &gt;= 5;</code></pre><ul><li><strong>DB Hardening &amp; NoSQL Injection:</strong> Never grant app services <code>DBA</code>/owner rights—use dedicated read/write roles with zero <code>DROP/ALTER</code> privileges. Note that MongoDB/NoSQL also suffers injection (<code>{\"$ne\": null}</code> in JSON payloads) unless inputs are strictly schema-validated into primitive strings.</li></ul>",
+        "followUp": "If your SQL dialect does not support INTERVAL inside RANGE frames, how can you rewrite the 10-minute window detection using LAG(event_time, 4)?"
       },
       {
-        topic: 'DSA & Anomaly Graph/Stream Logic',
-        difficulty: 'Medium-Hard',
-        title: 'Sliding-Window Rate Limiter and Detecting Fraudulent Access Graphs via BFS/Union-Find',
-        prompt:
-          'Implement a sliding-window IP rate limiter allowing at most K requests in any rolling T-second window (comparing fixed-window boundary burst bug vs sliding log vs token bucket). Then explain how Union-Find (DSU) detects connected fraud rings sharing device fingerprints, cards, or IPs in near-O(1) amortized time.',
-        whyAsked:
-          'Combines practical security rate-limiting algorithms with graph clustering used in KPMG forensic data analytics.',
-        answerHtml:
-          '<p>Fixed-window counters allow 2x bursts right across minute boundaries; sliding logs or sliding-window counters eliminate that loophole.</p><ul><li><strong>Sliding Window Log vs Sliding Counter:</strong> A per-IP deque/Redis ZSET stores timestamps, pruning entries <code>&lt;= now - T</code> and checking <code>size &lt; K</code> (exact, but O(K) RAM per IP). A Sliding-Window Counter weights the previous fixed bucket linearly by overlap percentage, giving O(1) RAM per IP with high accuracy.</li><li><strong>DSU Fraud Ring Clustering:</strong> Treat shared attributes (<code>device_hash</code>, <code>ip_subnet</code>, <code>bank_acct</code>) as bipartite edges connecting accounts. Using Union-Find with path compression and union-by-rank merges linked accounts in <code>O(alpha(N))</code> amortized time—instantly exposing dense synthetic identity rings when component size exceeds normal household bounds.</li></ul>',
-        followUp:
-          'Why can a single shared corporate NAT IP falsely merge unrelated innocent employees in Union-Find, and how do you weight edge trust?'
+        "topic": "OS Internals & Endpoint Security",
+        "difficulty": "Medium",
+        "title": "Kernel vs User-Space Isolation, ASLR/NX Mitigations, and Container Escape Risks",
+        "prompt": "Explain how ASLR and NX (DEP) prevent classic stack buffer-overflow shellcode execution, and why misconfigured Docker containers (--privileged or mounting /var/run/docker.sock) allow instant root host escape despite Linux namespaces.",
+        "whyAsked": "Evaluates endpoint and cloud-native OS security mechanics.",
+        "answerHtml": "<p>OS memory protections raise the exploit bar, while container isolation relies strictly on disciplined kernel capability boundaries.</p><ul><li><strong>NX (Non-Executable Stack) &amp; ASLR:</strong> <strong>NX/DEP</strong> marks stack/heap pages non-executable in page tables—CPU traps if an attacker jumps into injected stack shellcode. <strong>ASLR</strong> randomizes stack, heap, and shared-library base addresses on every boot/exec so Return-Oriented Programming (ROP) gadgets cannot use hardcoded addresses.</li><li><strong>Container Escape Vectors:</strong> Containers share the host Linux kernel (isolated via Namespaces and capped via cgroups/seccomp). Running with <code>--privileged</code> exposes host block devices (<code>/dev/sda</code>) and disables capability drops; mounting <code>/var/run/docker.sock</code> lets a container spin up a privileged sibling container mounting the host root <code>/</code>—instant full host compromise.</li></ul>",
+        "followUp": "Why is running Node/Java apps inside Docker as non-root USER 1001 with read-only root filesystem a strong defense-in-depth control?"
       },
       {
-        topic: 'OS Internals & Endpoint Security',
-        difficulty: 'Medium',
-        title: 'Privilege Escalation via SUID Binaries, PATH Hijacking, and Container Escape Risks',
-        prompt:
-          'A Linux developer deploys a monitoring cron script running as root that calls tar without an absolute path inside a world-writable folder, and compiles a helper C binary with the SUID bit set. Explain both privilege-escalation exploits (PATH hijacking and SUID/wildcard injection) and how Docker rootful containers amplify host breakout.',
-        whyAsked:
-          'Tests practical OS security hygiene rather than memorized OS scheduling definitions.',
-        answerHtml:
-          '<p>Misconfigured execution privileges turn trivial utilities into instant root shells.</p><ul><li><strong>1. PATH Hijacking:</strong> If a root script invokes <code>tar</code> instead of <code>/usr/bin/tar</code> with a writable directory earlier in <code>$PATH</code>, an unprivileged user drops a malicious executable named <code>tar</code> in that path and obtains root execution on the next cron tick.</li><li><strong>2. SUID &amp; Wildcard Injection:</strong> A binary owned by root with mode <code>4755</code> runs with Effective UID = <code>0</code> (root); any buffer overflow, unsafe <code>system()</code> call, or unquoted wildcard <code>tar *</code> (interpreting filenames like <code>--checkpoint-action=exec=sh</code>) executes arbitrary root commands.</li><li><strong>3. Container Breakout Risk:</strong> Docker containers share the host Linux kernel; running containers as UID 0 with <code>--privileged</code> or mounting <code>/var/run/docker.sock</code> lets any compromised container spawn a privileged host-mounted container and own the underlying VM immediately.</li></ul>',
-        followUp:
-          'How do Linux Capabilities (e.g., <code>CAP_NET_BIND_SERVICE</code>) follow least privilege compared to setting full SUID root?'
+        "topic": "Cyber Risk Consulting & Judgment",
+        "difficulty": "Medium",
+        "title": "Prioritizing 40 Audit Findings Under Fixed Engineering Capacity Before ISO 27001 Certification",
+        "prompt": "Two weeks before an external ISO 27001 audit, a VAPT report uncovers 40 Critical/High findings across legacy portals while engineering can realistically patch only 8 before audit day. How do you triage, deploy compensating controls, and present a defensible risk plan?",
+        "whyAsked": "Mirrors KPMG GRC & Cyber Risk situational judgment scenarios.",
+        "answerHtml": "<p>External auditors require demonstrable risk governance and compensating controls rather than impossible perfection.</p><ul><li><strong>1. Exploitability-First Triage:</strong> Rank findings by internet exposure &times; data sensitivity &times; active exploitability (e.g., public auth bypass/SQLi/unpatched RCE jump ahead of internal-network-only TLS 1.1 warnings).</li><li><strong>2. Patch vs Compensating Controls:</strong> Fix the top 8 structural code/IAM flaws directly in code; mitigate remaining exposed web vulnerabilities temporarily via <strong>virtual patching</strong> (strict WAF rules, IP allow-listing, disabling unused endpoints).</li><li><strong>3. Formal Risk Register &amp; POA&amp;M:</strong> Document residual risks with executive sign-off, compensating control evidence, and committed remediation sprint dates—turning an audit failure into a structured Plan of Action &amp; Milestones.</li></ul>",
+        "followUp": "When is a temporary compensating WAF rule unacceptable to an auditor compared to an immediate emergency code patch?"
       },
       {
-        topic: 'SQL vs NoSQL & Data Integrity',
-        difficulty: 'Medium-Hard',
-        title: 'Designing Audit-Grade Financial Ledger Schemas: Immutability, Checksums, and NoSQL Consistency',
-        prompt:
-          'A fintech client wants to store immutable financial audit trails in MongoDB instead of PostgreSQL. Critique the consistency, multi-document transaction, and tamper-evidence risks, and design a verifiable append-only ledger pattern (including hash-chaining or double-entry constraints) regardless of engine.',
-        whyAsked:
-          'Tests KPMG Data & Risk consulting judgment around ACID vs BASE and auditability.',
-        answerHtml:
-          '<p>Financial ledgers demand strict double-entry invariants and tamper-evident append-only guarantees that schema-less stores easily violate if misconfigured.</p><ul><li><strong>Ledger Design Rules:</strong> Never execute in-place <code>UPDATE balance = balance - 100</code> on account rows as the sole source of truth. Record immutable debit/credit journal rows where every transaction batch sums to zero, deriving balances via materialized snapshots + delta entries.</li><li><strong>SQL vs NoSQL Tradeoff:</strong> PostgreSQL enforces strict foreign keys, <code>CHECK</code> constraints, serializable multi-row transactions, and declarative triggers natively. MongoDB supports multi-document ACID since v4.0, yet adds distributed coordinator overhead across shards and lacks built-in relational foreign-key enforcement.</li><li><strong>Tamper-Evidence:</strong> Chain each audit row with <code>row_hash = SHA256(prev_hash || payload || timestamp)</code> signed or periodically anchored externally so silent historical edits break the cryptographic chain immediately.</li></ul>',
-        followUp:
-          'How do write-concerns (<code>w: "majority"</code>) and read-concerns (<code>linearizable</code>) prevent stale or rolled-back reads during a primary failover?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "Amortized O(1) Sliding-Window IP Anomaly Detector Over Timestamped Login Streams",
+        "prompt": "Given an ordered stream of (timestamp_sec, ip_address, success) events, flag any IP address reaching >= K failed logins inside any sliding T-second window. Design the per-IP queue eviction data structure running in O(1) amortized time per event while bounding stale memory.",
+        "whyAsked": "Translates SIEM anomaly detection directly into a clean queue + hash-map algorithmic problem.",
+        "answerHtml": "<p>Maintaining bounded per-IP timestamp queues avoids scanning historical logs on every incoming login event.</p><ul><li><strong>Data Structure:</strong> <code>Map&lt;String, Deque&lt;Long&gt;&gt; failWindows</code> tracking failed timestamps per IP.</li><li><strong>Per-Event Step (<code>ts, ip, ok</code>):</strong><ol><li>If <code>ok</code>, return (or clear streak if tracking consecutive failures).</li><li>Retrieve/create <code>dq = failWindows.get(ip)</code>.</li><li>Evict stale entries: <code>while (!dq.isEmpty() &amp;&amp; dq.peekFirst() &lt;= ts - T) dq.pollFirst();</code></li><li>Push <code>dq.addLast(ts)</code>; if <code>dq.size() &gt;= K</code>, emit alert!</li></ol></li><li><strong>Memory Pruning &amp; Complexity:</strong> Each failure enters and leaves its deque at most once -> <code>O(1)</code> amortized time per event. Periodically sweep empty deques (or use an idle-TTL min-heap) so millions of transient attacker IPs never leak RAM.</li></ul>",
+        "followUp": "How do you adapt this algorithm if network telemetry arrives slightly out of order (up to 5 seconds late)?"
       },
       {
-        topic: 'Cyber Risk Consulting & Situational Judgment',
-        difficulty: 'Medium',
-        title: 'Balancing Emergency Business Continuity Against Unpatched Zero-Day Risk in Client Environments',
-        prompt:
-          'A critical legacy payroll portal has an unpatched high-CVSS RCE vulnerability, yet applying the vendor patch requires a 6-hour maintenance window that conflicts with month-end salary disbursement tonight. Recommend a risk-tiered action plan with compensating controls to present to the client CISO and CFO.',
-        whyAsked:
-          'KPMG KGS situational/GD/managerial rounds test pragmatic cyber risk prioritization—not binary "shut everything down" answers.',
-        answerHtml:
-          '<p>Risk advisory balances business continuity with verifiable compensating controls when immediate patching is operationally blocked.</p><ul><li><strong>Short-Term Compensating Controls (Tonight):</strong> Restrict portal access immediately behind corporate VPN + MFA allow-lists (removing public internet exposure), deploy an emergency WAF virtual patch rule blocking the specific RCE exploit signature, enable high-verbosity EDR/SIEM alerting on web-worker child-process spawns (<code>cmd</code>/<code>bash</code>/<code>curl</code>), and verify clean pre-payroll backups.</li><li><strong>Scheduled Remediation (Post-Payroll Window):</strong> Lock in a mandatory patch + regression-test window immediately after payroll completion (e.g., Saturday 01:00 AM), with CISO sign-off documenting the time-bound risk exception.</li><li><strong>Stakeholder Alignment:</strong> Present risk likelihood/impact clearly to CFO &amp; CISO so neither blind exposure nor missed payroll occurs.</li></ul>',
-        followUp:
-          'What metrics or telemetry would convince you that the portal was already compromised before you applied the WAF virtual patch?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "Attack-Graph Shortest Lateral-Movement Path & Reachability to Crown-Jewel Assets",
+        "prompt": "Model an enterprise network as a directed graph where edges represent verified IAM/SSH/vulnerability pivot paths between hosts. Given a compromised bastion host S and a set of Crown-Jewel DB nodes T, find the minimum-hop lateral movement path from S to any target in T, and detect cyclic privilege loops.",
+        "whyAsked": "Models real BloodHound/attack-path graph analytics used in cyber advisory.",
+        "answerHtml": "<p>Unweighted minimum-hop reachability maps cleanly to Breadth-First Search with parent reconstruction.</p><ul><li><strong>Algorithm:</strong><ol><li>Run standard <strong>BFS</strong> initialized with <code>queue.push(S)</code>, <code>visited[S] = true</code>, and <code>parent[S] = null</code>.</li><li>First time any node <code>u</code> popped/discovered belongs to <code>T</code>, stop immediately—BFS guarantees minimum hop count! Reconstruct the exact attack path via <code>parent[]</code> pointers.</li><li><strong>Cycle Detection:</strong> <code>visited</code> prevents infinite loops across bidirectional SSH/IAM trusts; to audit <em>all</em> cyclic privilege escalations (e.g., Role A -&gt; Group B -&gt; Role A), run 3-color DFS (<code>UNVISITED, VISITING, DONE</code>) or Tarjan's Strongly Connected Components.</li></ol></li><li><strong>Complexity:</strong> <code>O(V + E)</code> time and <code>O(V)</code> space.</li></ul>",
+        "followUp": "If each pivot edge carries a different exploit difficulty weight (1 = trivial, 10 = hard), how does the shortest-path algorithm change?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus KGS Technology Analyst (Cyber Security & Risk Track)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'OA tested aptitude, situational risk judgment, OS/CN/Cyber MCQs, and SQL/coding tasks. Followed by a sharp technical interview tearing apart the candidate’s web capstone architecture for OWASP flaws, plus a managerial/HR case round.',
-        rounds: [
+        "trackLabel": "On-Campus KGS Technology Analyst (Cyber Security & Risk Track)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "OA tested aptitude, situational risk judgment, OS/CN/Cyber MCQs, and SQL/coding tasks. Followed by a sharp technical interview tearing apart the candidate’s web capstone architecture for OWASP flaws, plus a managerial/HR case round.",
+        "rounds": [
           {
-            name: 'Online Assessment & Psychometric Test',
-            duration: '90 mins',
-            summary:
-              'Cleared situational ethics scenarios, networking/OWASP MCQs, and 2 SQL/coding tasks.',
-            actualQuestions: [
-              'Identify SQLi vs XSS remediation and TLS handshake cipher purposes.',
-              'Sliding window rate-limit check on request timestamps.'
+            "name": "Online Assessment & Psychometric Test",
+            "duration": "90 mins",
+            "summary": "Cleared situational ethics scenarios, networking/OWASP MCQs, and 2 SQL/coding tasks.",
+            "actualQuestions": [
+              "Identify SQLi vs XSS remediation and TLS handshake cipher purposes.",
+              "Sliding window rate-limit check on request timestamps."
             ]
           },
           {
-            name: 'Technical Interview — Threat Modeling & CN/OS',
-            duration: '45 mins',
-            summary:
-              'Asked to identify 3 real vulnerabilities in a resume full-stack project, explain TLS 1.3 + SYN cookies, and write Linux log grep commands.',
-            actualQuestions: [
-              'Where are the top 3 vulnerabilities in your capstone project and how do you fix them?',
-              'Extract top 10 failed SSH IPs from /var/log/auth.log via CLI.',
-              'Compare VA scan vs PenTest and IDS vs inline IPS.'
+            "name": "Technical Interview — Threat Modeling & CN/OS",
+            "duration": "45 mins",
+            "summary": "Asked to identify 3 real vulnerabilities in a resume full-stack project, explain TLS 1.3 + SYN cookies, and write Linux log grep commands.",
+            "actualQuestions": [
+              "Where are the top 3 vulnerabilities in your capstone project and how do you fix them?",
+              "Extract top 10 failed SSH IPs from /var/log/auth.log via CLI.",
+              "Compare VA scan vs PenTest and IDS vs inline IPS."
             ]
           },
           {
-            name: 'Managerial & HR Risk Case',
-            duration: '25 mins',
-            summary:
-              'Evaluated compensating-control decision-making during a payroll vs zero-day patching conflict.',
-            actualQuestions: [
-              'How do you advise a client CFO when patching a critical CVE conflicts with month-end payroll?'
+            "name": "Managerial & HR Risk Case",
+            "duration": "25 mins",
+            "summary": "Evaluated compensating-control decision-making during a payroll vs zero-day patching conflict.",
+            "actualQuestions": [
+              "How do you advise a client CFO when patching a critical CVE conflicts with month-end payroll?"
             ]
           }
         ],
-        takeaways: [
-          'Threat-model every project on your resume before a KPMG interview—expect "attack your own architecture" questions.',
-          'Know Linux log triage commands (grep/awk/ss/lsof), TLS 1.3 handshake flow, and OWASP fixes at the code level.',
-          'Think in terms of risk mitigation and compensating controls rather than rigid textbook absolutes.'
+        "takeaways": [
+          "Threat-model every project on your resume before a KPMG interview—expect \"attack your own architecture\" questions.",
+          "Know Linux log triage commands (grep/awk/ss/lsof), TLS 1.3 handshake flow, and OWASP fixes at the code level.",
+          "Think in terms of risk mitigation and compensating controls rather than rigid textbook absolutes."
         ]
       },
       {
-        trackLabel: 'Off-Campus KGS Data & Analytics Analyst',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Focused on multi-table SQL correlation queries, ACID vs NoSQL ledger integrity, and structured group/case communication for global audit/data engagements.',
-        rounds: [
+        "trackLabel": "Off-Campus KGS Data & Analytics Analyst",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Focused on multi-table SQL correlation queries, ACID vs NoSQL ledger integrity, and structured group/case communication for global audit/data engagements.",
+        "rounds": [
           {
-            name: 'Technical & Situational OA',
-            duration: '80 mins',
-            summary:
-              'Heavy SQL query output, DBMS normalization, and frequency-map coding.',
-            actualQuestions: [
-              'Detect multi-event suspicious login + export sequences in SQL.'
+            "name": "Technical & Situational OA",
+            "duration": "80 mins",
+            "summary": "Heavy SQL query output, DBMS normalization, and frequency-map coding.",
+            "actualQuestions": [
+              "Detect multi-event suspicious login + export sequences in SQL."
             ]
           },
           {
-            name: 'Group Case / GD Discussion',
-            duration: '25 mins',
-            summary:
-              '8-candidate case on securing a rapid cloud migration under GDPR constraints; rewarded structured risk framing and active listening.',
-            actualQuestions: [
-              'Prioritize 5 security & data-governance investments for a newly acquired retail subsidiary.'
+            "name": "Group Case / GD Discussion",
+            "duration": "25 mins",
+            "summary": "8-candidate case on securing a rapid cloud migration under GDPR constraints; rewarded structured risk framing and active listening.",
+            "actualQuestions": [
+              "Prioritize 5 security & data-governance investments for a newly acquired retail subsidiary."
             ]
           },
           {
-            name: 'Tech + Managerial Interview',
-            duration: '40 mins',
-            summary:
-              'Probed SQL window functions, envelope encryption, and audit-grade immutable database design.',
-            actualQuestions: [
-              'Why is envelope encryption used instead of raw RSA for large backups?',
-              'How do you design an immutable tamper-evident financial audit table?'
+            "name": "Tech + Managerial Interview",
+            "duration": "40 mins",
+            "summary": "Probed SQL window functions, envelope encryption, and audit-grade immutable database design.",
+            "actualQuestions": [
+              "Why is envelope encryption used instead of raw RSA for large backups?",
+              "How do you design an immutable tamper-evident financial audit table?"
             ]
           }
         ],
-        takeaways: [
-          'For GD/Case rounds, structure points cleanly (People, Process, Technology or CIA Triad) and build on peers’ points constructively.',
-          'Practice complex SQL window functions (RANGE intervals, LAG, DENSE_RANK) for fraud/audit telemetry.',
-          'Understand ISO 27001/GDPR compliance mechanics at a practical engineering level (logging, encryption, retention).'
+        "takeaways": [
+          "For GD/Case rounds, structure points cleanly (People, Process, Technology or CIA Triad) and build on peers’ points constructively.",
+          "Practice complex SQL window functions (RANGE intervals, LAG, DENSE_RANK) for fraud/audit telemetry.",
+          "Understand ISO 27001/GDPR compliance mechanics at a practical engineering level (logging, encryption, retention)."
         ]
       },
       {
-        trackLabel: 'On-Campus Cyber Track (Post-Mortem — Reject in Technical Interview)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared OA and GD, but failed technical verification after suggesting regex keyword blacklists for SQLi/XSS and failing to distinguish AuthN from AuthZ.',
-        rounds: [
+        "trackLabel": "On-Campus Cyber Track (Post-Mortem — Reject in Technical Interview)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared OA and GD, but failed technical verification after suggesting regex keyword blacklists for SQLi/XSS and failing to distinguish AuthN from AuthZ.",
+        "rounds": [
           {
-            name: 'Online Assessment & Psychometric Screen',
-            duration: '90 mins',
-            summary:
-              'Cleared situational ethics scenarios, CN/OS MCQs, and basic SQL filtering tasks.',
-            actualQuestions: [
-              'Identify OSI vs TCP/IP layer encapsulation responsibilities.'
+            "name": "Online Assessment & Psychometric Screen",
+            "duration": "90 mins",
+            "summary": "Cleared situational ethics scenarios, CN/OS MCQs, and basic SQL filtering tasks.",
+            "actualQuestions": [
+              "Identify OSI vs TCP/IP layer encapsulation responsibilities."
             ]
           },
           {
-            name: 'Group Case / GD Discussion',
-            duration: '25 mins',
-            summary:
-              'Spoke clearly on cyber incident triage priorities in an 8-person virtual room.',
-            actualQuestions: [
-              'Ransomware response prioritization.'
+            "name": "Group Case / GD Discussion",
+            "duration": "25 mins",
+            "summary": "Spoke clearly on cyber incident triage priorities in an 8-person virtual room.",
+            "actualQuestions": [
+              "Ransomware response prioritization."
             ]
           },
           {
-            name: 'Technical Round (Security Depth Gap)',
-            duration: '35 mins',
-            summary:
-              'Proposed regex filtering "SELECT" and "<script>" as primary SQLi/XSS fixes, could not explain Second-Order SQLi or why dynamic ORDER BY breaks prepared statements, and confused symmetric AES with asymmetric RSA key sizes.',
-            actualQuestions: [
-              'Why does regex blacklisting fail for SQLi and XSS?',
-              'How do you secure dynamic ORDER BY columns in SQL?'
+            "name": "Technical Round (Security Depth Gap)",
+            "duration": "35 mins",
+            "summary": "Proposed regex filtering \"SELECT\" and \"<script>\" as primary SQLi/XSS fixes, could not explain Second-Order SQLi or why dynamic ORDER BY breaks prepared statements, and confused symmetric AES with asymmetric RSA key sizes.",
+            "actualQuestions": [
+              "Why does regex blacklisting fail for SQLi and XSS?",
+              "How do you secure dynamic ORDER BY columns in SQL?"
             ]
           }
         ],
-        takeaways: [
-          'Never recommend regex blacklisting as a primary defense against SQLi or XSS—always lead with parameterized AST binding and context-aware output encoding + CSP.',
-          'Be razor-sharp on AuthN vs AuthZ, VA vs PenTest, and symmetric vs asymmetric roles in TLS.',
-          'Practice basic Linux CLI forensics commands so you are not caught off-guard on terminal questions.'
+        "takeaways": [
+          "Never recommend regex blacklisting as a primary defense against SQLi or XSS—always lead with parameterized AST binding and context-aware output encoding + CSP.",
+          "Be razor-sharp on AuthN vs AuthZ, VA vs PenTest, and symmetric vs asymmetric roles in TLS.",
+          "Practice basic Linux CLI forensics commands so you are not caught off-guard on terminal questions."
         ]
       }
     ]
   },
-  pwc: {
-    qa: [
+  "pwc": {
+    "qa": [
       {
-        topic: 'Live SQL & Window Analytics',
-        difficulty: 'Medium-Hard',
-        title: 'Computing Running Totals, Cohort Retention, and Tie-Safe Top-K Ranks via SQL Windows',
-        prompt:
-          'Given Sales(sale_id, rep_id, region, sale_date, amount), write a single SQL query returning for each region: (1) top 2 reps by total monthly sales (including ties properly via DENSE_RANK), (2) each rep’s percentage contribution to their region’s total sales, and (3) a 7-day rolling revenue sum per rep ordered by sale_date. Explain how ROWS BETWEEN vs RANGE BETWEEN alters results on duplicate sale dates.',
-        whyAsked:
-          'PwC India AC Technology Consulting interviewers test live SQL window fluency far beyond basic GROUP BY queries.',
-        answerHtml:
-          '<p>Combining grouped CTEs with analytic window functions lets you compute multi-level ratios and top-K rankings in one pass without self-joins.</p><pre><code>WITH RepRegion AS (\n    SELECT region, rep_id,\n           SUM(amount) AS rep_total\n    FROM Sales\n    GROUP BY region, rep_id\n),\nRanked AS (\n    SELECT region, rep_id, rep_total,\n           SUM(rep_total) OVER (PARTITION BY region) AS region_total,\n           DENSE_RANK() OVER (PARTITION BY region ORDER BY rep_total DESC) AS rnk\n    FROM RepRegion\n)\nSELECT region, rep_id, rep_total,\n       ROUND(100.0 * rep_total / NULLIF(region_total, 0), 2) AS pct_share,\n       rnk\nFROM Ranked\nWHERE rnk &lt;= 2;</code></pre><ul><li><strong><code>ROWS</code> vs <code>RANGE</code> Frame Trap:</strong> In rolling windows, <code>ROWS BETWEEN 6 PRECEDING AND CURRENT ROW</code> counts exactly the 6 preceding <em>rows</em> (breaking if a rep has multiple sales on the same day or skipped days!). <code>RANGE BETWEEN INTERVAL \'6 days\' PRECEDING AND CURRENT ROW</code> sums all rows within the exact 7-calendar-day date window, handling duplicate timestamps and gap days accurately.</li></ul>',
-        followUp:
-          'Why did we wrap <code>region_total</code> inside <code>NULLIF(region_total, 0)</code>, and when can <code>SUM() OVER ()</code> still require caution with NULL amounts?'
+        "topic": "Live SQL & Window Analytics",
+        "difficulty": "Hard",
+        "title": "7-Day Rolling Revenue, DENSE_RANK Top-2 Earners, and Month-over-Month LAG Analytics",
+        "prompt": "In a PwC live-SQL interview, write two analytical queries: (1) Find the top 2 highest-paid employees per department handling salary ties cleanly, and (2) Compute each merchant's Month-over-Month revenue percentage growth using LAG(), safely handling sparse zero-revenue months and division-by-zero.",
+        "whyAsked": "PwC AC Technical rounds heavily test production analytical SQL beyond basic SELECT/WHERE.",
+        "answerHtml": "<p>Window functions compute multi-row rankings and period deltas without collapsing row granularity.</p><pre><code>-- 1. Top 2 Salaries Per Department (Preserving Ties)\nWITH Ranked AS (\n    SELECT dept_id, emp_name, salary,\n           DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS dr\n    FROM employees\n)\nSELECT dept_id, emp_name, salary FROM Ranked WHERE dr &lt;= 2;\n\n-- 2. Month-over-Month Growth with Zero-Division Guard\nWITH MonthlyRev AS (\n    SELECT merchant_id, DATE_TRUNC('month', txn_date) AS mth, SUM(amount) AS rev\n    FROM transactions\n    GROUP BY merchant_id, DATE_TRUNC('month', txn_date)\n)\nSELECT merchant_id, mth, rev,\n       ROUND(100.0 * (rev - LAG(rev) OVER (PARTITION BY merchant_id ORDER BY mth))\n             / NULLIF(LAG(rev) OVER (PARTITION BY merchant_id ORDER BY mth), 0), 2) AS mom_pct\nFROM MonthlyRev;</code></pre><ul><li><strong>Gotchas:</strong> Using <code>NULLIF(prev_rev, 0)</code> prevents fatal zero-division errors; if a merchant had zero transactions in an intermediate month, join against a calendar month spine before <code>LAG()</code> so <code>LAG</code> compares consecutive months rather than skipping gaps.</li></ul>",
+        "followUp": "Explain the critical difference between ROWS BETWEEN 6 PRECEDING AND CURRENT ROW vs RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW when multiple transactions occur on the same day."
       },
       {
-        topic: 'Database Indexing & Query Performance',
-        difficulty: 'Medium-Hard',
-        title: 'Balancing Read Speed vs Write Amplification, Page Splits, and Triggers vs Stored Procedures',
-        prompt:
-          'An enterprise analytics team adds 11 B-Tree indexes onto an OrderEvents table receiving 5,000 inserts/sec to speed up BI dashboards. Diagnose why insert p99 latency spikes 8x (covering page splits, WAL bloat, and random UUIDv4 primary key fragmentation), and contrast database Triggers vs Stored Procedures for audit logging.',
-        whyAsked:
-          'PwC AC consulting assessments probe whether candidates understand the write-side cost of naive indexing and hidden trigger latency.',
-        answerHtml:
-          '<p>Every secondary index introduces an independent B-Tree structure that must be updated synchronously on every <code>INSERT</code>, <code>DELETE</code>, and indexed-column <code>UPDATE</code>.</p><ul><li><strong>Why 5,000 Writes/Sec Degrade:</strong><ul><li><strong>11x Write Amplification &amp; WAL Volume:</strong> Each row insertion mutates 12 B-Trees (1 clustered/heap + 11 indexes), multiplying dirty page writes and Write-Ahead Log traffic.</li><li><strong>Random Key Page Splits (UUIDv4):</strong> Random UUID keys scatter inserts across cold B-Tree leaf pages instead of appending sequentially to the rightmost page, causing constant 50/50 <strong>page splits</strong> and buffer-pool cache misses (mitigated by time-ordered UUIDv7 or monotonic sequences).</li></ul></li><li><strong>Triggers vs Stored Procedures:</strong><ul><li><strong>Stored Procedures:</strong> Explicitly invoked transactional scripts/APIs—visible in call paths, easy to unit-test and pass parameters cleanly.</li><li><strong>Triggers:</strong> Implicitly fire on DML events inside the caller’s transaction—useful for strict invariant enforcement across legacy apps, yet dangerous because hidden cascading triggers silently bloat latency, complicate debugging, and fail unpredictably under bulk loads (prefer application-level domain events or CDC/Debezium for async audit pipelines).</li></ul></li></ul>',
-        followUp:
-          'How do PostgreSQL HOT (Heap-Only Tuple) updates avoid updating secondary indexes, and what condition breaks HOT optimization?'
+        "topic": "Database Indexing & Query Performance",
+        "difficulty": "Hard",
+        "title": "B+ Tree Clustered vs Non-Clustered Lookups, Leftmost Prefix, and Write-Amplification Costs",
+        "prompt": "Explain how a composite B+ Tree index on (tenant_id, status, created_at) accelerates queries, why filtering on (status, created_at) alone fails to use that index efficiently, what a Covering Index (INCLUDE) saves, and why adding 10 indexes to a write-heavy ledger table cripples INSERT/UPDATE latency.",
+        "whyAsked": "Index design tradeoffs are explicitly probed in PwC Technology Consulting SQL deep dives.",
+        "answerHtml": "<p>B+ Trees sort keys lexicographically; every extra index accelerates specific reads while multiplying write I/O.</p><ul><li><strong>Leftmost-Prefix Rule:</strong> Keys sort first by <code>tenant_id</code>, then <code>status</code>, then <code>created_at</code>. Queries filtering <code>tenant_id = ? AND status = ?</code> binary-search down the tree in <code>O(log N)</code>. Skipping <code>tenant_id</code> scatters matching <code>status</code> rows across the entire leaf layer, forcing a full index or table scan.</li><li><strong>Covering Index (<code>INCLUDE</code>):</strong> Including frequently selected columns (e.g., <code>amount</code>) in the leaf payload satisfies the query strictly from the index without random <strong>key lookups</strong> back to clustered heap pages.</li><li><strong>Write Amplification Penalty:</strong> Every <code>INSERT</code>/<code>DELETE</code> (or indexed-column <code>UPDATE</code>) must update all 10 B+ Trees—triggering random page reads, B+ Tree node page splits, extra WAL bytes, and buffer-pool eviction pressure.</li></ul>",
+        "followUp": "Why does wrapping an indexed column inside a function like WHERE YEAR(created_at) = 2025 disable index seeks (non-SARGable predicate), and how do you rewrite it?"
       },
       {
-        topic: 'Tech Consulting Guesstimates',
-        difficulty: 'Medium-Hard',
-        title: 'Structuring a MECE Guesstimate: Daily UPI Transactions in Bengaluru vs Corporate Coffee Cups in Mumbai',
-        prompt:
-          'Walk through a structured PwC-style Partner/Managerial guesstimate for EITHER (A) Daily UPI transactions originating in Bengaluru, OR (B) Daily coffee cups consumed across Mumbai corporate offices. Explicitly state your clarifying scope questions, MECE top-down/bottom-up segmentation, arithmetic assumptions, and cross-check sanity verification.',
-        whyAsked:
-          'PwC Partner/Managerial rounds test structured MECE decomposition, numerical poise under pressure, and realistic sanity-checking—not memorized trivia.',
-        answerHtml:
-          '<p>Interviewers grade your <strong>decomposition logic and sanity checks</strong>, not whether your exact final number hits a secret figure.</p><ul><li><strong>Sample Breakdown — Daily UPI Transactions in Bengaluru:</strong><ol><li><strong>Clarify Scope:</strong> Include P2M (merchant) + P2P (peer) transactions by residents/commuters within Bengaluru metro limits on a typical weekday? Yes.</li><li><strong>Population Baseline:</strong> Bengaluru metro population ~<code>14M</code>.</li><li><strong>Smartphone + Active UPI User Funnel (Age &amp; Digital Penetration):</strong> Exclude children &lt; 15 (~20%) and non-digital elderly/unbanked (~15% of remaining) -&gt; ~<code>14M * 0.68 ≈ 9.5M</code> addressable adults; assume ~<code>85%</code> actively use UPI -&gt; ~<code>8M</code> active UPI users.</li><li><strong>MECE Usage Frequency Segmentation:</strong><ul><li><em>Heavy Urban Professionals / Students</em> (40% = <code>3.2M</code>): ~<code>4.5 txns/day</code> (commute, coffee, lunch, groceries, bills) -&gt; <code>14.4M</code></li><li><em>Moderate Daily Users</em> (40% = <code>3.2M</code>): ~<code>2.0 txns/day</code> -&gt; <code>6.4M</code></li><li><em>Light / Cash-Preferred Users</em> (20% = <code>1.6M</code>): ~<code>0.5 txns/day</code> -&gt; <code>0.8M</code></li></ul></li><li><strong>Total Estimate:</strong> <code>14.4 + 6.4 + 0.8 ≈ 21.6M (~20–22 Million)</code> UPI txns/day.</li><li><strong>Sanity Check (Top-Down National Cross-Check):</strong> India processes ~<code>500M</code> UPI txns/day (NPCI scale ~15B/month). Bengaluru (~1% of India population, ~4–5% of digital-commerce volume due to high density/tech adoption) -&gt; <code>4–5% * 500M = 20–25M/day</code>. Both methods converge cleanly!</li></ol></li></ul>',
-        followUp:
-          'Now run a quick supply-side sanity check for Mumbai corporate coffee consumption: how many coffee machines/vending dispensers exist across Mumbai office parks?'
+        "topic": "Tech Consulting Guesstimates",
+        "difficulty": "Medium-Hard",
+        "title": "MECE Guesstimate: Daily UPI Transactions Originating in Bengaluru",
+        "prompt": "Estimate the number of daily UPI transactions in Bengaluru during a PwC Partner/Managerial round. Demonstrate scope clarification, a strictly MECE (Mutually Exclusive, Collectively Exhaustive) funnel combining demand-side demographics with frequency tiers, and a macro sanity check.",
+        "whyAsked": "PwC partner interviews test structured quantitative reasoning under ambiguity without calculators.",
+        "answerHtml": "<p>Partners grade structured assumptions, clean round numbers, and sanity cross-checks—not guessing an exact trivia figure.</p><ul><li><strong>1. Clarify Scope:</strong> Count outbound P2P + P2M retail UPI transactions initiated by Bengaluru residents/commuters on a typical weekday (exclude automated B2B NEFT/RTGS).</li><li><strong>2. MECE Funnel (Top-Down Population):</strong><ul><li>Metro population: <strong>~14M</strong>. Working/adult/youth smartphone-eligible bracket (ages 15–65): ~70% = <strong>~10M</strong>.</li><li>Smartphone + bank-linked UPI adoption in tech-dense Bengaluru: ~80% = <strong>8M active UPI users</strong>.</li><li>Segment by daily usage intensity (MECE):<ul><li><em>Heavy users</em> (young professionals/students — 35% = 2.8M) @ ~4 txns/day (coffee, metro/auto, lunch, groceries) = <strong>11.2M</strong>.</li><li><em>Moderate users</em> (45% = 3.6M) @ ~1.5 txns/day = <strong>5.4M</strong>.</li><li><em>Light users</em> (20% = 1.6M) @ ~0.3 txns/day = <strong>~0.5M</strong>.</li></ul></li><li>Total estimate: <strong>~17M daily UPI transactions</strong>.</li></ul></li><li><strong>3. Macro Sanity Check:</strong> India processes ~450M–500M daily UPI transactions across ~350M–400M users (~1.2–1.3 avg/user nationally). Bengaluru's ~17M (~3.5% of national volume for ~1% population, 2.1 txns/active user) aligns cleanly with high urban digital penetration.</li></ul>",
+        "followUp": "How would you validate this consumer demand-side figure using a merchant supply-side cross-check?"
       },
       {
-        topic: 'DSA & Subsequence vs Subarray DP',
-        difficulty: 'Medium-Hard',
-        title: 'Longest Increasing Subsequence in O(N log N) and Distinct Subsequence Counting Traps',
-        prompt:
-          'Distinguish contiguous subarrays from non-contiguous subsequences in complexity bounds. Given an integer array of length N (up to 10^5), compute the length of the Longest Strictly Increasing Subsequence in O(N log N) time using patience sorting (tails array), and explain why the tails array itself does NOT directly hold a valid LIS sequence.',
-        whyAsked:
-          'PwC technical rounds test O(N^2) -> O(N log N) optimization insight and precision on sequence invariants.',
-        answerHtml:
-          '<p>Maintaining <code>tails[k]</code>—the smallest possible ending element of any strictly increasing subsequence of length <code>k + 1</code>—allows binary search placement in <code>O(log N)</code> per element.</p><pre><code>int lengthOfLIS(const vector&lt;int&gt;&amp; nums) {\n    vector&lt;int&gt; tails;\n    for (int x : nums) {\n        auto it = lower_bound(tails.begin(), tails.end(), x); // strict &lt; uses lower_bound\n        if (it == tails.end()) tails.push_back(x);\n        else *it = x;\n    }\n    return (int)tails.size();\n}</code></pre><ul><li><strong>Critical Gotcha:</strong> On input <code>[10, 20, 5]</code>, <code>tails</code> ends as <code>[5, 20]</code>—length <code>2</code> is exact, yet <code>[5, 20]</code> is NOT an in-order subsequence of the original array because <code>5</code> came after <code>20</code>! To reconstruct an actual LIS, store original indices in <code>tailsIdx</code> plus a <code>parent[i]</code> pointer array recording <code>tailsIdx[pos - 1]</code> upon insertion.</li><li><strong>Variant Note:</strong> For <em>non-decreasing</em> (<code>&lt;=</code>) subsequences, switch <code>lower_bound</code> to <code>upper_bound</code>.</li></ul>',
-        followUp:
-          'How do you adapt this cleanly if each element has a weight and you must maximize the total WEIGHT of an increasing subsequence instead of its length?'
+        "topic": "ORM & Cloud Architecture Scaling",
+        "difficulty": "Hard",
+        "title": "Hardening a Multi-Tier SaaS Stack Against 10x Traffic Collapse (Read Replicas, Queues, Cache)",
+        "prompt": "A client portal running on a single RDS primary, synchronous REST PDF invoice generation, and Hibernate lazy loading collapses at 10x festive load. Walk through your step-by-step architecture overhaul covering N+1 fixes, Read-Replica routing, Cache-Aside with stampede protection, and async worker queues.",
+        "whyAsked": "Tests end-to-end cloud modernization architecture prized in PwC AC engineering tracks.",
+        "answerHtml": "<p>Scaling 10x cleanly eliminates synchronous single-node bottlenecks in priority order.</p><ul><li><strong>1. Fix Data Access First:</strong> Eliminate Hibernate N+1 loops (<code>JOIN FETCH</code> / DTO projections) and add composite indexes—often yielding an instant 5–10x DB CPU drop without adding servers.</li><li><strong>2. Read/Write Splitting:</strong> Offload heavy reporting and catalog reads to <strong>RDS Read Replicas</strong> (accounting for 50–200 ms replication lag so \"read-your-own-writes\" post-checkout still hits primary).</li><li><strong>3. Redis Cache-Aside + Stampede Guard:</strong> Cache hot configs/catalogs with jittered TTLs; use single-flight/mutex coalescing on cache miss so 5,000 concurrent requests do not slam PostgreSQL simultaneously on key expiration.</li><li><strong>4. Async Worker Queue:</strong> Push PDF/email generation onto SQS/Kafka consumed by autoscaling workers, keeping API latencies under 100 ms.</li></ul>",
+        "followUp": "If a user edits their billing address and immediately refreshes the page hitting an asynchronous Read Replica, how do you prevent stale UI reads?"
       },
       {
-        topic: 'DSA & Frequency Maps / Sliding Window',
-        difficulty: 'Medium',
-        title: 'Finding All Anagram Start Indices in a Text Stream Using Fixed-Array Delta Counting',
-        prompt:
-          'Given a telemetry stream S of length N (up to 10^6) and pattern P of length M, return all starting indices in S that are anagrams of P in O(N) time and O(1) space. Avoid rebuilding or comparing a 26-entry map on every slide by tracking a single matchedCount / zeroDiffs counter.',
-        whyAsked:
-          'Tests O(1)-per-step incremental window maintenance over brute-force 26-char array comparisons.',
-        answerHtml:
-          '<p>Tracking how many characters currently have zero residual frequency mismatch turns window verification from <code>O(26)</code> into strict <code>O(1)</code> per slide.</p><pre><code>vector&lt;int&gt; findAnagrams(const string&amp; s, const string&amp; p) {\n    int n = s.size(), m = p.size();\n    if (n &lt; m) return {};\n    int diff[26] = {0};\n    for (int i = 0; i &lt; m; ++i) {\n        diff[s[i] - \'a\']++;\n        diff[p[i] - \'a\']--;\n    }\n    int nonZero = 0;\n    for (int c = 0; c &lt; 26; ++c) if (diff[c] != 0) nonZero++;\n    vector&lt;int&gt; res;\n    if (nonZero == 0) res.push_back(0);\n\n    for (int i = m; i &lt; n; ++i) {\n        int add = s[i] - \'a\', rem = s[i - m] - \'a\';\n        if (diff[add] == 0) nonZero++;\n        diff[add]++;\n        if (diff[add] == 0) nonZero--;\n\n        if (diff[rem] == 0) nonZero++;\n        diff[rem]--;\n        if (diff[rem] == 0) nonZero--;\n        if (nonZero == 0) res.push_back(i - m + 1);\n    }\n    return res;\n}</code></pre><ul><li><strong>Complexity:</strong> <code>O(N)</code> time with strictly 2 operations per slide, <code>O(1)</code> auxiliary space.</li></ul>',
-        followUp:
-          'How does the logic change if characters are arbitrary Unicode code points rather than <code>a..z</code>?'
+        "topic": "SQL Joins, Nulls & Self-Joins",
+        "difficulty": "Medium-Hard",
+        "title": "Anti-Joins (NOT EXISTS vs NOT IN NULL Poisoning) and ON vs WHERE Join Traps",
+        "prompt": "Find all customers who have NEVER placed a cancelled order. Contrast LEFT JOIN ... WHERE o.id IS NULL, NOT EXISTS, and why NOT IN (SELECT customer_id FROM orders WHERE ...) silently returns ZERO rows if even a single NULL exists in the subquery result.",
+        "whyAsked": "The three-valued SQL NULL logic trap inside NOT IN is a classic live-SQL elimination check.",
+        "answerHtml": "<p>SQL's three-valued logic (<code>TRUE, FALSE, UNKNOWN</code>) breaks naive <code>NOT IN</code> anti-joins whenever a nullable column appears.</p><ul><li><strong>Why <code>NOT IN</code> Fails on <code>NULL</code>:</strong> <code>x NOT IN (1, 2, NULL)</code> evaluates to <code>x != 1 AND x != 2 AND x != NULL</code>. Since <code>x != NULL</code> is <code>UNKNOWN</code>, the entire <code>AND</code> chain becomes <code>UNKNOWN</code>, filtering out <strong>every single row</strong>!</li><li><strong>Safe Anti-Join Patterns:</strong></li></ul><pre><code>-- Option A: NOT EXISTS (NULL-safe, short-circuits on first match)\nSELECT c.id, c.name\nFROM customers c\nWHERE NOT EXISTS (\n    SELECT 1 FROM orders o\n    WHERE o.customer_id = c.id AND o.status = 'CANCELLED'\n);\n\n-- Option B: LEFT JOIN Anti-Join (Filter inside ON, test PK IS NULL in WHERE)\nSELECT c.id, c.name\nFROM customers c\nLEFT JOIN orders o\n    ON o.customer_id = c.id AND o.status = 'CANCELLED'\nWHERE o.id IS NULL;</code></pre>",
+        "followUp": "On modern PostgreSQL/MySQL optimizers, when can NOT EXISTS outperform a LEFT JOIN anti-join if a customer has thousands of matching orders?"
       },
       {
-        topic: 'SQL DDL/DML/DCL/TCL & Permission Modeling',
-        difficulty: 'Medium',
-        title: 'Designing Role-Based Database Least Privilege (DCL/Views) and Safe Schema Evolution',
-        prompt:
-          'An enterprise analytics DB stores sensitive EmployeeSalaries(emp_id, ssn, base_salary, dept_id). External BI consultants need regional aggregate reports without seeing individual SSNs or raw salaries, and schema migrations must not lock production writes for 20 minutes. Design the DCL/View isolation layer and zero-downtime DDL strategy.',
-        whyAsked:
-          'Tests practical SQL DCL/TCL/DDL operational competence for PwC Cloud & Data engagements.',
-        answerHtml:
-          '<p>Combine non-updatable restricted Views + minimal DCL roles for data governance, and non-blocking DDL steps for live production availability.</p><ul><li><strong>DCL &amp; View Isolation:</strong> Create a security-definer or restricted reporting View <code>v_dept_salary_summary</code> exposing only <code>dept_id, COUNT(*), AVG(base_salary)</code> (optionally hiding groups with <code>HAVING COUNT(*) &gt;= 5</code> to prevent small-group inference). Grant <code>SELECT</code> strictly on the View—not the base table—to <code>ROLE bi_readonly</code> (<code>REVOKE ALL ON EmployeeSalaries FROM PUBLIC</code>).</li><li><strong>Zero-Downtime DDL Practices:</strong><ul><li>Use <code>CREATE INDEX CONCURRENTLY</code> (PostgreSQL) or <code>ALGORITHM=INPLACE, LOCK=NONE</code> (MySQL) so writes keep flowing during index builds.</li><li>Avoid <code>ALTER TABLE ADD COLUMN ... DEFAULT ... NOT NULL</code> in legacy engines that rewrite the entire table under an <code>ACCESS EXCLUSIVE</code> lock; add nullable first, backfill in batches, then validate <code>NOT VALID</code> check constraints cleanly.</li></ul></li></ul>',
-        followUp:
-          'Why can adding an extra <code>HAVING COUNT(*) &gt;= 5</code> threshold still leak an individual salary if a consultant compares two overlapping queries differing by one employee?'
+        "topic": "SQL DDL/DML/DCL/TCL & Triggers",
+        "difficulty": "Medium",
+        "title": "Stored Procedures vs Triggers Maintainability Traps and DDL/DML Transaction Boundaries",
+        "prompt": "Classify DDL, DML, DCL, and TCL commands with transactional rollback behavior (comparing MySQL implicit DDL commits vs PostgreSQL transactional DDL). Contrast Database Triggers vs Stored Procedures vs application-layer service logic on observability, hidden latency, and CI/CD versioning.",
+        "whyAsked": "PwC enterprise transformation projects routinely untangle legacy stored-proc/trigger spaghetti.",
+        "answerHtml": "<p>Putting complex business workflows inside opaque DB triggers creates severe debugging and scaling debt.</p><ul><li><strong>SQL Sub-Languages &amp; Rollback:</strong> <code>DML</code> (<code>INSERT/UPDATE/DELETE</code>) is transactional under <code>TCL</code> (<code>BEGIN/COMMIT/ROLLBACK/SAVEPOINT</code>). <code>DDL</code> (<code>CREATE/ALTER/TRUNCATE</code>) triggers an implicit commit in MySQL/Oracle (cannot roll back!), whereas PostgreSQL supports transactional DDL. <code>DCL</code> (<code>GRANT/REVOKE</code>) governs least-privilege RBAC.</li><li><strong>Triggers vs Stored Procs vs App Layer:</strong><ul><li><strong>Triggers:</strong> Run implicitly on table writes; ideal only for lightweight immutable audit trails or derived timestamps. Complex triggers hide cross-table cascading locks, break unit testing, and complicate schema migrations.</li><li><strong>Stored Procedures:</strong> Reduce network round-trips for bulk ETL batch jobs, yet tie scaling to expensive DB CPU cores and complicate Git/CI/CD testing compared to versioned stateless microservices.</li></ul></li></ul>",
+        "followUp": "What happens in PostgreSQL/MySQL if an AFTER INSERT trigger inserts into another table and fails mid-way?"
       },
       {
-        topic: 'Cloud Architecture & Stack Defense',
-        difficulty: 'Medium-Hard',
-        title: 'Defending Technology Stack Choices: Monolith vs Microservices and Sync REST vs Event Queues',
-        prompt:
-          'During PwC interviews, panelists challenge your project stack ("Why did you split or NOT split into microservices? Why REST over gRPC/Kafka?"). Defend when a modular monolith outperforms microservices for a 5-engineer team, and identify the exact domain boundary where introducing an asynchronous message broker becomes non-negotiable.',
-        whyAsked:
-          'Consultants must justify architectural cost/complexity against business scale rather than blindly chasing hype stacks.',
-        answerHtml:
-          '<p>Architectural maturity means choosing the simplest deployment unit that meets reliability and scaling SLAs without drowning a small team in distributed complexity.</p><ul><li><strong>Why Modular Monolith First:</strong> Microservices introduce network latency, distributed tracing, eventual consistency/Saga rollbacks, CI/CD sprawl, and version-skew headaches. A cleanly modularized monolith with explicit package boundaries allows local ACID transactions, zero-overhead refactoring, and horizontal pod scaling behind a load balancer for 95% of early/mid-scale workloads.</li><li><strong>When Async Message Brokers Become Essential:</strong><ul><li><strong>1. Latency Isolation:</strong> Decoupling slow third-party webhooks (email, ERP sync, invoice PDF rendering) from synchronous user checkout paths.</li><li><strong>2. Peak Load Buffering (Shock Absorption):</strong> Smoothing 20x flash-sale bursts so downstream databases process at steady consumer concurrency rather than crashing.</li><li><strong>3. Fan-Out Consumers:</strong> Allowing Analytics, Billing, and Audit consumers to subscribe independently to a canonical <code>OrderPlaced</code> event.</li></ul></li></ul>',
-        followUp:
-          'When publishing an event to Kafka right after committing a PostgreSQL order row, how does the <strong>Transactional Outbox Pattern</strong> prevent dual-write inconsistency if the broker is momentarily down?'
+        "topic": "OOP & Enterprise Design Patterns",
+        "difficulty": "Medium",
+        "title": "Thread-Safe Singleton (Double-Checked Locking vs Enum) and Decorator/Strategy Composition",
+        "prompt": "Write a thread-safe lazy Singleton in Java explaining why omitting volatile in double-checked locking causes half-constructed object leaks, and why Enum Singleton defeats reflection/serialization attacks. Contrast Decorator vs Strategy patterns for composable multi-tenant billing rules.",
+        "whyAsked": "Tests genuine concurrency-aware pattern implementation rather than UML memorization.",
+        "answerHtml": "<p>Patterns matter only when they prevent concurrency bugs and combinatorial subclass explosion.</p><pre><code>public final class TaxConfig {\n    private static volatile TaxConfig instance; // volatile forbids instruction reordering!\n    private TaxConfig() {}\n    public static TaxConfig getInstance() {\n        if (instance == null) {\n            synchronized (TaxConfig.class) {\n                if (instance == null) { instance = new TaxConfig(); }\n            }\n        }\n        return instance;\n    }\n}</code></pre><ul><li><strong>Why <code>volatile</code> Is Mandatory:</strong> Without <code>volatile</code>, CPU/JIT can reorder memory allocation and assign <code>instance</code> reference <em>before</em> running the constructor—another thread reading the outer <code>if (instance == null)</code> sees a non-null pointer to uninitialized fields! Alternatively, an <code>enum TaxConfig { INSTANCE; }</code> is inherently thread-safe and immune to reflection/serialization cloning.</li><li><strong>Decorator vs Strategy:</strong> <strong>Strategy</strong> swaps <em>how</em> a core step runs (e.g., Stripe vs Razorpay gateway); <strong>Decorator</strong> wraps and stacks orthogonal layers dynamically (e.g., Logging -&gt; Retry -&gt; RateLimit around any client).</li></ul>",
+        "followUp": "Why does Bill Pugh's static inner-class Holder idiom achieve lazy thread-safe initialization without volatile or synchronized?"
       },
       {
-        topic: 'OOP & Enterprise Design Patterns',
-        difficulty: 'Medium',
-        title: 'Applying Strategy, Factory, and Singleton (Thread-Safe) Patterns Without Creating God Objects',
-        prompt:
-          'Design a multi-country tax & compliance calculation module supporting GST (India), VAT (UK), and Sales Tax (US) inside a PwC enterprise billing service. Show how Factory + Strategy decouples rule selection from execution, and critique why naive Double-Checked Locking Singleton fails without volatile in Java/C++.',
-        whyAsked:
-          'Tests clean enterprise OOP design patterns and thread-safety subtlety.',
-        answerHtml:
-          '<p>Strategy encapsulates interchangeable tax algorithms while Factory centralizes jurisdiction lookup without polluting business controllers with <code>if/else</code> ladders.</p><ul><li><strong>Factory + Strategy Structure:</strong> Define <code>TaxStrategy { Money calculate(Order); }</code> with stateless Spring-managed beans or map-registered strategies (<code>Map&lt;Region, TaxStrategy&gt;</code>) looked up in O(1) by a <code>TaxStrategyFactory</code>. Adding a new jurisdiction requires zero edits to the billing core.</li><li><strong>Double-Checked Locking &amp; <code>volatile</code> Trap:</strong><pre><code>// Without volatile, thread B can observe a non-null yet partially constructed instance!\nprivate static volatile TaxRegistry instance;</code></pre>Instruction reordering allows CPU/compiler to assign the object reference to <code>instance</code> <em>before</em> its constructor finishes initializing fields. Marking <code>instance</code> <code>volatile</code> (happens-before barrier) or using Java’s initialization-on-demand holder idiom / Enum singleton eliminates partial-construction races completely.</li></ul>',
-        followUp:
-          'Why are global mutable Singletons considered an anti-pattern in unit testing, and how does Dependency Injection solve that?'
+        "topic": "Networking, APIs & Observability",
+        "difficulty": "Medium-Hard",
+        "title": "Tracing Distributed Requests (W3C traceparent), Golden Signals, and Circuit Breakers",
+        "prompt": "Trace a request across CDN -> WAF -> API Gateway -> Payment Microservice -> DB. Explain how distributed tracing stitches spans across async hops, define the 4 SRE Golden Signals, and show how a Circuit Breaker stops retry storms during downstream brownouts.",
+        "whyAsked": "Cloud reliability and observability are core pillars of PwC Technology Consulting.",
+        "answerHtml": "<p>Blind retries during downstream degradation turn partial brownouts into total platform outages.</p><ul><li><strong>Distributed Tracing:</strong> The edge gateway generates a W3C <code>traceparent</code> header (<code>trace-id</code> + <code>span-id</code>) propagated across HTTP calls and Kafka/SQS message headers, letting OpenTelemetry correlate slow spans across 10+ microservices.</li><li><strong>Four Golden Signals:</strong> <strong>Latency</strong> (distinguishing success vs error latency at P95/P99), <strong>Traffic</strong> (RPS), <strong>Errors</strong> (5xx / SLA violations), and <strong>Saturation</strong> (CPU, memory, DB connection pool exhaustion).</li><li><strong>Circuit Breaker State Machine:</strong> Tracks rolling failure rate: <code>CLOSED</code> (normal) -&gt; trips <code>OPEN</code> (fails fast in &lt;1 ms, letting failing downstream DB recover instead of piling on retries) -&gt; probes via <code>HALF-OPEN</code> test traffic before closing. Pair client retries with <strong>exponential backoff + random jitter</strong>.</li></ul>",
+        "followUp": "Why is tracking average (mean) latency misleading compared to P95/P99 tail latency for diagnosing microservice timeouts?"
       },
       {
-        topic: 'SQL Joins, Nulls & Self-Joins',
-        difficulty: 'Medium-Hard',
-        title: 'Traversing Hierarchical Org Charts via Recursive CTEs and Detecting Missing Sequence Gaps',
-        prompt:
-          'Given Employees(emp_id, name, manager_id, salary) and Invoices(inv_no) where inv_no should be sequential integers 1..MaxInv: (1) Write a Recursive CTE printing every employee’s full management chain depth and total subordinate headcount (preventing cycles). (2) Find all missing invoice numbers efficiently in SQL.',
-        whyAsked:
-          'Hierarchical reporting and gap detection are quintessential PwC audit/consulting SQL interview problems.',
-        answerHtml:
-          '<p><code>WITH RECURSIVE</code> cleanly traverses arbitrary org-chart depths without hardcoded self-joins.</p><pre><code>-- 1. Recursive Hierarchy with Cycle Guard\nWITH RECURSIVE OrgTree AS (\n    SELECT emp_id, name, manager_id, 0 AS depth,\n           CAST(emp_id AS VARCHAR(1000)) AS path\n    FROM Employees\n    WHERE manager_id IS NULL\n    UNION ALL\n    SELECT e.emp_id, e.name, e.manager_id, o.depth + 1,\n           CONCAT(o.path, \'-\&gt;\', e.emp_id)\n    FROM Employees e\n    JOIN OrgTree o ON e.manager_id = o.emp_id\n    WHERE o.depth &lt; 20\n)\nSELECT * FROM OrgTree;\n\n-- 2. Detect Missing Invoice Ranges via LEAD()\nSELECT inv_no + 1 AS gap_start,\n       next_inv - 1 AS gap_end\nFROM (\n    SELECT inv_no, LEAD(inv_no) OVER (ORDER BY inv_no) AS next_inv\n    FROM Invoices\n) t\nWHERE next_inv - inv_no &gt; 1;</code></pre><ul><li><strong>Why <code>LEAD()</code> Beats <code>generate_series</code>:</strong> If invoice IDs span 1 to 10^9 with only 50,000 rows, generating 10^9 sequence numbers exhausts memory/CPU, whereas <code>LEAD()</code> identifies every gap range in a single ordered index scan!</li></ul>',
-        followUp:
-          'How do you also detect if invoice number <code>1</code> itself is missing before the minimum existing row?'
+        "topic": "Tech Consulting Guesstimates",
+        "difficulty": "Medium-Hard",
+        "title": "Bottom-Up Cloud Capacity & Peak TPS Sizing for a National E-Commerce Flash Sale",
+        "prompt": "A retail client expects 1.2M orders over a 12-hour festive sale, with 40% of orders concentrated in the first 30 minutes and a 10:1 browse-to-order ratio. Compute average vs peak TPS for read and write endpoints, size Redis cache savings at a 90% hit rate, and flag the single biggest scaling constraint.",
+        "whyAsked": "Combines consulting guesstimate math directly with cloud capacity engineering.",
+        "answerHtml": "<p>Designing for average daily traffic guarantees downtime at flash-sale launch minutes.</p><ul><li><strong>Write (Order Checkout) TPS:</strong><ul><li>12-hour average: <code>1.2M / 43,200s &approx; 28 orders/sec</code>.</li><li>First-30-min peak: <code>0.40 &times; 1.2M = 480,000 orders</code> over <code>1,800s</code> = <strong>~267 orders/sec</strong> (nearly 10x average; add 2x micro-burst headroom -&gt; <strong>~530 write TPS</strong>).</li></ul></li><li><strong>Read (Browse/Cart) TPS:</strong> At 10:1 browse-to-order during peak: <code>267 &times; 10 &approx; 2,670–5,300 read RPS</code>. With a <strong>90% Redis cache hit rate</strong>, DB read load drops from ~5,300 RPS to <strong>~530 RPS</strong>.</li><li><strong>Primary Bottleneck:</strong> Hot SKU inventory rows (<code>UPDATE inventory SET stock = stock - 1 WHERE sku_id = 42 AND stock &gt; 0</code>) serialize on row locks—solved via Redis atomic decrement reservation or sharded inventory buckets.</li></ul>",
+        "followUp": "If you reserve inventory in Redis before asynchronously writing orders to PostgreSQL, how do you prevent overselling if Redis fails over?"
       },
       {
-        topic: 'Networking, APIs & Cloud Observability',
-        difficulty: 'Medium',
-        title: 'Designing Idempotent Payment/ERP Webhooks and Diagnosing 502/504 Gateway Failures',
-        prompt:
-          'In an enterprise SAP/cloud integration, network timeouts cause the client middleware to retry POST /api/v1/ledger-entries, risking duplicate financial postings. Design an end-to-end Idempotency Key protocol, and differentiate HTTP 502 Bad Gateway, 503 Service Unavailable, and 504 Gateway Timeout during production triage.',
-        whyAsked:
-          'PwC Technology Consulting delivers cloud-ERP integrations where duplicate ledger postings and gateway triage happen constantly.',
-        answerHtml:
-          '<p>Retrying non-idempotent <code>POST</code> requests safely requires a client-generated deterministic Idempotency Key stored atomically alongside the business state.</p><ul><li><strong>Idempotency Protocol:</strong> Client sends header <code>Idempotency-Key: &lt;uuid&gt;</code>. Inside the same DB transaction as inserting the ledger entry, insert <code>(key, request_hash, status)</code> into an <code>idempotency_keys</code> table with a <code>UNIQUE</code> constraint. On retry:<ul><li>If key exists with <code>COMPLETED</code> status and matching payload hash -&gt; return the cached original HTTP response without re-executing business logic.</li><li>If key exists with mismatched payload hash -&gt; return <code>422/409 Conflict</code> (preventing key reuse bugs).</li><li>If key is <code>IN_PROGRESS</code> -&gt; return <code>409</code> or short <code>Retry-After</code>.</li></ul></li><li><strong>5xx Triage Distinctions:</strong> <code>502 Bad Gateway</code> = upstream backend crashed, closed socket prematurely, or returned malformed HTTP to proxy; <code>503 Service Unavailable</code> = intentional overload shedding / maintenance / zero healthy target pods; <code>504 Gateway Timeout</code> = upstream accepted request yet failed to respond before proxy read timeout elapsed.</li></ul>',
-        followUp:
-          'Why must the idempotency record and the financial ledger row be committed in the <em>same</em> ACID database transaction rather than storing idempotency keys only in Redis?'
+        "topic": "Consulting Mindset & Partner Judgment",
+        "difficulty": "Medium",
+        "title": "Defending a Build-vs-Buy Architecture Recommendation to a Skeptical Partner",
+        "prompt": "An off-the-shelf SaaS platform satisfies 80% of a client's workflow needs out-of-the-box, while the client's VP of Engineering pushes to build a custom microservice suite from scratch. How do you evaluate Build vs Buy objectively on Total Cost of Ownership (TCO), differentiation, and exit risk?",
+        "whyAsked": "PwC managerial/partner loops test commercial and architectural maturity beyond coding.",
+        "answerHtml": "<p>Custom engineering capital should be spent only on differentiating competitive advantage, not commodity plumbing.</p><ul><li><strong>Structured Decision Framework:</strong><ul><li><strong>Differentiation Test:</strong> If the capability is commodity (CRM, payroll, standard ticketing), <strong>Buy</strong> wins on speed-to-market and ongoing compliance patching. Reserve <strong>Build</strong> strictly for proprietary pricing/risk IP.</li><li><strong>Hidden TCO of Custom Build:</strong> Initial dev cost is ~30% of 5-year TCO; factor SRE on-call, security patching, GDPR/SOC2 audits, and turnover maintenance.</li><li><strong>Hybrid Recommendation:</strong> Adopt the SaaS core for the 80% standard workflow, configure clean webhook/API extensions for the differentiating 20%, and enforce canonical data schemas at the boundary to avoid irreversible vendor lock-in.</li></ul></li></ul>",
+        "followUp": "When a SaaS vendor limits API rate quotas tightly, how do you keep downstream analytics synchronized without hitting 429 throttling?"
       },
       {
-        topic: 'DSA & Interval / Greedy Scheduling',
-        difficulty: 'Medium-Hard',
-        title: 'Merging Overlapping Consulting Audit Windows and Computing Minimum Conference Rooms',
-        prompt:
-          'Given N client audit time intervals [start_i, end_i) (up to 10^5), merge all overlapping windows, and also compute the minimum number of parallel consultant teams required so no overlapping engagements conflict (note: an engagement ending at 10:00 and another starting at 10:00 do NOT conflict). Compare sweep-line event sorting vs min-heap scheduling.',
-        whyAsked:
-          'Classic interval scheduling & greedy sweep-line problem with boundary-tie precision.',
-        answerHtml:
-          '<p>Sorting start and end events separately (or using a min-heap of active end times) solves peak overlap in <code>O(N log N)</code> time.</p><ul><li><strong>Min-Heap Approach:</strong> Sort intervals by <code>start</code> ascending. Push <code>end</code> of first meeting into a min-heap. For each next interval <code>[s, e)</code>, if <code>minHeap.top() &lt;= s</code> (equal boundary means room is free!), pop the finished meeting and push <code>e</code>. Peak heap size equals minimum teams needed.</li><li><strong>Two-Pointer Sweep-Line Alternative (O(N log N), faster constant factor):</strong> Extract sorted <code>starts[]</code> and sorted <code>ends[]</code>. Iterate <code>i</code> across <code>starts</code>: if <code>starts[i] &lt; ends[endPtr]</code>, increment <code>activeRooms++</code>; else advance <code>endPtr++</code> (reusing the freed room).</li><li><strong>Boundary Trap:</strong> Processing simultaneous <code>end == start</code> requires processing departures (<code>&lt;=</code>) <em>before</em> arrivals so back-to-back slots never falsely allocate an extra team.</li></ul>',
-        followUp:
-          'How do you return not just the count of teams, but the exact schedule assignment (team ID 1..K) for every engagement?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "Longest Increasing Subsequence (O(N log N) Patience Sorting) vs Subarray Bounds",
+        "prompt": "Distinguish contiguous Subarray vs non-contiguous Subsequence, then solve Longest Increasing Subsequence (LIS) in O(N log N) time using patience sorting (tails array + binary search) rather than O(N^2) DP. Explain why tails[] does not necessarily store the actual LIS elements yet yields the exact length.",
+        "whyAsked": "PwC coding tests subsequence vs subarray distinctions and O(N log N) DP optimization.",
+        "answerHtml": "<p>Subarrays require contiguous indices; subsequences allow arbitrary deletions while preserving relative order.</p><ul><li><strong>O(N log N) Patience Sorting Invariant:</strong> Maintain <code>tails[len]</code> = the <em>smallest possible ending value</em> of any strictly increasing subsequence of length <code>len + 1</code>. Because <code>tails</code> is strictly increasing, binary-search (<code>lower_bound</code>) for the first element <code>&gt;= x</code> and replace it (or append if <code>x &gt; tails.back()</code>).</li><li><strong>Why <code>tails</code> Length Is Exact (Though Elements Differ):</strong> Replacing an earlier slot with a smaller tail cannot lengthen existing subsequences, yet preserves future extendability. Example <code>[10, 9, 2, 5, 3, 7, 101, 18]</code> -> <code>tails</code> reaches length <strong>4</strong> (<code>[2, 3, 7, 18]</code>).</li><li><strong>Reconstructing an Actual LIS:</strong> Store predecessor parent indices alongside each replacement to backtrack the true sequence in <code>O(N)</code>.</li></ul>",
+        "followUp": "How do you change lower_bound vs upper_bound if non-decreasing subsequences (duplicates allowed) are permitted?"
       },
       {
-        topic: 'Consulting Mindset & Partner Interview Judgment',
-        difficulty: 'Medium',
-        title: 'Resolving Stakeholder Resistance When Automated Cloud Tools Replace Legacy Spreadsheet Workflows',
-        prompt:
-          'You build an automated cloud reconciliation pipeline for a PwC client that cuts month-end close from 4 days to 2 hours, yet the client’s senior accounting staff distrust the automated output and secretly revert to manual Excel sheets. How do you earn adoption without escalating adversarially?',
-        whyAsked:
-          'PwC Partner/Managerial rounds evaluate empathy, change-management instincts, and business-outcome focus over pure code delivery.',
-        answerHtml:
-          '<p>Technical correctness alone never guarantees adoption; trust is built through transparency, parallel validation, and workflow empathy.</p><ul><li><strong>1. Diagnose Root Fear Non-Defensively:</strong> Meet 1-on-1 with the lead accountants to observe which edge cases or audit sign-offs they feel the black-box pipeline hides (often custom manual adjustments or missing line-item drill-downs).</li><li><strong>2. Parallel Run &amp; Explainability:</strong> Run automated reconciliation alongside their Excel workflow for one cycle and surface an automated variance report proving 100% tie-out (or catching manual Excel formula errors!), plus add downloadable audit-trail Excel exports with row-level traceability.</li><li><strong>3. Co-Design Ownership:</strong> Train key champions on exception handling so automation eliminates repetitive VLOOKUP drudgery while elevating their role to anomaly review.</li></ul>',
-        followUp:
-          'What KPIs would you track over the next two quarters to prove sustained adoption to the engagement Partner?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "Merging SLA Maintenance Windows and Greedy Min-Heap Server-Slot Allocation",
+        "prompt": "Given N maintenance/deployment intervals [start_i, end_i], solve two related problems in O(N log N): (1) Merge all overlapping downtime windows, and (2) Find the minimum number of parallel staging environments required so zero deployments overlap.",
+        "whyAsked": "Interval sorting + sweep-line / min-heap greedy is a high-signal PwC/consulting engineering problem.",
+        "answerHtml": "<p>Both problems sort by start time first, then apply either interval merging or end-time heap tracking.</p><ul><li><strong>1. Merge Overlapping Windows:</strong> Sort by <code>start ASC</code>. Maintain current merged interval <code>[curS, curE]</code>; if next <code>s &lt;= curE</code>, extend <code>curE = max(curE, e)</code>; else emit <code>[curS, curE]</code> and reset. (<code>O(N log N)</code> time).</li><li><strong>2. Minimum Parallel Environments (Meeting Rooms II):</strong> Sort intervals by <code>start ASC</code> and push <code>end</code> times into a <strong>Min-Heap</strong>. For each incoming <code>[s, e]</code>: if <code>minHeap.peek() &lt;= s</code>, reuse that freed slot via <code>minHeap.poll()</code>; then <code>minHeap.add(e)</code>. Peak/final heap size = minimum parallel environments needed (<code>O(N log N)</code> time, <code>O(N)</code> space).</li></ul>",
+        "followUp": "How can you also compute minimum parallel environments using two sorted arrays of start times and end times without a heap?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Technology Consulting Associate (PwC India AC)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'HirePro/Glider OA screened aptitude, DBMS/OS/CN MCQs, and 1 array/string coding task. The 40-minute technical interview tested live SQL window queries and stack defense, followed by a Partner/Director round combining behavioral depth with a crisp Mumbai coffee guesstimate.',
-        rounds: [
+        "trackLabel": "On-Campus Technology Consulting Associate (PwC India AC)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "HirePro/Glider OA screened aptitude, DBMS/OS/CN MCQs, and 1 array/string coding task. The 40-minute technical interview tested live SQL window queries and stack defense, followed by a Partner/Director round combining behavioral depth with a crisp Mumbai coffee guesstimate.",
+        "rounds": [
           {
-            name: 'HirePro / Glider Online Assessment',
-            duration: '75 mins',
-            summary:
-              'Cleared verbal/quant, DBMS/OOP MCQs, and solved sliding-window anagram indices cleanly.',
-            actualQuestions: [
-              'Find all anagram start indices in a string in O(N) time.'
+            "name": "HirePro / Glider Online Assessment",
+            "duration": "75 mins",
+            "summary": "Cleared verbal/quant, DBMS/OOP MCQs, and solved sliding-window anagram indices cleanly.",
+            "actualQuestions": [
+              "Find all anagram start indices in a string in O(N) time."
             ]
           },
           {
-            name: 'Technical Interview — Live SQL, DSA & Stack Defense',
-            duration: '40 mins',
-            summary:
-              'Wrote live SQL for regional top-2 sales reps with DENSE_RANK and percentage share, explained B-Tree write amplification, and defended monolith vs microservice trade-offs.',
-            actualQuestions: [
-              'Write SQL using DENSE_RANK and SUM() OVER (PARTITION BY region) for regional top 2 reps.',
-              'Why can adding 11 indexes hurt high-throughput insert latency?',
-              'How does LIS patience sorting work and why is tails not a valid sequence?'
+            "name": "Technical Interview — Live SQL, DSA & Stack Defense",
+            "duration": "40 mins",
+            "summary": "Wrote live SQL for regional top-2 sales reps with DENSE_RANK and percentage share, explained B-Tree write amplification, and defended monolith vs microservice trade-offs.",
+            "actualQuestions": [
+              "Write SQL using DENSE_RANK and SUM() OVER (PARTITION BY region) for regional top 2 reps.",
+              "Why can adding 11 indexes hurt high-throughput insert latency?",
+              "How does LIS patience sorting work and why is tails not a valid sequence?"
             ]
           },
           {
-            name: 'Partner / Managerial + HR Round',
-            duration: '30 mins',
-            summary:
-              'Evaluated consulting composure via a structured Mumbai corporate coffee guesstimate and change-management scenario.',
-            actualQuestions: [
-              'Estimate daily cups of coffee consumed in Mumbai corporate offices.',
-              'How do you drive adoption when client staff distrust automated tools and revert to Excel?'
+            "name": "Partner / Managerial + HR Round",
+            "duration": "30 mins",
+            "summary": "Evaluated consulting composure via a structured Mumbai corporate coffee guesstimate and change-management scenario.",
+            "actualQuestions": [
+              "Estimate daily cups of coffee consumed in Mumbai corporate offices.",
+              "How do you drive adoption when client staff distrust automated tools and revert to Excel?"
             ]
           }
         ],
-        takeaways: [
-          'Practice PwC-style MECE guesstimates (UPI transactions, coffee cups, EV charging demand)—always clarify scope and run a top-down/bottom-up sanity check.',
-          'Master SQL window functions (DENSE_RANK, LEAD, SUM OVER PARTITION, ROWS vs RANGE) and indexing write trade-offs.',
-          'Be ready to justify every architectural decision in your resume projects using business constraints, not buzzwords.'
+        "takeaways": [
+          "Practice PwC-style MECE guesstimates (UPI transactions, coffee cups, EV charging demand)—always clarify scope and run a top-down/bottom-up sanity check.",
+          "Master SQL window functions (DENSE_RANK, LEAD, SUM OVER PARTITION, ROWS vs RANGE) and indexing write trade-offs.",
+          "Be ready to justify every architectural decision in your resume projects using business constraints, not buzzwords."
         ]
       },
       {
-        trackLabel: 'Off-Campus Cloud & Data Engineering Analyst (PwC AC)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Drive focused on enterprise API reliability (idempotency keys, gateway 502/504 debugging), recursive SQL hierarchies, and structured executive communication.',
-        rounds: [
+        "trackLabel": "Off-Campus Cloud & Data Engineering Analyst (PwC AC)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Drive focused on enterprise API reliability (idempotency keys, gateway 502/504 debugging), recursive SQL hierarchies, and structured executive communication.",
+        "rounds": [
           {
-            name: 'Online Screening',
-            duration: '60 mins',
-            summary:
-              'SQL querying MCQs, DSA interval merging coding, and aptitude.',
-            actualQuestions: [
-              'Minimum parallel consultant teams for overlapping audit intervals.'
+            "name": "Online Screening",
+            "duration": "60 mins",
+            "summary": "SQL querying MCQs, DSA interval merging coding, and aptitude.",
+            "actualQuestions": [
+              "Minimum parallel consultant teams for overlapping audit intervals."
             ]
           },
           {
-            name: 'Technical Panel',
-            duration: '45 mins',
-            summary:
-              'Designed an idempotent ledger API, wrote a Recursive CTE org chart, and explained Triggers vs Stored Procedures.',
-            actualQuestions: [
-              'Design an idempotency-key mechanism preventing duplicate POST ledger writes.',
-              'Write SQL to detect missing invoice sequence gaps via LEAD().'
+            "name": "Technical Panel",
+            "duration": "45 mins",
+            "summary": "Designed an idempotent ledger API, wrote a Recursive CTE org chart, and explained Triggers vs Stored Procedures.",
+            "actualQuestions": [
+              "Design an idempotency-key mechanism preventing duplicate POST ledger writes.",
+              "Write SQL to detect missing invoice sequence gaps via LEAD()."
             ]
           },
           {
-            name: 'Director & HR Discussion',
-            duration: '25 mins',
-            summary:
-              'Conducted a Bengaluru daily UPI guesstimate and discussed cross-timezone global AC client collaboration.',
-            actualQuestions: [
-              'Estimate daily UPI transactions in Bengaluru and verify against national volume.'
+            "name": "Director & HR Discussion",
+            "duration": "25 mins",
+            "summary": "Conducted a Bengaluru daily UPI guesstimate and discussed cross-timezone global AC client collaboration.",
+            "actualQuestions": [
+              "Estimate daily UPI transactions in Bengaluru and verify against national volume."
             ]
           }
         ],
-        takeaways: [
-          'Know how to design transactional idempotency and debug 502 vs 503 vs 504 HTTP statuses.',
-          'Keep guesstimate math clean and round numbers sensibly while narrating every assumption aloud.',
-          'Understand SQL DCL least-privilege views and zero-downtime index creation.'
+        "takeaways": [
+          "Know how to design transactional idempotency and debug 502 vs 503 vs 504 HTTP statuses.",
+          "Keep guesstimate math clean and round numbers sensibly while narrating every assumption aloud.",
+          "Understand SQL DCL least-privilege views and zero-downtime index creation."
         ]
       },
       {
-        trackLabel: 'On-Campus PwC AC Drive (Post-Mortem — Reject in Partner/Guesstimate Round)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared OA and Technical SQL round well, but panicked during the final Partner guesstimate—jumping straight into random numbers without segmenting users or sanity-checking.',
-        rounds: [
+        "trackLabel": "On-Campus PwC AC Drive (Post-Mortem — Reject in Partner/Guesstimate Round)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared OA and Technical SQL round well, but panicked during the final Partner guesstimate—jumping straight into random numbers without segmenting users or sanity-checking.",
+        "rounds": [
           {
-            name: 'HirePro / Glider Online Assessment',
-            duration: '70 mins',
-            summary:
-              'Cleared aptitude, CS fundamentals, and array subsequence coding.',
-            actualQuestions: [
-              'Longest Increasing Subsequence length in O(N log N).'
+            "name": "HirePro / Glider Online Assessment",
+            "duration": "70 mins",
+            "summary": "Cleared aptitude, CS fundamentals, and array subsequence coding.",
+            "actualQuestions": [
+              "Longest Increasing Subsequence length in O(N log N)."
             ]
           },
           {
-            name: 'Technical Interview',
-            duration: '40 mins',
-            summary:
-              'Solved SQL window functions and OOP design patterns cleanly.',
-            actualQuestions: [
-              'DENSE_RANK vs ROW_NUMBER tie handling.',
-              'Factory + Strategy pattern for multi-region tax rules.'
+            "name": "Technical Interview",
+            "duration": "40 mins",
+            "summary": "Solved SQL window functions and OOP design patterns cleanly.",
+            "actualQuestions": [
+              "DENSE_RANK vs ROW_NUMBER tie handling.",
+              "Factory + Strategy pattern for multi-region tax rules."
             ]
           },
           {
-            name: 'Partner Round (Guesstimate & Business Framing Gap)',
-            duration: '25 mins',
-            summary:
-              'Asked to estimate daily UPI transactions in Bengaluru; guessed "maybe 50 million" immediately without clarifying P2P/P2M scope, demographic filtering, or frequency tiers, and could not justify why the project used Kafka over simple REST.',
-            actualQuestions: [
-              'Estimate daily UPI transactions in Bengaluru.',
-              'Why did your college project need Kafka for 50 test users?'
+            "name": "Partner Round (Guesstimate & Business Framing Gap)",
+            "duration": "25 mins",
+            "summary": "Asked to estimate daily UPI transactions in Bengaluru; guessed \"maybe 50 million\" immediately without clarifying P2P/P2M scope, demographic filtering, or frequency tiers, and could not justify why the project used Kafka over simple REST.",
+            "actualQuestions": [
+              "Estimate daily UPI transactions in Bengaluru.",
+              "Why did your college project need Kafka for 50 test users?"
             ]
           }
         ],
-        takeaways: [
-          'Never blurt out a final number in a guesstimate—walk step-by-step: Clarify -> Segment (MECE) -> Estimate -> Sum -> Sanity Check.',
-          'Never claim over-engineered tools (Kafka, Kubernetes) on a toy project unless you can articulate the exact scale trigger where they become necessary.',
-          'Treat the Partner round with the same structured prep rigor as the technical coding round.'
+        "takeaways": [
+          "Never blurt out a final number in a guesstimate—walk step-by-step: Clarify -> Segment (MECE) -> Estimate -> Sum -> Sanity Check.",
+          "Never claim over-engineered tools (Kafka, Kubernetes) on a toy project unless you can articulate the exact scale trigger where they become necessary.",
+          "Treat the Partner round with the same structured prep rigor as the technical coding round."
         ]
       }
     ]
   },
-
-  ibm: {
-    qa: [
+  "ibm": {
+    "qa": [
       {
-        topic: 'DSA & Subarray HashMap Prefix Sums',
-        difficulty: 'Medium-Hard',
-        title: 'Counting Subarrays Summing to K with Negative Numbers and Space-Optimal Parity Check',
-        prompt:
-          'Given an integer array A of length N (up to 10^5, containing positive, zero, and negative values) and target K, count the total number of contiguous subarrays whose sum equals K in O(N) time. Explain precisely why a sliding window fails when negative numbers are present, and contrast space complexity with an all-positive variant.',
-        whyAsked:
-          'IBM HackerRank R1/R2 coding rounds test whether candidates blindly force two-pointer sliding windows onto negative-valued arrays.',
-        answerHtml:
-          '<p>Sliding windows rely on monotonicity (expanding increases sum, shrinking decreases sum), which breaks completely once negative numbers exist.</p><pre><code>long long countSubarraysSumK(const vector&lt;int&gt;&amp; nums, long long k) {\n    unordered_map&lt;long long, long long&gt; freq;\n    freq[0] = 1; // empty prefix sum 0 occurs once!\n    long long pref = 0, ans = 0;\n    for (int x : nums) {\n        pref += x;\n        auto it = freq.find(pref - k);\n        if (it != freq.end()) ans += it-&gt;second;\n        freq[pref]++;\n    }\n    return ans;\n}</code></pre><ul><li><strong>Critical Gotchas:</strong><ul><li><strong>Seed <code>freq[0] = 1</code>:</strong> Missing this drops every valid subarray starting at index <code>0</code>.</li><li><strong>64-bit Prefix Sums:</strong> Even if elements fit in 32-bit ints, cumulative sums over 10^5 elements can overflow <code>int</code>.</li><li><strong>Strict Positive Contrast:</strong> When all elements are <code>&gt; 0</code>, two pointers achieve <code>O(N)</code> time and <code>O(1)</code> space!</li></ul></li></ul>',
-        followUp:
-          'How do you adapt this exact prefix technique to find the LONGEST subarray with equal counts of 0s and 1s, or sum divisible by K (handling negative modulo remainders)?'
+        "topic": "Linux OS Internals & Deadlocks",
+        "difficulty": "Hard",
+        "title": "Linux Process States (D vs Z), Why SIGKILL Fails on Zombies, and Deadlock Recovery",
+        "prompt": "Trace Linux process states R (Runnable), S (Interruptible Sleep), D (Uninterruptible Sleep), and Z (Zombie). Explain why kill -9 (SIGKILL) cannot terminate either a Zombie or a process stuck in D-state, and outline how Coffman deadlock conditions map to kernel mutexes.",
+        "whyAsked": "IBM CIC and systems interviews heavily probe practical Linux troubleshooting over textbook definitions.",
+        "answerHtml": "<p>Understanding Linux kernel process states explains why hung storage or orphaned workers ignore <code>kill -9</code>.</p><ul><li><strong>State Semantics &amp; Why <code>SIGKILL</code> Fails:</strong><ul><li><strong><code>Z</code> (Zombie):</strong> The process is <em>already dead</em> (memory/FDs freed), retaining only its PID and exit status in the kernel process table until its parent calls <code>wait()/waitpid()</code>. Sending <code>SIGKILL</code> to a corpse has no effect; either fix/signal the parent or kill the parent so PID 1 (<code>init</code>/<code>systemd</code>) adopts and reaps it.</li><li><strong><code>D</code> (Uninterruptible Sleep):</strong> Process is blocked inside a kernel syscall waiting on hardware/NFS/disk I/O. Signals are delivered only upon returning from kernel space—so <code>SIGKILL</code> queues pending until the driver/I/O completes or times out.</li></ul></li><li><strong>Deadlock Prevention:</strong> Break <strong>Circular Wait</strong> via strict lock acquisition ordering across kernel/app mutexes, or break <strong>Hold-and-Wait</strong> via atomic multi-resource acquisition.</li></ul>",
+        "followUp": "What tool/file in /proc/<pid>/stack lets a Linux engineer see the exact kernel function where a D-state process is hung?"
       },
       {
-        topic: 'DSA & String Pattern Matching',
-        difficulty: 'Medium-Hard',
-        title: 'Detecting Exact Repeating Substring Periods and Summing Multi-Digit Embedded Numbers',
-        prompt:
-          'Solve two classic IBM HackerRank string challenges cleanly: (1) Given string S (up to 10^5), determine in O(N) time whether S is formed by repeating a smaller non-empty substring K >= 2 times (e.g., "abcabcabc" -> true, "aba" -> false). (2) Extract and sum all unsigned multi-digit integers embedded in an arbitrary alphanumeric log string (e.g., "a12b003c9" -> 24) handling 64-bit bounds without regex overhead.',
-        whyAsked:
-          'Both patterns recur frequently in IBM R1/R2 lab HackerRank assessments, testing KMP prefix-function intuition and clean parser state machines.',
-        answerHtml:
-          '<p>KMP’s longest proper prefix-suffix array <code>lps</code> detects periodic repetition in strict <code>O(N)</code> time, avoiding <code>O(N * sqrt(N))</code> divisor trial.</p><pre><code>// 1. O(N) Periodic String Check via KMP LPS\nbool repeatedSubstringPattern(const string&amp; s) {\n    int n = s.size();\n    vector&lt;int&gt; lps(n, 0);\n    for (int i = 1, len = 0; i &lt; n; ) {\n        if (s[i] == s[len]) lps[i++] = ++len;\n        else if (len &gt; 0) len = lps[len - 1];\n        else lps[i++] = 0;\n    }\n    int p = lps[n - 1];\n    return p &gt; 0 &amp;&amp; (n % (n - p) == 0);\n}\n\n// 2. O(N) Single-Pass Embedded Number Sum\nlong long sumEmbeddedNumbers(const string&amp; s) {\n    long long total = 0, curr = 0;\n    for (char c : s) {\n        if (c &gt;= \'0\' &amp;&amp; c &lt;= \'9\') {\n            curr = curr * 10 + (c - \'0\');\n        } else {\n            total += curr;\n            curr = 0;\n        }\n    }\n    return total + curr; // Do not forget trailing number at end-of-string!\n}</code></pre><ul><li><strong>Why <code>(S + S).substr(1, 2N - 2).contains(S)</code> Also Works:</strong> Any periodic string shifts onto itself at offset <code>period &lt; N</code> inside the doubled string without boundary endpoints.</li></ul>',
-        followUp:
-          'In the embedded number parser, what changes if negative signs like <code>"a-12b-3"</code> must be parsed as negative integers (while <code>"--5"</code> is treated carefully)?'
+        "topic": "Java Internals & Collections",
+        "difficulty": "Medium-Hard",
+        "title": "HashMap Collision Treeification, ConcurrentHashMap CAS, and finally Return Pitfalls",
+        "prompt": "Walk through HashMap collision resolution, load-factor 0.75 resizing, and Java 8 treeification (8/64/6). Contrast ConcurrentHashMap vs synchronizedMap concurrency scaling, and explain the subtle control-flow bug when a finally block contains a return statement.",
+        "whyAsked": "Core Java internals and concurrency depth remain primary filters in IBM ASE/CIC technical rounds.",
+        "answerHtml": "<p>Small language and collection details cause severe production concurrency and exception-masking bugs.</p><ul><li><strong><code>HashMap</code> Internals:</strong> Hash perturbation <code>h ^ (h &gt;&gt;&gt; 16)</code> spreads high bits into power-of-2 bucket masks <code>(n - 1) &amp; hash</code>. At <strong>&gt; 75%</strong> load, table doubles cleanly; a single bucket hitting <strong>8 nodes</strong> (if capacity <strong>&ge; 64</strong>) converts to a Red-Black Tree (untreeifies at <strong>6</strong>).</li><li><strong><code>ConcurrentHashMap</code>:</strong> Uses lock-free <code>volatile</code> reads and CAS + per-bucket synchronization on writes, eliminating global lock contention.</li><li><strong><code>finally</code> Return Trap:</strong> Executing <code>return</code> inside a <code>finally</code> block <strong>silently discards any exception thrown in <code>try</code></strong> and overrides any pending return value! Only <code>System.exit()</code>, JVM crash, or daemon termination skips <code>finally</code>.</li></ul>",
+        "followUp": "Why is iterating a Fail-Fast ArrayList with enhanced for-each while calling list.remove() throwing ConcurrentModificationException, and how does modCount detect it?"
       },
       {
-        topic: 'DSA & In-Place Array Rearrangement',
-        difficulty: 'Medium-Hard',
-        title: 'Three-Way Dutch National Flag Partition and Order-Preserving Parity Alternation',
-        prompt:
-          'Solve both: (1) Sort an array containing {0, 1, 2} in a single pass with O(1) space (Dutch National Flag), proving the loop invariant for mid <= high. (2) Rearrange an array of equal numbers of even and odd integers so even indices hold even values and odd indices hold odd values—first in O(1) space when order is free, and then preserving relative order.',
-        whyAsked:
-          'IBM R2 proctored HackerRank tests routinely pair 3-way pointer invariants with parity-index placement.',
-        answerHtml:
-          '<p>Maintaining explicit boundary invariants prevents the classic off-by-one bug of incrementing <code>mid</code> after swapping with <code>high</code>.</p><pre><code>void sort012(vector&lt;int&gt;&amp; a) {\n    int low = 0, mid = 0, high = (int)a.size() - 1;\n    while (mid &lt;= high) {\n        if (a[mid] == 0) {\n            swap(a[low++], a[mid++]); // swapped-in a[low] is guaranteed 1 (or mid==low)\n        } else if (a[mid] == 1) {\n            mid++;\n        } else {\n            swap(a[mid], a[high--]); // DO NOT increment mid: swapped-in element is unexamined!\n        }\n    }\n}</code></pre><ul><li><strong>Parity Alternation:</strong><ul><li><em>Unordered O(1) Space:</em> Keep <code>evenIdx = 0, oddIdx = 1</code>. While both &lt; <code>n</code>, advance <code>evenIdx += 2</code> when even, <code>oddIdx += 2</code> when odd, else swap <code>a[evenIdx]</code> and <code>a[oddIdx]</code>.</li><li><em>Order-Preserving:</em> Collect/partition into evens and odds (or find out-of-place index <code>i</code> and right-rotate the next opposite-parity element into <code>i</code> in <code>O(N^2)</code> O(1)-space or <code>O(N)</code> with queues).</li></ul></li></ul>',
-        followUp:
-          'In <code>sort012</code>, why MUST the condition be <code>mid &lt;= high</code> rather than <code>mid &lt; high</code>?'
+        "topic": "DBMS Internals & SQL Edge Cases",
+        "difficulty": "Medium-Hard",
+        "title": "Nth Highest Salary Tie Bugs, BCNF Decomposition, and Clustered Index Scans",
+        "prompt": "Explain why ORDER BY salary DESC LIMIT 1 OFFSET 1 fails to return the true 2nd highest salary when ties exist, write the safe DENSE_RANK() alternative, and compare Clustered vs Non-Clustered B+ Tree lookups when running SELECT COUNT(*) vs SELECT name.",
+        "whyAsked": "IBM SQL interviews test edge-case correctness on tie handling and query-plan cost.",
+        "answerHtml": "<p><code>LIMIT/OFFSET</code> operates on physical rows, not distinct values—breaking silently whenever top earners tie.</p><ul><li><strong>The <code>LIMIT 1 OFFSET 1</code> Bug:</strong> On salaries <code>[100k, 100k, 85k]</code>, <code>OFFSET 1</code> returns <code>100k</code> (the duplicate max) instead of <code>85k</code>. <strong>Fix:</strong><pre><code>WITH R AS (SELECT *, DENSE_RANK() OVER (ORDER BY salary DESC) AS dr FROM emp)\nSELECT DISTINCT salary FROM R WHERE dr = 2;</code></pre>(Note: works cleanly even if the table has only 1 distinct salary -> returns empty set rather than throwing errors).</li><li><strong>Index Scan Cost:</strong> A non-clustered index on a NOT NULL column (or smallest secondary index) lets <code>SELECT COUNT(*)</code> perform an <strong>Index-Only Scan</strong> far smaller in pages than scanning the full Clustered Table containing wide text columns.</li></ul>",
+        "followUp": "In PostgreSQL MVCC, why can COUNT(*) still require partial heap visibility-map checks even when an index covers the table?"
       },
       {
-        topic: 'DSA & Stock Trading DP',
-        difficulty: 'Medium-Hard',
-        title: 'Stock Buy-and-Sell State Machine with Transaction Fees, Cooldown, and At Most Two Trades',
-        prompt:
-          'Given daily stock prices P[0..N-1] (N <= 10^5), maximize profit under three escalating IBM variants: (1) single trade, (2) unlimited trades with a 1-day cooldown after selling, and (3) at most 2 non-overlapping transactions—all in O(N) time and O(1) space.',
-        whyAsked:
-          'Separates candidates who memorize greedy single-pass peaks from those who model clean finite-state DP.',
-        answerHtml:
-          '<p>Modeling stock holding states explicitly lets you generalize from 1 trade to cooldowns, fees, and K trades effortlessly.</p><pre><code>// At Most 2 Transactions in O(N) time, O(1) space\nint maxProfitTwoTrades(const vector&lt;int&gt;&amp; prices) {\n    int buy1 = INT_MIN, sell1 = 0;\n    int buy2 = INT_MIN, sell2 = 0;\n    for (int p : prices) {\n        buy1  = max(buy1, -p);\n        sell1 = max(sell1, buy1 + p);\n        buy2  = max(buy2, sell1 - p);\n        sell2 = max(sell2, buy2 + p);\n    }\n    return sell2;\n}\n\n// Unlimited Trades with 1-Day Cooldown\n// Track hold, sold (just sold today -&gt; cooldown tomorrow), rest (can buy today)\n// hold = max(hold, rest - p); prevSold = sold; sold = hold + p; rest = max(rest, prevSold);</code></pre><ul><li><strong>Why Same-Day Transitions Work in Two-Trades:</strong> Updating <code>buy1 -&gt; sell1 -&gt; buy2 -&gt; sell2</code> in sequence allows buying and selling on the same day for net 0 profit, cleanly capturing the exact maximum across 0, 1, or 2 distinct trades.</li></ul>',
-        followUp:
-          'How do you generalize the state machine cleanly to at most <code>K</code> transactions when <code>K = 1000</code> and <code>N = 10^5</code>?'
+        "topic": "Networking & HTTP/TLS Tracing",
+        "difficulty": "Medium-Hard",
+        "title": "Tracing HTTPS Traffic & Diagnosing TIME_WAIT Port Exhaustion Under High Churn",
+        "prompt": "Trace an HTTPS call from browser through DNS, TCP 3-way handshake, TLS 1.3 handshake, NGINX reverse proxy, and backend DB commit. Then diagnose why a backend microservice calling external APIs without HTTP connection pooling hits \"Cannot assign requested address\" under TIME_WAIT exhaustion.",
+        "whyAsked": "Combines standard request-lifecycle mastery with real socket-exhaustion debugging.",
+        "answerHtml": "<p>Short-lived outbound TCP connections exhaust ephemeral ports much faster than memory or CPU limits.</p><ul><li><strong>Request Lifecycle:</strong> DNS lookup -&gt; TCP <code>SYN/SYN-ACK/ACK</code> -&gt; TLS 1.3 cert verify + ECDHE key derivation -&gt; Reverse Proxy L7 routing -&gt; App Thread + Connection Pool -&gt; DB WAL Commit.</li><li><strong><code>TIME_WAIT</code> Port Exhaustion:</strong> Under TCP, the side initiating active close holds the 4-tuple in <code>TIME_WAIT</code> for <strong>2 * MSL</strong> (~60 seconds on Linux) to absorb delayed duplicate packets. Opening 500+ non-pooled HTTP connections/sec to one downstream host consumes ~30,000 sockets/min—exhausting Linux's default ephemeral port range (<code>32768–60999</code>) and failing new <code>connect()</code> calls! <strong>Fix:</strong> Enable HTTP/1.1 Keep-Alive or HTTP/2 multiplexed connection pools on the HTTP client.</li></ul>",
+        "followUp": "Why is enabling net.ipv4.tcp_tw_recycle dangerous behind NATs, and why did modern Linux kernels remove it?"
       },
       {
-        topic: 'DSA & Number Theory / Sliding Window',
-        difficulty: 'Medium',
-        title: 'Modular LCM/GCD Scheduling Across N Periodic Tasks and Variable Sliding-Window Max-Length',
-        prompt:
-          'Solve two algorithmic tasks: (1) Compute the LCM of N periodic microservice cron intervals (up to 10^5 elements) modulo 10^9 + 7—explain why computing sequential lcm(a, b) % MOD directly gives the WRONG answer! (2) Find the longest contiguous subarray with at most K distinct integers in O(N) time.',
-        whyAsked:
-          'Modular LCM is a notorious trap that catches candidates taking modulo prematurely before division by GCD.',
-        answerHtml:
-          '<p>Because modulo does not commute with division or <code>gcd</code>, you must factor each interval into prime powers before applying <code>10^9 + 7</code>.</p><ul><li><strong>1. Correct Modular LCM via Prime Factorization:</strong> Computing <code>((a * b) / gcd(a, b)) % MOD</code> fails once intermediate LCM exceeds 64-bit bounds, and taking <code>% MOD</code> earlier corrupts future <code>gcd</code> values! Instead, sieve Smallest Prime Factor (SPF) up to <code>max(A)</code>, factorize each number, store <code>maxPower[prime] = max(maxPower[prime], exponent)</code> across all inputs, and multiply <code>prime ^ maxPower[prime] mod (10^9 + 7)</code> at the end!</li><li><strong>2. Longest Subarray with &lt;= K Distinct Elements:</strong> Use two pointers <code>left, right</code> + frequency map. Expand <code>right</code>; while <code>freq.size() &gt; K</code>, decrement <code>freq[A[left]]</code>, erase when count hits <code>0</code>, and advance <code>left++</code>. Update <code>maxLen = max(maxLen, right - left + 1)</code> in <code>O(N)</code> total time.</li></ul>',
-        followUp:
-          'Using the exact two-pointer routine above, how can you count the number of subarrays with <strong>EXACTLY</strong> <code>K</code> distinct integers in <code>O(N)</code> time?'
+        "topic": "System Architecture & Bottleneck Debugging",
+        "difficulty": "Hard",
+        "title": "Triaging P99 Latency Spikes and OutOfMemoryError on a Production Microservice",
+        "prompt": "An IBM Cloud Java microservice exhibits steadily rising P99 latency for 4 hours followed by OutOfMemoryError: Java heap space and pod OOMKills. Walk through your live diagnostic checklist using thread dumps, heap histograms, GC logs, and DB pool metrics without blindly restarting pods forever.",
+        "whyAsked": "Evaluates methodical production debugging instincts across JVM, memory, and downstream saturation.",
+        "answerHtml": "<p>Blind pod restarts erase forensic state; capture heap/thread telemetry first to separate memory leaks from downstream lockups.</p><ul><li><strong>1. Thread Dump Analysis (<code>jstack</code>):</strong> Check whether worker threads are <code>BLOCKED</code> on one synchronized lock, <code>WAITING</code> indefinitely on an exhausted HikariCP pool (connection leak—missing <code>close()</code>), or pinned inside un-timed external HTTP calls.</li><li><strong>2. Heap &amp; GC Telemetry (<code>jcmd GC.class_histogram</code> / heap dump):</strong> Rising Old Gen baseline after Full GCs confirms a <strong>memory leak</strong> (e.g., unbounded static <code>HashMap</code> cache, unclosed streams, or ThreadLocal leaks in pooled threads), causing GC stop-the-world thrashing that spikes P99 latency before OOM.</li><li><strong>3. Container OOMKill vs JVM OOM:</strong> If Linux cgroup kills the pod (Exit 137) while JVM heap looks fine, off-heap direct buffers (Netty/NIO) or native thread stacks exceeded container memory limits; cap <code>-XX:MaxRAMPercentage</code> cleanly.</li></ul>",
+        "followUp": "How does storing large objects inside a ThreadLocal without calling remove() cause silent memory leaks inside a fixed Tomcat thread pool?"
       },
       {
-        topic: 'Algorithmic Complexity & Recursion Internals',
-        difficulty: 'Medium',
-        title: 'Iterative vs Recursive Time/Space Tradeoffs, Tail-Call Optimization, and Stack Overflow Thresholds',
-        prompt:
-          'Compare iterative vs recursive implementations of Tree Traversal, MergeSort, and Fibonacci across wall-clock latency, CPU branch prediction, call-stack memory, and JVM/CPython tail-call behavior. Why can an O(N) recursive DFS crash a Java/Python enterprise service on a skewed 50,000-node tree while iterative DFS succeeds?',
-        whyAsked:
-          'IBM technical panels routinely ask candidates to weigh iterative vs recursive trade-offs beyond Big-O notation.',
-        answerHtml:
-          '<p>Recursion trades explicit heap-allocated stacks for implicit OS call-stack frames, risking sudden stack exhaustion on deep unbalanced inputs.</p><ul><li><strong>Why 50,000-Depth Recursion Crashes:</strong> Default OS thread stacks are typically 1 MB (Linux/JVM <code>-Xss1m</code>) or CPython recursion limit <code>1000</code>. Each recursive frame pushes return address, saved registers, and local variables (~48–128 bytes), exhausting 1 MB well before depth 50,000 (<code>StackOverflowError</code>). Converting to an explicit heap-backed <code>ArrayDeque</code>/<code>vector</code> scales to millions of nodes safely.</li><li><strong>Tail-Call Optimization (TCO) Reality:</strong> C/C++ compilers (<code>-O2</code>) optimize strict tail calls into jumps (reusing the same stack frame), whereas JVM and CPython intentionally omit general TCO to preserve full diagnostic stack traces!</li><li><strong>Naïve Fibonacci Trap:</strong> Exponential <code>O(2^N)</code> call tree vs <code>O(N)</code> memoized/iterative vs <code>O(log N)</code> 2x2 matrix exponentiation.</li></ul>',
-        followUp:
-          'Explain how Morris Inorder Traversal achieves <code>O(N)</code> time and <code>O(1)</code> space on a binary tree without recursion OR an explicit stack.'
+        "topic": "OOP & Language Core (Java/Python)",
+        "difficulty": "Medium",
+        "title": "Python GIL Concurrency Tradeoffs and Java Checked vs Unchecked Exception Design",
+        "prompt": "Explain how Python's Global Interpreter Lock (GIL) impacts multi-threaded CPU-bound vs I/O-bound workloads and when to pick threading, asyncio, or multiprocessing. In Java, contrast Checked vs Unchecked exceptions and when to design custom domain exceptions.",
+        "whyAsked": "IBM candidates code in both Java and Python; interviewers test runtime nuances of each.",
+        "answerHtml": "<p>Concurrency primitives must match workload characteristics (CPU-bound vs I/O-bound) and runtime lock models.</p><ul><li><strong>Python GIL Tradeoffs:</strong> CPython's GIL allows only one thread to execute Python bytecode at a time. For <strong>CPU-bound</strong> math, Python threads serialize (or run slower due to GIL contention)—use <code>multiprocessing</code> (separate processes/memory) or C-extensions (NumPy) that release the GIL. For <strong>I/O-bound</strong> APIs/sockets, Python releases the GIL during blocking I/O, so <code>threading</code> or single-threaded event-loop <code>asyncio</code> scales cleanly.</li><li><strong>Java Exception Hierarchy:</strong> <code>Error</code> (OOM/StackOverflow—unrecoverable) and <code>RuntimeException</code> are unchecked; other <code>Exception</code> subclasses are checked. Use <strong>unchecked</strong> custom exceptions (wrapping low-level IO/SQL causes with context) for unrecoverable business/system faults so functional Stream lambdas and service interfaces stay clean.</li></ul>",
+        "followUp": "How does try-with-resources handle the case where both the try block AND AutoCloseable.close() throw exceptions?"
       },
       {
-        topic: 'SQL & Relational Edge Cases',
-        difficulty: 'Medium',
-        title: 'Second Highest Salary SQL Edge Cases (NULL Return on Single-Row Tables) and Normalization Tradeoffs',
-        prompt:
-          'Write three distinct ANSI SQL solutions for returning the 2nd highest distinct salary from Employees(emp_id, salary): (1) MAX subquery, (2) LIMIT/OFFSET, and (3) DENSE_RANK CTE. Prove why wrapping inside an outer SELECT or MAX() is critical when the table has 0 rows or all employees earn the exact same salary (must return NULL, not empty set!).',
-        whyAsked:
-          'IBM interviews love checking boundary-row handling on the classic 2nd Highest Salary query.',
-        answerHtml:
-          '<p>Many candidates return an empty result set instead of a single <code>NULL</code> row when no second distinct salary exists.</p><pre><code>-- 1. Portable MAX() Aggregate (Naturally returns 1 NULL row if empty!)\nSELECT MAX(salary) AS SecondHighestSalary\nFROM Employees\nWHERE salary &lt; (SELECT MAX(salary) FROM Employees);\n\n-- 2. OFFSET wrapped in scalar subquery (Forces NULL instead of 0 rows)\nSELECT (\n    SELECT DISTINCT salary\n    FROM Employees\n    ORDER BY salary DESC\n    LIMIT 1 OFFSET 1\n) AS SecondHighestSalary;\n\n-- 3. Generalized Nth via DENSE_RANK (wrapped with MAX for NULL safety)\nSELECT MAX(salary) AS SecondHighestSalary\nFROM (\n    SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS rnk\n    FROM Employees\n) t\nWHERE rnk = 2;</code></pre><ul><li><strong>Why Bare <code>LIMIT 1 OFFSET 1</code> Fails Edge Cases:</strong> Without the outer scalar wrapper or <code>MAX()</code>, a table with 1 row or duplicate identical salaries returns <em>0 rows</em> instead of <code>NULL</code>, failing automated SQL test harnesses.</li></ul>',
-        followUp:
-          'Which of the three queries above scales best if <code>Employees</code> has 50 million rows and an index on <code>salary</code>, and why?'
+        "topic": "OS Virtual Memory & Scheduling",
+        "difficulty": "Medium-Hard",
+        "title": "Multi-Level Page Tables, TLB Hits, Copy-on-Write fork(), and Scheduler Starvation",
+        "prompt": "Why do 64-bit OS kernels use 4-level/5-level page tables instead of a flat linear page table array? Trace what happens on a TLB miss, how Copy-on-Write makes fork() fast, and how Priority Scheduling risks starvation without aging.",
+        "whyAsked": "Tests foundational computer architecture and OS kernel design.",
+        "answerHtml": "<p>Hierarchical page tables avoid allocating gigabytes of metadata for sparse virtual address spaces.</p><ul><li><strong>Multi-Level Page Tables:</strong> A flat table for a 48-bit virtual address space (4 KB pages = <code>2^36</code> entries) would require <strong>512 GB per process</strong>! A 4-level radix tree allocates intermediate page-table pages <em>only</em> for mapped virtual regions.</li><li><strong>TLB Miss &amp; CoW:</strong> On TLB miss, the hardware MMU walks the 4 page-table levels (4 memory reads unless cached in L1/L2) and caches the PTE in the TLB. During <code>fork()</code>, parent and child share physical frames marked <strong>read-only</strong>; the first write raises a fault that copies just that 4 KB page (CoW).</li><li><strong>Scheduler Starvation:</strong> Strict static priorities starve low-priority tasks under continuous high-priority arrivals—solved by <strong>Aging</strong> (gradually boosting priority of waiting tasks) or Linux CFS virtual-runtime fairness.</li></ul>",
+        "followUp": "How do HugePages (2 MB / 1 GB pages) reduce TLB misses for large JVM heaps or PostgreSQL shared buffers?"
       },
       {
-        topic: 'Linux OS Internals & Deadlocks',
-        difficulty: 'Medium-Hard',
-        title: 'Tracing Linux Process States (R, S, D, Z, T), Zombie Reaping, and Deadlock Avoidance',
-        prompt:
-          'When running ps aux on a stuck IBM Linux server, you observe processes in states D (Uninterruptible Sleep) and Z (Zombie). Explain why kill -9 cannot terminate either state, how parent waitpid() / SIGCHLD prevents zombie table exhaustion, and contrast Deadlock Prevention vs Banker’s Algorithm Avoidance.',
-        whyAsked:
-          'Tests genuine Linux process lifecycle knowledge rather than textbook definitions.',
-        answerHtml:
-          '<p><code>kill -9</code> (<code>SIGKILL</code>) is ignored by both <code>Z</code> and <code>D</code> states for completely different kernel reasons.</p><ul><li><strong>State <code>Z</code> (Zombie):</strong> The process is <em>already dead</em>! Its user-space memory and FDs are freed, leaving only a tiny kernel PCB exit-status slot waiting for its parent to call <code>wait()</code>/<code>waitpid()</code>. Killing a corpse does nothing; you must fix or kill the parent (reparenting zombies to PID 1 <code>init</code>/<code>systemd</code>, which reaps them automatically).</li><li><strong>State <code>D</code> (Uninterruptible Sleep):</strong> The process is blocked inside a kernel driver/disk I/O wait (e.g., hung NFS mount or failing NVMe controller) where waking early via signal could corrupt kernel structures. Signals queue until the kernel I/O returns or times out (often requiring fixing the storage/NFS mount or rebooting).</li><li><strong>Deadlock Prevention vs Avoidance:</strong> Prevention structurally breaks a Coffman condition (e.g., canonical lock ordering), whereas Avoidance (Banker’s Algorithm) inspects dynamic max-claim declarations before every grant to keep the system in a Safe State (too slow/impractical for general OS locks, hence Linux uses lockdep ordering verification).</li></ul>',
-        followUp:
-          'What is the difference between an <strong>Orphan process</strong> and a <strong>Zombie process</strong> in Unix?'
+        "topic": "Analytical & Optimization Puzzles",
+        "difficulty": "Medium",
+        "title": "Information-Theoretic Proof of the 25-Horse 5-Track Race Puzzle (7 Races)",
+        "prompt": "You have 25 horses and a 5-lane race track (no stopwatch—only relative order per race). Prove the exact minimum number of races needed to identify the fastest 3 horses globally, and generalize how you prune impossible candidates.",
+        "whyAsked": "IBM technical panels frequently check structured elimination and lower-bound reasoning via this classic puzzle.",
+        "answerHtml": "<p>Systematically pruning candidates via transitivity minimizes redundant comparisons.</p><ul><li><strong>Step 1 (5 Races):</strong> Partition the 25 horses into 5 groups (A, B, C, D, E) and race each group -> <strong>5 races</strong>. Label each group's finishers <code>1..5</code> (e.g., <code>A1</code> fastest in A). Eliminate ranks 4 and 5 in every group (at least 3 horses are already faster than them).</li><li><strong>Step 2 (Race 6):</strong> Race the 5 group winners: <code>[A1, B1, C1, D1, E1]</code>. Suppose they finish in order <code>A1 &gt; B1 &gt; C1 &gt; D1 &gt; E1</code>. Then <code>A1</code> is strictly <strong>#1 globally</strong>!</li><li><strong>Step 3 (Prune &amp; Race 7):</strong><ul><li>Eliminate <code>D1, E1</code> and all of D/E (at least 3 winners <code>A1, B1, C1</code> beat them).</li><li>Eliminate <code>C2, C3</code> (<code>A1, B1, C1</code> beat them) and <code>B3</code> (<code>A1, B1, B2</code> beat <code>B3</code>).</li><li>Only <strong>5 candidates</strong> remain for global #2 and #3: <code>[A2, A3, B1, B2, C1]</code>. Race all 5 together in <strong>Race 7</strong>—the top 2 finishers are global #2 and #3!</li></ul></li><li><strong>Minimum = 7 Races.</strong></li></ul>",
+        "followUp": "Why would finding the top 4 horses among 25 require more than 7 races?"
       },
       {
-        topic: 'Analytical & Optimization Puzzles',
-        difficulty: 'Medium',
-        title: 'Solving the 25-Horse Top-3 Ranking Puzzle and Generalizing to M Tracks & Top K',
-        prompt:
-          'IBM technical interviews often conclude with an algorithmic reasoning puzzle: You have 25 horses and a 5-lane race track with no stopwatch (each race yields only relative finish order of up to 5 horses). Prove the exact minimum number of races needed to identify the fastest 3 horses overall, and explain why 6 races cannot suffice.',
-        whyAsked:
-          'Evaluates information-theoretic pruning and tight lower-bound reasoning.',
-        answerHtml:
-          '<p><strong>7 races</strong> is both necessary and sufficient via tournament elimination pruning.</p><ul><li><strong>Step-by-Step 7-Race Solution:</strong><ol><li><strong>Races 1–5:</strong> Partition into 5 groups of 5 (A, B, C, D, E) and race each group: labels <code>A1..A5</code>, etc., sorted fastest to slowest.</li><li><strong>Race 6 (Winners Race):</strong> Race the 5 group winners <code>[A1, B1, C1, D1, E1]</code>. Suppose they finish in order <code>A1 &gt; B1 &gt; C1 &gt; D1 &gt; E1</code>. Immediately, <strong>A1 is #1 overall</strong>! Furthermore, D and E groups (including D1 and E1) are completely eliminated—at least 3 horses (A1, B1, C1) already beat them. Even in C, only <code>C1</code> can possibly take #3. In B, only <code>B1, B2</code> remain viable. In A, only <code>A2, A3</code> remain viable.</li><li><strong>Race 7 (Top-3 Playoff):</strong> Only <strong>5 candidates</strong> remain for ranks #2 and #3: <code>[A2, A3, B1, B2, C1]</code>! Race all 5 together; the top two finishers are overall #2 and #3.</li></ol></li><li><strong>Why 6 Races Fail:</strong> With 5 races (25 horses), we only know intra-group orders. Race 6 compares at most 5 horses, leaving the remaining groups’ #2/#3 uncompared against other groups—1 race cannot resolve 5 independent candidate ranks simultaneously without losing comparison edges.</li></ul>',
-        followUp:
-          'With 25 horses and 5 lanes, how many minimum races are required if you only need the <strong>Top 1</strong> fastest horse? What about Top 2?'
+        "topic": "Cloud & Delivery Communication",
+        "difficulty": "Medium",
+        "title": "Blue-Green vs Canary Deployments and Kubernetes Readiness vs Liveness Probes",
+        "prompt": "Compare Blue-Green vs Canary rollout strategies for a banking API migration, and explain the catastrophic cascading outage caused by confusing Kubernetes livenessProbe and readinessProbe when a database experiences a brief 10-second hiccup.",
+        "whyAsked": "Checks practical CI/CD and cloud-native operational judgment for IBM CIC roles.",
+        "answerHtml": "<p>Deployment strategies and health probes must isolate faults rather than amplifying them into full cluster restarts.</p><ul><li><strong>Blue-Green vs Canary:</strong> <strong>Blue-Green</strong> runs two identical full environments and flips the router instantaneously (fast rollback, double infrastructure cost during release). <strong>Canary</strong> routes 1% -&gt; 10% -&gt; 50% traffic to the new build while monitoring error/latency budgets—catching subtle prod bugs with minimal blast radius.</li><li><strong>Liveness vs Readiness Probe Trap:</strong><ul><li><code>readinessProbe</code> removes the pod from Load Balancer endpoints while keeping it alive.</li><li><code>livenessProbe</code> kills and restarts the container!</li></ul>If your <code>livenessProbe</code> checks DB connectivity and the DB blips for 10s, Kubernetes restarts <em>every healthy app pod simultaneously</em>, creating a thundering-herd boot storm that keeps the DB down. Check DB only in <code>readinessProbe</code>; keep <code>livenessProbe</code> strictly internal (deadlock/event-loop check).</li></ul>",
+        "followUp": "During a Blue-Green DB schema change (renaming a column), why must migrations follow the Expand-and-Contract pattern instead of direct ALTER TABLE RENAME?"
       },
       {
-        topic: 'System Architecture & Bottleneck Debugging',
-        difficulty: 'Medium-Hard',
-        title: 'Profiling Latency Spikes in Your Project Using Flame Graphs, Slow-Query Logs, and Caching',
-        prompt:
-          'An IBM panelist asks you to pinpoint the single highest-latency endpoint in your resume project and trace how you would diagnose a sudden p95 jump from 120 ms to 2.8 seconds in production. Walk through structured observability across DB slow-query plans, GC pauses, and external API timeouts.',
-        whyAsked:
-          'Separates candidates who built and measured real endpoints from those who only verified happy-path localhost responses.',
-        answerHtml:
-          '<p>Systematic latency triage splits total request time across network edge, application CPU/GC, database execution, and downstream I/O rather than guessing blindly.</p><ul><li><strong>1. Distributed Trace Breakdown:</strong> Inspect OpenTelemetry/APM spans to isolate whether time sits inside DB query execution, serialization/CPU, thread-pool queueing, or external HTTP calls.</li><li><strong>2. Database Diagnosis:</strong> Check slow-query logs and run <code>EXPLAIN (ANALYZE, BUFFERS)</code> on the hot query—look for sudden sequential scans after table growth crossed query-planner thresholds, missing indexes on foreign keys, or lock-wait contention (<code>pg_stat_activity</code>).</li><li><strong>3. Runtime &amp; Connection Limits:</strong> Inspect JVM GC logs / Node event-loop lag / Python worker saturation; verify HTTP/DB connection pools are not starving threads waiting for idle connections, and enforce bounded timeouts + circuit breakers on external integrations.</li></ul>',
-        followUp:
-          'Why can optimizing <em>average</em> latency mislead your debugging while p95/p99 latency exposes the real user pain?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "Subarray Sum Equals K With Negative Integers via Prefix-Sum Frequency Map",
+        "prompt": "Given an integer array containing positive, zero, and negative numbers and target K, count all contiguous subarrays summing to K in O(N) time. Explain precisely why a sliding-window two-pointer fails here and why prefixSumFreq.put(0, 1) initialization is essential.",
+        "whyAsked": "Core IBM HackerRank Round 1/2 algorithmic problem testing prefix-sum invariants.",
+        "answerHtml": "<p>Negative numbers break window monotonicity—expanding or shrinking can both raise or lower the sum—making HashMap prefix-sums mandatory.</p><ul><li><strong>Invariant:</strong> Subarray <code>[i+1 .. j]</code> sums to <code>K</code> iff <code>prefix[j] - prefix[i] == K</code>, i.e., <code>prefix[i] == prefix[j] - K</code>.</li><li><strong>Algorithm:</strong> Maintain <code>curSum</code> and map <code>freq</code> initialized with <code>{0: 1}</code> (representing the empty prefix before index 0 so subarrays starting at index 0 with <code>curSum == K</code> are counted!). For each <code>x</code>: <code>curSum += x</code>; <code>count += freq.getOrDefault(curSum - K, 0)</code>; increment <code>freq[curSum]</code>.</li><li><strong>Complexity:</strong> <code>O(N)</code> time and <code>O(N)</code> space.</li></ul>",
+        "followUp": "How do you adapt this exact prefix-sum trick to find the LONGEST subarray summing to K instead of counting all subarrays?"
       },
       {
-        topic: 'OOP, Java/Python Core & Exception Design',
-        difficulty: 'Medium',
-        title: 'Designing Immutability, Deep vs Shallow Copy Pitfalls, and Custom Resource Cleanup',
-        prompt:
-          'A billing configuration class in Java/Python holds a list of tax brackets and a Date/MutableMap. Show how naive getters and copy constructors leak internal mutability (allowing external callers to corrupt invariant state), and implement a defensively copied immutable class plus deterministic cleanup via try-with-resources / context managers.',
-        whyAsked:
-          'Tests defensive software engineering discipline valued in IBM enterprise backend codebases.',
-        answerHtml:
-          '<p>True immutability requires defending both incoming constructor arguments and outgoing getter references against aliasing mutations.</p><ul><li><strong>Defensive Deep Copy Rules:</strong><ul><li>Mark class <code>final</code> (preventing mutable subclass overrides) and fields <code>private final</code>.</li><li>In the constructor, copy incoming mutable collections/dates (<code>List.copyOf(...)</code> or explicit deep element cloning) rather than storing caller references directly.</li><li>In getters, return unmodifiable views or defensive clones so callers modifying the returned collection cannot mutate internal state.</li></ul></li><li><strong>Deterministic Resource Cleanup:</strong> Never rely on deprecated <code>finalize()</code> or GC timing to close DB sockets/file handles. Implement <code>AutoCloseable</code> (Java <code>try-with-resources</code>) or Python <code>__enter__</code>/<code>__exit__</code> context managers so exceptions still close handles deterministically, suppressing secondary close exceptions cleanly via <code>addSuppressed</code>.</li></ul>',
-        followUp:
-          'Why does <code>Collections.unmodifiableList(list)</code> still expose a mutability loophole if the caller retains a reference to the original backing <code>list</code>?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "O(N + M) KMP Prefix-Function (LPS) for Repeated Pattern & Substring Detection",
+        "prompt": "Given a text T of length N and pattern P of length M (up to 10^5), find all occurrences of P in T—and test whether a string S is formed by repeating a smaller substring—in O(N + M) worst-case time using KMP's Longest Proper Prefix-Suffix (LPS) table.",
+        "whyAsked": "Eliminates O(N*M) naive backtracking in IBM HackerRank string-pattern assessments.",
+        "answerHtml": "<p>KMP's <code>lps[]</code> table reuses previously matched prefix structure so the text pointer never moves backward.</p><ul><li><strong>KMP Match (<code>O(N + M)</code>):</strong> Build <code>lps[0..M-1]</code> where <code>lps[i]</code> is the length of the longest proper prefix of <code>P[0..i]</code> that is also a suffix. On mismatch at <code>j &gt; 0</code>, jump <code>j = lps[j - 1]</code> instead of resetting <code>i</code>.</li><li><strong>Repeated Substring Theorem:</strong> A string <code>S</code> of length <code>L</code> is an exact repetition of a unit substring iff <code>len = L - lps[L - 1]</code> divides <code>L</code> cleanly AND <code>lps[L - 1] &gt; 0</code> (e.g., <code>\"abcabcabc\"</code> has <code>L=9, lps[8]=6, 9-6=3</code>, and <code>9 % 3 == 0</code>!).</li></ul>",
+        "followUp": "Why is checking (S + S).substring(1, 2*L - 1).contains(S) mathematically equivalent to the LPS divisibility test?"
       },
       {
-        topic: 'Cloud & Delivery Communication',
-        difficulty: 'Medium',
-        title: 'Avoiding Premature Assessment Pitfalls and Leading Structured Technical Collaboration',
-        prompt:
-          'Describe how you structure technical documentation and async communication across distributed teams (such as IBM India CIC pods collaborating across time zones), and how you handle discovering a subtle production bug right before a release window closes.',
-        whyAsked:
-          'IBM CIC / ASE evaluates asynchronous clarity, written precision (matching their essay/communication screens), and disciplined release hygiene.',
-        answerHtml:
-          '<p>Distributed enterprise delivery succeeds when teams front-load context in crisp, self-contained written artifacts rather than relying on endless ad-hoc calls.</p><ul><li><strong>Async Written Protocol:</strong> Summarize bug/design context with: (1) observable symptom &amp; exact reproduction steps, (2) root cause &amp; blast radius, (3) 2 concrete options with trade-offs and a clear recommendation, and (4) explicit owner + rollback plan.</li><li><strong>Pre-Release Bug Triage:</strong> Classify severity objectively—if it affects data integrity, security, or core customer checkout, halt promotion and ship a clean revert/patch; if minor UI cosmetic with zero functional impact, log a tracked hotfix ticket and inform release stakeholders transparently.</li></ul>',
-        followUp:
-          'How do you keep a code review constructive when a senior teammate submits a change with subtle concurrency or SQL performance issues?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "In-Place Parity-Alternating Array Rearrangement & 3-Way Partition Invariants",
+        "prompt": "Given an array of N integers (equal count of evens and odds, or general 0/1/2 values), rearrange evens at even indices and odds at odd indices in O(N) time and O(1) space. Contrast the 2-pointer parity swapper against Dutch National Flag 3-way partitioning.",
+        "whyAsked": "Classic IBM HackerRank in-place array invariant problem.",
+        "answerHtml": "<p>Dual-cursor partitioning aligns misplaced parity elements without allocating auxiliary arrays.</p><ul><li><strong>Parity Alternating (<code>evenIdx = 0</code>, <code>oddIdx = 1</code>):</strong> While <code>evenIdx &lt; N</code> and <code>oddIdx &lt; N</code>: advance <code>evenIdx += 2</code> while <code>arr[evenIdx]</code> is even; advance <code>oddIdx += 2</code> while <code>arr[oddIdx]</code> is odd; if both remain in bounds, swap <code>arr[evenIdx]</code> and <code>arr[oddIdx]</code>. Every misplaced even swaps directly with a misplaced odd in <strong>O(N) time, O(1) space</strong>.</li><li><strong>Contrast with 0/1/2 DNF:</strong> DNF uses three pointers (<code>low, mid, high</code>) to partition three contiguous zones, whereas parity alternation advances two disjoint stride-2 pointers.</li></ul>",
+        "followUp": "What changes if even and odd counts are unequal and extra elements must stay appended at the end?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Associate System Engineer (IBM ASE Track)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Four-stage IBM funnel: Remote HackerRank coding test, Proctored Lab HackerRank coding round, English/Speech communication assessment (watch premature submit traps!), Essay/GD, and a 40-minute technical + HR interview.',
-        rounds: [
+        "trackLabel": "On-Campus Associate System Engineer (IBM ASE Track)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Four-stage IBM funnel: Remote HackerRank coding test, Proctored Lab HackerRank coding round, English/Speech communication assessment (watch premature submit traps!), Essay/GD, and a 40-minute technical + HR interview.",
+        "rounds": [
           {
-            name: 'R1 & R2 — HackerRank Coding Rounds (Remote + Proctored)',
-            duration: '55 mins + 60 mins',
-            summary:
-              'Solved array/string HackerRank tasks with full hidden test cases passing, careful about 64-bit integer sums and trailing edge cases.',
-            actualQuestions: [
-              'Extract and sum all multi-digit embedded numbers in a mixed string.',
-              'Count subarrays summing to K with negative values.',
-              'Check if a string is formed by repeating a substring pattern.'
+            "name": "R1 & R2 — HackerRank Coding Rounds (Remote + Proctored)",
+            "duration": "55 mins + 60 mins",
+            "summary": "Solved array/string HackerRank tasks with full hidden test cases passing, careful about 64-bit integer sums and trailing edge cases.",
+            "actualQuestions": [
+              "Extract and sum all multi-digit embedded numbers in a mixed string.",
+              "Count subarrays summing to K with negative values.",
+              "Check if a string is formed by repeating a substring pattern."
             ]
           },
           {
-            name: 'R3 & R4 — English Speech Assessment & Written Essay',
-            duration: '30 mins + 20 mins',
-            summary:
-              'Spoke steadily with clear enunciation in Knockri/SV speech assessment without rushing Submit, followed by a concise 250-word structured essay.',
-            actualQuestions: [
-              'Write a structured argument on balancing AI automation with data privacy in enterprise services.'
+            "name": "R3 & R4 — English Speech Assessment & Written Essay",
+            "duration": "30 mins + 20 mins",
+            "summary": "Spoke steadily with clear enunciation in Knockri/SV speech assessment without rushing Submit, followed by a concise 250-word structured essay.",
+            "actualQuestions": [
+              "Write a structured argument on balancing AI automation with data privacy in enterprise services."
             ]
           },
           {
-            name: 'R5 — Technical + HR Interview',
-            duration: '40 mins',
-            summary:
-              'Probed iterative vs recursive stack overflow limits, 2nd highest salary SQL NULL edge case, Linux Zombie vs State D processes, and the 25-horse puzzle.',
-            actualQuestions: [
-              'Why can kill -9 not terminate a Zombie or D-state Linux process?',
-              'Write 2nd Highest Salary SQL returning NULL on a 1-row table.',
-              'Find top 3 fastest out of 25 horses on a 5-lane track.'
+            "name": "R5 — Technical + HR Interview",
+            "duration": "40 mins",
+            "summary": "Probed iterative vs recursive stack overflow limits, 2nd highest salary SQL NULL edge case, Linux Zombie vs State D processes, and the 25-horse puzzle.",
+            "actualQuestions": [
+              "Why can kill -9 not terminate a Zombie or D-state Linux process?",
+              "Write 2nd Highest Salary SQL returning NULL on a 1-row table.",
+              "Find top 3 fastest out of 25 horses on a 5-lane track."
             ]
           }
         ],
-        takeaways: [
-          'Read every instruction carefully in IBM’s English/Speech round—avoid accidental premature submission or background noise.',
-          'Practice HackerRank standard I/O parsing and edge cases (negative numbers, 64-bit overflow, trailing digits) thoroughly.',
-          'Revise Linux process states, SQL NULL edge cases, and classic optimization puzzles (25 horses / crossing bridges) for the final interview.'
+        "takeaways": [
+          "Read every instruction carefully in IBM’s English/Speech round—avoid accidental premature submission or background noise.",
+          "Practice HackerRank standard I/O parsing and edge cases (negative numbers, 64-bit overflow, trailing digits) thoroughly.",
+          "Revise Linux process states, SQL NULL edge cases, and classic optimization puzzles (25 horses / crossing bridges) for the final interview."
         ]
       },
       {
-        trackLabel: 'Off-Campus IBM CIC Software Developer',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Virtual pool process emphasizing clean HackerRank problem solving (DP + Dutch National Flag), database normalization, and backend latency profiling on resume projects.',
-        rounds: [
+        "trackLabel": "Off-Campus IBM CIC Software Developer",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Virtual pool process emphasizing clean HackerRank problem solving (DP + Dutch National Flag), database normalization, and backend latency profiling on resume projects.",
+        "rounds": [
           {
-            name: 'HackerRank Proctored Coding',
-            duration: '60 mins',
-            summary:
-              'Solved Stock Buy-Sell with cooldown and 3-way 0/1/2 partitioning in C++.',
-            actualQuestions: [
-              'Maximum profit with 1-day cooldown after selling stock.',
-              'Dutch National Flag 0/1/2 sort in one pass.'
+            "name": "HackerRank Proctored Coding",
+            "duration": "60 mins",
+            "summary": "Solved Stock Buy-Sell with cooldown and 3-way 0/1/2 partitioning in C++.",
+            "actualQuestions": [
+              "Maximum profit with 1-day cooldown after selling stock.",
+              "Dutch National Flag 0/1/2 sort in one pass."
             ]
           },
           {
-            name: 'Communication & Essay Screen',
-            duration: '40 mins',
-            summary:
-              'Cleared automated speaking and written communication checks.',
-            actualQuestions: [
-              'Describe how you debugged a stubborn technical obstacle cleanly.'
+            "name": "Communication & Essay Screen",
+            "duration": "40 mins",
+            "summary": "Cleared automated speaking and written communication checks.",
+            "actualQuestions": [
+              "Describe how you debugged a stubborn technical obstacle cleanly."
             ]
           },
           {
-            name: 'Technical & HR Panel',
-            duration: '45 mins',
-            summary:
-              'Asked to diagnose a p95 latency jump in a capstone REST project, compare defensive copying in Java, and discuss shift/location adaptability.',
-            actualQuestions: [
-              'How would you diagnose a p95 latency jump from 120 ms to 2.8 s in your project?',
-              'Why is Collections.unmodifiableList insufficient without defensive copy?'
+            "name": "Technical & HR Panel",
+            "duration": "45 mins",
+            "summary": "Asked to diagnose a p95 latency jump in a capstone REST project, compare defensive copying in Java, and discuss shift/location adaptability.",
+            "actualQuestions": [
+              "How would you diagnose a p95 latency jump from 120 ms to 2.8 s in your project?",
+              "Why is Collections.unmodifiableList insufficient without defensive copy?"
             ]
           }
         ],
-        takeaways: [
-          'Always pass all hidden HackerRank edge cases—IBM R1/R2 coding cutoffs are strictly automated.',
-          'Be ready to explain iterative vs recursive space complexity and JVM/Python stack limits.',
-          'Demonstrate structured observability thinking when discussing your project APIs.'
+        "takeaways": [
+          "Always pass all hidden HackerRank edge cases—IBM R1/R2 coding cutoffs are strictly automated.",
+          "Be ready to explain iterative vs recursive space complexity and JVM/Python stack limits.",
+          "Demonstrate structured observability thinking when discussing your project APIs."
         ]
       },
       {
-        trackLabel: 'On-Campus ASE Drive (Post-Mortem — Reject in R2/Interview Pipeline)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Passed R1 HackerRank coding cleanly, yet failed to pass full hidden cases in R2 due to negative-number sliding window assumptions and later struggled on Linux deadlock/SQL edge questions.',
-        rounds: [
+        "trackLabel": "On-Campus ASE Drive (Post-Mortem — Reject in R2/Interview Pipeline)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Passed R1 HackerRank coding cleanly, yet failed to pass full hidden cases in R2 due to negative-number sliding window assumptions and later struggled on Linux deadlock/SQL edge questions.",
+        "rounds": [
           {
-            name: 'R1 — Remote HackerRank Coding',
-            duration: '55 mins',
-            summary:
-              'Passed R1 cleanly with embedded-number string sum and parity alternation.',
-            actualQuestions: [
-              'Extract and sum embedded numbers from an alphanumeric string.'
+            "name": "R1 — Remote HackerRank Coding",
+            "duration": "55 mins",
+            "summary": "Passed R1 cleanly with embedded-number string sum and parity alternation.",
+            "actualQuestions": [
+              "Extract and sum embedded numbers from an alphanumeric string."
             ]
           },
           {
-            name: 'R2 — Proctored Lab HackerRank Coding',
-            duration: '60 mins',
-            summary:
-              'Used two-pointer sliding window on Subarray Sum = K (failing negative-value hidden cases) and took naive modulo inside LCM loop.',
-            actualQuestions: [
-              'Subarrays summing to K (with negatives).',
-              'Modular LCM of array elements.'
+            "name": "R2 — Proctored Lab HackerRank Coding",
+            "duration": "60 mins",
+            "summary": "Used two-pointer sliding window on Subarray Sum = K (failing negative-value hidden cases) and took naive modulo inside LCM loop.",
+            "actualQuestions": [
+              "Subarrays summing to K (with negatives).",
+              "Modular LCM of array elements."
             ]
           },
           {
-            name: 'Technical Interview (Waitlist/Reject Review)',
-            duration: '30 mins',
-            summary:
-              'Could not explain why bare LIMIT 1 OFFSET 1 fails on 1-row tables, confused Zombie with Orphan processes, and forgot to track mid <= high in 0/1/2 sort.',
-            actualQuestions: [
-              'Differentiate Orphan vs Zombie Linux processes.',
-              'Trace Dutch National Flag loop termination condition.'
+            "name": "Technical Interview (Waitlist/Reject Review)",
+            "duration": "30 mins",
+            "summary": "Could not explain why bare LIMIT 1 OFFSET 1 fails on 1-row tables, confused Zombie with Orphan processes, and forgot to track mid <= high in 0/1/2 sort.",
+            "actualQuestions": [
+              "Differentiate Orphan vs Zombie Linux processes.",
+              "Trace Dutch National Flag loop termination condition."
             ]
           }
         ],
-        takeaways: [
-          'Always verify whether array elements can be negative or zero before picking sliding window vs prefix-sum HashMap.',
-          'Never skip boundary cases (0 rows, 1 row, all duplicates) in SQL queries.',
-          'Practice dry-running loop invariants by hand on 2-element and 3-element inputs.'
+        "takeaways": [
+          "Always verify whether array elements can be negative or zero before picking sliding window vs prefix-sum HashMap.",
+          "Never skip boundary cases (0 rows, 1 row, all duplicates) in SQL queries.",
+          "Practice dry-running loop invariants by hand on 2-element and 3-element inputs."
         ]
       }
     ]
   },
-
-  cognizant: {
-    qa: [
+  "cognizant": {
+    "qa": [
       {
-        topic: 'Core Java Internals & Collections',
-        difficulty: 'Hard',
-        title: 'Tracing HashMap Collision Handling, Java 8 Red-Black Treeification, and Broken equals/hashCode',
-        prompt:
-          'Walk through what happens inside a Java HashMap<Key, Value> during put(k, v) and resize(): load factor (0.75), power-of-two capacity bitmasking, and Java 8 TREEIFY_THRESHOLD (8) + MIN_TREEIFY_CAPACITY (64). Then explain the exact silent data-loss bug when a developer overrides equals() on a mutable Key class without overriding hashCode()—or mutates a key field after insertion.',
-        whyAsked:
-          'Cognizant GenC Pro / Next Java Cluster interviews treat internal HashMap mechanics as their primary filter for Java proficiency.',
-        answerHtml:
-          '<p><code>HashMap</code> maps keys to buckets using <code>(n - 1) &amp; hash(key)</code> (bitwise AND works only because table capacity <code>n</code> is strictly a power of 2).</p><ul><li><strong>Java 8 Collision &amp; Treeification:</strong> Hash collisions append to a singly linked bucket list. Once a single bucket exceeds <code>TREEIFY_THRESHOLD = 8</code> nodes AND total table capacity is <code>&gt;= MIN_TREEIFY_CAPACITY = 64</code> (otherwise it resizes first!), Java 8 converts that bucket into a balanced <strong>Red-Black Tree</strong>, bounding worst-case lookup from <code>O(N)</code> down to <code>O(log N)</code> against hash-flooding DoS attacks (and untreeifies back at 6).</li><li><strong>Two Fatal Key Bugs:</strong><ul><li><strong>1. Missing <code>hashCode()</code>:</strong> Two logically equal keys retain distinct default <code>Object.hashCode()</code> memory-address hashes, landing in different buckets—<code>map.get(new Key(1))</code> returns <code>null</code>!</li><li><strong>2. Mutable Key Fields:</strong> Inserting a key with <code>id = 5</code> places it in bucket <code>hash(5)</code>. Mutating <code>key.id = 9</code> leaves the entry stranded in bucket <code>hash(5)</code> while future lookups probe bucket <code>hash(9)</code>—an unreachable memory leak! Always make map keys immutable.</li></ul></li></ul>',
-        followUp:
-          'Why does Java’s <code>HashMap.hash()</code> XOR upper 16 bits into lower 16 bits (<code>(h = key.hashCode()) ^ (h &gt;&gt;&gt; 16)</code>), and why is <code>ConcurrentHashMap</code> safer than <code>Collections.synchronizedMap</code>?'
+        "topic": "Java Internals & Collections",
+        "difficulty": "Hard",
+        "title": "HashMap Collision Perturbation, Java 8 Treeification (8/64/6), and ArrayList Cache Locality",
+        "prompt": "Explain Java HashMap internals end-to-end: hash perturbation, power-of-2 bucket indexing, 0.75 resize mechanics, and Java 8 Red-Black Tree conversion (8/64/6). Contrast ArrayList vs LinkedList memory layout and CPU cache-line locality even when deleting mid-list.",
+        "whyAsked": "Cognizant GenC Pro/Next Java clusters probe deep Collections implementation details over high-level API trivia.",
+        "answerHtml": "<p>Data structure performance in real JVMs depends as much on CPU cache lines as on asymptotic Big-O.</p><ul><li><strong><code>HashMap</code> Internals:</strong> Computes <code>(h = k.hashCode()) ^ (h &gt;&gt;&gt; 16)</code> and maps via <code>(n - 1) &amp; hash</code>. Crossing <code>0.75 * capacity</code> doubles capacity cleanly. A bucket hitting <strong>8 nodes</strong> converts to a Red-Black Tree only if table capacity is <strong>&ge; 64</strong> (otherwise it resizes first), untreeifying back at <strong>6 nodes</strong>.</li><li><strong><code>ArrayList</code> vs <code>LinkedList</code> Reality:</strong> <code>ArrayList</code> stores contiguous references in L1/L2 CPU cache lines—iterating is ~5–10x faster than <code>LinkedList</code> pointer-chasing, and even mid-list <code>System.arraycopy</code> often beats <code>LinkedList</code> because locating index <code>i</code> in <code>LinkedList</code> takes <code>O(N)</code> pointer hops plus 32+ bytes of Node object overhead per element.</li></ul>",
+        "followUp": "Why should you override BOTH equals() and hashCode() together, and what happens to HashMap lookups if a mutable field in the key changes after put()?"
       },
       {
-        topic: 'Java Concurrency & Synchronization',
-        difficulty: 'Medium-Hard',
-        title: 'Runnable vs Thread, Monitor Lock Visibility (volatile vs synchronized), and Deadlock Avoidance',
-        prompt:
-          'Why is implementing Runnable/Callable preferred over extending Thread in enterprise Java? Trace why a worker thread spinning on while (!stopRequested) {} can loop forever even after main() sets stopRequested = true, and compare synchronized method/block monitor granularity vs volatile.',
-        whyAsked:
-          'Tests JVM memory model (JMM happens-before visibility) alongside GenC Pro multi-threading fundamentals.',
-        answerHtml:
-          '<p>Implementing <code>Runnable</code>/<code>Callable</code> separates the task unit from execution mechanics, allows extending another domain class, and plugs cleanly into <code>ExecutorService</code> thread pools (avoiding expensive per-task OS thread creation).</p><ul><li><strong>Why <code>while (!stopRequested)</code> Loops Forever:</strong> Without <code>volatile</code> or synchronization, the JIT compiler hoists the read of <code>stopRequested</code> out of the loop (or reads a stale CPU core cache value), seeing <code>false</code> forever even after another thread updates main memory.</li><li><strong><code>volatile</code> vs <code>synchronized</code>:</strong><ul><li><code>volatile</code> guarantees cross-thread <strong>visibility</strong> and instruction ordering (happens-before), yet does NOT make compound actions like <code>count++</code> (read-modify-write) atomic!</li><li><code>synchronized</code> acquires the object’s intrinsic monitor lock—guaranteeing <em>both</em> mutual exclusion (atomicity) and happens-before memory flush on unlock/lock. Always synchronize narrowly around the shared critical state (<code>synchronized(lockObj)</code>) rather than coarse-locking whole methods on <code>this</code>.</li></ul></li></ul>',
-        followUp:
-          'What is the difference between <code>Callable</code> and <code>Runnable</code> regarding checked exceptions and retrieving asynchronous results via <code>Future</code>?'
+        "topic": "Java Concurrency & Synchronization",
+        "difficulty": "Medium-Hard",
+        "title": "Runnable/Callable vs Thread, ReentrantLock Fairness, volatile Visibility, and CAS Atomics",
+        "prompt": "Contrast extending Thread vs implementing Runnable/Callable with ExecutorService. Explain why volatile count++ still loses updates under 8 threads while AtomicInteger succeeds using CAS, and contrast synchronized intrinsic monitors against ReentrantLock.",
+        "whyAsked": "Evaluates multi-threading correctness for Cognizant GenC Next backend roles.",
+        "answerHtml": "<p>Visibility (<code>volatile</code>) does not imply atomicity on read-modify-write compound operations.</p><ul><li><strong><code>Runnable</code>/<code>Callable</code> vs <code>Thread</code>:</strong> Extending <code>Thread</code> wastes single inheritance and couples task logic to raw thread creation; implementing <code>Runnable</code> or <code>Callable&lt;T&gt;</code> (supports return values and checked exceptions via <code>Future</code>) decouples tasks for pooled <code>ExecutorService</code> reuse.</li><li><strong>Why <code>volatile count++</code> Races:</strong> <code>count++</code> compiles to Read -&gt; Add -&gt; Write; two threads read the same value before either writes back. <strong><code>AtomicInteger.incrementAndGet()</code></strong> uses hardware <strong>Compare-And-Swap (CAS)</strong> retries without OS mutex blocking.</li><li><strong><code>synchronized</code> vs <code>ReentrantLock</code>:</strong> Both are reentrant; <code>ReentrantLock</code> adds <code>tryLock(timeout)</code> (preventing deadlocks), interruptible acquisition, fairness policies, and multiple <code>Condition</code> queues.</li></ul>",
+        "followUp": "Explain the ABA problem in lock-free CAS algorithms and how AtomicStampedReference solves it."
       },
       {
-        topic: 'Java 8 Streams & Functional Pipelines',
-        difficulty: 'Medium-Hard',
-        title: 'Lazy Evaluation, map vs flatMap, Grouping Collectors, and Parallel Stream Shared-State Traps',
-        prompt:
-          'Using Java 8 Streams on List<Order> (each Order having id, customerId, status, List<LineItem>), write a single pipeline computing the total revenue per customerId across "PAID" orders without side-effecting an external HashMap. Explain intermediate lazy evaluation, map() vs flatMap(), and why parallelStream().forEach(list::add) causes race corruption.',
-        whyAsked:
-          'Cognizant GenC Next/Pro coding & Java cluster assessments heavily test Java 8 Stream fluency and parallel-stream pitfalls.',
-        answerHtml:
-          '<p>Stream intermediate operations (<code>filter</code>, <code>map</code>, <code>flatMap</code>) are completely lazy—nothing executes until a terminal operation (<code>collect</code>, <code>reduce</code>) triggers pull traversal.</p><pre><code>Map&lt;String, BigDecimal&gt; revenueByCustomer = orders.stream()\n    .filter(o -&gt; "PAID".equals(o.getStatus()))\n    .collect(Collectors.groupingBy(\n        Order::getCustomerId,\n        Collectors.mapping(\n            o -&gt; o.getItems().stream()\n                  .map(LineItem::getLineTotal)\n                  .reduce(BigDecimal.ZERO, BigDecimal::add),\n            Collectors.reducing(BigDecimal.ZERO, BigDecimal::add)\n        )\n    ));</code></pre><ul><li><strong><code>map</code> vs <code>flatMap</code>:</strong> <code>map(Order::getItems)</code> yields <code>Stream&lt;List&lt;LineItem&gt;&gt;</code> (1-to-1 nested structure), whereas <code>flatMap(o -&gt; o.getItems().stream())</code> flattens all nested lists into a single unified <code>Stream&lt;LineItem&gt;</code>.</li><li><strong>Parallel Stream Shared-State Trap:</strong> Calling <code>parallelStream().forEach(extList::add)</code> mutates a non-thread-safe <code>ArrayList</code> from multiple ForkJoinPool worker threads concurrently—causing lost elements or <code>ArrayIndexOutOfBoundsException</code>. Always use stateless reduction with <code>collect(Collectors.toList())</code>.</li></ul>',
-        followUp:
-          'Why can <code>parallelStream()</code> unexpectedly slow down a Spring Boot microservice handling 200 concurrent web requests?'
+        "topic": "Java 8 Streams & Functional Pipelines",
+        "difficulty": "Medium-Hard",
+        "title": "Lazy Stream Evaluation, Collectors.toMap Duplicate-Key Crash, and Checked Exceptions",
+        "prompt": "Trace the lazy execution order of stream.filter(...).map(...).findFirst() vs a loop, explain the IllegalStateException thrown by Collectors.toMap() on duplicate keys (and its merge fix), and show how to handle checked exceptions cleanly inside Java 8 Lambda pipelines.",
+        "whyAsked": "Java 8 Streams are explicitly tested in Cognizant Java Cluster assessments and live coding.",
+        "answerHtml": "<p>Java Streams fuse intermediate operations vertically per element rather than materializing intermediate collections.</p><ul><li><strong>Vertical Lazy Short-Circuiting:</strong> Calling <code>filter().map().findFirst()</code> processes element 0 through filter and map before touching element 1, halting immediately upon finding the first match (<code>O(1)</code> on early hits vs full eager filtering).</li><li><strong><code>Collectors.toMap</code> Duplicate Trap:</strong> Two-arg <code>Collectors.toMap(User::getId, User::getName)</code> throws <code>IllegalStateException: Duplicate key</code> on collisions. Supply a merge function: <code>Collectors.toMap(User::getId, User::getName, (oldV, newV) -&gt; newV)</code>, or use <code>Collectors.groupingBy(...)</code>.</li><li><strong>Checked Exceptions in Lambdas:</strong> Standard functional interfaces (<code>Function&lt;T,R&gt;</code>) do not declare checked exceptions. Wrap the checked call in a typed helper converting it to a domain unchecked exception (<code>UncheckedIOException</code>) rather than cluttering every stream stage with inline <code>try/catch</code> blocks.</li></ul>",
+        "followUp": "When can calling parallelStream() actually make a small in-memory list slower or deadlock shared pools?"
       },
       {
-        topic: 'Spring Boot & REST Architecture (GenC Pro/Next)',
-        difficulty: 'Medium-Hard',
-        title: 'Constructor Injection vs Field @Autowired, Bean Scopes, and REST Global Exception Handling',
-        prompt:
-          'In a Spring Boot service for Cognizant GenC Pro/Next, explain why Constructor Injection is strictly preferred over Field @Autowired injection, trace what breaks when injecting a Request-scoped bean into a Singleton service without a proxy, and design clean @RestControllerAdvice exception mapping.',
-        whyAsked:
-          'GenC Pro/Next tracks specifically assess Spring Boot Dependency Injection internals and production REST hygiene.',
-        answerHtml:
-          '<p>Constructor injection enforces compile-time immutability (<code>final</code> dependencies), prevents partially initialized objects in plain unit tests, and exposes circular dependencies immediately at startup instead of hiding them.</p><ul><li><strong>Why Field <code>@Autowired</code> Falls Short:</strong> Fields cannot be <code>final</code>, unit testing requires reflection or spinning up the full Spring context, and classes easily accumulate hidden dependencies ("God services") without constructor parameter pain signaling refactoring.</li><li><strong>Singleton + Request Scope Trap:</strong> A Singleton bean is instantiated once at startup; injecting a Request-scoped bean directly freezes the startup placeholder unless <code>ScopedProxyMode.TARGET_CLASS</code> wraps it in a CGLIB proxy delegating to the current HTTP thread’s active request context!</li><li><strong>Clean REST Errors:</strong> Centralize error mapping via <code>@RestControllerAdvice</code> + <code>@ExceptionHandler</code> returning RFC 7807 / structured JSON (<code>timestamp, status, errorCode, traceId</code>) while never leaking raw stack traces to clients.</li></ul>',
-        followUp:
-          'How does Spring’s <code>@Transactional</code> annotation work via dynamic proxies, and why does calling an internal <code>@Transactional</code> method from another method inside the <em>same</em> class (<code>this.saveChild()</code>) bypass transaction management?'
+        "topic": "Spring Boot & REST Architecture",
+        "difficulty": "Hard",
+        "title": "Spring Bean Scope Traps, @Transactional Self-Invocation Bypass, and Global Error Handling",
+        "prompt": "For Cognizant GenC Next/Pro Spring Boot tracks: explain what happens when a Singleton service injects a Prototype bean directly, trace why calling this.saveOrder() annotated with @Transactional from another method in the same class silently fails to open a transaction, and design @RestControllerAdvice error mapping.",
+        "whyAsked": "Separates candidates who used @SpringBootApplication in tutorials from engineers who understand Spring AOP proxies.",
+        "answerHtml": "<p>Spring AOP wraps beans in dynamic proxies—internal <code>this</code> calls bypass proxy interceptors completely.</p><ul><li><strong>Singleton-Injecting-Prototype Trap:</strong> Dependency injection happens once when the Singleton is constructed, so the Singleton holds the <em>same</em> Prototype instance forever. Fix via <code>ObjectProvider&lt;ProtoBean&gt;</code> or scoped proxy.</li><li><strong><code>@Transactional</code> Self-Invocation Bug:</strong> Calling <code>this.innerTransactionalMethod()</code> invokes the raw target object directly, bypassing Spring's transaction proxy—so no DB transaction begins and exceptions do <strong>not</strong> roll back! <strong>Fix:</strong> Extract the method into a separate collaborator bean (cleanest) or self-inject through the proxy. Also remember Spring only rolls back on <em>unchecked</em> exceptions unless <code>rollbackFor = Exception.class</code> is set.</li><li><strong><code>@RestControllerAdvice</code>:</strong> Centralizes exception-to-HTTP mapping (<code>400</code> validation, <code>404</code> not found, <code>409</code> conflict) returning consistent RFC 7807 <code>ProblemDetail</code> JSON without leaking stack traces.</li></ul>",
+        "followUp": "What happens in Spring Boot if two beans implement the same interface without @Primary or @Qualifier?"
       },
       {
-        topic: 'Java Exception Handling & Control Flow',
-        difficulty: 'Medium',
-        title: 'Checked vs Unchecked Exceptions, try-with-resources Suppression, and finally Return Traps',
-        prompt:
-          'Distinguish Checked vs Unchecked exceptions in Java API design. Predict what this snippet returns and why it is an anti-pattern: try { return 1; } finally { return 2; } (and when try throws an IOException yet finally returns 2!). Show how try-with-resources improves over manual finally close blocks.',
-        whyAsked:
-          'Checks deep JVM control-flow understanding around exception masking and resource leaks.',
-        answerHtml:
-          '<p>Placing a <code>return</code> inside <code>finally</code> overrides pending returns AND silently swallows thrown exceptions—one of the worst bugs in Java codebases.</p><ul><li><strong><code>finally</code> Override Trap:</strong> <code>try { return 1; } finally { return 2; }</code> executes <code>finally</code> before completing the method and returns <code>2</code>! Worse, if <code>try</code> throws a fatal <code>RuntimeException</code> and <code>finally</code> executes <code>return 2</code>, the exception is <strong>completely swallowed</strong> and the caller thinks the call succeeded! Never return or throw destructively inside <code>finally</code>.</li><li><strong>Checked vs Unchecked:</strong> Use Checked exceptions only when callers can meaningfully recover (e.g., retry missing file path); use Unchecked (<code>RuntimeException</code>) for programming bugs or unrecoverable infra failures so service interfaces stay clean.</li><li><strong><code>try-with-resources</code> Advantage:</strong> Automatically closes <code>AutoCloseable</code> resources in reverse declaration order; if both the <code>try</code> body and <code>close()</code> throw, the primary <code>try</code> exception surfaces while the <code>close()</code> exception is preserved via <code>getSuppressed()</code> instead of masking the root cause!</li></ul>',
-        followUp:
-          'In what order are multiple resources declared inside <code>try (A a = ...; B b = ...)</code> closed at block exit?'
+        "topic": "ORM & N+1 Query Diagnostics",
+        "difficulty": "Medium-Hard",
+        "title": "Hibernate L1 Persistence Context Dirty Checking and Solving N+1 JPA Explosions",
+        "prompt": "Explain how Hibernate's L1 Persistence Context performs automatic dirty checking (mutating a managed entity inside @Transactional commits UPDATEs without calling save()), and diagnose how lazy @OneToMany loading triggers N+1 queries—fixing it cleanly with JOIN FETCH or EntityGraph.",
+        "whyAsked": "JPA/Hibernate pitfalls are among the top backend debugging questions in Cognizant Next loops.",
+        "answerHtml": "<p>JPA entities inside an active transaction are managed snapshots, not passive data bags.</p><ul><li><strong>L1 Cache &amp; Dirty Checking:</strong> Hibernate caches loaded entities per transaction/session and snapshots their initial fields. At flush/commit, dirty checking diffs current fields against snapshots and automatically emits <code>UPDATE</code> SQL even without explicit <code>repository.save()</code>.</li><li><strong>N+1 Query Explosion:</strong> Fetching 50 parent departments (1 query) and accessing <code>dept.getEmployees()</code> in a loop fires 50 extra <code>SELECT</code> queries (51 total). Fix via <code>@Query(\"SELECT d FROM Dept d JOIN FETCH d.employees\")</code> or <code>@EntityGraph(attributePaths = \"employees\")</code>—while projecting read-only endpoints directly into DTOs to skip dirty-checking snapshot overhead entirely.</li></ul>",
+        "followUp": "Why does calling repository.findById(id) twice inside the same @Transactional method execute only ONE SQL SELECT?"
       },
       {
-        topic: 'SQL Multi-Table Queries & Constraints',
-        difficulty: 'Medium-Hard',
-        title: 'Multi-Table Joins with HAVING Filters, Views vs Materialized Views, and Constraint Enforcement',
-        prompt:
-          'Given Students(id PK, name, dept_id), Courses(cid PK, title, credits), and Enrollments(id FK, cid FK, score CHECK(score BETWEEN 0 AND 100)): (1) Write a query finding departments where the average score of students enrolled in at least 2 courses exceeds 75. (2) Contrast regular SQL Views vs Materialized Views and explain DELETE vs TRUNCATE vs DROP.',
-        whyAsked:
-          'Cognizant Cluster 3 includes 2 mandatory multi-table SQL queries requiring precise join + HAVING + constraint mastery.',
-        answerHtml:
-          '<p>Filtering students by enrollment count first inside a CTE prevents mixing student-level thresholds with department-level averages.</p><pre><code>WITH QualifiedStudents AS (\n    SELECT s.id, s.dept_id, AVG(e.score) AS stu_avg\n    FROM Students s\n    JOIN Enrollments e ON s.id = e.id\n    GROUP BY s.id, s.dept_id\n    HAVING COUNT(e.cid) &gt;= 2\n)\nSELECT dept_id, COUNT(*) AS qualified_count,\n       ROUND(AVG(stu_avg), 2) AS dept_avg\nFROM QualifiedStudents\nGROUP BY dept_id\nHAVING AVG(stu_avg) &gt; 75;</code></pre><ul><li><strong>View vs Materialized View:</strong> A standard <code>VIEW</code> is a stored virtual query executed fresh on every <code>SELECT</code> (always live data, zero extra storage, slow on heavy aggregations). A <code>MATERIALIZED VIEW</code> persists precomputed query results on disk (fast reads, supports indexes, requires explicit/scheduled <code>REFRESH</code> so reads may lag slightly).</li><li><strong><code>DELETE</code> vs <code>TRUNCATE</code> vs <code>DROP</code>:</strong> Row-level logged DML (rollbackable, fires triggers) vs extent-level DDL reset (fast, resets auto-increment) vs full schema + data removal.</li></ul>',
-        followUp:
-          'Why does <code>CHECK (score BETWEEN 0 AND 100)</code> still allow inserting <code>score = NULL</code> unless <code>NOT NULL</code> is also explicitly specified?'
+        "topic": "Java Exception Handling & Control Flow",
+        "difficulty": "Medium",
+        "title": "Throwable Hierarchy, Suppressed Exceptions in try-with-resources, and Error vs Exception",
+        "prompt": "Map the Java Throwable hierarchy distinguishing Errors from Checked and Unchecked Exceptions. Explain why try-with-resources is superior to manual try/finally closing when both the try block and close() throw exceptions (suppressed exceptions), and why catching Throwable is an anti-pattern.",
+        "whyAsked": "Tests rigorous Java exception semantics frequently checked in Cognizant Core Java clusters.",
+        "answerHtml": "<p><code>Throwable</code> splits into unrecoverable JVM <code>Error</code>s and application-level <code>Exception</code>s.</p><ul><li><strong><code>Error</code> vs <code>Exception</code>:</strong> <code>OutOfMemoryError</code> and <code>StackOverflowError</code> signify broken JVM invariants; catching <code>Throwable</code> swallows OOMs and leaves the service in a zombie state.</li><li><strong>Suppressed Exceptions Advantage:</strong> In legacy <code>try/finally</code>, if <code>try</code> throws <code>SQLException</code> and <code>finally { conn.close(); }</code> throws <code>IOException</code>, the original root-cause <code>SQLException</code> is <strong>completely overwritten and lost</strong>! With <code>try-with-resources</code> (<code>AutoCloseable</code>), the primary <code>SQLException</code> propagates while the secondary <code>IOException</code> is preserved inside <code>getSuppressed()</code>.</li></ul>",
+        "followUp": "In what order does try-with-resources close multiple declared resources (e.g., Connection and PreparedStatement)?"
       },
       {
-        topic: 'DSA & Time/String Parsing',
-        difficulty: 'Medium',
-        title: 'Parsing 24-Hour to 12-Hour Time Edge Cases (00:00 & 12:00) and Character Frequency Encoding',
-        prompt:
-          'Cognizant Cluster coding rounds test strict boundary parsing: (1) Convert a 24-hour timestamp "HH:MM:SS" into 12-hour "hh:mm:ss AM/PM" handling midnight "00:xx:xx" -> "12:xx:xx AM" and noon "12:xx:xx" -> "12:xx:xx PM" plus invalid input validation. (2) Produce a lexicographically sorted character frequency summary (e.g. "cbba" -> "a1b2c1") in O(N) time.',
-        whyAsked:
-          'Midnight/noon boundary mistakes fail 30–40% of automated test cases in Cognizant coding assessments.',
-        answerHtml:
-          '<p>Modular arithmetic around <code>hour == 0</code> and <code>hour == 12</code> handles 12-hour conversion cleanly without fragile string lookup tables.</p><pre><code>String to12Hour(String time24) {\n    String[] parts = time24.trim().split(":");\n    if (parts.length != 3) throw new IllegalArgumentException("Invalid format");\n    int hh = Integer.parseInt(parts[0]);\n    int mm = Integer.parseInt(parts[1]);\n    int ss = Integer.parseInt(parts[2]);\n    if (hh &lt; 0 || hh &gt; 23 || mm &lt; 0 || mm &gt; 59 || ss &lt; 0 || ss &gt; 59)\n        throw new IllegalArgumentException("Out of range");\n\n    String period = (hh &lt; 12) ? "AM" : "PM";\n    int hh12 = hh % 12;\n    if (hh12 == 0) hh12 = 12; // handles both 00 (12 AM) and 12 (12 PM)\n    return String.format("%02d:%02d:%02d %s", hh12, mm, ss, period);\n}</code></pre><ul><li><strong>O(N) Lexicographic Frequency Encoding:</strong> Instead of sorting the string in <code>O(N log N)</code>, count occurrences into a fixed <code>int[26]</code> (or <code>int[256]</code> ASCII) array and iterate index <code>0..25</code> once—yielding sorted frequency output in linear <code>O(N + 26) = O(N)</code> time!</li></ul>',
-        followUp:
-          'How do you adapt the 24-hour parser cleanly to convert <em>from</em> 12-hour AM/PM back into 24-hour ISO format without breaking <code>12:30:00 AM</code> vs <code>12:30:00 PM</code>?'
+        "topic": "DBMS & Multi-Table SQL Queries",
+        "difficulty": "Medium-Hard",
+        "title": "Multi-Table Customer Order Joins, HAVING Filters, Constraints, and DELETE/TRUNCATE/DROP",
+        "prompt": "Write a multi-table SQL query joining Customers, Orders, and Payments to return customers whose total successful payments in 2025 exceeded 50,000, including customers with zero orders in a separate summary view without losing NULL rows. Contrast PK/FK/CHECK constraints and DELETE vs TRUNCATE vs DROP.",
+        "whyAsked": "Directly mirrors Cognizant Cluster Tech Assessment multi-table SQL rounds.",
+        "answerHtml": "<p>Filtering aggregated metrics requires <code>HAVING</code> after grouping, whereas pre-aggregation row filters belong in <code>WHERE</code> or <code>JOIN ON</code>.</p><pre><code>SELECT c.customer_id, c.full_name, SUM(p.amount) AS total_paid\nFROM customers c\nINNER JOIN orders o ON o.customer_id = c.customer_id\nINNER JOIN payments p ON p.order_id = o.order_id\nWHERE p.status = 'SUCCESS' AND p.paid_at &gt;= '2025-01-01'\nGROUP BY c.customer_id, c.full_name\nHAVING SUM(p.amount) &gt; 50000;</code></pre><ul><li><strong><code>LEFT JOIN</code> Preservation:</strong> To show all customers (even 0-payment ones), switch to <code>LEFT JOIN</code> and move <code>p.status = 'SUCCESS'</code> inside the <code>ON</code> clause (<code>COALESCE(SUM(p.amount), 0)</code>).</li><li><strong>Constraints &amp; Removal Contrast:</strong> <code>PRIMARY KEY</code> enforces uniqueness + <code>NOT NULL</code>; <code>FOREIGN KEY</code> enforces referential integrity (<code>ON DELETE RESTRICT/CASCADE</code>); <code>CHECK (amount &gt; 0)</code> validates domain invariants. <code>DELETE</code> removes logged rows (rollbackable); <code>TRUNCATE</code> resets data pages; <code>DROP</code> destroys schema, indexes, and permissions entirely.</li></ul>",
+        "followUp": "Why is moving non-aggregate filters like p.status = 'SUCCESS' from HAVING to WHERE significantly faster?"
       },
       {
-        topic: 'DSA & Array Chunking / Sorting',
-        difficulty: 'Medium',
-        title: 'Partitioning Arrays into Size-M Batches with Partial Tails and Adaptive Sorting Tradeoffs',
-        prompt:
-          'Write a clean algorithm splitting an array of N items into chunks of max size M (M >= 1), handling trailing partial chunks, M > N, and optional zero-padding when fixed-width batches are required—without off-by-one slice bounds. Then compare MergeSort, QuickSort, and InsertionSort when an array of 100,000 logs is already 99% sorted.',
-        whyAsked:
-          'Tests clean pagination/chunking math and practical adaptive sorting judgment.',
-        answerHtml:
-          '<p>Chunk count equals <code>ceil(N / M) = (N + M - 1) / M</code> using integer arithmetic.</p><pre><code>List&lt;int[]&gt; chunkArray(int[] arr, int m) {\n    if (m &lt;= 0) throw new IllegalArgumentException("Chunk size must be &gt;= 1");\n    List&lt;int[]&gt; out = new ArrayList&lt;&gt;((arr.length + m - 1) / m);\n    for (int i = 0; i &lt; arr.length; i += m) {\n        int end = Math.min(arr.length, i + m);\n        out.add(Arrays.copyOfRange(arr, i, end));\n    }\n    return out;\n}</code></pre><ul><li><strong>Nearly-Sorted 100k Array Comparison:</strong><ul><li><strong>Naive QuickSort (first/last pivot):</strong> Degrades catastrophically toward <code>O(N^2)</code> on sorted/nearly-sorted arrays unless randomized or median-of-three pivot is used!</li><li><strong>Insertion Sort / TimSort:</strong> Insertion Sort runs in <code>O(N + inversions)</code>—nearly linear <code>O(N)</code> when elements are only a few positions out of place! Java’s <code>Arrays.sort(Object[])</code> uses <strong>TimSort</strong> specifically to exploit existing sorted runs in real-world data in <code>O(N)</code> time.</li></ul></li></ul>',
-        followUp:
-          'Why does Java use Dual-Pivot QuickSort for primitive <code>int[]</code> arrays yet TimSort for <code>Object[]</code> arrays?'
+        "topic": "SQL Indexes, Views & Stored Procedures",
+        "difficulty": "Medium-Hard",
+        "title": "Non-Clustered Index Tradeoffs, Materialized vs Standard Views, and Isolation Anomalies",
+        "prompt": "Explain how a B+ Tree Non-Clustered index speeds up SELECT queries while slowing bulk INSERTs, contrast Standard Views (virtual SQL macros) vs Materialized Views (stored precomputed snapshots), and compare READ COMMITTED vs REPEATABLE READ anomalies.",
+        "whyAsked": "Covers the SQL schema, indexing, and view topics called out in Cognizant SQL clusters.",
+        "answerHtml": "<p>Views simplify access control; materialized views and indexes trade storage/write overhead for fast reads.</p><ul><li><strong>Standard vs Materialized Views:</strong> A <strong>Standard View</strong> stores zero data—it expands the underlying query at read time (great for column-level security/abstraction, zero read speedup). A <strong>Materialized View</strong> persists precomputed results to disk for instant dashboard reads, requiring scheduled or incremental refresh (<code>REFRESH MATERIALIZED VIEW</code>) and accepting bounded staleness.</li><li><strong>Indexes &amp; Bulk Loads:</strong> Before bulk-loading 10M ETL rows, dropping or disabling secondary indexes and rebuilding afterward avoids millions of random B+ Tree page splits.</li><li><strong>Isolation Levels:</strong> <code>READ COMMITTED</code> stops dirty reads but allows non-repeatable reads; <code>REPEATABLE READ</code> locks/snapshots rows across the transaction.</li></ul>",
+        "followUp": "When can a view in SQL allow INSERT/UPDATE operations directly through it, and when does it become read-only?"
       },
       {
-        topic: 'DSA & Recursion/DP Optimization',
-        difficulty: 'Medium-Hard',
-        title: 'Climbing Stairs / Weighted Fibonacci Generalizations from Naive O(2^N) to O(log N)',
-        prompt:
-          'Standard recursive Fibonacci is O(2^N). Suppose a scheduler computes step combinations where a job can advance 1, 2, or 3 units, EXCEPT step indices divisible by 7 are blocked maintenance windows, for N up to 10^6. Implement the O(N) time / O(1) space DP transition, and explain when O(log N) 3x3 matrix exponentiation applies (e.g., N = 10^18 with no irregular blocks).',
-        whyAsked:
-          'Elevates Cognizant’s Fibonacci/recursion checks into genuine constrained DP + state optimization.',
-        answerHtml:
-          '<p>Iterative rolling variables eliminate stack frames and achieve <code>O(1)</code> space for bounded-lookback recurrences.</p><pre><code>long long countWaysBlocked(int n) {\n    const long long MOD = 1000000007LL;\n    if (n == 0) return 1;\n    long long w0 = 1; // step 0\n    long long w1 = (1 % 7 == 0) ? 0 : 1;\n    long long w2 = (2 % 7 == 0) ? 0 : (w0 + w1);\n    if (n == 1) return w1;\n    if (n == 2) return w2;\n    for (int i = 3; i &lt;= n; ++i) {\n        long long curr = (i % 7 == 0) ? 0 : ((w0 + w1 + w2) % MOD);\n        w0 = w1; w1 = w2; w2 = curr;\n    }\n    return w2;\n}</code></pre><ul><li><strong>When Matrix Exponentiation Works:</strong> If transitions repeat identically (no arbitrary irregular obstacles, or periodic obstacles of period <code>P = 7</code>), raise a <code>3x3</code> (or period-composed) transition matrix to power <code>N</code> via binary exponentiation in <code>O(27 log N)</code> time—solving <code>N = 10^18</code> effortlessly!</li></ul>',
-        followUp:
-          'What edge case occurs if <code>N</code> itself is divisible by <code>7</code> (e.g. <code>N = 14</code>)?'
+        "topic": "Networking, Web Security & APIs",
+        "difficulty": "Medium",
+        "title": "Tracing an HTTPS REST Call Through Spring DispatcherServlet + Securing Against CSRF/XSS",
+        "prompt": "Trace an HTTPS REST request from DNS lookup -> TCP -> TLS -> Spring Security FilterChain -> DispatcherServlet -> Controller -> JSON response. Explain stateless vs stateful REST principles and how CORS preflight OPTIONS requests interact with JWT Authorization headers.",
+        "whyAsked": "Checks practical web/REST integration fundamentals required for full-stack Cognizant projects.",
+        "answerHtml": "<p>Modern SPA-to-REST architectures combine transport security, filter-chain authentication, and browser CORS policies.</p><ul><li><strong>End-to-End Trace:</strong> DNS resolves IP -&gt; TCP 3-way handshake -&gt; TLS handshake validates server cert -&gt; Embedded Tomcat passes request to Spring <code>SecurityFilterChain</code> (verifies JWT signature/expiry, populates <code>SecurityContextHolder</code>) -&gt; <code>DispatcherServlet</code> maps URI/method via <code>HandlerMapping</code> -&gt; Jackson serializes DTO -&gt; response returns.</li><li><strong>CORS Preflight Mechanics:</strong> Sending custom headers like <code>Authorization: Bearer ...</code> or <code>application/json</code> from a different origin triggers a browser <code>OPTIONS</code> preflight check. The backend must explicitly permit the origin, method, and <code>Authorization</code> header in <code>Access-Control-Allow-*</code> before the browser sends the actual request (and CORS is browser-enforced—never a substitute for backend AuthZ!).</li></ul>",
+        "followUp": "Why is setting Access-Control-Allow-Origin: * together with Access-Control-Allow-Credentials: true rejected by browsers and the Fetch spec?"
       },
       {
-        topic: 'SQL Stored Procedures, Indexes & Transactions',
-        difficulty: 'Medium-Hard',
-        title: 'Diagnosing Deadlocks and Missing Index Scans Inside Multi-Step Banking Stored Procedures',
-        prompt:
-          'A Cognizant client’s Stored Procedure debits Account A and credits Account B inside a transaction, yet under concurrent load, transfers between A->B and B->A frequently throw Deadlock Victim (Error 1205 / 40P01). Fix the stored procedure lock-acquisition order cleanly and explain how composite indexes interact with LIKE \'%abc\' wildcard queries.',
-        whyAsked:
-          'Tests transactional SQL deadlock fixes and index selectivity traps.',
-        answerHtml:
-          '<p>Consistent canonical row-locking order eliminates circular wait deadlocks in transfer procedures completely.</p><pre><code>-- Lock lower account_id FIRST regardless of debit/credit direction\nSET @first_id  = LEAST(p_from_acct, p_to_acct);\nSET @second_id = GREATEST(p_from_acct, p_to_acct);\n\nSTART TRANSACTION;\nSELECT balance FROM Accounts WHERE acct_id IN (@first_id, @second_id)\nORDER BY acct_id ASC FOR UPDATE;\n-- Validate balance &gt;= p_amount, then execute both UPDATEs and COMMIT;</code></pre><ul><li><strong>Leading Wildcard B-Tree Trap:</strong> A B-Tree index stores keys sorted left-to-right; <code>LIKE \'abc%\'</code> performs a fast range scan, whereas <code>LIKE \'%abc\'</code> cannot traverse the tree prefix and falls back to a full index/table scan! Fix suffix/substring searches via PostgreSQL GIN trigram indexes (<code>pg_trgm</code>) or reverse-string functional indexes for strict suffix lookups.</li></ul>',
-        followUp:
-          'What happens if a concurrent transfer attempts to debit an account whose row is locked by <code>SELECT ... FOR UPDATE</code>—how do <code>NOWAIT</code> and <code>SKIP LOCKED</code> behave differently?'
+        "topic": "Operational Readiness & Client SLA Judgment",
+        "difficulty": "Medium",
+        "title": "Triaging a P1 Overnight Batch SLA Breach Across Distributed Client Support Teams",
+        "prompt": "On a Cognizant Pro/Next managed client engagement, a critical overnight settlement batch job fails 90 minutes before the 6:00 AM market SLA due to a duplicate-key exception from upstream data. How do you triage, recover safely without corrupting idempotency, and communicate across shift handoffs?",
+        "whyAsked": "Assesses operational maturity, SLA ownership, and shift/client communication readiness.",
+        "answerHtml": "<p>Production SLA recovery balances fast safe mitigation with zero data corruption and transparent audit communication.</p><ul><li><strong>1. Halt &amp; Preserve Forensics:</strong> Capture exact failing batch ID, stack trace, and offending duplicate payload before rerunning anything blindly.</li><li><strong>2. Idempotent Remediation:</strong> Quarantine only the duplicate/malformed records into a dead-letter table (or verify whether the batch already committed part 1 so re-running skips committed chunks via checkpointing), then resume the remaining clean records to meet the 6:00 AM SLA.</li><li><strong>3. Proactive Stakeholder Updates &amp; RCA:</strong> Send concise T+15 min status updates (impact, ETA, workaround), followed post-recovery by a permanent fix (upstream dedup + <code>ON CONFLICT DO NOTHING</code> / idempotent upsert) documented in the shift handoff runbook.</li></ul>",
+        "followUp": "Why is editing production database rows manually without a change ticket or audit script a critical compliance violation in enterprise support?"
       },
       {
-        topic: 'Web & API Integration (REST & Security)',
-        difficulty: 'Medium',
-        title: 'Designing Idempotent PUT vs PATCH APIs, CORS Preflight Flows, and DTO Validation',
-        prompt:
-          'In a Spring Boot / React web application, distinguish PUT vs PATCH idempotency and partial-update semantics, trace why a browser fires an OPTIONS CORS preflight request when sending Authorization headers, and explain why CORS alone does NOT protect your backend from curl/Postman attackers.',
-        whyAsked:
-          'Tests real full-stack web mechanics for GenC Pro/Next web development clusters.',
-        answerHtml:
-          '<p>Many candidates mistakenly treat CORS as server-side API authentication when it is strictly a browser-enforced cross-origin isolation policy.</p><ul><li><strong><code>PUT</code> vs <code>PATCH</code>:</strong> <code>PUT /users/42</code> replaces the entire target resource representation idempotently (omitted optional fields reset to null/defaults). <code>PATCH /users/42</code> applies a partial delta (e.g., updating only <code>phone</code>); note that relative patches like <code>{"op": "increment"}</code> are not naturally idempotent unless keyed.</li><li><strong>CORS Preflight (<code>OPTIONS</code>):</strong> Simple GET/POST without custom headers skip preflight, whereas adding <code>Authorization: Bearer ...</code> or <code>Content-Type: application/json</code> triggers an automatic browser <code>OPTIONS</code> preflight checking <code>Access-Control-Allow-Origin</code> and <code>Access-Control-Allow-Headers</code>.</li><li><strong>Security Reality:</strong> Non-browser clients (<code>curl</code>, scripts, Postman) completely ignore CORS headers! Server-side JWT verification, RBAC authorization, and rate limiting remain mandatory on every endpoint.</li></ul>',
-        followUp:
-          'Why is setting <code>Access-Control-Allow-Origin: *</code> alongside <code>Access-Control-Allow-Credentials: true</code> rejected by browsers per the Fetch specification?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium",
+        "title": "Single-Pass Character Frequency Compression & Edge-Case 24h-to-12h Time Parser",
+        "prompt": "Implement two Cognizant cluster string problems cleanly: (1) Run-length / frequency-ordered character compression in O(N) time using fixed-size counts, and (2) Parsing a 24-hour \"HH:MM:SS\" string into 12-hour \"hh:MM:SS AM/PM\" handling midnight \"00:xx\", noon \"12:xx\", and malformed input validation.",
+        "whyAsked": "Directly targets Cognizant coding rounds where boundary hours (00 and 12) trip rushed candidates.",
+        "answerHtml": "<p>String parsing problems reward explicit boundary test cases before touching code.</p><ul><li><strong>24h-to-12h Edge Cases:</strong><ul><li><code>00:15:00</code> -&gt; <code>12:15:00 AM</code> (hour <code>0</code> maps to <code>12</code>, suffix <code>AM</code>).</li><li><code>12:00:00</code> -&gt; <code>12:00:00 PM</code> (hour <code>12</code> stays <code>12</code>, suffix <code>PM</code>).</li><li><code>13..23</code> -&gt; <code>hh = hour - 12</code>, suffix <code>PM</code>.</li><li>Validate length, colons, numeric digits, <code>0 &lt;= hh &lt;= 23</code>, and <code>0 &lt;= mm, ss &lt;= 59</code>; zero-pad output hours (<code>%02d</code>).</li></ul></li><li><strong>O(N) Compression:</strong> For contiguous runs (<code>aaabbc -&gt; a3b2c1</code>) use a single <code>StringBuilder</code> run-counter; for global frequency summary in first-seen order use a <code>int[256]</code> count array + single scan marking emitted characters <code>-1</code> (<code>O(N)</code> time, <code>O(1)</code> space).</li></ul>",
+        "followUp": "How do you keep run-length encoding lossless if the input string itself is allowed to contain numeric digits?"
       },
       {
-        topic: 'Operational Readiness & Client SLA Judgment',
-        difficulty: 'Medium',
-        title: 'Handling Production SLA Escalations, On-Call Shifts, and Multi-Location Delivery Ownership',
-        prompt:
-          'Cognizant GenC/Pro delivery teams operate 24x7 global client SLAs across shifts and cities. How do you manage a high-priority P1 incident handoff at the end of a shift without losing debugging context, and how do you structure cross-functional collaboration when assigned to an unfamiliar legacy Java codebase?',
-        whyAsked:
-          'Cognizant HR/Tech panels consistently verify shift/relocation readiness and structured ownership on enterprise maintenance/dev engagements.',
-        answerHtml:
-          '<p>Enterprise managed services and application modernization value disciplined handoffs, rapid codebase ramp-up, and transparent SLA communication.</p><ul><li><strong>Structured P1 Shift Handoff:</strong> Never hand off verbally alone; log a crisp timeline summarizing (1) current customer impact &amp; SLA timer remaining, (2) verified hypotheses ruled out vs active leads, (3) exact log queries/metrics dashboards, and (4) rollback threshold already pre-approved with the incident commander.</li><li><strong>Ramping Up on Legacy Codebases:</strong> Map critical entry points first (controller -&gt; service -&gt; DAO/SQL queries), attach characterization/integration tests around fragile modules before refactoring, and verify log correlation IDs in staging before touching production fixes.</li><li><strong>Mobility &amp; Shift Commitment:</strong> Frame willingness across Chennai/Hyderabad/Pune/Bengaluru/Kolkata and rotational shifts constructively around client timezone alignment and rapid production learning.</li></ul>',
-        followUp:
-          'How do you prioritize between writing clean refactoring improvements versus shipping a targeted hotfix when an active SLA breach clock is ticking?'
+        "topic": "Algorithmic Approach & Data Structures",
+        "difficulty": "Medium-Hard",
+        "title": "Merge Sort vs QuickSort Stability/Worst-Case Tradeoffs and O(1)-Space Array Chunking",
+        "prompt": "Compare Merge Sort and QuickSort on worst-case time complexity, auxiliary space, stability, and CPU cache behavior. Then split an array of size N into chunks of size M (handling trailing partial chunks) using zero-copy index views or O(1)-auxiliary partitioning.",
+        "whyAsked": "Combines Cognizant sorting fundamentals with clean array-chunking boundary arithmetic.",
+        "answerHtml": "<p>Real standard libraries hybridize sorting algorithms (TimSort / IntroSort) to defeat pathological inputs.</p><ul><li><strong>Merge Sort vs QuickSort:</strong><ul><li><strong>Merge Sort:</strong> Guaranteed <code>O(N log N)</code> worst-case, <strong>stable</strong>, ideal for linked lists and external disk sorting; costs <code>O(N)</code> extra array space.</li><li><strong>QuickSort:</strong> <code>O(N log N)</code> average, <code>O(log N)</code> stack space, superior cache locality—yet naive pivot selection degrades to <code>O(N^2)</code> on sorted arrays! Mitigated via randomized/median-of-3 pivots or <strong>IntroSort</strong> (falling back to HeapSort if depth exceeds <code>2 log N</code>).</li></ul></li><li><strong>Array Chunking Boundaries:</strong> Compute <code>numChunks = (N + M - 1) / M</code> (integer ceiling avoiding floats); chunk <code>k</code> spans <code>[k * M, min((k + 1) * M, N))</code> using zero-copy slices (<code>Arrays.copyOfRange</code> only if isolation is required).</li></ul>",
+        "followUp": "Why does TimSort (used in Java Arrays.sort(Object[]) and Python sorted()) outperform pure Merge Sort on real-world partially sorted datasets?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus GenC Pro / Next (Java Full-Stack Cluster)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Three-gate process: Communication Assessment -> Aptitude & Gamified Puzzles -> Technical Cluster Assessment (2 Java coding + 2 multi-table SQL queries + Spring/Java MCQs), followed by a 40-minute technical interview probing HashMap internals, Java 8 Streams, and Spring DI.',
-        rounds: [
+        "trackLabel": "On-Campus GenC Pro / Next (Java Full-Stack Cluster)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Three-gate process: Communication Assessment -> Aptitude & Gamified Puzzles -> Technical Cluster Assessment (2 Java coding + 2 multi-table SQL queries + Spring/Java MCQs), followed by a 40-minute technical interview probing HashMap internals, Java 8 Streams, and Spring DI.",
+        "rounds": [
           {
-            name: 'R1 & R2 — Communication + Aptitude & Gamified Puzzles',
-            duration: '30 mins + 80 mins',
-            summary:
-              'Cleared speech fluency test, quant/LR, and spatial switch-challenge/grid puzzles.',
-            actualQuestions: [
-              'Retell short workplace audio prompts clearly without filler words.'
+            "name": "R1 & R2 — Communication + Aptitude & Gamified Puzzles",
+            "duration": "30 mins + 80 mins",
+            "summary": "Cleared speech fluency test, quant/LR, and spatial switch-challenge/grid puzzles.",
+            "actualQuestions": [
+              "Retell short workplace audio prompts clearly without filler words."
             ]
           },
           {
-            name: 'R3 — Java Cluster Technical Assessment',
-            duration: '105 mins',
-            summary:
-              'Solved both coding tasks (24h-to-12h time parser + array chunk splitting), both multi-table SQL queries, and Java/Spring MCQs.',
-            actualQuestions: [
-              'Convert 24-hour timestamps to 12-hour format handling 00:00 and 12:00 boundaries.',
-              'SQL: Departments whose average score of students in >= 2 courses exceeds 75.'
+            "name": "R3 — Java Cluster Technical Assessment",
+            "duration": "105 mins",
+            "summary": "Solved both coding tasks (24h-to-12h time parser + array chunk splitting), both multi-table SQL queries, and Java/Spring MCQs.",
+            "actualQuestions": [
+              "Convert 24-hour timestamps to 12-hour format handling 00:00 and 12:00 boundaries.",
+              "SQL: Departments whose average score of students in >= 2 courses exceeds 75."
             ]
           },
           {
-            name: 'R4 — Technical + HR Interview',
-            duration: '40 mins',
-            summary:
-              'Deep dive into HashMap Java 8 treeification, mutable key bugs, Java 8 Streams flatMap/groupingBy, Constructor DI, and relocation flexibility.',
-            actualQuestions: [
-              'What happens inside HashMap when 9 keys collide in the same bucket?',
-              'Why is Constructor Injection preferred over @Autowired field injection in Spring Boot?',
-              'Predict output of try { return 1; } finally { return 2; }.'
+            "name": "R4 — Technical + HR Interview",
+            "duration": "40 mins",
+            "summary": "Deep dive into HashMap Java 8 treeification, mutable key bugs, Java 8 Streams flatMap/groupingBy, Constructor DI, and relocation flexibility.",
+            "actualQuestions": [
+              "What happens inside HashMap when 9 keys collide in the same bucket?",
+              "Why is Constructor Injection preferred over @Autowired field injection in Spring Boot?",
+              "Predict output of try { return 1; } finally { return 2; }."
             ]
           }
         ],
-        takeaways: [
-          'Pick your Cognizant Technical Cluster (Java, Python, C#/Cloud) thoughtfully—all Round 3 & 4 questions align strictly to that cluster.',
-          'Master HashMap internals (treeification threshold 8/64, equals/hashCode contract) and Java 8 Streams Collectors.',
-          'Test midnight (00:00) and noon (12:00) edge cases religiously on string/time parsing tasks.'
+        "takeaways": [
+          "Pick your Cognizant Technical Cluster (Java, Python, C#/Cloud) thoughtfully—all Round 3 & 4 questions align strictly to that cluster.",
+          "Master HashMap internals (treeification threshold 8/64, equals/hashCode contract) and Java 8 Streams Collectors.",
+          "Test midnight (00:00) and noon (12:00) edge cases religiously on string/time parsing tasks."
         ]
       },
       {
-        trackLabel: 'Off-Campus GenC Elevate / Next Developer Drive',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Medium',
-        verdict: 'Offer Extended',
-        overview:
-          'Virtual campus/off-campus drive centered on Core Java concurrency, SQL transaction deadlocks, and REST API hygiene (PUT vs PATCH, CORS vs server-side AuthZ).',
-        rounds: [
+        "trackLabel": "Off-Campus GenC Elevate / Next Developer Drive",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Medium",
+        "verdict": "Offer Extended",
+        "overview": "Virtual campus/off-campus drive centered on Core Java concurrency, SQL transaction deadlocks, and REST API hygiene (PUT vs PATCH, CORS vs server-side AuthZ).",
+        "rounds": [
           {
-            name: 'R1 & R2 — Communication + Aptitude',
-            duration: '90 mins',
-            summary:
-              'Cleared speech assessment, logical puzzles, and quantitative reasoning.',
-            actualQuestions: [
-              'Complete spatial sequence & grid rotation puzzles under tight timers.'
+            "name": "R1 & R2 — Communication + Aptitude",
+            "duration": "90 mins",
+            "summary": "Cleared speech assessment, logical puzzles, and quantitative reasoning.",
+            "actualQuestions": [
+              "Complete spatial sequence & grid rotation puzzles under tight timers."
             ]
           },
           {
-            name: 'R3 — Cluster Assessment',
-            duration: '100 mins',
-            summary:
-              'Solved lexicographic character frequency encoding + SQL join aggregation.',
-            actualQuestions: [
-              'Produce sorted character frequency string in O(N) time.'
+            "name": "R3 — Cluster Assessment",
+            "duration": "100 mins",
+            "summary": "Solved lexicographic character frequency encoding + SQL join aggregation.",
+            "actualQuestions": [
+              "Produce sorted character frequency string in O(N) time."
             ]
           },
           {
-            name: 'R4 — Technical & Operational Interview',
-            duration: '35 mins',
-            summary:
-              'Discussed volatile visibility vs synchronized atomicity, canonical row locking for SQL transfer deadlocks, and shift readiness.',
-            actualQuestions: [
-              'Why does while (!stopRequested) hang without volatile?',
-              'How do you eliminate A->B / B->A transfer deadlocks in SQL?',
-              'Does CORS protect a REST API from curl requests?'
+            "name": "R4 — Technical & Operational Interview",
+            "duration": "35 mins",
+            "summary": "Discussed volatile visibility vs synchronized atomicity, canonical row locking for SQL transfer deadlocks, and shift readiness.",
+            "actualQuestions": [
+              "Why does while (!stopRequested) hang without volatile?",
+              "How do you eliminate A->B / B->A transfer deadlocks in SQL?",
+              "Does CORS protect a REST API from curl requests?"
             ]
           }
         ],
-        takeaways: [
-          'Distinguish visibility (volatile) from mutual-exclusion atomicity (synchronized/AtomicInteger) clearly.',
-          'Always write multi-table SQL queries with explicit JOIN ... ON and HAVING clauses cleanly.',
-          'Be transparent and positive about multi-city relocation and rotational project shifts.'
+        "takeaways": [
+          "Distinguish visibility (volatile) from mutual-exclusion atomicity (synchronized/AtomicInteger) clearly.",
+          "Always write multi-table SQL queries with explicit JOIN ... ON and HAVING clauses cleanly.",
+          "Be transparent and positive about multi-city relocation and rotational project shifts."
         ]
       },
       {
-        trackLabel: 'On-Campus GenC Next Drive (Post-Mortem — Downgraded / Reject in Tech Round)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared R1–R3 online tests, but missed key Java internals and SQL edge cases in the technical interview—failing to explain HashMap collisions, @Transactional self-invocation, and CORS security.',
-        rounds: [
+        "trackLabel": "On-Campus GenC Next Drive (Post-Mortem — Downgraded / Reject in Tech Round)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared R1–R3 online tests, but missed key Java internals and SQL edge cases in the technical interview—failing to explain HashMap collisions, @Transactional self-invocation, and CORS security.",
+        "rounds": [
           {
-            name: 'R1 & R2 — Communication + Gamified Aptitude',
-            duration: '110 mins',
-            summary:
-              'Cleared communication test and spatial gamified puzzles cleanly.',
-            actualQuestions: [
-              'Read-aloud and situational audio response checks.'
+            "name": "R1 & R2 — Communication + Gamified Aptitude",
+            "duration": "110 mins",
+            "summary": "Cleared communication test and spatial gamified puzzles cleanly.",
+            "actualQuestions": [
+              "Read-aloud and situational audio response checks."
             ]
           },
           {
-            name: 'R3 — Technical Cluster Assessment',
-            duration: '105 mins',
-            summary:
-              'Solved 1.5/2 coding tasks and passed SQL multi-table query cutoffs.',
-            actualQuestions: [
-              'Array chunking into fixed-size batches.'
+            "name": "R3 — Technical Cluster Assessment",
+            "duration": "105 mins",
+            "summary": "Solved 1.5/2 coding tasks and passed SQL multi-table query cutoffs.",
+            "actualQuestions": [
+              "Array chunking into fixed-size batches."
             ]
           },
           {
-            name: 'R4 — Technical Interview (Java/SQL Gap)',
-            duration: '35 mins',
-            summary:
-              'Claimed HashMap throws an error on hash collisions, used parallelStream().forEach(list::add) in a live coding example, and could not explain DELETE vs TRUNCATE transaction rollback.',
-            actualQuestions: [
-              'Explain HashMap collision resolution in Java 8.',
-              'Why is mutating an external ArrayList inside parallelStream().forEach unsafe?',
-              'Compare DELETE, TRUNCATE, and DROP.'
+            "name": "R4 — Technical Interview (Java/SQL Gap)",
+            "duration": "35 mins",
+            "summary": "Claimed HashMap throws an error on hash collisions, used parallelStream().forEach(list::add) in a live coding example, and could not explain DELETE vs TRUNCATE transaction rollback.",
+            "actualQuestions": [
+              "Explain HashMap collision resolution in Java 8.",
+              "Why is mutating an external ArrayList inside parallelStream().forEach unsafe?",
+              "Compare DELETE, TRUNCATE, and DROP."
             ]
           }
         ],
-        takeaways: [
-          'If you choose the Java Cluster for GenC Pro/Next, learn Collection internals (HashMap, ConcurrentHashMap, ArrayList resizing) thoroughly.',
-          'Never use shared mutable state inside Java 8 parallel streams—use Collectors.',
-          'Double-check SQL constraint behavior (CHECK with NULLs, DELETE vs TRUNCATE, LIKE leading wildcards).'
+        "takeaways": [
+          "If you choose the Java Cluster for GenC Pro/Next, learn Collection internals (HashMap, ConcurrentHashMap, ArrayList resizing) thoroughly.",
+          "Never use shared mutable state inside Java 8 parallel streams—use Collectors.",
+          "Double-check SQL constraint behavior (CHECK with NULLs, DELETE vs TRUNCATE, LIKE leading wildcards)."
         ]
       }
     ]

@@ -27,8 +27,8 @@ export function buildInterviewQaHtml(companyName, qaList) {
   const summaryBanner = [
     `<div class="rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-5 mb-6">`,
     `<h2>${safeName} — Curated Interview Questions &amp; Model Answers</h2>`,
-    `<p><strong>Difficulty Profile:</strong> ${qaList.length} scenario-framed technical &amp; engineering probes (${mediumCount} Medium · ${medHardCount} Medium-Hard · ${hardCount} Hard) modeled on recent ${safeName} hiring loops across DSA, core runtime/database internals, design tradeoffs, and behavioral judgment.</p>`,
-    `<p><em>Prep Guide:</em> Read the prompt and edge constraints first, outline your brute-to-optimal reasoning out loud before checking the Model Answer, then pressure-test your solution against the Senior Interviewer Follow-up Probe.</p>`,
+    `<p><strong>Difficulty Profile:</strong> ${qaList.length} company-calibrated engineering probes (${mediumCount} Medium · ${medHardCount} Medium-Hard · ${hardCount} Hard) tailored to ${safeName}'s actual interview loops across HLD/LLD system design, networking &amp; protocol internals, deep runtime/database subject mastery, and hard algorithmic approach breakdowns.</p>`,
+    `<p><em>Prep Guide:</em> Read the scenario constraints and framing first, articulate your architecture tradeoffs or step-by-step mathematical/algorithmic invariant before opening the Model Answer, then pressure-test your thinking against the Senior Interviewer Follow-up Probe.</p>`,
     `</div>`,
   ].join('');
 
@@ -116,12 +116,23 @@ export function buildInterviewExperiencesHtml(companyName, expList) {
   return [header, ...reports].join('\n\n');
 }
 
+const PRODUCT_FAANG_SAAS = new Set([
+  'google', 'amazon', 'microsoft', 'adobe', 'atlassian', 'oracle', 'salesforce', 'servicenow',
+  'sap-labs', 'freshworks', 'flipkart', 'uber', 'phonepe', 'razorpay', 'swiggy', 'walmart', 'zoho',
+]);
+const FINANCE_QUANT = new Set(['goldman-sachs', 'jpmorgan-chase', 'morgan-stanley', 'de-shaw', 'paypal']);
+const SERVICE_CONSULTING = new Set([
+  'tcs', 'infosys', 'wipro', 'hcltech', 'capgemini', 'tech-mahindra', 'ltimindtree', 'hexaware',
+  'mphasis', 'cognizant', 'accenture', 'deloitte', 'ey', 'kpmg', 'pwc', 'ibm',
+  'epam-systems', 'publicis-sapient', 'persistent-systems', 'virtusa',
+]);
+
 export function validateCompanyPack(slug, companyName, pack) {
   const errors = [];
   if (!pack || !Array.isArray(pack.qa) || !Array.isArray(pack.experiences)) {
     return [`${slug}: missing qa or experiences array`];
   }
-  if (pack.qa.length < 10) errors.push(`${slug}: expected >= 10 qa, got ${pack.qa.length}`);
+  if (pack.qa.length < 12) errors.push(`${slug}: expected >= 12 qa, got ${pack.qa.length}`);
   if (pack.experiences.length < 3) errors.push(`${slug}: expected >= 3 experiences, got ${pack.experiences.length}`);
 
   const seenTitles = new Set();
@@ -129,6 +140,7 @@ export function validateCompanyPack(slug, companyName, pack) {
     if (!VALID_DIFFICULTIES.has(q.difficulty)) {
       errors.push(`${slug} qa[${i}]: invalid difficulty "${q.difficulty}"`);
     }
+    if (!q.topic || q.topic.length < 4) errors.push(`${slug} qa[${i}]: topic missing`);
     if (!q.title || q.title.length < 10) errors.push(`${slug} qa[${i}]: title too short`);
     if (/^(?:Q\d+|Question\s*\d+)/i.test(q.title || '')) {
       errors.push(`${slug} qa[${i}]: title must not start with Q/Question prefix: "${q.title}"`);
@@ -136,10 +148,55 @@ export function validateCompanyPack(slug, companyName, pack) {
     const normTitle = (q.title || '').toLowerCase().trim();
     if (seenTitles.has(normTitle)) errors.push(`${slug} qa[${i}]: duplicate title "${q.title}"`);
     seenTitles.add(normTitle);
-    if (!q.prompt || q.prompt.length < 40) errors.push(`${slug} qa[${i}]: prompt too shallow`);
-    if (!q.whyAsked || q.whyAsked.length < 20) errors.push(`${slug} qa[${i}]: whyAsked missing/short`);
-    if (!q.answerHtml || q.answerHtml.length < 120) errors.push(`${slug} qa[${i}]: answerHtml too shallow`);
-    if (!q.followUp || q.followUp.length < 20) errors.push(`${slug} qa[${i}]: followUp missing/short`);
+    if (!q.prompt || q.prompt.length < 60) errors.push(`${slug} qa[${i}]: prompt too shallow`);
+    if (!q.whyAsked || q.whyAsked.length < 25) errors.push(`${slug} qa[${i}]: whyAsked missing/short`);
+    if (!q.answerHtml || q.answerHtml.length < 180) errors.push(`${slug} qa[${i}]: answerHtml too shallow`);
+    if (!q.followUp || q.followUp.length < 25) errors.push(`${slug} qa[${i}]: followUp missing/short`);
+  }
+
+  // Archetype topic-mix verification
+  const sysNetCount = pack.qa.filter((q) =>
+    /system|hld|lld|design|network|distributed|concurren|ledger|latency|protocol|architecture|machine coding|infra/i.test(q.topic || '')
+  ).length;
+  const codingApproachCount = pack.qa.filter((q) =>
+    /dsa|algorithm|approach|problem solving|\bcoding\b/i.test(q.topic || '') &&
+    !/machine coding/i.test(q.topic || '')
+  ).length;
+  const hardCount = pack.qa.filter((q) => q.difficulty === 'Hard').length;
+
+  if (PRODUCT_FAANG_SAAS.has(slug)) {
+    if (sysNetCount < 5) {
+      errors.push(`${slug}: Product/FAANG/SaaS pack requires >= 5 System Design / HLD / LLD / Networking items (got ${sysNetCount})`);
+    }
+    if (codingApproachCount > 4) {
+      errors.push(`${slug}: Product/FAANG/SaaS pack has too many coding/algo items (${codingApproachCount} > 4) — prioritize System Design, Networking & Hard Algo Approach`);
+    }
+    if (hardCount < 2) {
+      errors.push(`${slug}: Product/FAANG/SaaS pack requires >= 2 Hard items (got ${hardCount})`);
+    }
+  } else if (FINANCE_QUANT.has(slug)) {
+    if (sysNetCount < 4) {
+      errors.push(`${slug}: Finance/Quant pack requires >= 4 Low-Latency/Ledger/System/Network items (got ${sysNetCount})`);
+    }
+    if (codingApproachCount > 4) {
+      errors.push(`${slug}: Finance/Quant pack has too many coding items (${codingApproachCount} > 4)`);
+    }
+    if (hardCount < 2) {
+      errors.push(`${slug}: Finance/Quant pack requires >= 2 Hard items (got ${hardCount})`);
+    }
+  } else if (SERVICE_CONSULTING.has(slug)) {
+    if (codingApproachCount > 4) {
+      errors.push(`${slug}: Service/Consulting pack has too many coding items (${codingApproachCount} > 4) — prioritize deep subject internals (OOP/JVM/SQL/OS/CN/Web/Security)`);
+    }
+    if (pack.qa.length - codingApproachCount < 8) {
+      errors.push(`${slug}: Service/Consulting pack requires >= 8 deep Core CS / DB / Networking / Design / Judgment items`);
+    }
+  } else if (slug === 'cisco') {
+    const netCount = pack.qa.filter((q) => /network|routing|tcp|bgp|packet|tls|dns|subnet/i.test(`${q.topic} ${q.title}`)).length;
+    if (netCount < 4) errors.push(`${slug}: Cisco requires >= 4 networking protocol items (got ${netCount})`);
+  } else if (slug === 'mu-sigma') {
+    const analyticCount = pack.qa.filter((q) => /guesstimate|case|probability|bayes|experiment|decision|sql|analytic/i.test(`${q.topic} ${q.title}`)).length;
+    if (analyticCount < 6) errors.push(`${slug}: Mu Sigma requires >= 6 Decision Science / Case / Guesstimate / Probability items (got ${analyticCount})`);
   }
 
   for (const [i, e] of pack.experiences.entries()) {

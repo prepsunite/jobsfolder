@@ -1,4073 +1,2465 @@
 export const BATCH_3_INTERVIEWS = {
-  'goldman-sachs': {
-    qa: [
+  "goldman-sachs": {
+    "qa": [
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Maximum Sum and Average K×K Submatrix in a Dynamic 2D Grid',
-        prompt:
-          'Given an N×M integer matrix (1 <= N, M <= 1000, values may be negative) and an integer K (1 <= K <= min(N, M)), find the maximum sum across all contiguous K×K submatrices. Follow up in the CoderPad room: how does your solution adapt if the matrix receives point updates interleaved with K×K queries, and what if K is not fixed per query?',
-        whyAsked:
-          'Goldman Sachs CoderPad rounds frequently test whether candidates can cleanly index 2D prefix sums without off-by-one errors and reason about space/update tradeoffs for risk-matrix or order-book grid aggregations.',
-        answerHtml: `<p>For static queries, compute a 1-indexed 2D prefix sum table <code>pref[N+1][M+1]</code> in <strong>O(N·M)</strong> time, then evaluate every valid bottom-right corner <code>(r, c)</code> with <code>r &gt;= K, c &gt;= K</code> in <strong>O(1)</strong> per submatrix.</p>
-<ul>
-  <li><strong>Prefix Recurrence:</strong> <code>pref[i][j] = grid[i-1][j-1] + pref[i-1][j] + pref[i][j-1] - pref[i-1][j-1]</code>.</li>
-  <li><strong>Submatrix Query:</strong> <code>sum(r, c, K) = pref[r][c] - pref[r-K][c] - pref[r][c-K] + pref[r-K][c-K]</code>.</li>
-  <li><strong>Overflow Guard:</strong> Accumulate in 64-bit integers (<code>long</code>/<code>int64_t</code>) since <code>1000 × 1000 × 10^9</code> exceeds 32-bit signed range.</li>
-</ul>
-<pre><code>long long maxKxKSubmatrix(const vector&lt;vector&lt;int&gt;&gt;&amp; g, int K) {
-  int n = g.size(), m = g[0].size();
-  vector&lt;vector&lt;long long&gt;&gt; pref(n + 1, vector&lt;long long&gt;(m + 1, 0));
-  long long best = LLONG_MIN;
-  for (int i = 1; i &lt;= n; ++i) {
-    for (int j = 1; j &lt;= m; ++j) {
-      pref[i][j] = g[i-1][j-1] + pref[i-1][j] + pref[i][j-1] - pref[i-1][j-1];
-      if (i &gt;= K &amp;&amp; j &gt;= K) {
-        long long cur = pref[i][j] - pref[i-K][j] - pref[i][j-K] + pref[i-K][j-K];
-        best = max(best, cur);
-      }
-    }
-  }
-  return best;
-}</code></pre>
-<p><strong>Tradeoff for Dynamic Updates:</strong> A 2D Fenwick Tree (Binary Indexed Tree) supports arbitrary point updates and variable-K rectangle sum queries in <strong>O(log N · log M)</strong> time while keeping <strong>O(N·M)</strong> space.</p>`,
-        followUp:
-          'How would you return all K×K submatrices tied for the maximum average using exact integer arithmetic without floating-point rounding drift, and how would you compress space to O(M) if K is fixed and the grid streams row by row?'
+        "topic": "Low-Latency System Design",
+        "difficulty": "Hard",
+        "title": "Lock-Free LMAX Disruptor Ring Buffer for Pre-Trade Risk & Order Matching",
+        "prompt": "Design an ultra-low-latency single-process pipeline where incoming market-data and order events pass sequentially through Journaling, Pre-Trade Risk Checks, and the Matching Engine at 500k+ messages/sec with sub-10 microsecond P99.9 latency. Why does ArrayBlockingQueue fail here, and how does an LMAX Disruptor-style ring buffer solve it?",
+        "whyAsked": "Goldman Sachs electronic trading teams reject lock-based Java queues because lock contention, kernel futex wakeups, and GC allocation jitter destroy tail latency.",
+        "answerHtml": "<p><code>ArrayBlockingQueue</code> relies on a single <code>ReentrantLock</code> with <code>Condition</code> signaling: producers and consumers contend on the same lock and cache lines, triggering OS context switches under bursty loads and GC pressure from wrapper objects.</p>\n<ul>\n  <li><strong>Pre-Allocated Power-of-2 Ring Buffer:</strong> Allocate all mutable <code>OrderEvent</code> slots upfront at startup (e.g., <code>2^16</code> entries) so zero heap objects are allocated on the hot path. Index via bitwise mask <code>seq &amp; (size - 1)</code> instead of modulo.</li>\n  <li><strong>Single-Writer Principle &amp; Sequence Barriers:</strong> Each consumer tracks an atomic <code>Sequence</code> cursor. A downstream stage (Matching Engine) waits on a <code>SequenceBarrier</code> holding the cursors of upstream stages (Journaler, Risk Check), eliminating locks between stages.</li>\n  <li><strong>Cache-Line Padding:</strong> Pad every <code>Sequence</code> cursor with 56 unused bytes on either side (64-byte L1 cache line) so producer and consumer core updates never trigger MESI false-sharing invalidations.</li>\n  <li><strong>Wait Strategies:</strong> Use <code>BusySpinWaitStrategy</code> on isolated CPU cores (<code>isolcpus</code>) for minimum latency, or <code>YieldingWaitStrategy</code> when cores are shared.</li>\n</ul>\n<pre><code>struct alignas(64) PaddedSequence {\n  std::atomic&lt;int64_t&gt; value{-1};\n  char pad[64 - sizeof(std::atomic&lt;int64_t&gt;)];\n};\n\n// Producer publishes after writing slot[seq &amp; mask]\nint64_t next = cursor.value.load(std::memory_order_relaxed) + 1;\nwhile (next - minConsumerSeq &gt;= RING_SIZE) { _mm_pause(); }\nring[next &amp; MASK] = incomingOrder;\ncursor.value.store(next, std::memory_order_release);</code></pre>",
+        "followUp": "What happens if the Journaler stalls on an fsync spike while Pre-Trade Risk keeps running, and how do you support multi-producer gateways without losing lock-free ordering?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Lexicographically Smallest Number From an I/D Pattern Without Leading Zeros',
-        prompt:
-          'Given a pattern string S of length L (1 <= L <= 8) consisting only of characters "I" (strictly increasing) and "D" (strictly decreasing), construct the smallest valid number using digits 1 through L+1 at most once. How do you generalize if L can be up to 10^5 and digits may repeat from 0–9 with no leading zero?',
-        whyAsked:
-          'Tests greedy stack invariants and whether the candidate traps themselves in O((L+1)!) backtracking instead of recognizing contiguous D-run reversal.',
-        answerHtml: `<p>When digits <code>1..L+1</code> are distinct, greedily assign the smallest unused digits sequentially, but buffer descending runs on a stack so each <code>D</code> block reverses cleanly on the next <code>I</code> or end-of-string.</p>
-<ul>
-  <li><strong>Algorithm:</strong> Push <code>i + 1</code> (from <code>0</code> to <code>L</code>) onto a stack. Whenever <code>i == L</code> or <code>S[i] == 'I'</code>, pop all elements from the stack into the output buffer.</li>
-  <li><strong>Complexity:</strong> Each digit is pushed once and popped once, giving <strong>O(L)</strong> time and <strong>O(L)</strong> auxiliary stack space (or <strong>O(1)</strong> auxiliary space by reversing sub-ranges in-place).</li>
-</ul>
-<pre><code>string smallestNumberFromPattern(const string&amp; pattern) {
-  string res;
-  vector&lt;int&gt; st;
-  int n = pattern.size();
-  for (int i = 0; i &lt;= n; ++i) {
-    st.push_back(i + 1);
-    if (i == n || pattern[i] == 'I') {
-      while (!st.empty()) {
-        res += to_string(st.back());
-        st.pop_back();
-      }
-    }
-  }
-  return res;
-}</code></pre>
-<p><strong>Follow-up Generalization (Repeats Allowed, 0–9):</strong> Use a DAG topological/greedy pass or DP tracking min/max feasible digit at each position: compute the longest consecutive <code>D</code> run starting at index <code>i</code> to know the minimum legal starting digit, while ensuring index <code>0</code> never takes <code>0</code> when <code>L &gt; 0</code>.</p>`,
-        followUp:
-          'Prove why reversing only contiguous D-runs guarantees global lexicographical minimality rather than needing lookahead across future I blocks.'
+        "topic": "Low-Latency System Design",
+        "difficulty": "Medium-Hard",
+        "title": "Price-Time Priority Limit Order Book With O(1) Cancel & Market-Order Sweep",
+        "prompt": "Design an in-memory Limit Order Book (LOB) for a single equity symbol supporting Add(orderId, side, priceTick, qty), Cancel(orderId), Modify(orderId, newQty), and MatchMarketOrder(side, qty). Guarantee O(1) Cancel and deterministic FIFO priority at each price level.",
+        "whyAsked": "Tests whether you can combine intrusive data structures with cache-friendly price indexing rather than naively scanning sorted arrays or allocating tree nodes per cancel.",
+        "answerHtml": "<p>An institutional matching engine separates <strong>price-level discovery</strong> from <strong>FIFO order queuing</strong> while keeping object lifetimes pool-managed.</p>\n<ul>\n  <li><strong>Per-Price-Level FIFO Queue:</strong> Represent each active price level as an intrusive doubly-linked list (<code>head</code>, <code>tail</code>, <code>totalVolume</code>). New limit orders append to <code>tail</code> in <strong>O(1)</strong>; matching consumes from <code>head</code> in <strong>O(1)</strong>.</li>\n  <li><strong>O(1) Order Cancel &amp; Downward Modify:</strong> Store <code>OrderNode*</code> in a pre-sized flat hash map keyed by <code>orderId</code>. Unlinking a node from its intrusive doubly-linked list takes <strong>O(1)</strong> pointer swaps without scanning the level. Decreasing quantity preserves FIFO priority; increasing quantity cancels and re-inserts at <code>tail</code> per exchange rules.</li>\n  <li><strong>Price-Ladder Indexing:</strong> Use a balanced BST (<code>std::map</code> / red-black tree) for sparse ticks giving <strong>O(log P)</strong> best-bid/ask insertion and <strong>O(1)</strong> cached best-level pointer, or a flat array + bitmask hierarchy over quantized integer ticks (e.g., cents) for <strong>O(1)</strong> / <code>__builtin_ctzll</code> best-price lookup.</li>\n</ul>\n<pre><code>void cancelOrder(uint64_t orderId) {\n  OrderNode* node = orderMap.find(orderId);\n  if (!node) return;\n  PriceLevel* lvl = node-&gt;level;\n  lvl-&gt;totalQty -= node-&gt;qty;\n  unlinkNode(lvl, node); // O(1) doubly-linked unlink\n  if (lvl-&gt;head == nullptr) removePriceLevel(lvl);\n  orderMap.erase(orderId);\n  nodePool.release(node);\n}</code></pre>",
+        "followUp": "How do you represent Iceberg (reserve) orders and Stop-Limit triggers without violating O(1) cancel or causing re-entrant matching recursion overflow?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'Counting Valid Strings Accepted by a Deterministic Finite Automaton',
-        prompt:
-          'You are given a DFA with Q states (Q <= 200), an alphabet of size Sigma (Sigma <= 26), a transition table delta[q][c], a start state q0, and a set of accepting states F. Compute the number of distinct strings of exact length N (1 <= N <= 10^9) accepted by the DFA, modulo 10^9 + 7.',
-        whyAsked:
-          'Classic Goldman Sachs Quant/Strats OA and Superday problem combining automata theory, state-space DP, and fast matrix exponentiation when N is huge.',
-        answerHtml: `<p>First recognize the state-transition DP: let <code>dp[len][q]</code> be the number of strings of length <code>len</code> ending at state <code>q</code>. For small <code>N</code>, <code>dp[len+1][delta[q][c]] += dp[len][q]</code> runs in <strong>O(N · Q · Sigma)</strong>.</p>
-<ul>
-  <li><strong>Scaling to N = 10^9:</strong> Build a <code>Q × Q</code> adjacency matrix <code>T</code> where <code>T[u][v]</code> counts characters <code>c</code> such that <code>delta[u][c] == v</code>.</li>
-  <li><strong>Matrix Exponentiation:</strong> The number of paths of length <code>N</code> from <code>q0</code> to <code>f</code> is entry <code>(T^N)[q0][f]</code>. Compute <code>T^N</code> via binary exponentiation in <strong>O(Q^3 log N)</strong> time and <strong>O(Q^2)</strong> space.</li>
-  <li><strong>Answer Extraction:</strong> Sum <code>(T^N)[q0][f] mod (10^9 + 7)</code> for all accepting states <code>f in F</code>.</li>
-</ul>
-<p><strong>Key Gotchas:</strong> Pre-reducing <code>T[u][v]</code> avoids multiplying by <code>Sigma</code> inside the exponentiation loop, and if <code>Q</code> is sparse, switching to sparse matrix-vector multiplication only works for small <code>N</code>, whereas squaring handles <code>N = 10^9</code>.</p>`,
-        followUp:
-          'What if the automaton given is an NFA with epsilon transitions instead of a DFA, and Q_NFA <= 15? How do you avoid double-counting identical strings?'
+        "topic": "Concurrency & Ledger Architecture",
+        "difficulty": "Hard",
+        "title": "Double-Entry Settlement Ledger With Idempotent Outbox & Balance Invariants",
+        "prompt": "Design a high-integrity settlement ledger service processing trade clearing instructions from upstream booking systems. Network retries, duplicate Kafka deliveries, and partial downstream failures are guaranteed. How do you enforce zero lost or double-posted funds?",
+        "whyAsked": "Financial engineering interviews probe whether candidates understand immutable append-only accounting, transactional outbox atomicity, and serializable balance checks.",
+        "answerHtml": "<p>Never mutate account balances in place with <code>UPDATE accounts SET balance = balance - X</code> as the sole record. Build an <strong>immutable double-entry journal</strong> backed by atomic database constraints.</p>\n<ul>\n  <li><strong>Double-Entry Invariant:</strong> Every settlement writes a <code>journal_batch</code> and at least two <code>ledger_entries</code> (Debit + Credit) in one ACID transaction such that <code>SUM(signed_amount) == 0</code> per currency.</li>\n  <li><strong>Idempotency Gate:</strong> Require a deterministic client <code>idempotency_key</code> with a <code>UNIQUE</code> index on <code>journal_batches(idempotency_key)</code>. Duplicate requests hit conflict-handling and return the original committed batch ID rather than re-applying funds.</li>\n  <li><strong>Transactional Outbox:</strong> Insert downstream clearing events into an <code>outbox_events</code> table within the <em>exact same DB transaction</em> as the ledger entries. A Debezium CDC or polling relay publishes to Kafka, preventing dual-write split-brain between DB commit and broker publish.</li>\n  <li><strong>Hot-Account Contention Guard:</strong> Lock participating account rows in canonical ascending <code>account_id</code> order to prevent AB-BA deadlocks, or use sub-account striping for omnibus settlement accounts.</li>\n</ul>",
+        "followUp": "If an upstream trade is amended or busted two hours after clearing, why must you issue a reversal entry rather than deleting the original row, and how do you handle late-day reconciliation drift?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'Trapping Rain Water in O(n) Time and O(1) Auxiliary Space with Proof',
-        prompt:
-          'Given an elevation array height of length N (N <= 10^6, non-negative integers up to 10^9), compute total trapped water in a single pass using O(1) extra space. Prove why the two-pointer comparison invariant never requires knowing the exact global maximum ahead of time.',
-        whyAsked:
-          'Interviewers know candidates memorize the two-pointer snippet; GS interviewers routinely ask for the strict inequality invariant proof and 64-bit overflow handling.',
-        answerHtml: `<p>Water above index <code>i</code> is <code>min(maxLeft[i], maxRight[i]) - height[i]</code>. Maintain pointers <code>L = 0</code>, <code>R = N - 1</code>, and running maxima <code>leftMax</code> and <code>rightMax</code>.</p>
-<ul>
-  <li><strong>Invariant:</strong> At every step, <code>leftMax</code> is the true maximum of <code>height[0..L]</code>, and <code>rightMax</code> is the true maximum of <code>height[R..N-1]</code>.</li>
-  <li><strong>Why <code>height[L] &lt;= height[R]</code> (or <code>leftMax &lt;= rightMax</code>) is sufficient:</strong> If <code>leftMax &lt;= rightMax</code>, then because the true right maximum at <code>L</code> is at least <code>rightMax</code> (it includes <code>R..N-1</code> plus any unseen elements in <code>L+1..R-1</code>), we know <code>trueMaxRight[L] &gt;= rightMax &gt;= leftMax</code>. Therefore <code>min(leftMax, trueMaxRight[L]) == leftMax</code> with certainty!</li>
-</ul>
-<pre><code>long long trap(const vector&lt;int&gt;&amp; h) {
-  int l = 0, r = (int)h.size() - 1;
-  int leftMax = 0, rightMax = 0;
-  long long water = 0;
-  while (l &lt; r) {
-    leftMax = max(leftMax, h[l]);
-    rightMax = max(rightMax, h[r]);
-    if (leftMax &lt;= rightMax) {
-      water += leftMax - h[l++];
-    } else {
-      water += rightMax - h[r--];
-    }
-  }
-  return water;
-}</code></pre>`,
-        followUp:
-          'How does this problem change if the elevation map is a 2D N×M height grid (Trapping Rain Water II), and what is the tightest time complexity?'
+        "topic": "Financial Networking & Protocols",
+        "difficulty": "Medium-Hard",
+        "title": "UDP Multicast Market-Data Feed Handler With Gap Detection & TCP Replay",
+        "prompt": "Exchange market data arrives over dual redundant UDP multicast feeds (Line A and Line B) carrying monotonically increasing sequence numbers. Packets may arrive out of order, duplicated, or dropped during micro-bursts. Design the feed handler recovery architecture.",
+        "whyAsked": "Tests practical socket-buffer engineering, A/B line arbitration, and preventing book corruption when UDP packets drop under burst traffic.",
+        "answerHtml": "<p>Multicast UDP gives deterministic one-to-many fanout without TCP head-of-line blocking, but shifts reliability and ordering to the feed handler.</p>\n<ul>\n  <li><strong>Kernel Buffer &amp; Drops Prevention:</strong> Increase <code>SO_RCVBUF</code> (e.g., 64 MB via <code>net.core.rmem_max</code>) and pin the reader thread to an isolated core polling <code>recvmmsg()</code> in batches to drain NIC rings before buffer overflow.</li>\n  <li><strong>A/B Arbitration:</strong> Track <code>expectedSeq</code>. Both Line A and Line B feed into a single thread; whichever delivers <code>seq &gt;= expectedSeq</code> first advances the state and discards the duplicate from the slower line.</li>\n  <li><strong>Out-of-Order Ring &amp; Gap Timer:</strong> If <code>seq &gt; expectedSeq</code>, buffer the packet in a small fixed circular slot indexed by <code>seq % WINDOW</code> and start a microsecond gap timer (e.g., 50–200 us) in case packets were merely reordered on the switch fabric.</li>\n  <li><strong>TCP Replay / Snapshot Fallback:</strong> If the timer expires without filling the gap, mark the book <code>STALE</code> (blocking automated quoting), request missing range <code>[expectedSeq, seq-1]</code> over the exchange TCP Replay channel, or resync from the periodic TCP Snapshot channel if the gap exceeds replay limits.</li>\n</ul>",
+        "followUp": "What happens to downstream pricing models while the feed handler is waiting for TCP gap replay, and how do you handle 32-bit sequence number wrap-around?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'Minimum Window Substring With Duplicate Frequencies and Edge-Case Hardening',
-        prompt:
-          'Given strings S (length up to 2×10^5) and T (length up to 10^5) over extended ASCII, return the shortest contiguous substring of S containing every character of T with at least its multiplicity in T. Return "" if impossible, and guarantee O(|S| + |T|) worst-case runtime without hash collisions.',
-        whyAsked:
-          'Standard CoderPad live-coding benchmark where hidden test suites fail candidates on duplicate counts, T longer than S, or O(26·|S|) map scans.',
-        answerHtml: `<p>Use fixed-size integer frequency arrays of length 128 or 256 (eliminating hash overhead) and track <code>requiredUnique</code> vs <code>formedUnique</code> so validity checks stay strictly <strong>O(1)</strong>.</p>
-<ul>
-  <li><strong>Expansion:</strong> Advance right pointer <code>r</code>; increment <code>window[c]</code>. Only when <code>need[c] &gt; 0 &amp;&amp; window[c] == need[c]</code>, increment <code>formed</code>.</li>
-  <li><strong>Contraction:</strong> While <code>formed == required</code>, update best slice <code>(bestLen, bestStart)</code>, decrement <code>window[S[l]]</code>, and if <code>need[S[l]] &gt; 0 &amp;&amp; window[S[l]] &lt; need[S[l]]</code>, decrement <code>formed</code> before advancing <code>l</code>.</li>
-  <li><strong>Edge Cases:</strong> Empty <code>T</code> or <code>|T| &gt; |S|</code> returns <code>""</code> immediately; duplicate chars in <code>T</code> are counted in <code>need[c]</code> while <code>required</code> counts only distinct chars with <code>need[c] &gt; 0</code>.</li>
-</ul>
-<p><strong>Complexity:</strong> Each index is visited at most twice (once by <code>r</code>, once by <code>l</code>), giving deterministic <strong>O(|S| + |T|)</strong> time and <strong>O(1)</strong> (256-entry array) space.</p>`,
-        followUp:
-          'If S contains millions of words and T is a list of query keywords whose order does not matter, how do you adapt this to find the shortest snippet containing all keywords?'
+        "topic": "Financial Networking & Protocols",
+        "difficulty": "Medium-Hard",
+        "title": "FIX Protocol Gateway: TCP_NODELAY, Delayed ACK Stalls & MsgSeqNum Recovery",
+        "prompt": "Your order-routing FIX gateway exhibits sporadic 40ms–200ms latency spikes on small NewOrderSingle messages over TCP even under light CPU load, and occasionally drops out-of-sync sessions on reconnect. Diagnose the transport stalls and design reliable FIX session recovery.",
+        "whyAsked": "Separates candidates who only memorize OSI layers from engineers who have debugged Nagle + Delayed ACK deadlocks and stateful FIX 4.2/4.4 sequence recovery.",
+        "answerHtml": "<p>The 40ms–200ms stall is the classic <strong>Nagle + TCP Delayed ACK interaction</strong>: Nagle buffers small outbound frames waiting for an ACK of prior unacknowledged data, while the peer's kernel holds off sending the ACK up to 40ms (Linux) or 200ms (Windows) waiting to piggyback a response.</p>\n<ul>\n  <li><strong>Socket Fix:</strong> Set <code>TCP_NODELAY = 1</code> on all FIX sockets to disable Nagle coalescing, and tune <code>TCP_QUICKACK</code> where supported, ensuring single-frame orders flush immediately.</li>\n  <li><strong>FIX Sequence Synchronization:</strong> Persist every inbound and outbound <code>MsgSeqNum</code> in an append-only memory-mapped log before socket transmission. On receiving a higher-than-expected sequence number, send <code>ResendRequest (35=2)</code> for the missing range.</li>\n  <li><strong>PossDupFlag &amp; GapFill:</strong> Replayed administrative messages (Heartbeats) should be collapsed with <code>SequenceReset-GapFill (35=4, GapFillFlag=Y)</code> rather than replaying stale heartbeats, while replayed orders must carry <code>PossDupFlag=Y (43=Y)</code> so execution engines deduplicate via <code>ClOrdID</code>.</li>\n</ul>",
+        "followUp": "If a client connects after an outage with ResetSeqNumFlag=Y while your engine still holds unacknowledged ExecReports, how do you prevent silent drop of fill confirmations?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Directional Particle / Asteroid Collision Simulation With Momentum Tie-Breaking',
-        prompt:
-          'Given an array of non-zero integers where absolute value represents mass and sign represents direction (+ right, - left), simulate collisions when particles meet. If unequal masses collide, the smaller explodes; if equal, both explode. Extend the solution to handle particles moving at unequal speeds or zero-mass markers.',
-        whyAsked:
-          'Very frequent Goldman Sachs CoderPad prompt testing clean stack state transitions and avoiding subtle infinite loops or double-pops.',
-        answerHtml: `<p>Collisions only occur when a right-moving particle (<code>&gt; 0</code>) sits immediately to the left of an incoming left-moving particle (<code>&lt; 0</code>). A stack naturally maintains surviving right-moving or already-escaped left-moving particles.</p>
-<ul>
-  <li><strong>State Machine:</strong> For each incoming particle <code>x</code>: while <code>!st.empty() &amp;&amp; st.back() &gt; 0 &amp;&amp; x &lt; 0</code>:
-    <ul>
-      <li>If <code>st.back() &lt; -x</code>: <code>st.pop_back()</code> and continue checking the next survivor.</li>
-      <li>If <code>st.back() == -x</code>: <code>st.pop_back()</code>, mark <code>x</code> destroyed, and break.</li>
-      <li>Otherwise (<code>st.back() &gt; -x</code>): mark <code>x</code> destroyed and break.</li>
-    </ul>
-  </li>
-  <li><strong>Overflow Guard:</strong> Watch out for <code>INT_MIN</code> where <code>-x</code> overflows 32-bit signed integers; widen to <code>long long</code> before negating.</li>
-</ul>
-<p><strong>Unequal Speeds Extension:</strong> If particles also carry distinct velocities <code>v_i</code>, a stack no longer suffices in single-pass order because a fast right-mover behind a slow right-mover collides earlier. Sort by initial position and use a min-heap keyed by exact collision timestamp <code>(x_j - x_i) / (v_i - v_j)</code> with lazy deletion via a doubly linked list of active neighbors (<strong>O(N log N)</strong>).</p>`,
-        followUp:
-          'In the unequal-speed min-heap extension, how do you avoid floating-point precision errors when two collision events occur within 10^-9 seconds of each other?'
+        "topic": "Hard Quant & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "DFA String Acceptance Count at N = 10^9 via Transition Matrix Exponentiation",
+        "prompt": "Given a Deterministic Finite Automaton with Q states (Q <= 150), alphabet size Sigma <= 26, transition table delta[q][c], start state q0, and accepting set F, compute the exact number of strings of length N (1 <= N <= 10^9) accepted by the DFA modulo 10^9 + 7.",
+        "whyAsked": "Classic Goldman Sachs Quant/Strats OA and Superday problem combining automata state modeling with linear algebra exponentiation.",
+        "answerHtml": "<p>Direct DP <code>dp[len][q]</code> takes <code>O(N * Q * Sigma)</code>, which times out for <code>N = 10^9</code>. Observe that transitions between lengths are time-homogeneous linear combinations.</p>\n<ul>\n  <li><strong>Transition Matrix Construction:</strong> Build a <code>Q x Q</code> matrix <code>T</code> where <code>T[u][v]</code> counts characters <code>c in [0..Sigma-1]</code> such that <code>delta[u][c] == v</code>.</li>\n  <li><strong>Matrix Exponentiation:</strong> The number of length-<code>N</code> paths from <code>q0</code> to state <code>v</code> is entry <code>(T^N)[q0][v]</code>. Using binary exponentiation (squaring), compute <code>T^N</code> in <strong>O(Q^3 log N)</strong> time and <strong>O(Q^2)</strong> space.</li>\n  <li><strong>Vector Optimization:</strong> If you only need row <code>q0</code>, multiply a <code>1 x Q</code> state vector by precomputed powers <code>T^(2^k)</code> during exponentiation? Wait: computing <code>T^(2^k)</code> still requires <code>O(Q^3 log N)</code> matrix squarings once, whereas per-query vector-matrix multiplies drop to <code>O(Q^2 log N)</code>.</li>\n  <li><strong>Final Sum:</strong> Sum <code>(T^N)[q0][f] mod (10^9 + 7)</code> across all <code>f in F</code>. Watch 64-bit intermediate overflow: reduce mod <code>10^9 + 7</code> or accumulate up to <code>~8e18</code> using <code>__int128</code> before taking modulo once per inner dot product.</li>\n</ul>",
+        "followUp": "How does the complexity change if the input is an NFA with epsilon-transitions and Q_NFA <= 12, and why must you determinize before matrix exponentiation?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium',
-        title: 'Unique Substrings of Fixed Length K With Adversarial Input Robustness',
-        prompt:
-          'Implement a function that returns all distinct substrings of exact length K from string S in sorted order. On Goldman Sachs CoderPad, hidden tests probe K <= 0, K > S.length(), empty strings, whitespace/punctuation, and S up to 10^5 with small K.',
-        whyAsked:
-          'Tests defensive coding hygiene on CoderPad where failing even 1 hidden edge-case test causes rejection despite passing nominal cases.',
-        answerHtml: `<p>First enforce explicit boundary contracts before allocating structures: if <code>K &lt;= 0 || S.empty() || K &gt; S.length()</code>, return an empty list immediately.</p>
-<ul>
-  <li><strong>Medium-N Approach (K small):</strong> Slide a window of length <code>K</code>, inserting slices into a <code>HashSet</code> (or <code>TreeSet</code> if sorted output is required directly). Note substring allocation costs <strong>O(N·K)</strong>.</li>
-  <li><strong>High-Scale Approach (S up to 10^5, large K):</strong> Use double-mod polynomial rolling hash (two independent 64-bit/32-bit primes) to deduplicate windows in <strong>O(N)</strong> expected time without copying <code>O(N·K)</strong> characters, or build a Suffix Automaton / Suffix Array + LCP to extract distinct length-K substrings in <strong>O(N log N)</strong>.</li>
-</ul>
-<p><strong>CoderPad Checklist:</strong> Clarify whether spaces/casing matter, verify <code>K == 0</code> returns <code>[]</code> (not <code>[""]</code>), and avoid returning raw unsorted set iteration order if deterministic output is expected.</p>`,
-        followUp:
-          'How would you answer Q queries asking for the number of distinct substrings in arbitrary slices S[L..R]?'
+        "topic": "Hard Quant & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Martingale Stopping-Time Expected Value for Asymmetric Bounded Random Walks",
+        "prompt": "A trader starts with capital k (0 < k < N). Each tick, capital increases by 1 with probability p and decreases by 1 with probability q = 1 - p (where p != q). What is the exact probability of hitting N before 0, and what is the expected number of ticks until absorption?",
+        "whyAsked": "Tests stochastic modeling, characteristic equations, and Optional Stopping Theorem fluency—standard in GS Strats/Quant Superdays.",
+        "answerHtml": "<p>Let <code>h(k)</code> be the probability of hitting <code>N</code> before <code>0</code> starting from <code>k</code>. Conditioning on the first step yields the homogeneous recurrence <code>h(k) = p*h(k+1) + q*h(k-1)</code> with <code>h(0)=0, h(N)=1</code>.</p>\n<ul>\n  <li><strong>Hitting Probability (p != q):</strong> Characteristic equation <code>p*r^2 - r + q = 0</code> has roots <code>r1 = 1</code> and <code>r2 = q/p</code>. Solving boundary conditions gives <code>h(k) = (1 - (q/p)^k) / (1 - (q/p)^N)</code>. (Wait: verify via martingale <code>M_t = (q/p)^{X_t}</code>, where <code>E[(q/p)^{X_{t+1}} | X_t] = (q/p)^{X_t} * (p*(q/p) + q*(p/q)) = M_t</code>. By Optional Stopping, <code>(q/p)^k = h(k)*(q/p)^N + (1 - h(k))*1</code>!)</li>\n  <li><strong>Expected Stopping Time E[T_k]:</strong> Use the shifted martingale <code>Y_t = X_t - t*(p - q)</code>. Since <code>T</code> has finite expectation and bounded increments, Optional Stopping gives <code>E[X_T] - E[T]*(p - q) = k</code>.</li>\n  <li><strong>Closed Form:</strong> Since <code>E[X_T] = N * h(k)</code>, we immediately obtain <code>E[T_k] = (N * h(k) - k) / (p - q)</code>, avoiding messy inhomogeneous recurrence algebra.</li>\n</ul>",
+        "followUp": "Now take the limit as p approaches 1/2 using L’Hopital’s rule—does E[T_k] converge to k*(N - k)? How does the result shift if there is a reflecting barrier at 0?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Medium',
-        title: 'Grouping Assessment Averages Without Floating-Point Precision Drift',
-        prompt:
-          'Given an array of [studentName, scoreString] pairs (scores can be negative, duplicates exist, and scale up to 10^5 entries), return the highest integer floor average across all students. Why does standard double division fail on financial/large-count inputs, and how do you compute exact floor averages?',
-        whyAsked:
-          'Goldman Sachs loves this classic CoderPad warmup specifically because careless candidates mishandle negative floor division (truncation toward zero vs mathematical floor) or float rounding.',
-        answerHtml: `<p>Aggregate <code>(sum, count)</code> per student in a hash map using 64-bit integer sums. The two major traps are <strong>truncation toward zero</strong> for negative sums and <strong>IEEE-754 precision loss</strong>.</p>
-<ul>
-  <li><strong>Negative Floor Trap:</strong> In C++/Java, <code>-7 / 2 == -3</code> (truncation toward zero), whereas mathematical <code>floor(-3.5) == -4</code>. Use <code>Math.floorDiv(sum, count)</code> in Java or <code>(sum &gt;= 0 ? sum / count : -((-sum + count - 1) / count))</code> in C++.</li>
-  <li><strong>Precision Drift:</strong> Never compare averages by casting to <code>float</code> or <code>double</code> when counts exceed 2^53 or denominators differ slightly. Compare two fractions <code>a/b &gt; c/d</code> (with positive denominators) via exact cross-multiplication using 128-bit integers (<code>__int128</code> or Java <code>BigInteger</code>): <code>a * d &gt; c * b</code>.</li>
-</ul>
-<p><strong>Complexity:</strong> Single pass <strong>O(N)</strong> time and <strong>O(U)</strong> space for <code>U</code> unique students.</p>`,
-        followUp:
-          'What if you must stream updates and support O(log U) queries for the top-K highest-average students at any point?'
+        "topic": "Hard Quant & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Streaming Sliding-Window Quantiles Under High-Frequency Order Cancellations",
+        "prompt": "Given a live stream of active order prices supporting Insert(price), Delete(price), and QueryQuantile(q) (e.g., 50th or 95th percentile) over a rolling window of W = 100,000 updates, design an exact O(log W) algorithm without resorting to approximate sketches.",
+        "whyAsked": "Goes beyond basic Dual-Heap median by forcing arbitrary quantile q and arbitrary deletions in the window.",
+        "answerHtml": "<p>Two balanced heaps only support a fixed split ratio cleanly when you maintain exact <em>valid</em> element counts, and changing <code>q</code> dynamically breaks static two-heap splits.</p>\n<ul>\n  <li><strong>Option A — Order-Statistic Fenwick / Segment Tree (Coordinate-Compressed or Tick-Grid):</strong> Since exchange prices lie on discrete ticks (or known offline/bounded range), map tick index to a Binary Indexed Tree of size <code>M</code>. Insert/Delete adjusts <code>bit.add(tickIdx, +1/-1)</code> in <strong>O(log M)</strong>. Find the <code>k</code>-th order statistic (<code>k = ceil(q * totalActive)</code>) via <strong>binary lifting on the Fenwick tree</strong> in a single <strong>O(log M)</strong> pass (not <code>O(log^2 M)</code>).</li>\n  <li><strong>Option B — Order-Statistic Balanced BST (PBDS / Treap):</strong> When price ticks are unbounded continuous floats, maintain an augmented Treap / AVL storing <code>subtreeSize</code>. Split/merge or rank-select handles Insert, Delete, and arbitrary <code>q</code> in <strong>O(log W)</strong>.</li>\n  <li><strong>Lazy-Deletion Dual Heap Caveat (Fixed q):</strong> If <code>q = 0.5</code> is fixed, store a hash map <code>delayedCount[val]</code> and separate <code>lowValid</code>/<code>highValid</code> counters; only prune lazy tombstones when they surface at <code>heap.top()</code>, preserving amortized <strong>O(log W)</strong>.</li>\n</ul>",
+        "followUp": "Why is binary lifting on a Fenwick tree faster in cache than an AVL tree, and when would you switch to t-digest or DDSketch instead of an exact structure?"
       },
       {
-        topic: 'System Design / Concurrency',
-        difficulty: 'Medium-Hard',
-        title: 'Thread-Safe Bounded LRU Cache for High-Frequency Market Snapshots',
-        prompt:
-          'Design an in-memory LRU cache supporting O(1) get(key) and put(key, value) under high read/write concurrency from multiple market-data feed threads. Explain why a global ReentrantLock becomes a bottleneck and how you preserve strict recency ordering safely.',
-        whyAsked:
-          'Bridges the standard LeetCode LRU Cache into real Goldman Sachs engineering expectations around thread contention, lock granularity, and memory reclamation.',
-        answerHtml: `<p>A single-threaded LRU combines a HashMap (<code>key -&gt; Node*</code>) with a Doubly Linked List (DLL) so lookup, promotion to head, and tail eviction run in <strong>O(1)</strong>. However, under concurrency, <code>get()</code> mutates DLL pointers!</p>
-<ul>
-  <li><strong>Why ReadWriteLock Fails:</strong> A standard <code>ReadWriteLock</code> does not allow concurrent <code>get()</code> calls to mutate the shared DLL without upgrading to a write lock (which deadlocks if two readers upgrade simultaneously).</li>
-  <li><strong>Production Architecture (Sharded / Striped LRU):</strong> Partition the keyspace across <code>S</code> independent LRU segments (e.g., <code>S = 64</code> power-of-2 shards selected via mixed hash) each guarded by its own mutex. Contention drops by <code>1/S</code> while preserving strict LRU semantics per shard.</li>
-  <li><strong>Alternative (Approximate LRU / W-TinyLFU):</strong> Buffer read-hit events in lock-free per-thread ring buffers and drain them asynchronously onto the DLL under a single maintainer lock (the Caffeine cache pattern).</li>
-</ul>`,
-        followUp:
-          'How do you prevent a stale slow thread from overwriting a newer market snapshot in put() without holding a global lock during upstream fetch?'
+        "topic": "JVM / Runtime Internals",
+        "difficulty": "Medium-Hard",
+        "title": "Java volatile Happens-Before, Memory Barriers & False Sharing in Pricing Engines",
+        "prompt": "Two threads share a Java object containing volatile long bidSeq and volatile long askSeq side-by-side. Explain the exact CPU memory fences emitted for volatile writes/reads, why volatile still fails atomic increments, and why throughput collapses by 5x under concurrent updates.",
+        "whyAsked": "Goldman Sachs Java loops relentlessly test JMM happens-before semantics down to hardware store buffers and L1 cache coherence.",
+        "answerHtml": "<p>Under the Java Memory Model (JMM), a write to a <code>volatile</code> field <em>happens-before</em> every subsequent read of that same field, enforcing visibility and preventing compiler/CPU reordering across the boundary.</p>\n<ul>\n  <li><strong>Hardware Barriers (x86_64 vs ARM64):</strong> On x86_64 (TSO), volatile reads need no fence, while volatile writes emit a <code>StoreLoad</code> barrier (typically <code>lock addl $0, (%rsp)</code> or <code>mfence</code>) to flush the CPU store buffer before subsequent reads execute. On weakly ordered ARM64, the JVM emits <code>ldar</code> (load-acquire) and <code>stlr</code> (store-release).</li>\n  <li><strong>Why <code>bidSeq++</code> Fails:</strong> Increment is three micro-ops (read, add, write). Two threads can read the same value <code>10</code> simultaneously and both write <code>11</code>; use <code>AtomicLong.incrementAndGet()</code> (hardware <code>lock xadd</code> / CAS) or <code>VarHandle.getAndAdd</code>.</li>\n  <li><strong>5x Throughput Collapse (False Sharing):</strong> Adjacent 8-byte fields sit on the same 64-byte L1 cache line. Core 0 writing <code>bidSeq</code> invalidates Core 1's cached copy of <code>askSeq</code> via MESI RFO traffic. Fix with <code>@jdk.internal.vm.annotation.Contended</code> (with <code>-XX:-RestrictContended</code>) or explicit <code>long p1..p7</code> padding classes.</li>\n</ul>",
+        "followUp": "How does VarHandle.setRelease / getAcquire reduce StoreLoad overhead compared to volatile when publishing single-writer ring buffer cursors?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'Sliding Window Maximum Over Streaming Order-Book Ticks',
-        prompt:
-          'Given an integer stream of N ticks (N <= 10^6) and window size K, output the maximum inside every contiguous window of K ticks in O(N) total time. Then handle the production twist: what if ticks arrive up to delta seconds out of order by event timestamp instead of index count?',
-        whyAsked:
-          'Tests mastery of monotonic deques and the ability to pivot from index-based windows to time-based/out-of-order streaming structures.',
-        answerHtml: `<p>For contiguous index windows, maintain a <strong>monotonically decreasing deque</strong> of indices:</p>
-<ul>
-  <li>Before pushing index <code>i</code>, pop from the back while <code>nums[dq.back()] &lt;= nums[i]</code> (dominated older elements can never be future maxima).</li>
-  <li>Pop from the front if <code>dq.front() &lt;= i - K</code> (expired out of window).</li>
-  <li>Once <code>i &gt;= K - 1</code>, <code>nums[dq.front()]</code> is the window maximum in <strong>O(1)</strong> amortized per tick, <strong>O(N)</strong> total time, <strong>O(K)</strong> space.</li>
-</ul>
-<p><strong>Out-of-Order Timestamp Twist:</strong> When ticks carry out-of-order timestamps <code>(ts, val)</code> within a bounded lateness watermark <code>W</code>, a monotonic deque breaks because new arrivals may sit in the middle of active elements. Instead, maintain a balanced BST / TreeMap (<code>val -&gt; count</code>) alongside a min-heap ordered by <code>ts</code> for eviction, or bucket timestamps into fixed-granularity slots with a Sparse Table / segment tree over active buckets for <strong>O(log W)</strong> updates.</p>`,
-        followUp:
-          'How can you compute sliding window maximum across an array using O(N) time without any deque at all (prefix/suffix block partitioning)?'
+        "topic": "JVM / Runtime Internals",
+        "difficulty": "Medium-Hard",
+        "title": "Eliminating GC Stalls: Off-Heap ByteBuffers, TLAB Exhaustion & ZGC Load Barriers",
+        "prompt": "A Java order router hits 80ms Stop-The-World pauses under G1GC during market open bursts. Explain how TLAB allocation pressure triggers young/mixed evictions, how ZGC avoids STW compaction stalls, and the hazards of escaping off-heap via ByteBuffer.allocateDirect().",
+        "whyAsked": "Evaluates senior Java runtime mastery for latency-critical banking infrastructure.",
+        "answerHtml": "<p>Every thread allocates small objects via fast pointer-bumping inside its Thread-Local Allocation Buffer (TLAB). During market open bursts, transient FIX/JSON parsing exhausts TLABs rapidly, forcing frequent young-gen G1 evacuations and premature promotion of short-lived arrays into Tenured space, triggering expensive Mixed GCs or Humongous allocation stalls.</p>\n<ul>\n  <li><strong>ZGC / Shenandoah Concurrent Compaction:</strong> ZGC uses <strong>colored 64-bit object pointers</strong> and <strong>load barriers</strong> (or generational ZGC store barriers) so the mutator thread itself heals stale references on read while objects relocate concurrently—bounding STW pauses to sub-millisecond root scans.</li>\n  <li><strong>Off-Heap DirectByteBuffer Tradeoffs:</strong> Storing market snapshots in native memory (<code>ByteBuffer.allocateDirect</code> / Foreign Memory API) hides them from GC scanning, cutting heap size.</li>\n  <li><strong>Native Memory Hazards:</strong> Direct buffers are reclaimed via <code>Cleaner</code> (PhantomReference) only when the tiny wrapper object is GC'd—ironically causing <code>OutOfMemoryError: Direct buffer memory</code> if young/old GC runs infrequently, plus JNI/bounds-check overhead unless using Foreign Function &amp; Memory (FFM) <code>MemorySegment</code> with explicit arena lifetimes.</li>\n</ul>",
+        "followUp": "Why can Humongous allocations (>50% of a G1 region size) silently fragment heap space even when total heap utilization is below 40%?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Nested Run-Length String Decoding With Multi-Digit Counts and Validation',
-        prompt:
-          'Decode strings formatted like "3[a2[c]]" into "accaccacc". Counts can be multi-digit (up to 10^4), nesting depth up to 500, and inputs may contain malformed brackets or non-digit multipliers. Design an iterative O(output_length) solution that rejects invalid syntax cleanly.',
-        whyAsked:
-          'Evaluates parser state machines, stack-based AST-free evaluation, and avoiding quadratic string concatenation.',
-        answerHtml: `<p>Using recursion risks stack overflow on deep nesting and makes error propagation messy. An iterative dual-stack (or pair-stack) approach runs cleanly in one pass:</p>
-<ul>
-  <li>Maintain <code>countStack</code> and <code>strStack</code>, plus running <code>currNum = 0</code> and <code>currStr = ""</code>.</li>
-  <li>On digit: <code>currNum = currNum * 10 + (c - '0')</code> (guard against integer overflow and leading zero-count ambiguities).</li>
-  <li>On <code>'['</code>: validate <code>currNum &gt; 0</code>, push <code>currNum</code> and <code>currStr</code>, reset both.</li>
-  <li>On <code>']'</code>: if stacks are empty, throw syntax error; pop <code>k</code> and <code>prevStr</code>, then append <code>currStr</code> repeated <code>k</code> times onto <code>prevStr</code> (pre-reserving capacity to avoid repeated reallocations).</li>
-  <li>After loop: verify stacks are empty and <code>currNum == 0</code> (otherwise trailing unclosed count/bracket exists).</li>
-</ul>
-<p><strong>Complexity:</strong> <strong>O(N + M)</strong> time where <code>M</code> is decoded output length, assuming pre-reserved string builders.</p>`,
-        followUp:
-          'What if the decoded output length could reach 10^15 and you only need to return the character at index P without materializing the full string?'
+        "topic": "Database MVCC & Storage Internals",
+        "difficulty": "Hard",
+        "title": "MVCC Snapshot Isolation vs SERIALIZABLE & Write Skew in Margin Checks",
+        "prompt": "A clearing system runs on PostgreSQL under REPEATABLE READ. Two concurrent trades check a client’s shared $100k collateral pool across two sub-accounts (A=$60k, B=$60k, total allowed withdrawal $100k) and each withdraws $70k, leaving total collateral negative. Explain why MVCC permitted this and how to prevent it.",
+        "whyAsked": "Exposes the widespread misconception that Snapshot Isolation (PostgreSQL REPEATABLE READ) prevents all multi-row consistency anomalies.",
+        "answerHtml": "<p>This is a textbook <strong>Write Skew</strong> anomaly under MVCC Snapshot Isolation.</p>\n<ul>\n  <li><strong>Why Snapshot Isolation Allows It:</strong> Transaction T1 reads snapshot <code>S0</code> (A=60k, B=60k), validates <code>60+60-70 &gt;= 0</code>, and updates <strong>row A</strong>. Concurrently, T2 reads the exact same snapshot <code>S0</code>, validates <code>60+60-70 &gt;= 0</code>, and updates <strong>row B</strong>. Because their write sets <code>{A}</code> and <code>{B}</code> are disjoint, first-committer-wins conflict detection triggers zero abort—violating the cross-row invariant.</li>\n  <li><strong>Fix 1 — <code>SERIALIZABLE</code> (SSI):</strong> PostgreSQL Serializable Snapshot Isolation tracks <code>SIREAD</code> predicate locks on read sets. Detecting an rw-antidependency cycle (<code>T1 -rw-&gt; T2 -rw-&gt; T1</code>) aborts one transaction with SQLSTATE <code>40001</code>, requiring application retry.</li>\n  <li><strong>Fix 2 — Explicit Parent Lock / Materialized Conflict:</strong> Under <code>READ COMMITTED</code> or <code>REPEATABLE READ</code>, lock a shared parent row <code>SELECT * FROM client_collateral WHERE client_id = ? FOR UPDATE</code> before reading sub-accounts, serializing concurrent checks for that client without global table lock overhead.</li>\n</ul>",
+        "followUp": "How does MySQL InnoDB REPEATABLE READ behave differently on phantom reads and locking reads compared to PostgreSQL REPEATABLE READ?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Medium-Hard',
-        title: 'Java HashMap Treeification, Contract Violations, and ConcurrentHashMap Internals',
-        prompt:
-          'In Java 8+, what happens internally when HashMap bucket collisions grow past threshold 8, and why might a badly written mutable key break both retrieval and memory cleanup? Contrast this with ConcurrentHashMap in Java 8+ vs Java 7.',
-        whyAsked:
-          'Goldman Sachs Java teams test deep Collections knowledge far beyond API usage—focusing on production memory leaks, O(N) DoS degradation, and lock-free reads.',
-        answerHtml: `<p>When a <code>HashMap</code> bucket exceeds <code>TREEIFY_THRESHOLD (8)</code> AND the overall table capacity is at least <code>MIN_TREEIFY_CAPACITY (64)</code>, the linked list converts into a balanced <strong>Red-Black Tree</strong> (reducing worst-case bucket lookup from O(N) to O(log N)). Below 64 capacity, it resizes instead. If a bucket shrinks below <code>UNTREEIFY_THRESHOLD (6)</code> on resize, it reverts to a linked list.</p>
-<ul>
-  <li><strong>Mutable Key Bug:</strong> If a field used in <code>hashCode()</code>/<code>equals()</code> mutates after insertion, the key hashes to a new bucket index on lookup/removal. <code>get()</code> returns <code>null</code> and <code>remove()</code> cannot find it—causing a permanent memory leak inside the map.</li>
-  <li><strong>Java 7 vs Java 8+ ConcurrentHashMap:</strong> Java 7 used fixed <code>Segment</code> locking (reentrant locks per segment, typically 16). Java 8+ removes segments in favor of a flat Node array using <strong>CAS</strong> (Compare-And-Swap) for lock-free empty-bin insertion and <strong><code>synchronized</code> on only the head node</strong> of a colliding bin, plus volatile reads for wait-free <code>get()</code>.</li>
-</ul>`,
-        followUp:
-          'Why does HashMap spread bits with (h = key.hashCode()) ^ (h >>> 16), and how does ConcurrentHashMap compute size() accurately without locking the entire table?'
+        "topic": "Production Risk & Incident Judgment",
+        "difficulty": "Medium-Hard",
+        "title": "Post-Mortem: Cascading Retry Storm & Kill-Switch Breach at Market Open",
+        "prompt": "At 09:30 market open, a downstream risk microservice slows from 2ms to 120ms due to a cold cache. Upstream order gateways time out at 50ms and execute 3 immediate retries each, pushing cluster CPU to 100% and dropping valid client cancellations. How do you triage live and redesign for resilience?",
+        "whyAsked": "Goldman Sachs places heavy emphasis on operational risk, kill-switches, and preventing retry amplification from turning a brownout into an exchange breach.",
+        "answerHtml": "<p>Immediate retries without jitter multiply load by <code>4x</code> per hop (<code>4^k</code> across <code>k</code> hops), locking the system in a metastable failure state even after the cache warms.</p>\n<ul>\n  <li><strong>Live Mitigation (Minutes 0–5):</strong> Activate the gateway <strong>pre-trade kill-switch / load-shedding flag</strong> to reject new aggressive risk-increasing orders while prioritizing <code>Cancel</code> and <code>ReduceOnly</code> traffic in a separate dedicated queue so clients can flatten exposure.</li>\n  <li><strong>Eliminate Retry Amplification:</strong> Enforce a <strong>per-cluster retry budget</strong> (e.g., max 10% of total requests may be retries) and exponential backoff with full jitter, plus <strong>deadline propagation</strong> so upstream-expired requests are dropped before hitting downstream DBs.</li>\n  <li><strong>Prevent Cold-Start Thundering Herd:</strong> Pre-warm risk caches before 09:15 open, coalesce identical misses via single-flight deduplication, and trip fast-fail circuit breakers with deterministic fallback risk limits rather than letting threads queue unboundedly.</li>\n</ul>",
+        "followUp": "Why should Cancel requests NEVER share the same bounded thread pool or circuit breaker as NewOrder requests in an execution gateway?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Engineering Analyst (Global Markets & Strats Tech)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Applied through the campus engineering placement drive after clearing a strong CGPA cutoff and competitive programming resume screen. The loop balanced timed HackerRank math/CS fundamentals with live CoderPad debugging and a fast-paced three-round Superday.',
-        rounds: [
+        "trackLabel": "On-Campus Engineering Analyst (Global Markets & Strats Tech)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Hard",
+        "verdict": "Offer Extended",
+        "overview": "Applied through the campus engineering placement drive after clearing a strong CGPA cutoff and competitive programming resume screen. The loop balanced timed HackerRank math/CS fundamentals with live CoderPad debugging and a fast-paced three-round Superday.",
+        "rounds": [
           {
-            name: 'Round 1: HackerRank Online Assessment',
-            duration: '105 mins',
-            summary:
-              'Contained 2 medium-hard coding questions, 1 probability/linear-algebra section, and 1 core CS MCQ section covering OS paging, C++ pointers, and Java concurrency.',
-            actualQuestions: [
-              'Count valid strings of length N accepted by a 5-state DFA modulo 10^9+7.',
-              'Minimum cost path in a weighted matrix with limited diagonal teleports.',
-              'Bayes theorem conditional probability and expected number of coin flips for consecutive heads.'
+            "name": "Round 1: HackerRank Online Assessment",
+            "duration": "105 mins",
+            "summary": "Contained 2 medium-hard coding questions, 1 probability/linear-algebra section, and 1 core CS MCQ section covering OS paging, C++ pointers, and Java concurrency.",
+            "actualQuestions": [
+              "Count valid strings of length N accepted by a 5-state DFA modulo 10^9+7.",
+              "Minimum cost path in a weighted matrix with limited diagonal teleports.",
+              "Bayes theorem conditional probability and expected number of coin flips for consecutive heads."
             ]
           },
           {
-            name: 'Round 2: Live CoderPad Technical Screen',
-            duration: '60 mins',
-            summary:
-              'Two interviewers watched live code execution on CoderPad, specifically checking edge-case tests I wrote myself before hitting Run.',
-            actualQuestions: [
-              'Compute maximum floor average marks across student score pairs without floating-point rounding errors.',
-              'Minimum Window Substring with duplicate character counts and empty/unicode boundary validation.'
+            "name": "Round 2: Live CoderPad Technical Screen",
+            "duration": "60 mins",
+            "summary": "Two interviewers watched live code execution on CoderPad, specifically checking edge-case tests I wrote myself before hitting Run.",
+            "actualQuestions": [
+              "Compute maximum floor average marks across student score pairs without floating-point rounding errors.",
+              "Minimum Window Substring with duplicate character counts and empty/unicode boundary validation."
             ]
           },
           {
-            name: 'Round 3 & 4: Superday (DSA + Core CS + Hiring Manager)',
-            duration: '2 × 45 mins',
-            summary:
-              'First Superday panel drilled Trapping Rain Water O(1) space proof and designed a thread-safe bounded LRU cache. Second panel focused on resume project bottlenecks and system failure recovery.',
-            actualQuestions: [
-              'Prove the two-pointer invariant in Trapping Rain Water and handle 64-bit integer overflow.',
-              'Design a sharded LRU cache in Java avoiding global lock contention during market-tick bursts.',
-              'Explain HashMap treeification and why ConcurrentHashMap avoids null keys/values.'
+            "name": "Round 3 & 4: Superday (DSA + Core CS + Hiring Manager)",
+            "duration": "2 × 45 mins",
+            "summary": "First Superday panel drilled Trapping Rain Water O(1) space proof and designed a thread-safe bounded LRU cache. Second panel focused on resume project bottlenecks and system failure recovery.",
+            "actualQuestions": [
+              "Prove the two-pointer invariant in Trapping Rain Water and handle 64-bit integer overflow.",
+              "Design a sharded LRU cache in Java avoiding global lock contention during market-tick bursts.",
+              "Explain HashMap treeification and why ConcurrentHashMap avoids null keys/values."
             ]
           }
         ],
-        takeaways: [
-          'Always write explicit unit test cases in CoderPad (empty input, negative values, tie-breaking, large N) before the interviewer prompts you.',
-          'Review conditional probability, Bayes rule, and expected value—Goldman OAs reliably blend quant puzzles into SWE assessments.',
-          'Be ready to justify every data structure choice under concurrency (ReadWriteLock vs striping vs CAS) rather than stopping at single-threaded LeetCode.'
+        "takeaways": [
+          "Always write explicit unit test cases in CoderPad (empty input, negative values, tie-breaking, large N) before the interviewer prompts you.",
+          "Review conditional probability, Bayes rule, and expected value—Goldman OAs reliably blend quant puzzles into SWE assessments.",
+          "Be ready to justify every data structure choice under concurrency (ReadWriteLock vs striping vs CAS) rather than stopping at single-threaded LeetCode."
         ]
       },
       {
-        trackLabel: 'Off-Campus Engineering Campus Hiring Program (Operations & Risk Tech)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Entered via the national off-campus engineering aptitude and coding challenge. Compared to on-campus loops, the off-campus track placed heavier weight on clean Java/SQL production fundamentals and multi-round elimination.',
-        rounds: [
+        "trackLabel": "Off-Campus Engineering Campus Hiring Program (Operations & Risk Tech)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Entered via the national off-campus engineering aptitude and coding challenge. Compared to on-campus loops, the off-campus track placed heavier weight on clean Java/SQL production fundamentals and multi-round elimination.",
+        "rounds": [
           {
-            name: 'Stage 1: Aptitude & Quantitative Screening',
-            duration: '90 mins',
-            summary:
-              'Strict sectional timer covering numerical reasoning, probability, logical puzzles, and CS output prediction.',
-            actualQuestions: [
-              'Permutations with restricted positions and weighted portfolio variance math.',
-              'Predict output of multi-threaded Java snippets involving volatile flags and synchronized blocks.'
+            "name": "Stage 1: Aptitude & Quantitative Screening",
+            "duration": "90 mins",
+            "summary": "Strict sectional timer covering numerical reasoning, probability, logical puzzles, and CS output prediction.",
+            "actualQuestions": [
+              "Permutations with restricted positions and weighted portfolio variance math.",
+              "Predict output of multi-threaded Java snippets involving volatile flags and synchronized blocks."
             ]
           },
           {
-            name: 'Stage 2: Technical Coding Assessment',
-            duration: '120 mins',
-            summary:
-              'Two algorithmic coding tasks plus one DBMS/SQL normalization and query debugging prompt.',
-            actualQuestions: [
-              'Asteroid collision simulation with negative/positive masses.',
-              'Decode nested encoded strings 3[a2[c]] with syntax validation.'
+            "name": "Stage 2: Technical Coding Assessment",
+            "duration": "120 mins",
+            "summary": "Two algorithmic coding tasks plus one DBMS/SQL normalization and query debugging prompt.",
+            "actualQuestions": [
+              "Asteroid collision simulation with negative/positive masses.",
+              "Decode nested encoded strings 3[a2[c]] with syntax validation."
             ]
           },
           {
-            name: 'Stage 3: Virtual Superday (2 Tech + 1 VP Behavioral)',
-            duration: '135 mins total',
-            summary:
-              'Panel evaluated sliding-window complexity, SQL isolation anomalies (phantom reads vs non-repeatable reads), and ownership behavior.',
-            actualQuestions: [
-              'Find all unique substrings of length K and optimize memory when K is large.',
-              'Explain how Repeatable Read prevents non-repeatable reads in InnoDB vs PostgreSQL MVCC.',
-              'Describe a time a deadline forced a technical tradeoff and how you communicated risk.'
+            "name": "Stage 3: Virtual Superday (2 Tech + 1 VP Behavioral)",
+            "duration": "135 mins total",
+            "summary": "Panel evaluated sliding-window complexity, SQL isolation anomalies (phantom reads vs non-repeatable reads), and ownership behavior.",
+            "actualQuestions": [
+              "Find all unique substrings of length K and optimize memory when K is large.",
+              "Explain how Repeatable Read prevents non-repeatable reads in InnoDB vs PostgreSQL MVCC.",
+              "Describe a time a deadline forced a technical tradeoff and how you communicated risk."
             ]
           }
         ],
-        takeaways: [
-          'Off-campus Aptitude rounds have strict negative marking or section cutoffs—practice speed math and probability puzzles under timed pressure.',
-          'Solidify SQL isolation levels and Java memory model questions; Risk & Ops Tech panels test database correctness heavily.',
-          'Articulate your thought process aloud during CoderPad screens; silent coding loses communication signal even when tests pass.'
+        "takeaways": [
+          "Off-campus Aptitude rounds have strict negative marking or section cutoffs—practice speed math and probability puzzles under timed pressure.",
+          "Solidify SQL isolation levels and Java memory model questions; Risk & Ops Tech panels test database correctness heavily.",
+          "Articulate your thought process aloud during CoderPad screens; silent coding loses communication signal even when tests pass."
         ]
       },
       {
-        trackLabel: 'On-Campus Engineering Analyst Loop (Platform Engineering)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared OA and CoderPad smoothly but fell short in the second Superday round after rushing past concurrency edge cases and failing to prove time complexity on a grid DP follow-up.',
-        rounds: [
+        "trackLabel": "On-Campus Engineering Analyst Loop (Platform Engineering)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared OA and CoderPad smoothly but fell short in the second Superday round after rushing past concurrency edge cases and failing to prove time complexity on a grid DP follow-up.",
+        "rounds": [
           {
-            name: 'Round 1: HackerRank OA',
-            duration: '90 mins',
-            summary:
-              'Solved both coding questions (K×K submatrix max sum and I/D minimum number) and scored ~80% in probability MCQs.',
-            actualQuestions: [
-              'Maximum sum K×K submatrix in a 2D array.',
-              'Form lexicographically smallest number from I/D sequence.'
+            "name": "Round 1: HackerRank OA",
+            "duration": "90 mins",
+            "summary": "Solved both coding questions (K×K submatrix max sum and I/D minimum number) and scored ~80% in probability MCQs.",
+            "actualQuestions": [
+              "Maximum sum K×K submatrix in a 2D array.",
+              "Form lexicographically smallest number from I/D sequence."
             ]
           },
           {
-            name: 'Round 2: CoderPad Screen',
-            duration: '45 mins',
-            summary:
-              'Solved Sliding Window Maximum with a monotonic deque and wrote 5 unit tests covering K=1 and strictly decreasing arrays.',
-            actualQuestions: [
-              'Sliding Window Maximum in O(N) time.',
-              'First non-repeating character in a stream.'
+            "name": "Round 2: CoderPad Screen",
+            "duration": "45 mins",
+            "summary": "Solved Sliding Window Maximum with a monotonic deque and wrote 5 unit tests covering K=1 and strictly decreasing arrays.",
+            "actualQuestions": [
+              "Sliding Window Maximum in O(N) time.",
+              "First non-repeating character in a stream."
             ]
           },
           {
-            name: 'Round 3: Superday Final Loop (2 Technical Rounds)',
-            duration: '90 mins',
-            summary:
-              'Round A went well on graph shortest path (Knight minimum steps via BFS). Round B exposed gaps when asked to make an in-memory cache thread-safe and justify B-tree vs Hash index selection.',
-            actualQuestions: [
-              'Minimum knight moves on an unbounded board with blocked cells.',
-              'Design a thread-safe TTL cache with background expiry and O(1) eviction.',
-              'When does a B+ Tree index outperform a Hash index in transactional queries?'
+            "name": "Round 3: Superday Final Loop (2 Technical Rounds)",
+            "duration": "90 mins",
+            "summary": "Round A went well on graph shortest path (Knight minimum steps via BFS). Round B exposed gaps when asked to make an in-memory cache thread-safe and justify B-tree vs Hash index selection.",
+            "actualQuestions": [
+              "Minimum knight moves on an unbounded board with blocked cells.",
+              "Design a thread-safe TTL cache with background expiry and O(1) eviction.",
+              "When does a B+ Tree index outperform a Hash index in transactional queries?"
             ]
           }
         ],
-        takeaways: [
-          'Do not treat Superday as just another DSA round—Goldman uses the final technical panel to filter for concurrency and database depth.',
-          'Never propose a single global synchronized block for a high-throughput cache without proactively analyzing contention and sharding.',
-          'If stuck on a follow-up constraint, state invariants explicitly instead of guessing complexity bounds.'
+        "takeaways": [
+          "Do not treat Superday as just another DSA round—Goldman uses the final technical panel to filter for concurrency and database depth.",
+          "Never propose a single global synchronized block for a high-throughput cache without proactively analyzing contention and sharding.",
+          "If stuck on a follow-up constraint, state invariants explicitly instead of guessing complexity bounds."
         ]
       }
     ]
   },
-
-  'jpmorgan-chase': {
-    qa: [
+  "jpmorgan-chase": {
+    "qa": [
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium',
-        title: 'Checking Almost-Equivalent Strings Under Bounded Character Frequency Drift',
-        prompt:
-          'Given two arrays of lowercase strings s and t of equal length N (N <= 10^4, string length <= 10^5), determine for each pair (s[i], t[i]) whether they are "almost equivalent"—meaning the absolute difference in frequency of every letter a–z is at most K (default K = 3). Handle variable lengths cleanly and optimize for streaming comparison.',
-        whyAsked:
-          'Appears regularly in JPMC Code for Good / SEP HackerRank OAs; checks clean O(L) frequency counting, early-exit length bounds, and avoiding nested O(26·L) passes.',
-        answerHtml: `<p>First check length parity: if <code>|s[i].length() - t[i].length()| &gt; 26 * K</code> (actually even tighter: if two strings differ in length, each extra char adds +1 delta, though one letter alone can absorb at most <code>K</code>, wait—actually a single letter can absorb <code>K</code>, so <code>abs(len1 - len2) &gt; 26 * K</code> guarantees impossible, and early-rejecting unequal lengths if the problem specifies equal length is O(1)).</p>
-<ul>
-  <li>Maintain a single 26-element signed integer array <code>diff[26]</code>.</li>
-  <li>Increment <code>diff[c - 'a']</code> for characters in <code>s[i]</code>, decrement for <code>t[i]</code> in one pass each.</li>
-  <li>Check <code>abs(diff[k]) &lt;= K</code> for <code>k in 0..25</code>.</li>
-</ul>
-<pre><code>bool isAlmostEquivalent(const string&amp; a, const string&amp; b, int K = 3) {
-  if (a.size() != b.size()) return false; // when spec requires equal length
-  int diff[26] = {0};
-  for (size_t i = 0; i &lt; a.size(); ++i) {
-    diff[a[i] - 'a']++;
-    diff[b[i] - 'a']--;
-  }
-  for (int d : diff) {
-    if (abs(d) &gt; K) return false;
-  }
-  return true;
-}</code></pre>
-<p><strong>Complexity:</strong> <strong>O(L)</strong> time per pair and <strong>O(1)</strong> auxiliary space.</p>`,
-        followUp:
-          'How would you scale this if strings are arbitrary UTF-8 codepoints and you must compare millions of pairs against a reference catalog?'
+        "topic": "Low-Latency System Design",
+        "difficulty": "Medium-Hard",
+        "title": "Partitioned Payment Clearing Router With Strict Account Ordering & DLQ Isolation",
+        "prompt": "Design a payment clearing pipeline processing 20,000 ACH/wire events per second. Events for the same account must process strictly in arrival order, duplicate upstream deliveries must be safe, and one malformed payload must not stall an entire partition.",
+        "whyAsked": "Reflects real-world JPMorgan Chase payments infrastructure challenges balancing strict ordering, throughput, and poison-pill isolation.",
+        "answerHtml": "<p>Strict ordering across all accounts is unnecessary and caps throughput to 1 thread; instead partition by <code>source_account_id</code> (or canonical pair hash for transfers) across Kafka partitions.</p>\n<ul>\n  <li><strong>Ordering &amp; Exactly-Once Processing:</strong> Enable Kafka <code>enable.idempotence=true</code> and <code>acks=all</code> on producers. Consumers commit offsets only after writing the state transition and outbox row inside an atomic DB transaction, backed by a unique <code>payment_id</code> constraint.</li>\n  <li><strong>Poison-Pill Isolation (Non-Blocking DLQ):</strong> If a single malformed message blocks partition offset commit, thousands of unrelated accounts sharing that partition stall (Head-of-Line blocking). Route non-transient schema/validation errors immediately to a Dead-Letter Topic keyed by <code>account_id</code> and mark that specific account's pending flag as <code>QUARANTINED</code> so sibling accounts keep advancing.</li>\n  <li><strong>Hotspot Mitigation:</strong> High-volume corporate treasury accounts can skew one partition; apply bounded sub-key salting for read-only credit notifications while serializing debits via ledger sequence numbers.</li>\n</ul>",
+        "followUp": "If a consumer crashes after committing to Postgres but before committing the Kafka offset, how does your system guarantee the replayed message does not double-debit?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium',
-        title: 'Minimum Steps to Target String in a Bidirectional Circular Array',
-        prompt:
-          'Given a circular array of N strings (1 <= N <= 10^5) where duplicate tool names may exist, a starting index startIdx, and a target string q, find the minimum number of left/right one-step transitions required to reach any occurrence of q. Return -1 if q is absent.',
-        whyAsked:
-          'Tests modular wrap-around arithmetic without O(N^2) BFS overhead and checks whether candidates correctly handle duplicate occurrences of the target string.',
-        answerHtml: `<p>Do not construct a graph or run BFS—both clockwise and counterclockwise distances to any index <code>i</code> are closed-form in O(1).</p>
-<ul>
-  <li>For any index <code>i</code> where <code>tools[i] == q</code>, linear index separation is <code>d = abs(i - startIdx)</code>.</li>
-  <li>The circular shortest path to index <code>i</code> is <code>min(d, N - d)</code>.</li>
-  <li>Scan the entire array once to take the minimum over all matching indices (handling duplicates!).</li>
-</ul>
-<pre><code>int minCircularSteps(const vector&lt;string&gt;&amp; tools, int startIdx, const string&amp; q) {
-  int n = tools.size();
-  int best = INT_MAX;
-  for (int i = 0; i &lt; n; ++i) {
-    if (tools[i] == q) {
-      int d = abs(i - startIdx);
-      best = min(best, min(d, n - d));
-    }
-  }
-  return best == INT_MAX ? -1 : best;
-}</code></pre>
-<p><strong>Complexity:</strong> <strong>O(N · L)</strong> string comparison time (or <strong>O(N)</strong> with pre-hashed IDs) and <strong>O(1)</strong> extra space.</p>`,
-        followUp:
-          'If queries arrive repeatedly on a static catalog of 10^6 tools, how do you answer each (startIdx, q) query in O(log occ(q)) time?'
+        "topic": "Concurrency & Ledger Architecture",
+        "difficulty": "Hard",
+        "title": "Distributed Saga vs Two-Phase Commit Across Cross-Border Settlement Systems",
+        "prompt": "A cross-border payment touches three independent services: FX Quote Lock, Nostro Account Debit, and Partner Bank Settlement API (which can take seconds or return ambiguous timeouts). Compare 2PC against an Orchestrated Saga and design the state machine.",
+        "whyAsked": "Tests distributed transaction architecture where external banking rails cannot participate in XA/2PC locks.",
+        "answerHtml": "<p>Two-Phase Commit (2PC/XA) is unviable across heterogeneous banking boundaries: holding database row locks across an external SWIFT/partner HTTP call causes connection-pool exhaustion and leaves resources blocked indefinitely if the coordinator crashes after Prepare.</p>\n<ul>\n  <li><strong>Two-Step Hold-and-Capture Saga:</strong> Split debit into <code>RESERVE_FUNDS</code> (creates a pending hold reducing <em>available</em> balance without mutating settled balance) and <code>SETTLE_FUNDS</code>.</li>\n  <li><strong>Orchestrator State Machine:</strong> Persist every state transition (<code>INITIATED -&gt; FX_LOCKED -&gt; FUNDS_RESERVED -&gt; PARTNER_SUBMITTED -&gt; SETTLED / COMPENSATING</code>) in a durable orchestrator table before issuing each step.</li>\n  <li><strong>Ambiguous Timeout Handling:</strong> Never blindly compensate on an HTTP 504 from the partner bank—the partner may have settled! Transition to <code>RECONCILIATION_PENDING</code> and poll the partner's idempotent status endpoint before deciding between <code>SETTLE_FUNDS</code> or <code>RELEASE_HOLD</code>.</li>\n</ul>",
+        "followUp": "How do you handle an FX quote expiring while the payment sits in RECONCILIATION_PENDING, and who absorbs FX slippage?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium',
-        title: 'Binary Linked List to Decimal and Modular Reduction Without Integer Overflow',
-        prompt:
-          'Given the head of a singly linked list of length N (1 <= N <= 10^5) where each node holds 0 or 1 representing the most-significant-bit-first binary number, convert it to decimal. Why does standard 64-bit integer conversion fail when N > 63, and how do you return the value modulo 10^9+7 or as an exact decimal string?',
-        whyAsked:
-          'Appears in JPMC OAs for basic cases (N <= 60) and separates strong candidates in interviews via Horner bitwise shifting and arbitrary-precision scaling.',
-        answerHtml: `<p>Horner's method processes MSB-to-LSB in a single forward pass without needing to reverse the list or know its length upfront: <code>val = (val &lt;&lt; 1) | node-&gt;val</code>.</p>
-<ul>
-  <li><strong>Modulo 10^9 + 7 (Large N):</strong> Apply modular arithmetic at each step: <code>val = ((val * 2) + node-&gt;val) % MOD</code>. Runs in <strong>O(N)</strong> time, <strong>O(1)</strong> space.</li>
-  <li><strong>Exact Decimal String (Arbitrary N):</strong> Maintain a base-10 digit array (or <code>BigInteger</code> in Java); on each node, multiply decimal digits by 2 with carry propagation and add <code>node-&gt;val</code>. Runs in <strong>O(N^2)</strong> naive or <strong>O(N log^2 N)</strong> via divide-and-conquer FFT multiplication.</li>
-</ul>
-<pre><code>long long binaryListMod(ListNode* head, long long mod = 1000000007LL) {
-  long long res = 0;
-  while (head != nullptr) {
-    res = ((res &lt;&lt; 1) | head-&gt;val) % mod;
-    head = head-&gt;next;
-  }
-  return res;
-}</code></pre>`,
-        followUp:
-          'What if the linked list is given Least-Significant-Bit first and you cannot allocate O(N) space to reverse or store it?'
+        "topic": "Concurrency & Ledger Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "Eliminating Hot-Account Row-Lock Contention on Omnibus Settlement Pools",
+        "prompt": "90% of merchant payouts debit a single corporate omnibus treasury account, limiting Postgres throughput to ~800 TPS due to row-level lock serialization on that single balance row. Redesign the ledger write path to scale to 15,000+ TPS.",
+        "whyAsked": "A real bottleneck in high-volume fintech/bank clearing ledgers that standard SELECT FOR UPDATE solutions fail to solve.",
+        "answerHtml": "<p>Row-level locks serialize all transactions touching the same primary key. You must break the single physical row bottleneck without sacrificing accounting accuracy.</p>\n<ul>\n  <li><strong>Technique 1 — Sub-Account Sharding (Striping):</strong> Split the omnibus account into <code>K = 64</code> shadow shard accounts (<code>omnibus#0 .. omnibus#63</code>). Each payout hashes <code>tx_id % 64</code> to lock only one shard row, multiplying concurrency by 64x.</li>\n  <li><strong>Technique 2 — Append-Only Delta + Asynchronous Rollup:</strong> When the omnibus account is strictly a <em>credit target</em> or has pre-funded liquidity, insert immutable delta rows without updating a summary row synchronously. A background sweeper materializes periodic checkpoint balances.</li>\n  <li><strong>Handling Overdraft Limits Across Shards:</strong> Pre-allocate liquidity buckets across the 64 shards; if a shard runs low, an async rebalancer shifts funds from surplus shards, or fall back to a two-shard borrow protocol in canonical shard-ID order.</li>\n</ul>",
+        "followUp": "How do you compute an exact real-time balance snapshot for regulatory reporting across 64 active shards without halting live payouts?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Minimum Meeting Rooms and Peak Concurrency Reconciliation',
-        prompt:
-          'Given N intervals [start_i, end_i) representing client trading-desk bookings (N <= 10^5, end_i == start_j does NOT overlap), compute the minimum number of rooms required and return the exact time window of peak concurrency.',
-        whyAsked:
-          'Tests sweep-line vs min-heap reasoning and careful handling of half-open boundary collisions where one meeting ends at the exact timestamp another starts.',
-        answerHtml: `<p>Both a min-heap (sorted by <code>start</code>, tracking earliest <code>end</code>) and sweep-line event sorting solve this in <strong>O(N log N)</strong> time.</p>
-<ul>
-  <li><strong>Sweep-Line Advantage:</strong> Emit <code>(start, +1)</code> and <code>(end, -1)</code> events. Sort by timestamp ascending; on ties, place <strong><code>-1</code> (departure) before <code>+1</code> (arrival)</strong> so touching boundaries <code>[1, 5)</code> and <code>[5, 8)</code> reuse the same room without counting 2!</li>
-  <li><strong>Peak Window Extraction:</strong> Track running <code>active</code> rooms and update <code>maxActive</code>; whenever <code>active == maxActive</code> transitions down on the next event, record <code>[prevTime, currTime)</code>.</li>
-</ul>
-<pre><code>int minMeetingRooms(vector&lt;pair&lt;int,int&gt;&gt;&amp; intervals) {
-  vector&lt;pair&lt;int,int&gt;&gt; events;
-  events.reserve(intervals.size() * 2);
-  for (auto&amp; [s, e] : intervals) {
-    events.push_back({s, 1});
-    events.push_back({e, -1});
-  }
-  sort(events.begin(), events.end()); // -1 naturally precedes +1 on equal timestamps!
-  int cur = 0, best = 0;
-  for (auto&amp; [t, delta] : events) {
-    cur += delta;
-    best = max(best, cur);
-  }
-  return best;
-}</code></pre>`,
-        followUp:
-          'Now suppose each room requires a 15-minute sanitization cooldown after a meeting ends—what changes in one line, and what if rooms have heterogeneous capacities?'
+        "topic": "Financial Networking & Protocols",
+        "difficulty": "Medium-Hard",
+        "title": "Zero-Trust mTLS Service Mesh & Zero-Drop Certificate Rotation",
+        "prompt": "Internal JPMC payment microservices communicate over mutual TLS (mTLS) with 24-hour short-lived X.509 certificates. Explain the TLS 1.3 mTLS handshake, why 0-RTT early data is dangerous for payment APIs, and how to rotate certificates without dropping in-flight connections.",
+        "whyAsked": "Evaluates enterprise security networking depth across TLS internals, replay safety, and graceful rotation.",
+        "answerHtml": "<p>Zero-trust requires authenticating both caller and callee identity on every hop using cryptographic SAN/SPIFFE URIs rather than trusting VPC IP addresses.</p>\n<ul>\n  <li><strong>TLS 1.3 mTLS Flow:</strong> Client sends <code>ClientHello</code> + key share; server responds with <code>ServerHello</code>, encrypted server certificate, <code>CertificateRequest</code>, and <code>Finished</code>. Client verifies chain + SAN identity, sends client certificate + <code>CertificateVerify</code> signature, completing mutual auth in 1-RTT.</li>\n  <li><strong>0-RTT Replay Hazard:</strong> TLS 1.3 0-RTT allows sending application data before handshake completion using a PSK, which is <strong>vulnerable to network replay attacks</strong>. Disable 0-RTT on all mutating endpoints (or enforce strict single-use anti-replay nonces), permitting it only on strictly idempotent reads if at all.</li>\n  <li><strong>Zero-Drop Rotation:</strong> Load new leaf certs via dual-slot atomic <code>SSL_CTX</code> swap (Envoy SDS / hot-reloadable KeyManager). Existing TCP connections continue using their negotiated session keys until natural idle close or graceful <code>GOAWAY</code> HTTP/2 frame draining.</li>\n</ul>",
+        "followUp": "If a service private key is compromised mid-day, why do short-lived 24h certificates beat CRL/OCSP stapling, and how do you force immediate revocation?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Project Bid Cost Minimization via Deduplicated HashMap Aggregation',
-        prompt:
-          'A contractor submits N bids as parallel arrays projectId[i] and bidCost[i] (N <= 2×10^5, projectId up to 10^9, bidCost up to 10^9). Compute the minimum total cost to fund every distinct project present (or check whether all K required projects 0..K-1 are covered, returning -1 if any is missing).',
-        whyAsked:
-          'Classic JPMC OA optimization problem testing HashMap grouping, missing-key detection, and 64-bit integer sum overflow awareness.',
-        answerHtml: `<p>Use a HashMap <code>minCostPerProject</code> mapping <code>projectId -&gt; minBid</code> so duplicate bids for the same project keep only the lowest cost.</p>
-<ul>
-  <li>Iterate <code>i = 0..N-1</code>: update <code>minCost[projectId[i]] = min(existing, bidCost[i])</code>.</li>
-  <li>If a target range <code>0..K-1</code> must all be funded, check <code>minCost.size() &lt; K</code> (or verify each key in <code>0..K-1</code> exists) before summing; return <code>-1</code> immediately if any required project has zero bids.</li>
-  <li>Sum all retained values in a <strong>64-bit <code>long</code> / <code>long long</code></strong> accumulator since <code>2×10^5 × 10^9 = 2×10^14</code> overflows 32-bit ints.</li>
-</ul>
-<p><strong>Complexity:</strong> <strong>O(N)</strong> expected time and <strong>O(U)</strong> space for <code>U</code> unique projects (or <strong>O(K)</strong> flat array if project IDs are dense <code>0..K-1</code>).</p>`,
-        followUp:
-          'What if each contractor has a maximum budget cap and each project accepts at most one contractor—how does the problem class change?'
+        "topic": "Financial Networking & Protocols",
+        "difficulty": "Medium-Hard",
+        "title": "REST/JSON vs gRPC/Protobuf & ISO 20022 Schema Evolution at API Gateways",
+        "prompt": "Your team is migrating legacy SOAP/XML banking integrations to modern internal gRPC services while exposing external REST/JSON APIs aligned with ISO 20022. Compare wire efficiency, HTTP/2 multiplexing pitfalls, and backward-compatible schema evolution.",
+        "whyAsked": "Directly maps to JPMC SWE rounds probing REST vs SOAP/gRPC architectural tradeoffs in enterprise banking.",
+        "answerHtml": "<p>External partners expect human-inspectable REST/JSON (or ISO 20022 XML), whereas internal high-fanout microservices benefit from binary gRPC over HTTP/2.</p>\n<ul>\n  <li><strong>Wire &amp; CPU Tradeoffs:</strong> Protobuf encodes field tags + varints, avoiding JSON string key repetition and float-to-ASCII parsing overhead (often 3–5x smaller payload, 5–10x faster serialization).</li>\n  <li><strong>HTTP/2 TCP Head-of-Line Pitfall:</strong> Multiplexing hundreds of gRPC streams over one TCP connection avoids connection exhaustion, but a single dropped TCP packet stalls <em>every</em> multiplexed stream in the kernel receive buffer. Mitigate with a small client-side connection pool (e.g., 4–8 channels per backend).</li>\n  <li><strong>Safe Schema Evolution:</strong> Never reuse Protobuf field numbers or change wire types; use <code>reserved</code> tags for retired fields, avoid <code>required</code> fields, and validate strict business invariants (currency precision as integer minor units or decimal string, never IEEE-754 <code>double</code>) at the edge gateway.</li>\n</ul>",
+        "followUp": "Why is representing monetary amounts as IEEE-754 float/double in JSON or Protobuf a critical defect, and how do you model multi-currency decimals safely?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Medium-Hard',
-        title: 'Thread-Safe Double-Checked Locking Singleton and JVM Instruction Reordering',
-        prompt:
-          'Write a lazy, thread-safe Singleton in Java. Explain precisely why Double-Checked Locking (DCL) fails without the volatile keyword, and contrast DCL with the Initialization-on-Demand Holder idiom and Enum Singleton.',
-        whyAsked:
-          'JPMC Java technical mentors during Code for Good and SEP interviews regularly probe JVM memory model understanding beyond boilerplate Singleton code.',
-        answerHtml: `<p>Without <code>volatile</code>, object instantiation <code>instance = new Singleton()</code> is non-atomic and breaks into three steps: (1) allocate memory, (2) invoke constructor, (3) assign reference to <code>instance</code>.</p>
-<ul>
-  <li><strong>Reordering Hazard:</strong> The JIT compiler or CPU may reorder steps (2) and (3). Thread B sees <code>instance != null</code> on the outer unsynchronized check and returns a <strong>partially constructed object</strong> before Thread A finishes running its constructor!</li>
-  <li><strong>Why <code>volatile</code> Fixes It:</strong> Reading/writing a <code>volatile</code> reference establishes a <em>happens-before</em> memory barrier preventing step (3) from publishing before step (2) completes.</li>
-</ul>
-<pre><code>public final class LedgerConfig {
-  private static volatile LedgerConfig instance;
-  private LedgerConfig() {}
-  public static LedgerConfig getInstance() {
-    LedgerConfig local = instance; // single volatile read on fast path
-    if (local == null) {
-      synchronized (LedgerConfig.class) {
-        local = instance;
-        if (local == null) {
-          instance = local = new LedgerConfig();
-        }
-      }
-    }
-    return local;
-  }
-}</code></pre>
-<p><strong>Better Alternatives:</strong> The <strong>Bill Pugh Static Holder</strong> relies on JVM class-initialization locks (zero volatile read overhead), while an <strong>Enum Singleton</strong> additionally protects against reflection and deserialization attacks.</p>`,
-        followUp:
-          'Can reflection or Java Serialization still break a private-constructor DCL Singleton, and how do you defend against both?'
+        "topic": "Hard Quant & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Minimum-Cost Project & Server Assignment Under Capacity & Conflict Constraints",
+        "prompt": "You have N payment workers and M projects (N, M <= 200). Assigning worker i to project j yields cost C[i][j], each worker handles at most cap[i] projects, and certain worker-project pairs are forbidden. Find the minimum total cost to cover all M projects, or report infeasibility.",
+        "whyAsked": "Generalizes JPMC HashMap project-cost minimization into exact graph modeling (Min-Cost Max-Flow) with capacities.",
+        "answerHtml": "<p>Greedy sorting or naive HashMap minimum selection fails when two projects compete for the same low-cost worker, requiring global augmenting-path reassignment.</p>\n<ul>\n  <li><strong>Flow Network Reduction:</strong> Create Source <code>S</code>, Sink <code>T</code>, worker nodes <code>W_i</code>, and project nodes <code>P_j</code>.\n    <ul>\n      <li>Add edge <code>S -&gt; W_i</code> with capacity <code>cap[i]</code> and cost <code>0</code>.</li>\n      <li>Add edge <code>W_i -&gt; P_j</code> (if permitted) with capacity <code>1</code> and cost <code>C[i][j]</code>.</li>\n      <li>Add edge <code>P_j -&gt; T</code> with capacity <code>1</code> and cost <code>0</code>.</li>\n    </ul>\n  </li>\n  <li><strong>Algorithm (Successive Shortest Augmenting Path with Potentials):</strong> Use Dijkstra with Johnson node potentials <code>pi[v]</code> instead of Bellman-Ford per iteration to keep reduced edge costs non-negative. Run up to <code>M</code> augmentations in <strong>O(M * E log V)</strong>.</li>\n  <li><strong>Feasibility Check:</strong> If total flow pushed to <code>T</code> is strictly less than <code>M</code>, no valid full assignment exists.</li>\n</ul>",
+        "followUp": "If M <= 16 and cap[i] = 1 for all workers, how does Bitmask DP solve this faster, and what if assigning two specific projects to the same worker incurs a synergy penalty?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Medium',
-        title: 'Comparable vs Comparator Ordering Contracts and Try-With-Resources Semantics',
-        prompt:
-          'Compare Comparable and Comparator in Java when sorting multi-attribute financial transactions (e.g., primary timestamp descending, secondary amount ascending, null-safe). Also explain what happens inside try-with-resources if both the try body and AutoCloseable.close() throw exceptions.',
-        whyAsked:
-          'Tests everyday production Java rigor expected of SEP engineers maintaining payment and settlement microservices.',
-        answerHtml: `<p><strong>Comparable</strong> defines a class's single natural order via <code>compareTo(T o)</code> inside the domain class itself. <strong>Comparator</strong> decouples external/multiple sort strategies via <code>compare(T a, T b)</code>, making it ideal for multi-column sorting and third-party classes you cannot modify.</p>
-<ul>
-  <li><strong>Null-Safe Multi-Field Chain:</strong> Use <code>Comparator.comparing(Tx::getTimestamp, Comparator.nullsLast(Comparator.reverseOrder())).thenComparing(Tx::getAmount)</code>. Never subtract two longs/ints inside a comparator (e.g. <code>a - b</code> overflows!).</li>
-  <li><strong>Try-With-Resources Exception Handling:</strong> Unlike a naive <code>try/finally</code> block—where an exception inside <code>finally</code> silently swallows the primary exception from the <code>try</code> block—<code>try-with-resources</code> preserves the primary exception and attaches any <code>close()</code> exception via <code>Throwable.addSuppressed()</code>, closing resources in reverse declaration order.</li>
-</ul>`,
-        followUp:
-          'Why must compareTo be consistent with equals() when objects are stored in a TreeSet or TreeMap, and what breaks if it is not?'
+        "topic": "Hard Quant & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Bayesian Sequential Fraud Scoring Under Extreme Class Imbalance",
+        "prompt": "Card-present fraud occurs in 0.1% of transactions. A rule engine fires Alert A (95% sensitivity, 2% false-positive rate) and independently Alert B (80% sensitivity, 1% false-positive rate). Compute the exact posterior fraud probability when both alerts fire, and explain why accuracy is a broken KPI.",
+        "whyAsked": "Tests quantitative decision reasoning and base-rate fallacy awareness essential for JPMC risk and analytics engineering.",
+        "answerHtml": "<p>Most candidates overestimate fraud probability because they ignore the <code>1 : 999</code> prior base rate. Use Bayes' rule in <strong>odds form</strong>.</p>\n<ul>\n  <li><strong>Prior Odds:</strong> <code>P(F) / P(~F) = 0.001 / 0.999 = 1 / 999</code>.</li>\n  <li><strong>Likelihood Ratios (Assuming Conditional Independence):</strong>\n    <ul>\n      <li><code>LR_A = P(A|F) / P(A|~F) = 0.95 / 0.02 = 47.5</code>.</li>\n      <li><code>LR_B = P(B|F) / P(B|~F) = 0.80 / 0.01 = 80.0</code>.</li>\n    </ul>\n  </li>\n  <li><strong>Posterior Odds:</strong> <code>(1 / 999) * 47.5 * 80.0 = 3800 / 999 ≈ 3.804</code>. Converting back to probability: <code>P(F | A, B) = 3.804 / (1 + 3.804) ≈ 79.2%</code>. (With only Alert A, posterior is merely <code>47.5 / (999 + 47.5) ≈ 4.5%</code>!)</li>\n  <li><strong>Why Accuracy Fails:</strong> Predicting \"not fraud\" always achieves <code>99.9%</code> accuracy while catching zero fraud. Optimize Precision-Recall AUC and expected dollar loss: <code>E[Loss] = P(FN)*TxAmount + P(FP)*CustomerFrictionCost</code>.</li>\n</ul>",
+        "followUp": "If Alert A and Alert B are positively correlated on legitimate international travelers, does naive multiplication overestimate or underestimate P(F | A, B)?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Medium-Hard',
-        title: 'Java 8 Streams Lazy Pipelines, Parallel Pitfalls, and Optional Misuse',
-        prompt:
-          'Explain how Java 8 Streams achieve lazy evaluation and short-circuiting. Why can parallelStream() cause silent data corruption or worse throughput in microservice endpoints, and what are common Optional anti-patterns?',
-        whyAsked:
-          'JPMC teams heavily use modern Java 8/17+ microservices; interviewers check if candidates understand Stream internals rather than blindly chaining lambdas.',
-        answerHtml: `<p>Java Streams separate <strong>intermediate operations</strong> (<code>filter</code>, <code>map</code>, <code>limit</code>), which merely build a pipeline of linked sink stages, from <strong>terminal operations</strong> (<code>collect</code>, <code>findFirst</code>), which pull elements lazily one by one until short-circuit criteria are met.</p>
-<ul>
-  <li><strong><code>parallelStream()</code> Hazards:</strong> All parallel streams share the single global <code>ForkJoinPool.commonPool()</code>. Blocking I/O (DB/HTTP calls) inside a parallel stream starves unrelated request threads across the entire JVM. Moreover, mutating external non-thread-safe collections in <code>forEach</code> causes race conditions; stateless associative reductions (<code>collect</code>) must be used instead.</li>
-  <li><strong><code>Optional</code> Anti-Patterns:</strong> Never use <code>Optional</code> as a DTO/entity field (not <code>Serializable</code>), method parameter, or inside collections. Never call <code>.get()</code> without checking—prefer <code>orElseThrow()</code> or <code>orElseGet(supplier)</code> (noting that eager <code>orElse(expensiveCall())</code> executes even when the value is present!).</li>
-</ul>`,
-        followUp:
-          'Explain the performance bug between Optional.orElse(createDefault()) and Optional.orElseGet(() -> createDefault()) when Optional is non-empty.'
+        "topic": "Hard Quant & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Weighted Settlement Batch Scheduling & Minimum Concurrent Worker Rooms",
+        "prompt": "Given N clearing jobs with [start, end, fee] (N <= 10^5), solve two coupled problems: (1) find the minimum number of parallel settlement threads needed to run all jobs without overlap, and (2) if you only have 1 thread, maximize total fee collected.",
+        "whyAsked": "Extends JPMC interval scheduling rounds into dual sweep-line and DP optimization proofs.",
+        "answerHtml": "<p>Despite identical inputs, these two objectives require fundamentally different algorithmic paradigms.</p>\n<ul>\n  <li><strong>Part 1 — Minimum Concurrent Threads (Interval Partitioning):</strong> Sort jobs by <code>start</code> time. Maintain a Min-Heap storing the <code>end</code> times of currently active threads. For each job, if <code>heap.top() &lt;= job.start</code>, reuse that thread (<code>pop</code> then <code>push(job.end)</code>); otherwise allocate a new thread (<code>push(job.end)</code>). Peak heap size is the exact minimum thread count in <strong>O(N log N)</strong>.</li>\n  <li><strong>Part 2 — Single-Thread Max Fee (Weighted Interval DP):</strong> Greedy earliest-finish fails when a long high-fee job overlaps two tiny jobs. Sort jobs by <code>end</code> time. Let <code>dp[i]</code> be max fee from prefix <code>0..i</code>:\n    <br/><code>dp[i] = max(dp[i-1], job[i].fee + dp[lastNonOverlapping(i)])</code>, where <code>lastNonOverlapping(i)</code> uses binary search on <code>end &lt;= job[i].start</code> in <strong>O(N log N)</strong>.</li>\n</ul>",
+        "followUp": "How do you extend Part 2 when you have K = 2 threads instead of 1, and why does greedy-run-twice fail?"
       },
       {
-        topic: 'System Design / Concurrency',
-        difficulty: 'Medium-Hard',
-        title: 'REST vs SOAP in Banking Integration and Idempotent Payment Retries',
-        prompt:
-          'Contrast REST (JSON/HTTP) and SOAP (XML/WSDL) for enterprise banking integrations. If a client times out waiting for a REST POST /payments response, how do you guarantee the payment is never double-charged on retry?',
-        whyAsked:
-          'Connects classic JPMC interview theory (REST vs SOAP) directly to real fintech reliability engineering (idempotency keys).',
-        answerHtml: `<p><strong>SOAP</strong> enforces strict XML contracts via WSDL/XSD schemas, built-in WS-Security (message-level encryption/signatures), and WS-AtomicTransaction—making it common in legacy core-banking clearing rails. <strong>REST</strong> leverages lightweight HTTP verbs, stateless resource modeling, caching, and JSON—making it faster to evolve for high-throughput microservices and web/mobile APIs.</p>
-<ul>
-  <li><strong>The Retry Problem:</strong> HTTP <code>POST</code> is neither safe nor idempotent by default. A network timeout after the server commits leaves the client unsure whether the transfer succeeded.</li>
-  <li><strong>Idempotency Key Architecture:</strong> Require the client to send a unique UUID header (<code>Idempotency-Key</code>). On the server, wrap the debit/credit ledger write and an insert into an <code>idempotency_records(key PRIMARY KEY, request_hash, status, response_body)</code> table inside the <strong>same ACID database transaction</strong>.</li>
-  <li><strong>Duplicate Handling:</strong> If a retry hits a unique-constraint conflict on <code>key</code>, verify <code>request_hash</code> matches (reject 422 if payload mutated) and replay the persisted <code>response_body</code> without re-executing funds movement.</li>
-</ul>`,
-        followUp:
-          'What happens if the server crashes between calling an external card network and committing the local idempotency record?'
+        "topic": "JVM / Runtime Internals",
+        "difficulty": "Medium-Hard",
+        "title": "Thread-Safe Singleton Publication, ForkJoinPool Starvation & AutoCloseable Traps",
+        "prompt": "Explain why Double-Checked Locking in Java breaks without volatile, why putting blocking JDBC queries inside parallelStream() or CompletableFuture.supplyAsync() stalls unrelated HTTP handlers, and how try-with-resources handles suppressed exceptions.",
+        "whyAsked": "Directly upgrades JPMC core Java interview staples into production concurrency bugs.",
+        "answerHtml": "<p>Java's memory model and shared executor pools introduce subtle failure modes when used naively.</p>\n<ul>\n  <li><strong>Why DCL Needs <code>volatile</code>:</strong> Object creation compiles to (1) allocate memory, (2) run constructor fields, (3) assign pointer to <code>instance</code>. Without <code>volatile</code>, JIT/CPU may reorder (3) before (2), causing another thread to observe a non-null reference with zero-initialized fields. Alternatively, use the <strong>Initialization-on-Demand Holder</strong> static inner class idiom (zero volatile reads via JVM class-init lock).</li>\n  <li><strong><code>ForkJoinPool.commonPool()</code> Starvation:</strong> Both <code>parallelStream()</code> and single-arg <code>CompletableFuture.supplyAsync(fn)</code> share a global daemon pool sized to <code>CPU_cores - 1</code>. Blocking JDBC/HTTP I/O inside it starves CPU-bound tasks across the whole JVM. Always supply a dedicated bounded <code>ExecutorService</code> (or Java 21 Virtual Threads without pinning <code>synchronized</code> blocks).</li>\n  <li><strong><code>try-with-resources</code> Suppressed Exceptions:</strong> Unlike manual <code>try-finally</code> where an exception in <code>close()</code> overwrites the primary body exception, <code>try-with-resources</code> preserves the primary exception and attaches <code>close()</code> errors via <code>Throwable.addSuppressed()</code>.</li>\n</ul>",
+        "followUp": "In Java 21, why can a synchronized block around a JDBC call inside a Virtual Thread still pin the carrier OS thread and cause starvation?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Medium-Hard',
-        title: 'Finding and Safely Deduplicating Records With SQL Window Functions and Metadata',
-        prompt:
-          'Given a table Accounts(account_id, email, created_at), write SQL to (1) find all duplicate emails with counts, (2) delete duplicate rows keeping only the earliest created_at record per email, and (3) inspect table columns and constraints using standard schema metadata views.',
-        whyAsked:
-          'Tests practical SQL beyond simple SELECTs—specifically whether candidates write self-join/CTE deduplication safely without locking or syntax errors.',
-        answerHtml: `<p><strong>1. Finding Duplicates:</strong> Group by <code>email</code> and filter with <code>HAVING COUNT(*) &gt; 1</code> (filtering groups happens in <code>HAVING</code>, never <code>WHERE</code>).</p>
-<pre><code>SELECT email, COUNT(*) AS dup_count
-FROM Accounts
-GROUP BY email
-HAVING COUNT(*) &gt; 1;</code></pre>
-<p><strong>2. Safe Deduplication via CTE + Window Function:</strong> Assign deterministic ranks using <code>ROW_NUMBER()</code> partitioned by <code>email</code>, breaking ties on <code>created_at ASC, account_id ASC</code>:</p>
-<pre><code>WITH Ranked AS (
-  SELECT account_id,
-         ROW_NUMBER() OVER (
-           PARTITION BY email ORDER BY created_at ASC, account_id ASC
-         ) AS rn
-  FROM Accounts
-)
-DELETE FROM Accounts
-WHERE account_id IN (SELECT account_id FROM Ranked WHERE rn &gt; 1);</code></pre>
-<p><strong>3. Schema Metadata Inspection:</strong> Query <code>INFORMATION_SCHEMA.COLUMNS</code> and <code>INFORMATION_SCHEMA.TABLE_CONSTRAINTS</code> (ANSI SQL standard across PostgreSQL/MySQL/SQL Server) to audit column types, nullability, and foreign keys programmatically.</p>`,
-        followUp:
-          'Why is ROW_NUMBER() safer than RANK() or DENSE_RANK() inside a deduplication DELETE when two rows share the exact same created_at timestamp?'
+        "topic": "JVM / Runtime Internals",
+        "difficulty": "Medium-Hard",
+        "title": "ConcurrentHashMap Java 8+ CAS Buckets, Treeification & computeIfAbsent Deadlocks",
+        "prompt": "Compare ConcurrentHashMap in Java 8+ against Collections.synchronizedMap and HashMap. Explain bin-level locking, red-black tree conversion, why size() is approximate under load, and how recursive computeIfAbsent causes a hang.",
+        "whyAsked": "Tests deep familiarity with concurrent JVM collections used inside caching and routing services.",
+        "answerHtml": "<p><code>Collections.synchronizedMap</code> wraps every operation in one global mutex, serializing all reads and writes. Java 8+ <code>ConcurrentHashMap</code> achieves high concurrency via lock-free reads and fine-grained bin synchronization.</p>\n<ul>\n  <li><strong>CAS + Bin-Head <code>synchronized</code>:</strong> Reads (<code>get</code>) use <code>volatile</code> node references and <code>Unsafe/VarHandle</code> semantics with zero locking. Writes to an empty bucket use a single lock-free CAS; collisions synchronize only on the <strong>head node of that specific bucket</strong>.</li>\n  <li><strong>Treeification:</strong> When a bucket exceeds <code>TREEIFY_THRESHOLD = 8</code> (and table capacity &gt;= 64), linked nodes convert to a balanced <code>TreeNode</code> (red-black tree), bounding worst-case hash-collision lookup from <code>O(N)</code> to <strong>O(log N)</strong>.</li>\n  <li><strong>Distributed Counter (<code>LongAdder</code> style):</strong> <code>mappingCount()</code> sums <code>baseCount</code> plus striped <code>CounterCell[]</code> slots to avoid single-counter CAS contention.</li>\n  <li><strong><code>computeIfAbsent</code> Re-entrancy Trap:</strong> Because <code>computeIfAbsent</code> holds the bucket lock during the lambda, calling <code>map.computeIfAbsent</code> recursively for another key that hashes to the same bucket triggers an <code>IllegalStateException(\"Recursive update\")</code> or deadlock across threads.</li>\n</ul>",
+        "followUp": "How does ConcurrentHashMap perform cooperative multi-threaded table resizing (ForwardingNode) without stopping concurrent readers?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Medium-Hard',
-        title: 'Database Normalization (1NF–BCNF) vs Intentional Denormalization Under ACID',
-        prompt:
-          'Walk through 1NF, 2NF, 3NF, and BCNF using an Orders-Customers-Products ledger example. When would an architect deliberately violate 3NF in a financial platform, and what consistency mechanisms must compensate?',
-        whyAsked:
-          'JPMC database rounds ask 1NF–3NF definitions frequently; top candidates distinguish OLTP anomaly prevention from analytical read performance.',
-        answerHtml: `<p>Normalization eliminates update, insertion, and deletion anomalies by removing functional dependency redundancies:</p>
-<ul>
-  <li><strong>1NF:</strong> Atomic column values, no repeating groups/arrays, unique row identity.</li>
-  <li><strong>2NF:</strong> In 1NF and no non-prime attribute depends on a <em>proper subset</em> of a composite primary key (eliminates partial dependencies).</li>
-  <li><strong>3NF:</strong> In 2NF and no non-prime attribute depends transitively on the primary key via another non-key attribute (e.g., storing <code>customer_city</code> inside <code>Orders</code> alongside <code>customer_id</code>).</li>
-  <li><strong>BCNF:</strong> Every non-trivial determinant must be a superkey.</li>
-</ul>
-<p><strong>Intentional Denormalization:</strong> High-read dashboards or immutable invoices intentionally snapshot <code>unit_price_at_purchase</code> and <code>customer_tax_region</code> onto <code>OrderItems</code>—both to eliminate costly multi-table joins and because historical invoices <em>must not</em> mutate if catalog prices change later. For derived counters/balances, compensate using transactional triggers, materialized views, or event-sourced CDC streams.</p>`,
-        followUp:
-          'How do Write-Ahead Logs (WAL) guarantee Durability and Atomicity if power fails mid-commit across two normalized tables?'
+        "topic": "Database MVCC & Storage Internals",
+        "difficulty": "Medium-Hard",
+        "title": "B+ Tree Composite Indexing, Covering Scans & Deadlock Prevention in SQL",
+        "prompt": "A query filters on (status = \"PENDING\", merchant_id = 42) and sorts by created_at DESC LIMIT 50 on a 200M-row payments table. Design the optimal B+ tree index, explain index-only scans, and show how batch-updating rows causes deadlocks.",
+        "whyAsked": "Combines JPMC SQL/normalization questions with real query-plan and lock-order optimization.",
+        "answerHtml": "<p>Index column order dictates whether the engine performs a fast range scan or an expensive filesort over millions of rows.</p>\n<ul>\n  <li><strong>Composite Index Design:</strong> Put high-selectivity equality predicates first, range/sort columns last: <code>CREATE INDEX idx_pay_merch_stat_dt ON payments(merchant_id, status, created_at DESC) INCLUDE (amount, currency)</code>. Equality on <code>(merchant_id, status)</code> jumps directly to the contiguous sorted slice by <code>created_at DESC</code>, stopping after 50 rows with zero filesort.</li>\n  <li><strong>Covering / Index-Only Scan:</strong> Adding <code>INCLUDE (amount, currency)</code> places non-key columns in B+ tree leaf pages (Postgres/SQL Server), avoiding random heap-table lookups whenever the Visibility Map confirms pages are all-visible.</li>\n  <li><strong>Avoiding Batch Update Deadlocks:</strong> If Worker A updates batch <code>[id=10, id=5]</code> and Worker B updates <code>[id=5, id=10]</code>, InnoDB/Postgres acquires row X-locks in opposite order, triggering a deadlock. Always sort IDs canonically in application code or lock via <code>SELECT id FROM payments WHERE id IN (...) ORDER BY id FOR UPDATE</code>.</li>\n</ul>",
+        "followUp": "Why does a composite index on (created_at, merchant_id) fail to prevent a full sort when filtering merchant_id = 42 AND created_at > yesterday?"
       },
       {
-        topic: 'Behavioral & Engineering Judgment',
-        difficulty: 'Medium',
-        title: 'Adapting Technical Communication and Owning a Mistake Under Production Pressure',
-        prompt:
-          'In HireVue and Code for Good mentor evaluations, you are asked: "Tell me about a time you made a technical mistake that impacted your team, and how you adapted your communication style for a non-technical stakeholder." Structure an engineering-grade STAR response avoiding generic clichés.',
-        whyAsked:
-          'JPMC heavily weights HireVue behavioral signals and Code for Good teamwork—candidates fail by blaming teammates or staying vague about technical remediation.',
-        answerHtml: `<p>Use a crisp, metric-backed <strong>STAR</strong> framework highlighting ownership, root-cause fix, and stakeholder translation:</p>
-<ul>
-  <li><strong>Situation &amp; Task:</strong> Briefly set context (e.g., an API schema change or hackathon/project integration deployed before validating backward compatibility with the frontend/NGO stakeholder demo).</li>
-  <li><strong>Action (Ownership + Remediation):</strong> Own the miss immediately without deflecting ("I skipped contract testing on optional null fields"). Detail the concrete fix: rolled back or shipped a defensive adapter within X minutes, added automated schema regression checks, and ran a post-mortem checklist.</li>
-  <li><strong>Adapting Communication:</strong> Explain how you stripped jargon (avoiding "serialization null-pointer exception") when briefing the product/NGO lead—translating it into <em>user impact, exact recovery ETA, and preventive guardrails</em>.</li>
-  <li><strong>Result:</strong> Quantify the recovered demo/uptime and show that the preventive check caught similar bugs later.</li>
-</ul>`,
-        followUp:
-          'During a 24-hour hackathon like Code for Good, how do you handle a teammate insisting on an over-engineered stack you know will miss the demo deadline?'
+        "topic": "Production Risk & Incident Judgment",
+        "difficulty": "Medium-Hard",
+        "title": "Post-Mortem: Duplicate Settlement Webhook After Upstream Gateway Timeout",
+        "prompt": "An external payment processor timed out after 5 seconds on a POST /disburse call, so your client retried with a fresh request ID and paid a vendor twice. Walk through immediate containment, ledger remediation, and structural prevention.",
+        "whyAsked": "Tests engineering judgment on financial blast radius, idempotency ownership, and incident ownership (echoing JPMC behavioral + technical probes).",
+        "answerHtml": "<p>The root defect is treating a transport timeout as a guaranteed failure while generating a <em>new</em> idempotency key on retry.</p>\n<ul>\n  <li><strong>Immediate Containment:</strong> Pause automated retries on ambiguous <code>504/SocketTimeout</code> responses for that rail, pull the day's settlement file vs internal ledger batches to bound exact duplicate exposure, and notify Finance Ops to initiate vendor clawback/offset before next payout cycle.</li>\n  <li><strong>Immutable Ledger Remediation:</strong> Do not erase the duplicate row; record a compensating adjustment/receivable entry tied to the incident ticket for full SOX/audit traceability.</li>\n  <li><strong>Structural Fix:</strong> Mint the deterministic <code>idempotency_key</code> (e.g., UUID tied to the <code>disbursement_intent_id</code>) <em>once</em> before the first network attempt and persist it locally. Reuses of that intent send the exact same key; enforce state transition <code>PENDING_UNKNOWN -&gt; query status API -&gt; SETTLED or RETRY</code> before issuing any fresh transfer.</li>\n</ul>",
+        "followUp": "How do you design an automated end-of-day 3-way reconciliation job between your internal ledger, payment gateway logs, and bank settlement statements?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'Code for Good Hackathon Fast-Track (Software Engineer Program - SEP)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Hackathon / Challenge Fast-Track',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Selected for the flagship 24-hour Code for Good hackathon after clearing the HackerRank OA and HireVue video screen. Final SEP offers depended heavily on continuous observation by two JPMC Subject Matter Experts (SMEs) embedded with each team.',
-        rounds: [
+        "trackLabel": "Code for Good Hackathon Fast-Track (Software Engineer Program - SEP)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Hackathon / Challenge Fast-Track",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Selected for the flagship 24-hour Code for Good hackathon after clearing the HackerRank OA and HireVue video screen. Final SEP offers depended heavily on continuous observation by two JPMC Subject Matter Experts (SMEs) embedded with each team.",
+        "rounds": [
           {
-            name: 'Stage 1: HackerRank Online Assessment',
-            duration: '75 mins',
-            summary:
-              'Two implementation-heavy DSA problems requiring clean edge-case handling and optimal O(N) / O(N log N) time.',
-            actualQuestions: [
-              'Determine if pairs of strings are almost equivalent within character frequency tolerance 3.',
-              'Minimize total project bid cost across overlapping contractor submissions using HashMap deduplication.'
+            "name": "Stage 1: HackerRank Online Assessment",
+            "duration": "75 mins",
+            "summary": "Two implementation-heavy DSA problems requiring clean edge-case handling and optimal O(N) / O(N log N) time.",
+            "actualQuestions": [
+              "Determine if pairs of strings are almost equivalent within character frequency tolerance 3.",
+              "Minimize total project bid cost across overlapping contractor submissions using HashMap deduplication."
             ]
           },
           {
-            name: 'Stage 2: Automated HireVue Video Interview',
-            duration: '15 mins',
-            summary:
-              'Two behavioral questions with 30 seconds prep and 2 minutes recording each (1 retry allowed).',
-            actualQuestions: [
-              'Describe a time you adapted your communication style for someone with a different background.',
-              'Tell us about a mistake you made on a project and what process you changed afterward.'
+            "name": "Stage 2: Automated HireVue Video Interview",
+            "duration": "15 mins",
+            "summary": "Two behavioral questions with 30 seconds prep and 2 minutes recording each (1 retry allowed).",
+            "actualQuestions": [
+              "Describe a time you adapted your communication style for someone with a different background.",
+              "Tell us about a mistake you made on a project and what process you changed afterward."
             ]
           },
           {
-            name: 'Stage 3: 24-Hour Code for Good Hackathon + Mentor Check-ins',
-            duration: '24 hours',
-            summary:
-              'Assigned randomly to a 6-member team building a full-stack solution for an NGO problem statement. Two JPMC mentors evaluated Git commit discipline, conflict resolution, and technical ownership during 3 checkpoint reviews.',
-            actualQuestions: [
-              'Justify database schema normalization choices for beneficiary tracking under intermittent offline connectivity.',
-              'Live walkthrough of REST API error handling and authentication flow during final tech judging.'
+            "name": "Stage 3: 24-Hour Code for Good Hackathon + Mentor Check-ins",
+            "duration": "24 hours",
+            "summary": "Assigned randomly to a 6-member team building a full-stack solution for an NGO problem statement. Two JPMC mentors evaluated Git commit discipline, conflict resolution, and technical ownership during 3 checkpoint reviews.",
+            "actualQuestions": [
+              "Justify database schema normalization choices for beneficiary tracking under intermittent offline connectivity.",
+              "Live walkthrough of REST API error handling and authentication flow during final tech judging."
             ]
           }
         ],
-        takeaways: [
-          'In Code for Good, winning the hackathon matters far less than how your assigned JPMC mentors rate your collaboration, calm debugging, and code ownership.',
-          'Make frequent, clean Git commits under your own account—SMEs check commit history and who actually integrates the backend/frontend.',
-          'Prepare concise 90-second STAR stories for HireVue before opening the link; rambling past 2 minutes cuts off mid-sentence.'
+        "takeaways": [
+          "In Code for Good, winning the hackathon matters far less than how your assigned JPMC mentors rate your collaboration, calm debugging, and code ownership.",
+          "Make frequent, clean Git commits under your own account—SMEs check commit history and who actually integrates the backend/frontend.",
+          "Prepare concise 90-second STAR stories for HireVue before opening the link; rambling past 2 minutes cuts off mid-sentence."
         ]
       },
       {
-        trackLabel: 'On-Campus SEP Drive (Corporate & Investment Bank Tech)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium',
-        verdict: 'Offer Extended',
-        overview:
-          'Direct campus interview loop following the HackerRank OA and HireVue shortlisting (outside the Code for Good window). Focused strongly on Java 8+, SQL joins/normalization, and resume deep-dives.',
-        rounds: [
+        "trackLabel": "On-Campus SEP Drive (Corporate & Investment Bank Tech)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium",
+        "verdict": "Offer Extended",
+        "overview": "Direct campus interview loop following the HackerRank OA and HireVue shortlisting (outside the Code for Good window). Focused strongly on Java 8+, SQL joins/normalization, and resume deep-dives.",
+        "rounds": [
           {
-            name: 'Round 1: HackerRank OA + HireVue',
-            duration: '90 mins combined',
-            summary:
-              'Solved both coding questions (Circular array minimum steps and Binary linked list to decimal) with all public and hidden tests passing.',
-            actualQuestions: [
-              'Minimum steps in a circular string array with duplicate targets.',
-              'Convert a binary linked list into a decimal integer modulo 10^9+7.'
+            "name": "Round 1: HackerRank OA + HireVue",
+            "duration": "90 mins combined",
+            "summary": "Solved both coding questions (Circular array minimum steps and Binary linked list to decimal) with all public and hidden tests passing.",
+            "actualQuestions": [
+              "Minimum steps in a circular string array with duplicate targets.",
+              "Convert a binary linked list into a decimal integer modulo 10^9+7."
             ]
           },
           {
-            name: 'Round 2: Core Technical Interview',
-            duration: '50 mins',
-            summary:
-              'Deep dive into Java Collections, multithreading, SQL queries, and one live coding problem on interval scheduling.',
-            actualQuestions: [
-              'Implement a thread-safe Double-Checked Locking Singleton and explain why volatile is needed.',
-              'Write SQL to find duplicate customer emails and remove duplicates keeping the oldest timestamp.',
-              'Calculate minimum meeting rooms required for overlapping calendar intervals.'
+            "name": "Round 2: Core Technical Interview",
+            "duration": "50 mins",
+            "summary": "Deep dive into Java Collections, multithreading, SQL queries, and one live coding problem on interval scheduling.",
+            "actualQuestions": [
+              "Implement a thread-safe Double-Checked Locking Singleton and explain why volatile is needed.",
+              "Write SQL to find duplicate customer emails and remove duplicates keeping the oldest timestamp.",
+              "Calculate minimum meeting rooms required for overlapping calendar intervals."
             ]
           },
           {
-            name: 'Round 3: Executive / HR & Engineering Judgment',
-            duration: '35 mins',
-            summary:
-              'Discussed REST vs SOAP tradeoffs, handling production failures, and career alignment with financial engineering.',
-            actualQuestions: [
-              'Compare REST and SOAP for high-reliability payment workflows and explain idempotency keys.',
-              'Why JPMorgan Chase over pure consumer product startups?'
+            "name": "Round 3: Executive / HR & Engineering Judgment",
+            "duration": "35 mins",
+            "summary": "Discussed REST vs SOAP tradeoffs, handling production failures, and career alignment with financial engineering.",
+            "actualQuestions": [
+              "Compare REST and SOAP for high-reliability payment workflows and explain idempotency keys.",
+              "Why JPMorgan Chase over pure consumer product startups?"
             ]
           }
         ],
-        takeaways: [
-          'Know Java 8 Streams, Optional, Comparable vs Comparator, and try-with-resources inside out—JPMC interviewers test practical Java daily.',
-          'Always verify SQL GROUP BY / HAVING and window functions (`ROW_NUMBER`) on paper before reciting syntax.',
-          'Show genuine curiosity about fintech scale, security, and regulatory reliability during the executive round.'
+        "takeaways": [
+          "Know Java 8 Streams, Optional, Comparable vs Comparator, and try-with-resources inside out—JPMC interviewers test practical Java daily.",
+          "Always verify SQL GROUP BY / HAVING and window functions (`ROW_NUMBER`) on paper before reciting syntax.",
+          "Show genuine curiosity about fintech scale, security, and regulatory reliability during the executive round."
         ]
       },
       {
-        trackLabel: 'Code for Good Hackathon Loop (Consumer & Community Banking)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'Hackathon / Challenge Fast-Track',
-        difficulty: 'Medium-Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared OA and reached the 24-hour Code for Good event, but did not receive a final SEP conversion despite the team shipping a working prototype—highlighting subtle evaluation pitfalls during the hackathon.',
-        rounds: [
+        "trackLabel": "Code for Good Hackathon Loop (Consumer & Community Banking)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "Hackathon / Challenge Fast-Track",
+        "difficulty": "Medium-Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared OA and reached the 24-hour Code for Good event, but did not receive a final SEP conversion despite the team shipping a working prototype—highlighting subtle evaluation pitfalls during the hackathon.",
+        "rounds": [
           {
-            name: 'Stage 1: HackerRank Online Assessment',
-            duration: '75 mins',
-            summary:
-              'Cleared both implementation coding problems within 50 minutes with all hidden test cases passing.',
-            actualQuestions: [
-              'Meeting scheduling / interval overlap count.',
-              'Project bid cost minimization using HashMap deduplication.'
+            "name": "Stage 1: HackerRank Online Assessment",
+            "duration": "75 mins",
+            "summary": "Cleared both implementation coding problems within 50 minutes with all hidden test cases passing.",
+            "actualQuestions": [
+              "Meeting scheduling / interval overlap count.",
+              "Project bid cost minimization using HashMap deduplication."
             ]
           },
           {
-            name: 'Stage 2: Automated HireVue Video Interview',
-            duration: '15 mins',
-            summary:
-              'Completed two behavioral prompts (30s prep / 2m record), though responses lacked quantified metrics and sounded slightly generic.',
-            actualQuestions: [
-              'Describe a time you resolved a technical disagreement inside a team.',
-              'Share an example of learning a new technology under a tight deadline.'
+            "name": "Stage 2: Automated HireVue Video Interview",
+            "duration": "15 mins",
+            "summary": "Completed two behavioral prompts (30s prep / 2m record), though responses lacked quantified metrics and sounded slightly generic.",
+            "actualQuestions": [
+              "Describe a time you resolved a technical disagreement inside a team.",
+              "Share an example of learning a new technology under a tight deadline."
             ]
           },
           {
-            name: 'Stage 3: 24-Hour Hackathon Execution & SME Checkpoints',
-            duration: '24 hours',
-            summary:
-              'Spent too many hours isolated debugging CSS/boilerplate alone instead of unblocking teammates or engaging during mentor Q&A sessions; pushed one huge squashed commit at 6 AM.',
-            actualQuestions: [
-              'Mentor asked how our backend handles concurrent NGO volunteer sign-ups without overbooking.',
-              'Asked to explain the REST endpoints and schema normalization during checkpoint 2.'
+            "name": "Stage 3: 24-Hour Hackathon Execution & SME Checkpoints",
+            "duration": "24 hours",
+            "summary": "Spent too many hours isolated debugging CSS/boilerplate alone instead of unblocking teammates or engaging during mentor Q&A sessions; pushed one huge squashed commit at 6 AM.",
+            "actualQuestions": [
+              "Mentor asked how our backend handles concurrent NGO volunteer sign-ups without overbooking.",
+              "Asked to explain the REST endpoints and schema normalization during checkpoint 2."
             ]
           }
         ],
-        takeaways: [
-          'Never go silent for hours debugging an isolated component during Code for Good; SMEs evaluate active communication and team unblocking.',
-          'Avoid pushing one massive commit before submission—push modular, descriptive commits throughout the night.',
-          'Think through basic concurrency and data validation (e.g., preventing double booking) even for a hackathon MVP.'
+        "takeaways": [
+          "Never go silent for hours debugging an isolated component during Code for Good; SMEs evaluate active communication and team unblocking.",
+          "Avoid pushing one massive commit before submission—push modular, descriptive commits throughout the night.",
+          "Think through basic concurrency and data validation (e.g., preventing double booking) even for a hackathon MVP."
         ]
       }
     ]
   },
-
-  'morgan-stanley': {
-    qa: [
+  "morgan-stanley": {
+    "qa": [
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium',
-        title: 'Merging Overlapping Trading Intervals With Touching Boundary Semantics',
-        prompt:
-          'Given N unsorted execution windows [start_i, end_i] (N <= 10^5, timestamps up to 10^9), merge all overlapping intervals and return them sorted. Clarify and handle both closed-interval touching ([1,4] and [4,5] merge) and half-open non-merging boundaries, plus in-place output compaction.',
-        whyAsked:
-          'Standard Morgan Stanley Technology Analyst round 1 filter checking sorting comparator safety, boundary precision, and in-place space discipline.',
-        answerHtml: `<p>Sort intervals lexicographically by <code>start</code> ascending (and <code>end</code> ascending as tie-breaker). Maintain a write index <code>k = 0</code> to compact merged intervals directly in the input vector in <strong>O(1)</strong> auxiliary space beyond sorting.</p>
-<ul>
-  <li><strong>Closed Intervals (<code>[1,4], [4,5]</code> merge):</strong> Merge if <code>intervals[i].start &lt;= intervals[k].end</code>, updating <code>intervals[k].end = max(intervals[k].end, intervals[i].end)</code>.</li>
-  <li><strong>Half-Open Intervals (<code>[1,4), [4,5)</code> stay separate):</strong> Change comparison strictly to <code>intervals[i].start &lt; intervals[k].end</code>.</li>
-  <li><strong>Sorting Trap:</strong> Never write comparators returning <code>a.start - b.start</code> in Java/C++ when timestamps reach <code>10^9</code> or negative values; use <code>Integer.compare</code> / <code>&lt;</code>.</li>
-</ul>
-<p><strong>Complexity:</strong> <strong>O(N log N)</strong> time due to sorting, <strong>O(1)</strong> extra space (excluding sort stack).</p>`,
-        followUp:
-          'How do you support dynamic interval insertion and overlap queries over a live trading session without re-sorting on every arrival?'
+        "topic": "Low-Latency System Design",
+        "difficulty": "Hard",
+        "title": "Real-Time Portfolio Risk & Greeks Aggregation Engine Under Market Tick Spikes",
+        "prompt": "Design a risk calculation engine tracking 50,000 live positions across equities and options. Market prices update at 200k ticks/sec, and portfolio managers expect P&L and Delta/Gamma views within 500ms without dropping risk calculations when ticks burst.",
+        "whyAsked": "Core Morgan Stanley Wealth/Institutional Securities engineering problem requiring tick conflation and DAG recomputation.",
+        "answerHtml": "<p>Pushing every raw tick to UI clients or full Black-Scholes recalculation wastes CPU on superseded prices. Use <strong>conflation</strong> and a <strong>reactive dependency DAG</strong>.</p>\n<ul>\n  <li><strong>Conflating Inbound Queue:</strong> Maintain an array/map of latest market prices keyed by <code>instrumentId</code> plus a dirty bitset/ring of changed instruments. If 50 ticks arrive for AAPL while a worker is busy, they coalesce in place—only the latest price is evaluated.</li>\n  <li><strong>Bipartite / DAG Dependency Graph:</strong> Map <code>Underlying -&gt; Option Contracts -&gt; Portfolios</code>. A price change on <code>AAPL</code> marks only affected option nodes dirty, recomputes their Greeks using SIMD/vectorized math, and emits incremental deltas (<code>newDelta - oldDelta</code>) to portfolio accumulators in <strong>O(affected positions)</strong> rather than scanning all 50,000 rows.</li>\n  <li><strong>Consistent Snapshot Reads:</strong> Pair double-buffered or epoch-tagged immutable portfolio summaries so UI queries never observe half-updated delta vs gamma values from different market ticks.</li>\n</ul>",
+        "followUp": "How do you handle a sudden volatility-surface update that invalidates thousands of option nodes simultaneously without starving single-stock spot updates?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Spiral and Anti-Diagonal Matrix Traversals Without Visited Auxiliary Space',
-        prompt:
-          'Traverse an M×N rectangular matrix (M != N allowed, up to 1000×1000) in clockwise spiral order and anti-diagonal order without allocating an M×N visited boolean grid. Guard carefully against duplicate row/column scans on odd-dimensioned thin matrices (e.g., 1×5 or 5×1).',
-        whyAsked:
-          'Morgan Stanley interviewers watch closely for boundary-collapse bugs on 1×N, N×1, and odd inner cores when candidates dry-run on paper.',
-        answerHtml: `<p>For spiral traversal, shrink four strict inclusive boundaries: <code>top = 0, bottom = M - 1, left = 0, right = N - 1</code> while <code>top &lt;= bottom &amp;&amp; left &lt;= right</code>.</p>
-<ul>
-  <li>Traverse <code>left..right</code> along <code>top</code>, then increment <code>top++</code>.</li>
-  <li>Traverse <code>top..bottom</code> down <code>right</code>, then decrement <code>right--</code>.</li>
-  <li><strong>Critical Thin-Matrix Guard:</strong> Before scanning bottom row right-to-left, check <code>if (top &lt;= bottom)</code>; before scanning left column bottom-to-top, check <code>if (left &lt;= right)</code>. Skipping these causes double-printing single-row or single-column cores!</li>
-</ul>
-<p><strong>Anti-Diagonal Traversal:</strong> Iterate diagonal sum <code>s = 0 .. M + N - 2</code>. Row bounds are <code>r_min = max(0, s - (N - 1))</code> and <code>r_max = min(M - 1, s)</code>, stepping <code>r</code> with <code>c = s - r</code> in <strong>O(M·N)</strong> time and <strong>O(1)</strong> auxiliary space.</p>`,
-        followUp:
-          'If you must populate an N×N matrix in spiral order and then rotate it 90 degrees clockwise in-place, how do you perform the transpose + row-reverse pass in one cache-friendly loop?'
+        "topic": "Concurrency & Ledger Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "Thread-Safe Reference Data Cache With Single-Flight Stampede Protection & TTL",
+        "prompt": "Build an in-memory Security Master cache serving 100k reads/sec with 5-minute TTL. When a popular bond CUSIP expires, 2,000 concurrent threads miss simultaneously and slam the upstream mainframe/DB. Design the synchronization and eviction architecture.",
+        "whyAsked": "Upgrades standard Morgan Stanley LRU/HashMap coding prompts into realistic multi-threaded cache stampede prevention.",
+        "answerHtml": "<p>Naive <code>synchronized</code> caches serialize reads, while uncoordinated misses trigger a thundering herd against slow legacy reference databases.</p>\n<ul>\n  <li><strong>Segmented Lock-Striped LRU or ConcurrentHashMap + TinyLFU:</strong> Partition the cache into <code>64</code> independent shards (or use Caffeine's lock-free read ring + striped write buffers) so read hits remain wait-free or shard-local.</li>\n  <li><strong>Single-Flight Request Coalescing:</strong> Store <code>CompletableFuture&lt;Security&gt;</code> in an in-flight map via <code>computeIfAbsent(cusip, k -&gt; asyncLoad(k))</code>. All 2,000 concurrent threads join the <em>exact same</em> future, issuing only <strong>1</strong> upstream query. Ensure <code>whenComplete</code> removes the key on both success and failure so errors don't poison the cache permanently.</li>\n  <li><strong>Stale-While-Revalidate (Soft TTL):</strong> Serve slightly stale data for 30s while triggering 1 background refresh asynchronously, eliminating P99 latency spikes during expiry waves.</li>\n</ul>",
+        "followUp": "Why is LRU vulnerable to scan-pollution during end-of-day batch reports, and how does W-TinyLFU fix eviction hit rates?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium',
-        title: 'Amortized O(1) Queue Using Two Stacks and Potential-Method Complexity Proof',
-        prompt:
-          'Implement a FIFO queue using only two LIFO stacks supporting push, pop, and peek. Prove rigorously using the potential or accounting method why pop/peek is amortized O(1) despite worst-case O(N) single operations—and explain why this fails real-time SLA guarantees under multithreading.',
-        whyAsked:
-          'Tests whether candidates understand amortized analysis beyond parroting "O(1) amortized" and recognize tail-latency spikes in low-latency systems.',
-        answerHtml: `<p>Maintain <code>inStack</code> for pushes and <code>outStack</code> for pops/peeks. Only when <code>outStack</code> is empty during a pop/peek, pop every element from <code>inStack</code> and push onto <code>outStack</code>.</p>
-<ul>
-  <li><strong>Accounting Proof:</strong> Charge 3 credits per <code>push</code>: 1 for pushing onto <code>inStack</code>, 1 stored on the element to pay its eventual pop from <code>inStack</code> + push onto <code>outStack</code>, and 1 to pay its final pop from <code>outStack</code>. No element ever moves backwards, so amortized cost per operation is strictly <strong>O(1)</strong>.</li>
-  <li><strong>Production Caveat:</strong> While amortized O(1), a single <code>pop()</code> after 10^6 consecutive pushes incurs a sudden <strong>O(N)</strong> latency spike and holds a global lock across the entire transfer—unacceptable for deterministic order-routing SLAs where a circular ring buffer is strictly preferred.</li>
-</ul>`,
-        followUp:
-          'Now implement a LIFO Stack using only a single Queue (with push O(N) vs pop O(N) tradeoffs) and compare cache locality.'
+        "topic": "Concurrency & Ledger Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "Producer-Consumer Order Gateway With Bounded Queues & Graceful Drain",
+        "prompt": "Multiple FIX client threads enqueue orders into worker pools via a shared queue. Compare ArrayBlockingQueue, LinkedBlockingQueue, and a lock-free ring buffer under burst load, and design a zero-drop SIGTERM graceful shutdown sequence.",
+        "whyAsked": "Probes practical Java/C++ concurrency primitives beyond textbook Queue-using-2-Stacks exercises.",
+        "answerHtml": "<p><code>LinkedBlockingQueue</code> allocates a node object per enqueue and uses separate put/take locks (causing GC churn and false sharing on count). <code>ArrayBlockingQueue</code> avoids node allocation but shares a single lock between producers and consumers.</p>\n<ul>\n  <li><strong>Bounded Backpressure:</strong> Never use an unbounded queue—slow downstreams cause silent heap exhaustion (OOM). Use a bounded ring queue; when full, fail fast with <code>ORDER_REJECT_THROTTLED</code> rather than blocking network I/O threads indefinitely.</li>\n  <li><strong>Dual-Queue Priority:</strong> Separate quote-updates (conflatable/droppable) from order-state transitions (never droppable).</li>\n  <li><strong>Graceful SIGTERM Drain:</strong> (1) Flip readiness probe to <code>503</code> and send FIX Logout / stop accepting new orders; (2) insert a poison/fence marker or drain pending validated orders up to a bounded grace timeout (e.g., 25s); (3) flush journaled state to disk before exiting.</li>\n</ul>",
+        "followUp": "What happens if a worker thread blocks on an external DB call during shutdown and exceeds the Kubernetes terminationGracePeriodSeconds?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Hard',
-        title: 'Designing a Custom Generic HashMap With Separate Chaining and Dynamic Rehashing',
-        prompt:
-          'Implement a simplified generic MyHashMap<K, V> in Java from scratch (without using java.util.HashMap) supporting get, put, and remove with null-key support, power-of-two bucket indexing, load-factor rehashing (0.75), and collision chaining.',
-        whyAsked:
-          "One of Morgan Stanley's signature Java deep-dive coding questions in Round 2; tests bit-masking, rehashing bugs, and null-safety.",
-        answerHtml: `<p>Backing array capacity <code>cap</code> is always a power of 2 so bucket index reduces from slow modulo to fast bitwise masking: <code>idx = spread(hash(key)) &amp; (cap - 1)</code>.</p>
-<ul>
-  <li><strong>Bit Spreading:</strong> Compute <code>h == null ? 0 : (h = key.hashCode()) ^ (h &gt;&gt;&gt; 16)</code> so high bits influence small tables.</li>
-  <li><strong>Rehashing Mechanics:</strong> When <code>size &gt; cap * 0.75</code>, allocate a <code>2 * cap</code> table and re-link existing nodes into either bucket <code>j</code> or bucket <code>j + oldCap</code> (testing bit <code>hash &amp; oldCap</code> avoids recomputing hashes!).</li>
-</ul>
-<pre><code>static final class Node&lt;K, V&gt; {
-  final int hash; final K key; V val; Node&lt;K, V&gt; next;
-  Node(int h, K k, V v, Node&lt;K, V&gt; n) { hash = h; key = k; val = v; next = n; }
-}
-// In put(K key, V val): handle key == null via Objects.equals(curr.key, key)
-// Update existing node if hash &amp; equality match; otherwise insert and resize if size &gt; threshold.</code></pre>
-<p><strong>Gotcha:</strong> During resize in single-threaded code, preserving head-insertion reverses list order (safe here, though Java 7's multi-threaded resize caused infinite circular linked-list loops—always preserve tail order or lock during resize).</p>`,
-        followUp:
-          'Explain why prime capacities are used when modulo (%) indexing is chosen, whereas power-of-2 capacities require high-bit mixing with bitwise AND.'
+        "topic": "Financial Networking & Protocols",
+        "difficulty": "Medium-Hard",
+        "title": "TCP Windowing, Nagle/Delayed-ACK Jitter & WebSocket Heartbeat Multiplexing",
+        "prompt": "A browser-based institutional trading blotter receives live order-book updates over TLS WebSockets. Users on VPNs experience frozen UIs followed by sudden 10-second burst catchups. Diagnose TCP flow-control/keepalive issues and design resilient streaming.",
+        "whyAsked": "Tests end-to-end TCP/TLS transport awareness across enterprise VPN and WebSocket architectures.",
+        "answerHtml": "<p>Enterprise VPNs and stateful firewalls silently drop idle NAT translations, and slow browser tabs fill TCP receive buffers, triggering zero-window backpressure on the server.</p>\n<ul>\n  <li><strong>TCP Zero-Window &amp; Slow Consumer Isolation:</strong> If one client stops reading, its socket send buffer (<code>SO_SNDBUF</code>) fills on the server, stalling writes. Never share a single I/O loop write across clients synchronously; use non-blocking async writes with per-connection outbound rings. If a client's outbound queue exceeds threshold, switch to snapshot-conflation mode or drop &amp; force resync.</li>\n  <li><strong>OS Keepalive vs App Heartbeats:</strong> Default Linux <code>tcp_keepalive_time</code> is 7200s (2 hours)—useless for detecting dead VPN tunnels. Send lightweight WebSocket Ping/Pong frames every 15s and close zombie sockets after 2 missed pongs.</li>\n  <li><strong>Nagle Disablement:</strong> Set <code>TCP_NODELAY</code> on the server socket so small incremental price ticks flush immediately without waiting for delayed ACKs.</li>\n</ul>",
+        "followUp": "How do you avoid a \"thundering herd\" reconnect storm when 20,000 trading UI clients simultaneously lose a load balancer?"
       },
       {
-        topic: 'System Design / Concurrency',
-        difficulty: 'Medium-Hard',
-        title: 'Java Multithreading: Runnable vs Thread, Volatile Atomicity Traps, and ConcurrentHashMap',
-        prompt:
-          'Explain why implementing Runnable (or Callable) is preferred over extending Thread. Given a volatile int counter = 0 incremented by 4 threads 10,000 times via counter++, why does the final count fall below 40,000? Contrast synchronized HashMap vs ConcurrentHashMap under high read/write concurrency.',
-        whyAsked:
-          'Separates candidates who confuse volatile memory visibility with mutual-exclusion atomicity.',
-        answerHtml: `<p><strong>Runnable / Callable vs Thread:</strong> Extending <code>Thread</code> burns Java's single class inheritance and couples task logic with thread lifecycle management. <code>Runnable</code>/<code>Callable</code> decouples work from execution, enabling thread pools (<code>ExecutorService</code>), futures, and exception propagation.</p>
-<ul>
-  <li><strong>Why <code>volatile counter++</code> Loses Updates:</strong> <code>volatile</code> guarantees immediate cross-thread <em>visibility</em> and prevents reordering, but <code>counter++</code> is a three-step compound read-modify-write (read register, increment, write back). Two threads reading <code>5</code> simultaneously both write <code>6</code>, losing one increment. Use <code>AtomicInteger.incrementAndGet()</code> (hardware CAS loop) or <code>LongAdder</code> (striped cells under heavy contention).</li>
-  <li><strong>Synchronized Map vs ConcurrentHashMap:</strong> <code>Collections.synchronizedMap</code> acquires one coarse monitor lock on every <code>get()</code> and <code>put()</code>. <code>ConcurrentHashMap</code> allows lock-free volatile reads on <code>get()</code> and fine-grained per-bin synchronization + CAS on writes.</li>
-</ul>`,
-        followUp:
-          'Why does ConcurrentHashMap throw a NullPointerException if you try to insert a null key or null value, unlike HashMap?'
+        "topic": "Financial Networking & Protocols",
+        "difficulty": "Medium-Hard",
+        "title": "Multi-Region Active-Active Reference Data With Fencing Tokens & Read-Your-Writes",
+        "prompt": "An equity trading desk operates in NY and London with local database replicas for low-latency reads. Traders occasionally update desk risk limits and immediately trade, hitting a stale replica. Design consistency guarantees across regions.",
+        "whyAsked": "Assesses CAP theorem tradeoffs in real multi-region financial platforms rather than abstract definitions.",
+        "answerHtml": "<p>Asynchronous cross-Atlantic replication has ~70–90ms physical speed-of-light RTT lag, creating read-your-writes anomalies and split-brain hazards on failover.</p>\n<ul>\n  <li><strong>Read-Your-Writes Session Tokens:</strong> After a trader writes a limit update in NY (yielding replication LSN/version <code>V</code>), encode <code>min_version=V</code> in a signed session cookie/header. Local reads check <code>replica.applied_lsn &gt;= V</code>; if behind, either wait briefly (bounded 100ms) or route that single request directly to the primary region.</li>\n  <li><strong>Fencing Tokens Against Split-Brain:</strong> During region failover, a partitioned old leader might still hold a stale lease and write conflicting risk limits. Attach a monotonically increasing epoch/fencing token from Raft/etcd to every write; storage rejects writes carrying an older epoch.</li>\n  <li><strong>Critical Writes Synchronous, Telemetry Async:</strong> Keep authoritative limit writes routed to the active primary quorum (or Paxos/Raft consensus group) while serving static instrument metadata from local eventual replicas.</li>\n</ul>",
+        "followUp": "Why is Last-Write-Wins (LWW) using wall-clock NTP timestamps unsafe for financial risk-limit conflict resolution?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Medium-Hard',
-        title: 'Lifecycle of final, finally, Deprecated finalize(), and Modern Cleaner Reclamation',
-        prompt:
-          'Contrast final, finally, and finalize() in Java. Specifically: if a try block executes return 10; and the finally block modifies the local primitive variable or executes return 20;, what is returned? Why was finalize() deprecated in Java 9 and removed in favor of Cleaner?',
-        whyAsked:
-          'Classic Morgan Stanley Java nuance probe testing JVM bytecode frame evaluation and GC stop-the-world hazards.',
-        answerHtml: `<p><strong>1. Return Value Bytecode Trap:</strong> In <code>try { int x = 10; return x; } finally { x = 20; }</code>, the JVM evaluates and caches the return slot value (<code>10</code>) onto the operand stack before running <code>finally</code>, so the method returns <strong>10</strong>. However, if <code>finally</code> itself contains an explicit <code>return 20;</code>, it overwrites the pending return value (and suppresses any thrown exception from <code>try</code>!), returning <strong>20</strong>—a severe anti-pattern.</p>
-<ul>
-  <li><strong><code>final</code>:</strong> Prevents variable reassignment (reference immutability, not deep object immutability), method overriding, and class inheritance; also provides safe-publication guarantees in the Java Memory Model for final fields initialized in constructors.</li>
-  <li><strong>Why <code>finalize()</code> Failed:</strong> Finalizer objects require at least two GC cycles, run on a low-priority single daemon thread that easily backs up into OOM, and can resurrect dead objects (<code>static ref = this</code>). Modern Java uses <code>try-with-resources</code> (<code>AutoCloseable</code>) for deterministic cleanup and <code>java.lang.ref.Cleaner</code> (backed by <code>PhantomReference</code>) as a non-resurrecting safety net.</li>
-</ul>`,
-        followUp:
-          'How does the JVM guarantee safe publication of an immutable object whose fields are all declared final, even if the reference is shared without volatile?'
+        "topic": "Hard Quant & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Currency Arbitrage & Negative-Cycle Extraction With Transaction Fee Modeling",
+        "prompt": "Given N currencies (N <= 100) with directed exchange rates R[u][v] and a proportional spread fee f[u][v], detect whether an executable arbitrage cycle exists starting from USD with net multiplier > 1.0001, and reconstruct the exact cycle without infinite looping.",
+        "whyAsked": "Classic quant/bank algorithmic graph transformation testing floating-point precision and cycle reconstruction.",
+        "answerHtml": "<p>Maximizing a product <code>prod(R[u][v] * (1 - f[u][v])) &gt; 1 + eps</code> transforms via negative logarithm into minimizing a sum of weights.</p>\n<ul>\n  <li><strong>Log Transformation:</strong> Set <code>w(u, v) = -log(R[u][v] * (1 - f[u][v]))</code>. A profitable arbitrage cycle corresponds strictly to a negative-weight cycle in the directed graph.</li>\n  <li><strong>Bellman-Ford Cycle Extraction:</strong> Run <code>N - 1</code> relaxations initialized from <code>dist[USD] = 0</code> (or multi-source <code>0</code> if bridging into/out of USD is permitted via any intermediate cycle). Perform an <code>N</code>-th pass: if any node <code>x</code> relaxes, walk <code>parent[]</code> backward <code>N</code> steps so you are guaranteed to step <em>inside</em> the cycle rather than on a tail leading into it, then trace until revisiting a node.</li>\n  <li><strong>Precision Guard:</strong> Use <code>long double</code> and threshold <code>w &lt; -1e-9</code> (or explicit multiplicative replay verification along the extracted cycle) so IEEE-754 rounding noise never triggers false arbitrage alerts.</li>\n</ul>",
+        "followUp": "How do you adapt this if each currency leg also has a capped liquidity volume V[u][v] in addition to the exchange rate?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Medium',
-        title: 'Abstract Class vs Interface Default Methods, Diamond Resolution, and JVM Dispatch',
-        prompt:
-          'Since Java 8 interfaces support default and static methods, when is an abstract class still strictly necessary? How does Java resolve diamond ambiguity when a class implements two interfaces defining identical default method signatures, and how do invokevirtual vs invokeinterface differ?',
-        whyAsked:
-          'Tests modern OOP design judgment beyond outdated Java 7 memorized differences.',
-        answerHtml: `<p>An <strong>abstract class</strong> remains essential whenever you need <strong>mutable instance state</strong> (non-static, non-final fields), constructors to enforce invariants across subclasses, or non-public (<code>protected</code>/package-private) helper methods.</p>
-<ul>
-  <li><strong>Diamond Resolution Rules:</strong>
-    <ol>
-      <li>Class wins over interface: any concrete method in a superclass overrides an interface <code>default</code> method.</li>
-      <li>Most specific sub-interface wins: if interface <code>B extends A</code> and overrides <code>foo()</code>, <code>B</code> wins.</li>
-      <li>Explicit tie-break: if two unrelated interfaces <code>A</code> and <code>B</code> define identical <code>default foo()</code>, the implementing class <strong>fails to compile</strong> until it overrides <code>foo()</code> and explicitly delegates via <code>A.super.foo()</code>.</li>
-    </ol>
-  </li>
-  <li><strong>JVM Bytecode Dispatch:</strong> <code>invokevirtual</code> uses fixed vtable slot offsets on single-inherited class hierarchies, whereas <code>invokeinterface</code> searches itables (polymorphic inline caches in HotSpot) because a class can implement interfaces at arbitrary offsets.</li>
-</ul>`,
-        followUp:
-          'Why are static methods inside an interface NOT inherited by implementing classes or sub-interfaces?'
+        "topic": "Hard Quant & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Optimal Trade Execution Splitting Under Nonlinear Market Impact (DP)",
+        "prompt": "You must liquidate S shares over T discrete time slices (S <= 1000, T <= 50). Selling x shares in slice t incurs temporary market impact cost c(t, x) = alpha[t] * x^2 + beta[t] * x, plus an overnight holding risk penalty gamma * (remaining)^2. Minimize total expected execution cost.",
+        "whyAsked": "Discrete dynamic programming version of Almgren-Chriss optimal execution used in institutional equities.",
+        "answerHtml": "<p>Selling all shares in slice 1 minimizes holding risk but explodes quadratic market impact; spreading evenly ignores time-varying liquidity <code>alpha[t]</code>.</p>\n<ul>\n  <li><strong>DP Formulation:</strong> Let <code>dp[t][rem]</code> be the minimum cost to liquidate <code>rem</code> remaining shares across slices <code>t .. T</code>.</li>\n  <li><strong>Transition:</strong> For <code>x in [0..rem]</code> shares sold in slice <code>t</code>:\n    <br/><code>dp[t][rem] = min(c(t, x) + gamma * (rem - x)^2 + dp[t+1][rem - x])</code>.</li>\n  <li><strong>Complexity &amp; Convexity Speedup:</strong> Naive transition takes <code>O(T * S^2)</code> (~5e7 ops, easily passing in C++/Java). Because <code>c(t, x)</code> and <code>gamma*(rem-x)^2</code> are convex, the optimal split <code>optX[t][rem]</code> is monotonically non-decreasing in <code>rem</code>, allowing Divide-and-Conquer DP optimization to drop complexity to <strong>O(T * S log S)</strong>!</li>\n</ul>",
+        "followUp": "How does the optimal schedule change if liquidity alpha[t] follows a U-shaped intraday curve (high at open and close, thin at lunch)?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Medium-Hard',
-        title: 'Computing the Nth Highest Salary per Department With Tie Semantics',
-        prompt:
-          'Given Employees(emp_id, dept_id, salary), write a SQL query to return the Nth highest distinct salary in each department (handling ties correctly and returning empty/null rather than crashing if a department has fewer than N distinct salaries). Compare DENSE_RANK(), correlated subquery, and LIMIT/OFFSET.',
-        whyAsked:
-          'Virtually guaranteed in Morgan Stanley DBMS interviews; interviewers catch candidates who confuse RANK() with DENSE_RANK() or forget per-department partitioning.',
-        answerHtml: `<p><strong>1. Best Production Approach (<code>DENSE_RANK()</code>):</strong> Assigns consecutive ranks without gaps on ties, partitioned per department.</p>
-<pre><code>WITH RankedSalaries AS (
-  SELECT dept_id, emp_id, salary,
-         DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS dr
-  FROM Employees
-)
-SELECT dept_id, emp_id, salary
-FROM RankedSalaries
-WHERE dr = :N;</code></pre>
-<ul>
-  <li><strong>Why <code>RANK()</code> Fails:</strong> If two people tie for 1st ($200k), <code>RANK()</code> assigns both 1 and skips 2 entirely—making 2nd highest return zero rows!</li>
-  <li><strong>Correlated Subquery (Pre-Window SQL):</strong> <code>SELECT DISTINCT e1.dept_id, e1.salary FROM Employees e1 WHERE (:N - 1) = (SELECT COUNT(DISTINCT e2.salary) FROM Employees e2 WHERE e2.dept_id = e1.dept_id AND e2.salary &gt; e1.salary);</code> — runs <strong>O(K^2)</strong> per department unless indexed on <code>(dept_id, salary)</code>.</li>
-  <li><strong>Why <code>LIMIT 1 OFFSET N-1</code> Fails:</strong> It ignores ties unless wrapped in <code>SELECT DISTINCT</code>, and cannot easily partition across all departments in one scan.</li>
-</ul>`,
-        followUp:
-          'Which composite B+ Tree index makes the correlated subquery and DENSE_RANK() scan avoid an external filesort?'
+        "topic": "Hard Quant & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Exactly-K Distinct Tick Subarrays & O(N) Monotonic Deque Max-Drawdown Tracking",
+        "prompt": "Given a stream of N trade ticks (N <= 10^6): (1) count contiguous subarrays containing exactly K distinct security IDs in O(N) time, and (2) track the maximum percentage drawdown over every sliding window of W ticks.",
+        "whyAsked": "Pairs two classic Morgan Stanley sliding-window challenges with rigorous invariant proofs.",
+        "answerHtml": "<p>Standard two-pointer windows fail directly on \"exactly K distinct\" because advancing <code>right</code> or <code>left</code> isn't monotonic for exact equality.</p>\n<ul>\n  <li><strong>Part 1 — Difference of At-Most Invariant:</strong> Compute <code>exactlyK(K) = atMostK(K) - atMostK(K - 1)</code>. Inside <code>atMostK(k)</code>, expand <code>right</code>, decrementing distinct count when shrinking <code>left</code> until <code>distinct &lt;= k</code>, and add <code>(right - left + 1)</code> valid subarrays ending at <code>right</code>. Runs in strict <strong>O(N)</strong> time.</li>\n  <li><strong>Part 2 — Sliding-Window Max Drawdown:</strong> A window's max drawdown is <code>max_{i &lt;= j in W} (P[i] - P[j]) / P[i]</code>, which is NOT simply <code>(windowMax - windowMin)</code> because the peak must precede the trough! Maintain a monotonic stack/deque tracking candidate peaks or divide-and-conquer segment tree nodes storing <code>{maxPrice, minPrice, bestDrawdown}</code> in <strong>O(log N)</strong> per slide (or O(N) offline via block prefix/suffix).</li>\n</ul>",
+        "followUp": "Prove why a monotonic deque storing (max - min) works for bounded range queries but fails for directional drawdown (peak-before-trough), and show the exact segment-tree merge formula."
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Medium',
-        title: 'Self-Join Organizational Hierarchies and Cycle-Safe Recursive CTEs',
-        prompt:
-          'Given Staff(emp_id, name, manager_id, salary), write SQL to (1) find all employees earning strictly more than their direct manager, and (2) compute the full reporting chain depth from CEO downward while preventing infinite loops if bad data introduces a management cycle.',
-        whyAsked:
-          'Tests relational self-joins, NULL root handling (`manager_id IS NULL`), and modern recursive CTE termination.',
-        answerHtml: `<p><strong>1. Employees Earning More Than Manager (Self-Join):</strong></p>
-<pre><code>SELECT e.emp_id, e.name, e.salary, m.name AS manager_name, m.salary AS mgr_salary
-FROM Staff e
-INNER JOIN Staff m ON e.manager_id = m.emp_id
-WHERE e.salary &gt; m.salary;</code></pre>
-<p><strong>2. Cycle-Safe Recursive CTE Hierarchy:</strong> Anchor at <code>manager_id IS NULL</code> (depth 0), maintain a delimited path string or array of visited IDs, and guard recursion:</p>
-<pre><code>WITH RECURSIVE OrgTree AS (
-  SELECT emp_id, name, manager_id, 0 AS depth,
-         CAST(emp_id AS VARCHAR(1000)) AS path
-  FROM Staff
-  WHERE manager_id IS NULL
-  UNION ALL
-  SELECT s.emp_id, s.name, s.manager_id, t.depth + 1,
-         CONCAT(t.path, ',', s.emp_id)
-  FROM Staff s
-  JOIN OrgTree t ON s.manager_id = t.emp_id
-  WHERE LOCATE(CONCAT(',', s.emp_id, ','), CONCAT(',', t.path, ',')) = 0
-    AND t.depth &lt; 50
-)
-SELECT * FROM OrgTree;</code></pre>
-<p><strong>Note:</strong> PostgreSQL 14+ also provides native <code>CYCLE emp_id SET is_cycle USING path</code> syntax directly on recursive CTEs.</p>`,
-        followUp:
-          'How do you compute total subtree headcount and salary budget under every manager without running N separate recursive queries?'
+        "topic": "JVM / Runtime Internals",
+        "difficulty": "Medium-Hard",
+        "title": "Custom HashMap Internals: Load Factor 0.75, Hash Perturbation & Java 7 Resize Cycle",
+        "prompt": "Explain why HashMap enforces power-of-2 capacities, why it perturbs hashCode via h ^ (h >>> 16), the mathematical reasoning behind default load factor 0.75, and how unsynchronized Java 7 HashMap resizing triggered 100% CPU infinite loops.",
+        "whyAsked": "Morgan Stanley interviewers routinely use HashMap internals to separate deep JVM understanding from surface API knowledge.",
+        "answerHtml": "<p><code>HashMap</code> maps keys via <code>(n - 1) &amp; hash</code>, relying on bitmasking instead of expensive integer division.</p>\n<ul>\n  <li><strong>Why <code>h ^ (h &gt;&gt;&gt; 16)</code>:</strong> Because <code>n - 1</code> masks only the lower bits (e.g., 4 bits for size 16), keys whose hashes differ only in upper bits (like aligned memory addresses or floats) would collide heavily. XORing upper 16 bits into lower 16 bits spreads entropy cheaply.</li>\n  <li><strong>Load Factor 0.75 Tradeoff:</strong> Under a random hash function, bucket occupancy follows a Poisson distribution (<code>lambda = 0.75</code>), keeping probability of &gt;= 8 collisions below <code>10^-7</code> while avoiding premature 2x memory doubling.</li>\n  <li><strong>Java 7 Infinite Loop Bug:</strong> Java 7 inserted entries at the <em>head</em> of bucket chains during resize, reversing order. Two threads resizing concurrently could corrupt <code>e.next</code> pointers into a circular linked list, causing subsequent <code>get()</code> calls to spin at 100% CPU forever. Java 8 preserves tail order using <code>loHead/hiHead</code> pointers—still unsafe concurrently (drops data), though non-cyclic.</li>\n</ul>",
+        "followUp": "If you store mutable domain objects as HashMap keys and mutate a field used in equals()/hashCode() after insertion, what exact failure occurs on lookup and remove?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Hard',
-        title: 'B+ Tree Clustered vs Secondary Index Lookups and Phantom Read Prevention',
-        prompt:
-          'Trace the exact disk/buffer-pool page lookups performed by a B+ Tree clustered index vs a non-clustered secondary index during a range query. Then explain how Repeatable Read differs from Serializable with respect to Phantom Reads, and how InnoDB Next-Key Locks vs PostgreSQL SSI handle them.',
-        whyAsked:
-          'Morgan Stanley database rounds dive deep into storage engine internals to assess whether candidates can diagnose slow OLTP queries and locking anomalies.',
-        answerHtml: `<p>In a <strong>Clustered Index</strong> (e.g., InnoDB primary key), leaf pages hold the full table rows sorted by key—a range scan traverses root-to-leaf once (~3–4 hops for 100M rows) and streams sequential leaf pages via doubly-linked sibling pointers.</p>
-<ul>
-  <li><strong>Secondary Index Lookup:</strong> Leaf pages store <code>(secondary_key, primary_key)</code>. Unless the query is <em>covered</em> solely by columns inside the secondary index, each matching entry triggers a <strong>key lookup (bookmark lookup)</strong> back down the clustered B+ Tree—turning a large range scan into random I/O (which is why the optimizer flips to a full table scan above ~15–20% selectivity).</li>
-  <li><strong>Phantom Reads &amp; Prevention:</strong> A <em>Phantom Read</em> occurs when re-running a range predicate (<code>WHERE amount &gt; 1000</code>) within one transaction sees newly inserted matching rows committed by another transaction. Standard ANSI <code>REPEATABLE READ</code> prevents dirty and non-repeatable reads via row locks/snapshots, but allows phantoms. MySQL InnoDB prevents phantoms even under <code>REPEATABLE READ</code> using <strong>Next-Key Locks</strong> (record lock + gap lock on index intervals), whereas PostgreSQL enforces true <code>SERIALIZABLE</code> via <strong>Serializable Snapshot Isolation (SSI)</strong> using SIREAD predicate locks and aborting rw-antidependency cycles.</li>
-</ul>`,
-        followUp:
-          'Why does inserting random UUIDv4 primary keys destroy InnoDB clustered B+ Tree insert throughput compared to ULID or sequential BIGINT keys?'
+        "topic": "JVM / Runtime Internals",
+        "difficulty": "Medium-Hard",
+        "title": "JVM Method Dispatch (invokevirtual vs invokeinterface), Classloading & Finalization Hazards",
+        "prompt": "Contrast runtime dispatch performance of abstract classes vs interfaces in the JVM, explain parent-delegation classloading isolation across plugins, and detail why Object.finalize() causes catastrophic native memory leaks.",
+        "whyAsked": "Turns classic Morgan Stanley OOP interview questions into concrete bytecode and JVM memory management mechanics.",
+        "answerHtml": "<p>At the bytecode level, abstract-class polymorphism compiles to <code>invokevirtual</code> while interface dispatch compiles to <code>invokeinterface</code>.</p>\n<ul>\n  <li><strong>Dispatch Mechanics:</strong> <code>invokevirtual</code> indexes a fixed slot in the class's <code>vtable</code> in <strong>O(1)</strong> (often monomorphic/bimorphic inline-cached by HotSpot C2 JIT to direct calls). <code>invokeinterface</code> must search the target class's <code>itable</code> because different implementations place interface methods at different offsets—mitigated at runtime via HotSpot inline caches unless call sites become megamorphic (&gt;2 concrete types).</li>\n  <li><strong>Parent Delegation Classloading:</strong> Bootstrap -&gt; Platform -&gt; App classloaders delegate upward first so core classes (<code>java.lang.String</code>) cannot be spoofed. Custom plugin/OSGi frameworks break parent delegation carefully using child-first loaders for isolated library versions, risking <code>ClassCastException</code> if shared types cross loader boundaries.</li>\n  <li><strong>Why <code>finalize()</code> is Broken:</strong> Finalizable objects require two GC cycles, run on a single low-priority <code>Finalizer</code> thread (one slow socket close stalls all others), and can resurrect dead objects. Replace with <code>AutoCloseable</code> + <code>java.lang.ref.Cleaner</code>.</li>\n</ul>",
+        "followUp": "When HotSpot observes 3+ concrete implementations at an interface call site (megamorphic), how does performance degrade and how can you verify it with JITWatch/flags?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium',
-        title: 'In-Place Array Deduplication Allowing At Most K Occurrences & Variable Sliding Window',
-        prompt:
-          'Given a sorted integer array nums of length N (N <= 10^5), remove duplicates in-place so each distinct element appears at most K times (K >= 1) and return the new length using O(1) extra space. Follow up: given an unsorted positive array, find the shortest subarray with sum >= target.',
-        whyAsked:
-          'Tests two-pointer write-head invariants and cleanly handling generalized K instead of hardcoding K=1 or K=2.',
-        answerHtml: `<p>For sorted deduplication with limit <code>K</code>, maintain a slow write pointer <code>w = 0</code>. Since the array is sorted, any candidate <code>nums[i]</code> can be appended iff fewer than <code>K</code> copies are already at the tail of the written prefix—meaning simply checking <code>w &lt; K || nums[i] != nums[w - K]</code>!</p>
-<pre><code>int removeDuplicatesAtMostK(vector&lt;int&gt;&amp; nums, int K) {
-  int w = 0;
-  for (int x : nums) {
-    if (w &lt; K || x != nums[w - K]) {
-      nums[w++] = x;
-    }
-  }
-  return w;
-}</code></pre>
-<p><strong>Shortest Subarray Sum &gt;= Target (Positive Numbers):</strong> Since all elements are positive, window sum grows monotonically as <code>r</code> advances and shrinks monotonically as <code>l</code> advances. Expand <code>r</code> adding to <code>sum</code>, and while <code>sum &gt;= target</code>, update <code>minLen = min(minLen, r - l + 1)</code> and subtract <code>nums[l++]</code>. Both run in <strong>O(N)</strong> time, <strong>O(1)</strong> space.</p>`,
-        followUp:
-          'What breaks in the sliding window if the array can contain negative numbers, and what data structure restores O(N) time?'
+        "topic": "Database MVCC & Storage Internals",
+        "difficulty": "Medium-Hard",
+        "title": "B+ Tree Latch Crabbing, DENSE_RANK() Execution Plans & InnoDB Next-Key Locks",
+        "prompt": "Compare finding the Nth highest salary per department via DENSE_RANK() vs correlated subqueries at 10M rows, explain B+ tree latch crabbing during concurrent page splits, and show how InnoDB prevents phantom reads.",
+        "whyAsked": "Bridges Morgan Stanley SQL interview staples with internal storage-engine concurrency.",
+        "answerHtml": "<p>A correlated subquery (<code>WHERE N-1 = (SELECT COUNT(DISTINCT s2.salary) ...)</code>) degrades to <strong>O(M^2)</strong> per department without aggressive optimizer decorrelation.</p>\n<ul>\n  <li><strong>Optimal Window Plan:</strong> Use <code>DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC)</code> supported by composite index <code>(dept_id, salary DESC)</code>. The engine streams each department's pre-sorted index leaf slice in <strong>O(M)</strong> with zero sort buffer spill and early termination if supported.</li>\n  <li><strong>B+ Tree Latch Crabbing (Coupling):</strong> Writers descending a B+ tree acquire an exclusive latch on child, and only release the parent's latch once they prove the child is \"safe\" (won't split on insert or merge on delete). Optimistic crabbing takes shared latches down to the leaf first, restarting with exclusive latches only on rare structural splits.</li>\n  <li><strong>InnoDB Phantom Prevention:</strong> Under <code>REPEATABLE READ</code>, plain <code>SELECT</code> reads an MVCC snapshot, while locking reads (<code>FOR UPDATE</code>) place <strong>Next-Key Locks</strong> (record lock + preceding gap lock) to block concurrent inserts into scanned index ranges.</li>\n</ul>",
+        "followUp": "Why do B+ trees store keys only in internal nodes and push all row pointers/payloads to doubly-linked leaf pages instead of using standard B-trees?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Medium-Hard',
-        title: 'Debugging Subtle Iterator, Overflow, and Equality Traps in Timed Code Reviews',
-        prompt:
-          'Morgan Stanley OA opens with 5–7 timed debugging snippets in 20 minutes. Identify and fix the root cause in three classic traps: (1) removing elements inside a Java for-each loop, (2) binary search midpoint calculation overflow, and (3) Integer autoboxing == comparison returning true for 127 and false for 128.',
-        whyAsked:
-          "Directly mirrors Morgan Stanley's high-elimination Debugging section where speed and precision on runtime gotchas gate progression to coding.",
-        answerHtml: `<p><strong>1. <code>ConcurrentModificationException</code> in For-Each:</strong> Java's enhanced <code>for (T x : list)</code> desugars to an <code>Iterator</code> whose <code>modCount</code> is checked against <code>expectedModCount</code> on every <code>next()</code>. Calling <code>list.remove(x)</code> directly increments <code>modCount</code> out-of-band. <em>Fix:</em> Use <code>Iterator.remove()</code> or <code>list.removeIf(predicate)</code>.</p>
-<ul>
-  <li><strong>2. Midpoint Signed Overflow:</strong> <code>int mid = (low + high) / 2</code> overflows into negative numbers when <code>low + high &gt; INT_MAX</code> (~2.14×10^9), triggering <code>ArrayIndexOutOfBoundsException</code>. <em>Fix:</em> <code>low + (high - low) / 2</code> or unsigned right-shift <code>(low + high) &gt;&gt;&gt; 1</code>.</li>
-  <li><strong>3. Integer Cache Trap:</strong> <code>Integer.valueOf()</code> caches values in <code>[-128, 127]</code>. Comparing two boxed <code>Integer</code> instances with <code>==</code> compares object references—returning <code>true</code> for <code>127</code> (same cached object) and <code>false</code> for <code>128</code> (distinct heap instances). <em>Fix:</em> Always use <code>Objects.equals(a, b)</code> or unbox before <code>==</code>.</li>
-</ul>`,
-        followUp:
-          'In Java, why does String s = new String("abc") create up to two objects, and what does s.intern() guarantee across threads?'
+        "topic": "Production Risk & Incident Judgment",
+        "difficulty": "Medium-Hard",
+        "title": "Post-Mortem: Stale Corporate-Action Cache Mispricing Options After Stock Split",
+        "prompt": "Following an overnight 4-for-1 stock split, your pricing service reloaded updated share counts in the DB, but two cache instances kept serving pre-split strike/lot multipliers for 20 minutes into market open. Diagnose the failure and redesign invalidation.",
+        "whyAsked": "Tests production risk instincts around dual-source cache invalidation and automated sanity circuit breakers.",
+        "answerHtml": "<p>TTL-only expiration and best-effort pub/sub invalidation fail silently across network partitions or missed startup messages, turning stale reference data into direct P&amp;L loss.</p>\n<ul>\n  <li><strong>Root Cause Analysis:</strong> Cache nodes relied on fire-and-forget invalidation events (missed during a rolling restart) paired with a long 1-hour TTL, with no version check against market prices.</li>\n  <li><strong>Architectural Fix — Versioned Immutable Snapshots:</strong> Stamp every security-master entry with a monotonic <code>corp_action_epoch</code>. Downstream order payloads carry the epoch they were priced against; the validator rejects any order whose epoch lags the authoritative DB/CDC stream.</li>\n  <li><strong>Pre-Market Sanity &amp; Price Collar Guardrail:</strong> Run automated pre-open reconciliation comparing theoretical option parity against exchange opening quotes—a 4x discrepancy immediately trips a symbol-level trading halt before any client order routes to the exchange.</li>\n</ul>",
+        "followUp": "Why is Redis PUB/SUB insufficient for guaranteed cache invalidation compared to consuming a compacted CDC Kafka topic with local offset tracking?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Technology Analyst (Institutional Equities Tech)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Cleared the three-section SHL/HackerRank OA (debugging + quant + coding) followed by two deep technical interviews and an executive round. Morgan Stanley placed strong emphasis on clean dry-run coding on paper/whiteboard and deep Java/DBMS fundamentals.',
-        rounds: [
+        "trackLabel": "On-Campus Technology Analyst (Institutional Equities Tech)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Cleared the three-section SHL/HackerRank OA (debugging + quant + coding) followed by two deep technical interviews and an executive round. Morgan Stanley placed strong emphasis on clean dry-run coding on paper/whiteboard and deep Java/DBMS fundamentals.",
+        "rounds": [
           {
-            name: 'Round 1: Sectional Online Assessment',
-            duration: '105 mins',
-            summary:
-              'Timed sections: 20m debugging 7 C++/Java snippets, 25m quant/logical aptitude, and 60m for 3 coding problems.',
-            actualQuestions: [
-              'Fix off-by-one loop bounds, Integer autoboxing == bug, and ConcurrentModificationException in debugging section.',
-              'Merge overlapping trading intervals and return sorted consolidated windows.',
-              'Minimum number of swaps to group all 1s together in a circular binary array.'
+            "name": "Round 1: Sectional Online Assessment",
+            "duration": "105 mins",
+            "summary": "Timed sections: 20m debugging 7 C++/Java snippets, 25m quant/logical aptitude, and 60m for 3 coding problems.",
+            "actualQuestions": [
+              "Fix off-by-one loop bounds, Integer autoboxing == bug, and ConcurrentModificationException in debugging section.",
+              "Merge overlapping trading intervals and return sorted consolidated windows.",
+              "Minimum number of swaps to group all 1s together in a circular binary array."
             ]
           },
           {
-            name: 'Round 2: Core DSA & Java Technical Interview',
-            duration: '55 mins',
-            summary:
-              'Wrote full Java code for a custom HashMap and traced every step on a whiteboard without IDE autocomplete.',
-            actualQuestions: [
-              'Implement a custom generic HashMap with separate chaining and power-of-2 capacity.',
-              'Implement Queue using Two Stacks and prove amortized O(1) cost.',
-              'Explain volatile vs AtomicInteger vs synchronized on a multi-threaded counter.'
+            "name": "Round 2: Core DSA & Java Technical Interview",
+            "duration": "55 mins",
+            "summary": "Wrote full Java code for a custom HashMap and traced every step on a whiteboard without IDE autocomplete.",
+            "actualQuestions": [
+              "Implement a custom generic HashMap with separate chaining and power-of-2 capacity.",
+              "Implement Queue using Two Stacks and prove amortized O(1) cost.",
+              "Explain volatile vs AtomicInteger vs synchronized on a multi-threaded counter."
             ]
           },
           {
-            name: 'Round 3: DBMS, Design & Hiring Manager',
-            duration: '50 mins',
-            summary:
-              'Tested SQL queries, B+ Tree indexing internals, and situational ownership from internship/academic projects.',
-            actualQuestions: [
-              'Write SQL for 3rd highest salary per department handling ties cleanly.',
-              'Contrast clustered vs non-clustered B+ Tree indexes and phantom reads under Repeatable Read.',
-              'Walk through a challenging bug in your resume project and how you isolated the root cause.'
+            "name": "Round 3: DBMS, Design & Hiring Manager",
+            "duration": "50 mins",
+            "summary": "Tested SQL queries, B+ Tree indexing internals, and situational ownership from internship/academic projects.",
+            "actualQuestions": [
+              "Write SQL for 3rd highest salary per department handling ties cleanly.",
+              "Contrast clustered vs non-clustered B+ Tree indexes and phantom reads under Repeatable Read.",
+              "Walk through a challenging bug in your resume project and how you isolated the root cause."
             ]
           }
         ],
-        takeaways: [
-          'Practice timed code-debugging drills (pointer bugs, iterator invalidation, overflow)—the 20-minute debugging section eliminates fast.',
-          'Be ready to write clean Java HashMap/Concurrency internals from scratch without relying on IDE imports.',
-          'Always dry-run your whiteboard code on edge inputs (empty array, 1×N matrix, ties in SQL) before declaring it done.'
+        "takeaways": [
+          "Practice timed code-debugging drills (pointer bugs, iterator invalidation, overflow)—the 20-minute debugging section eliminates fast.",
+          "Be ready to write clean Java HashMap/Concurrency internals from scratch without relying on IDE imports.",
+          "Always dry-run your whiteboard code on edge inputs (empty array, 1×N matrix, ties in SQL) before declaring it done."
         ]
       },
       {
-        trackLabel: 'Summer Technology Analyst Intern to PPO Conversion (Enterprise Infrastructure)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'PPO Converted',
-        overview:
-          'Converted a 2-month summer internship into a full-time Technology Analyst offer. Internship selection tested core CS and OOP cleanliness; PPO conversion evaluated production design reviews and testing rigor.',
-        rounds: [
+        "trackLabel": "Summer Technology Analyst Intern to PPO Conversion (Enterprise Infrastructure)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "PPO Converted",
+        "overview": "Converted a 2-month summer internship into a full-time Technology Analyst offer. Internship selection tested core CS and OOP cleanliness; PPO conversion evaluated production design reviews and testing rigor.",
+        "rounds": [
           {
-            name: 'Round 1: Campus Intern OA',
-            duration: '90 mins',
-            summary:
-              'Debugging snippets + 2 coding problems focused on strings and sliding windows.',
-            actualQuestions: [
-              'Longest subarray with sum <= K using sliding window.',
-              'Spiral matrix traversal on non-square matrices.'
+            "name": "Round 1: Campus Intern OA",
+            "duration": "90 mins",
+            "summary": "Debugging snippets + 2 coding problems focused on strings and sliding windows.",
+            "actualQuestions": [
+              "Longest subarray with sum <= K using sliding window.",
+              "Spiral matrix traversal on non-square matrices."
             ]
           },
           {
-            name: 'Round 2: Technical + Design Interview',
-            duration: '60 mins',
-            summary:
-              'Focused on OOP design patterns, Java Collections, and SQL self-joins.',
-            actualQuestions: [
-              'Design a parking-lot / order-router class hierarchy deciding between Abstract Class and Interface.',
-              'Write a SQL self-join to find employees earning more than their managers.',
-              'Compare final, finally, and Cleaner/AutoCloseable in modern Java.'
+            "name": "Round 2: Technical + Design Interview",
+            "duration": "60 mins",
+            "summary": "Focused on OOP design patterns, Java Collections, and SQL self-joins.",
+            "actualQuestions": [
+              "Design a parking-lot / order-router class hierarchy deciding between Abstract Class and Interface.",
+              "Write a SQL self-join to find employees earning more than their managers.",
+              "Compare final, finally, and Cleaner/AutoCloseable in modern Java."
             ]
           },
           {
-            name: 'Round 3: Mid-Term & Final PPO Review Panel',
-            duration: '45 mins',
-            summary:
-              'Defended internship telemetry service architecture, JUnit coverage, and latency profiling before two VPs.',
-            actualQuestions: [
-              'Why did you choose ConcurrentHashMap over an external Redis cache for configuration metadata?',
-              'How did you verify zero memory leaks across 24-hour soak tests?'
+            "name": "Round 3: Mid-Term & Final PPO Review Panel",
+            "duration": "45 mins",
+            "summary": "Defended internship telemetry service architecture, JUnit coverage, and latency profiling before two VPs.",
+            "actualQuestions": [
+              "Why did you choose ConcurrentHashMap over an external Redis cache for configuration metadata?",
+              "How did you verify zero memory leaks across 24-hour soak tests?"
             ]
           }
         ],
-        takeaways: [
-          'During the intern interview, clear OOP decomposition and SOLID principles carry as much weight as raw algorithm speed.',
-          'For PPO conversion, document latency benchmarks, unit/integration test coverage, and failure-mode handling proactively.',
-          'Communicate blockers early to mentors—Morgan Stanley values structured risk escalation over silent heroics.'
+        "takeaways": [
+          "During the intern interview, clear OOP decomposition and SOLID principles carry as much weight as raw algorithm speed.",
+          "For PPO conversion, document latency benchmarks, unit/integration test coverage, and failure-mode handling proactively.",
+          "Communicate blockers early to mentors—Morgan Stanley values structured risk escalation over silent heroics."
         ]
       },
       {
-        trackLabel: 'Off-Campus Technology Analyst Loop (Wealth Management Platform)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared the online test and two technical rounds, then missed the final offer in the third architectural/DBMS round due to weak explanation of transaction isolation levels and locking.',
-        rounds: [
+        "trackLabel": "Off-Campus Technology Analyst Loop (Wealth Management Platform)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared the online test and two technical rounds, then missed the final offer in the third architectural/DBMS round due to weak explanation of transaction isolation levels and locking.",
+        "rounds": [
           {
-            name: 'Round 1: Online Assessment',
-            duration: '90 mins',
-            summary:
-              'Cleared debugging (6/7), aptitude, and both coding questions.',
-            actualQuestions: [
-              'In-place array deduplication allowing at most 2 occurrences.',
-              'Shortest path in a weighted DAG.'
+            "name": "Round 1: Online Assessment",
+            "duration": "90 mins",
+            "summary": "Cleared debugging (6/7), aptitude, and both coding questions.",
+            "actualQuestions": [
+              "In-place array deduplication allowing at most 2 occurrences.",
+              "Shortest path in a weighted DAG."
             ]
           },
           {
-            name: 'Round 2: DSA & Java Technical Round',
-            duration: '60 mins',
-            summary:
-              'Solved tree/array problems cleanly and explained Runnable vs Callable and interface diamond resolution.',
-            actualQuestions: [
-              'Diagonal matrix traversal without visited array.',
-              'Resolve diamond default-method collision across two Java interfaces.'
+            "name": "Round 2: DSA & Java Technical Round",
+            "duration": "60 mins",
+            "summary": "Solved tree/array problems cleanly and explained Runnable vs Callable and interface diamond resolution.",
+            "actualQuestions": [
+              "Diagonal matrix traversal without visited array.",
+              "Resolve diamond default-method collision across two Java interfaces."
             ]
           },
           {
-            name: 'Round 3: Systems & DBMS Deep Dive',
-            duration: '50 mins',
-            summary:
-              'Struggled when asked to trace InnoDB Next-Key locking and explain why an unindexed foreign key causes table-level lock contention during parent deletes.',
-            actualQuestions: [
-              'Trace how Repeatable Read prevents non-repeatable reads vs phantoms.',
-              'Why does an unindexed secondary lookup flip to a full scan above 20% selectivity?'
+            "name": "Round 3: Systems & DBMS Deep Dive",
+            "duration": "50 mins",
+            "summary": "Struggled when asked to trace InnoDB Next-Key locking and explain why an unindexed foreign key causes table-level lock contention during parent deletes.",
+            "actualQuestions": [
+              "Trace how Repeatable Read prevents non-repeatable reads vs phantoms.",
+              "Why does an unindexed secondary lookup flip to a full scan above 20% selectivity?"
             ]
           }
         ],
-        takeaways: [
-          'Off-campus final rounds probe database internals (MVCC, gap locks, B+ Tree page splits) far deeper than standard CRUD SQL.',
-          'When discussing isolation levels, explicitly separate Read Committed, Repeatable Read, and Serializable with concrete anomaly examples.',
-          'Practice explaining *why* query planners reject an index (random bookmark I/O cost) rather than assuming indexes are always faster.'
+        "takeaways": [
+          "Off-campus final rounds probe database internals (MVCC, gap locks, B+ Tree page splits) far deeper than standard CRUD SQL.",
+          "When discussing isolation levels, explicitly separate Read Committed, Repeatable Read, and Serializable with concrete anomaly examples.",
+          "Practice explaining *why* query planners reject an index (random bookmark I/O cost) rather than assuming indexes are always faster."
         ]
       }
     ]
   },
-
-  'de-shaw': {
-    qa: [
+  "de-shaw": {
+    "qa": [
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'Minimum Cost Array Jumps and Unbounded Coin Change With Path Reconstruction',
-        prompt:
-          'Given an integer array cost[0..N-1] (N <= 2×10^5, costs may be positive or negative) where from index i you can jump to any j in [i+1, min(N-1, i+K)] paying cost[j], find the minimum cost path from 0 to N-1 in O(N) time and reconstruct the lexicographically smallest index sequence.',
-        whyAsked:
-          'Tests whether the candidate recognizes O(N·K) DP TLE traps and combines monotonic deque DP optimization with lexicographical tie-breaking.',
-        answerHtml: `<p>Naive DP <code>dp[i] = cost[i] + min_{j in [i-K, i-1]} dp[j]</code> takes <strong>O(N·K)</strong>, which times out when <code>K ~ N</code>. Since the transition takes the minimum over a sliding window of length <code>K</code>, replace the inner loop with a <strong>monotonically increasing deque</strong> of indices.</p>
-<ul>
-  <li><strong>Lexicographical Tie-Breaking:</strong> To ensure the lexicographically smallest index path from <code>0</code> to <code>N-1</code>, think backward or note: if two predecessors <code>j1 &lt; j2</code> give equal <code>dp[j1] == dp[j2]</code>, choosing the <em>smaller</em> index <code>j1</code> yields a strictly smaller next index in the sequence! Wait: in forward order, keeping the <em>older</em> equal index in the deque (pop only strictly greater <code>dp[dq.back()] &gt; dp[i]</code>) prefers smaller predecessor indices, and tracing back from <code>N-1</code> yields a valid minimum; for guaranteed global lexicographical minimality, run DP backward from <code>N-1</code> down to <code>0</code> so at index <code>0</code> you greedily pick the smallest next jump <code>j</code> where <code>dp[0] == cost[0] + dp[j]</code>!</li>
-</ul>
-<pre><code>// Backward DP + Monotonic Deque gives guaranteed O(N) lexicographical path
-vector&lt;int&gt; minCostJumpPath(const vector&lt;long long&gt;&amp; cost, int K) {
-  int n = cost.size();
-  vector&lt;long long&gt; dp(n);
-  vector&lt;int&gt; nextIdx(n, -1);
-  dp[n - 1] = cost[n - 1];
-  deque&lt;int&gt; dq;
-  dq.push_back(n - 1);
-  for (int i = n - 2; i &gt;= 0; --i) {
-    while (!dq.empty() &amp;&amp; dq.front() &gt; i + K) dq.pop_front();
-    int bestNext = dq.front();
-    dp[i] = cost[i] + dp[bestNext];
-    nextIdx[i] = bestNext;
-    // If equal dp, smaller index i beats larger index inside deque!
-    while (!dq.empty() &amp;&amp; dp[dq.back()] &gt;= dp[i]) dq.pop_back();
-    dq.push_back(i);
-  }
-  vector&lt;int&gt; path;
-  for (int cur = 0; cur != -1; cur = nextIdx[cur]) path.push_back(cur);
-  return path;
-}</code></pre>`,
-        followUp:
-          'Now compare Unbounded Coin Change (combinations vs permutations order of loops) and explain how bitset optimization speeds up bounded Subset Sum by 64x.'
+        "topic": "Low-Latency System Design",
+        "difficulty": "Hard",
+        "title": "Sub-Millisecond Historical Tick Replay & Backtesting Engine With Zero-Copy mmap",
+        "prompt": "Design an institutional backtesting engine capable of replaying 500 GB of multi-asset market ticks deterministically across 10,000 symbols at microsecond timestamps without exhausting RAM or breaking L1/L2 cache locality.",
+        "whyAsked": "Directly reflects D. E. Shaw quantitative systems architecture: deterministic simulation, columnar binary storage, and kernel page-cache mechanics.",
+        "answerHtml": "<p>Row-oriented text/CSV or standard SQL scans choke on parsing overhead and random disk seeks. Store normalized ticks in fixed-width binary columnar segments mapped directly into virtual memory.</p>\n<ul>\n  <li><strong>Zero-Copy <code>mmap</code> + <code>MADV_SEQUENTIAL</code>:</strong> Map partitioned daily symbol files via <code>mmap(PROT_READ, MAP_PRIVATE)</code> and hint the OS with <code>madvise(..., MADV_SEQUENTIAL | MADV_WILLNEED)</code> so the kernel pre-fetches pages asynchronously while avoiding user-space <code>read()</code> buffer copies.</li>\n  <li><strong>Deterministic Multi-Stream Merge:</strong> Merge sorted per-venue tick streams using a tournament loser-tree or cache-friendly <code>k</code>-way min-heap keyed by <code>(exchangeTimestamp, sequenceNo, venueId)</code> so tie-breaking is 100% reproducible across runs.</li>\n  <li><strong>Simulated Clock &amp; Latency Injection:</strong> Decouple strategy callbacks from wall-clock time; inject parameterized order-to-exchange wire latency (e.g., <code>+350 us</code>) into an event priority queue so strategies cannot accidentally peek at future fills (\"look-ahead bias\").</li>\n</ul>",
+        "followUp": "When replaying 500 GB on a 64 GB RAM box, how do you prevent mmap page-cache eviction from thrashing active strategy heap allocations?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'Queen Valid Moves on Sparse High-Dimensional Chessboards',
-        prompt:
-          'On an N×N chessboard (N <= 10^9) with a queen at (r_q, c_q) and K obstacles (K <= 10^5) at given coordinates, compute the exact number of squares the queen can attack in O(K) or O(K log K) time and O(K) space.',
-        whyAsked:
-          'Classic D. E. Shaw OA/CodePair trap: candidates who allocate an N×N board or ray-march step-by-step get instant MLE/TLE when N = 10^9.',
-        answerHtml: `<p>Never build the grid or iterate square-by-square! A queen moves along 8 fixed rays (N, S, E, W, NE, NW, SE, SW). Without obstacles, the maximum reach on each ray is purely a closed-form function of <code>N, r_q, c_q</code>:</p>
-<ul>
-  <li>Up: <code>N - r_q</code>, Down: <code>r_q - 1</code>, Right: <code>N - c_q</code>, Left: <code>c_q - 1</code></li>
-  <li>NE: <code>min(N - r_q, N - c_q)</code>, NW: <code>min(N - r_q, c_q - 1)</code>, SE: <code>min(r_q - 1, N - c_q)</code>, SW: <code>min(r_q - 1, c_q - 1)</code>.</li>
-</ul>
-<p><strong>Incorporating K Obstacles in O(K) Time:</strong> Loop once over all <code>K</code> obstacles <code>(r, c)</code>. Check in O(1) if the obstacle lies on the same row (<code>r == r_q</code>), same column (<code>c == c_q</code>), or same diagonal (<code>abs(r - r_q) == abs(c - c_q)</code>). Determine which of the 8 rays it falls on and tighten that ray's reach to <code>min(rayMax, dist - 1)</code>, where <code>dist = max(abs(r - r_q), abs(c - c_q))</code>. Finally sum all 8 clamped ray lengths in 64-bit integer.</p>
-<p><strong>Complexity:</strong> <strong>O(K)</strong> time and <strong>O(1)</strong> auxiliary space—independent of <code>N = 10^9</code>.</p>`,
-        followUp:
-          'What if K = 10^5 obstacles remain static while Q = 10^5 queries ask for queen attack counts from arbitrary positions (r_i, c_i)?'
+        "topic": "Concurrency & Ledger Architecture",
+        "difficulty": "Hard",
+        "title": "Lock-Free SPSC/MPSC Ring Queue, C++20 Memory Ordering & ABA Prevention",
+        "prompt": "Implement a wait-free Single-Producer Single-Consumer (SPSC) bounded queue in C++20 using minimal std::memory_order constraints (avoiding seq_cst), then explain how extending to lock-free MPSC/MPMC introduces the ABA problem and how to solve it.",
+        "whyAsked": "D. E. Shaw C++ rounds scrutinize exact C++11/20 memory model semantics (acquire/release vs relaxed) rather than hand-waving std::atomic.",
+        "answerHtml": "<p>Default <code>memory_order_seq_cst</code> emits full fences on stores/loads, hurting throughput on ARM64 and x86 store buffers. An SPSC queue only needs <strong>Acquire-Release</strong> synchronization.</p>\n<ul>\n  <li><strong>SPSC Acquire-Release Protocol:</strong> Align <code>head_</code> and <code>tail_</code> to separate 64-byte cache lines (<code>alignas(64)</code>). Producer writes payload into <code>buf_[tail &amp; mask]</code>, then publishes via <code>tail_.store(tail + 1, std::memory_order_release)</code>. Consumer reads <code>tail_.load(std::memory_order_acquire)</code>, guaranteeing visibility of the payload write before reading the slot.</li>\n  <li><strong>Shadow Index Caching:</strong> Producer caches consumer's last observed <code>head_</code> locally and only loads atomic <code>head_</code> when the queue appears full—cutting cross-core cache-line bounces by 90%+.</li>\n  <li><strong>ABA Problem in Lock-Free MPMC:</strong> In a CAS-based linked stack, Thread 1 reads <code>top == A</code> (with <code>A-&gt;next == B</code>) and stalls; Thread 2 pops <code>A</code>, pops <code>B</code>, frees/reuses <code>A</code>, and pushes <code>A</code> back as top. Thread 1's <code>CAS(&amp;top, A, B)</code> succeeds erroneously, corrupting the list. Fix using <strong>tagged pointers</strong> (16-bit ABA generation counter in upper pointer bits via <code>cmpxchg16b</code>) or <strong>Hazard Pointers / Epoch-Based Reclamation (EBR)</strong>.</li>\n</ul>\n<pre><code>struct alignas(64) SpscHead { std::atomic&lt;size_t&gt; head{0}; };\nstruct alignas(64) SpscTail { std::atomic&lt;size_t&gt; tail{0}; };\n\nbool tryPush(const T&amp; item) {\n  const size_t t = tail_.tail.load(std::memory_order_relaxed);\n  if (t - cachedHead_ == CAP) {\n    cachedHead_ = head_.head.load(std::memory_order_acquire);\n    if (t - cachedHead_ == CAP) return false;\n  }\n  buf_[t &amp; MASK] = item;\n  tail_.tail.store(t + 1, std::memory_order_release);\n  return true;\n}</code></pre>",
+        "followUp": "Why is std::atomic<std::shared_ptr<T>> usually NOT lock-free in libstdc++ (using a global sharded spinlock table), and what happens if you use it on a real-time thread?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'Streaming Real-Time Median and Top-K Heavy Hitters With Deletions',
-        prompt:
-          'Design a data structure supporting add(x), remove(x), and getMedian() over a sliding or dynamic stream of N elements (N <= 2×10^5) in O(log N) per update and O(1) median query. Explain why std::priority_queue lacks O(log N) remove(x) and how lazy deletion preserves balance invariants.',
-        whyAsked:
-          'D. E. Shaw heavily tests dual-heap invariants and lazy-deletion bookkeeping bugs where the two heaps drift out of size balance.',
-        answerHtml: `<p>Maintain a max-heap <code>low</code> (smaller half) and a min-heap <code>high</code> (larger half) satisfying <code>low.size() == high.size()</code> or <code>low.size() == high.size() + 1</code> (counting only <em>valid</em>, non-deleted elements!).</p>
-<ul>
-  <li><strong>Lazy Deletion Trap:</strong> When <code>remove(x)</code> is called, do not scan the heap! Record <code>delayed[x]++</code> in a hash map, decrement logical sizes <code>lowValid</code> or <code>highValid</code> depending on whether <code>x &lt;= low.top()</code>, and immediately rebalance logical sizes.</li>
-  <li><strong>Prune Helper:</strong> Always prune stale top elements (<code>while (!heap.empty() &amp;&amp; delayed[heap.top()] &gt; 0) { delayed[heap.top()]--; heap.pop(); }</code>) from the top of <code>low</code> and <code>high</code> after <em>every</em> push/pop/rebalance so <code>top()</code> is always a live element before reading median or comparing boundaries!</li>
-</ul>
-<p><strong>Complexity:</strong> <strong>O(log N)</strong> amortized per insert/delete, <strong>O(1)</strong> median query, <strong>O(N)</strong> space.</p>`,
-        followUp:
-          'How would you track approximate Top-K heavy hitters in sublinear O(1/epsilon) memory if exact N = 10^9 items cannot fit in RAM (Count-Min Sketch vs Space-Saving)?'
+        "topic": "Concurrency & Ledger Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "POSIX Shared Memory (shm_open) IPC Ring Buffer Between Strategy & Execution Daemons",
+        "prompt": "Separate a Python/C++ alpha strategy process from a privileged order-execution daemon on the same host with < 2 microsecond IPC latency. Explain why raw pointers fail in POSIX shared memory, how signaling works without syscalls, and how to recover if the strategy crashes.",
+        "whyAsked": "Combines D. E. Shaw OS IPC interview questions (shared memory vs message passing) with real multi-process trading isolation.",
+        "answerHtml": "<p>Pipes, Unix domain sockets, and POSIX message queues require kernel copies (<code>write</code>/<code>read</code> syscalls + context switches). Mapping a <code>shm_open()</code> + <code>mmap(MAP_SHARED)</code> region lets both processes read/write the exact same physical RAM pages directly.</p>\n<ul>\n  <li><strong>Relative Offsets Over Raw Pointers:</strong> Each process maps the shared memory segment at a <em>different</em> virtual base address. Storing <code>Node*</code> inside shared memory causes instant <code>SIGSEGV</code> in the peer. Store <strong>64-bit byte offsets</strong> relative to segment base (or flat fixed-stride array indices).</li>\n  <li><strong>Zero-Syscall vs Hybrid Signaling:</strong> On dedicated pinned cores, the execution daemon busy-polls the atomic ring cursor with <code>_mm_pause()</code>. If cores are shared, spin briefly (e.g., 50 us) then sleep on a process-shared <code>pthread_mutex</code>/<code>futex</code> (<code>FUTEX_WAIT</code> without <code>FUTEX_PRIVATE_FLAG</code>) or <code>eventfd</code>.</li>\n  <li><strong>Crash Safety &amp; Risk Leases:</strong> Strategy bugs must never corrupt execution state—mount the strategy-to-exec ring read-only in the strategy? Better: execution maps a separate command ring writable by strategy, validates every message bounds/CRC, and enforces a heartbeat lease so execution cancels open orders automatically if the strategy PID dies.</li>\n</ul>",
+        "followUp": "How do you initialize shared mutexes and atomic control headers inside shm_open without a race condition if both daemons launch simultaneously?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Hard',
-        title: 'C++ vptr/vtable Memory Layout Under Multiple Inheritance and Constructor Dispatch',
-        prompt:
-          'Draw the exact object memory layout of a class Derived inheriting from two polymorphic bases Base1 and Base2 in C++ (Itanium ABI). Why does calling a virtual method inside Base1::Base1() invoke Base1’s implementation rather than Derived’s override, and what happens if Base1’s destructor is non-virtual when deleting through Base1*?',
-        whyAsked:
-          'D. E. Shaw Systems/MTS loops are legendary for probing C++ object models, pointer adjustment thunks, and undefined behavior.',
-        answerHtml: `<p>Under the Itanium C++ ABI, each polymorphic base subobject inside <code>Derived</code> embeds its own <code>vptr</code>:</p>
-<ul>
-  <li><strong>Memory Layout:</strong> <code>[Base1 vptr | Base1 fields | Base2 vptr | Base2 fields | Derived fields]</code>. Casting <code>Derived*</code> to <code>Base2*</code> shifts the pointer address forward by <code>sizeof(Base1)</code> (<code>this</code>-pointer adjustment!). When invoking an overridden virtual method via <code>Base2*</code>, the <code>Base2</code> vtable slot points to a compiler-generated <strong>thunk</strong> that subtracts <code>sizeof(Base1)</code> from <code>this</code> before jumping to <code>Derived::method()</code>.</li>
-  <li><strong>Virtual Calls Inside Constructors:</strong> Construction runs bottom-up (<code>Base1</code> before <code>Derived</code>). While <code>Base1::Base1()</code> executes, the object's <code>vptr</code> points strictly to <code>Base1</code>'s vtable because <code>Derived</code> fields are not yet initialized. Calling a virtual function resolves to <code>Base1::fn()</code> (and calling a pure virtual function directly triggers UB/abort).</li>
-  <li><strong>Non-Virtual Destructor UB:</strong> <code>delete basePtr;</code> invokes only <code>~Base1()</code> (and passes an adjusted/wrong pointer or skips <code>~Derived()</code>), leaking <code>Derived</code> resources and causing undefined behavior in the C++ standard.</li>
-</ul>`,
-        followUp:
-          'How does virtual inheritance (diamond Base) add a vbptr / vbase offset inside the vtable, and why does dynamic_cast require RTTI?'
+        "topic": "Financial Networking & Protocols",
+        "difficulty": "Hard",
+        "title": "Kernel-Bypass Networking (DPDK / Solarflare ef_vi) & NUMA Core Isolation",
+        "prompt": "Even with TCP_NODELAY and epoll, standard Linux kernel networking adds 8–20 microseconds of syscall, sk_buff allocation, and softirq jitter. Explain how kernel-bypass networking cuts wire-to-user latency below 2 microseconds and what OS isolation flags are mandatory.",
+        "whyAsked": "Differentiates systems engineers who understand NIC DMA rings and kernel overhead from standard backend applicants.",
+        "answerHtml": "<p>Every standard <code>recv()</code> pays for NIC IRQ -&gt; NAPI softirq -&gt; <code>sk_buff</code> allocation -&gt; TCP/IP stack traversal -&gt; socket lock -&gt; user-space syscall copy.</p>\n<ul>\n  <li><strong>Kernel-Bypass Architecture:</strong> Frameworks like Solarflare <code>OpenOnload</code> / <code>ef_vi</code> or <code>DPDK</code> map the NIC's RX/TX DMA descriptor rings and hardware registers directly into unprivileged user-space virtual memory via VFIO/UIO.</li>\n  <li><strong>Poll-Mode Driver (PMD):</strong> A pinned user-space thread continuously polls the RX descriptor completion ring in L1/L3 cache (zero interrupts, zero syscalls, zero context switches) and reads packet payloads straight from DMA-pinned HugePage buffers.</li>\n  <li><strong>Mandatory OS Tuning:</strong> Pin IRQ/PMD threads to the <strong>same NUMA node</strong> as the PCIe NIC slot; isolate cores via Linux kernel boot args <code>isolcpus=2-7 nohz_full=2-7 rcu_nocbs=2-7</code>; disable CPU C-states/P-states and Hyper-Threading on latency cores so turbo-boost frequency stays locked without sibling-thread cache thrashing.</li>\n</ul>",
+        "followUp": "If you bypass the Linux kernel TCP/IP stack with raw ef_vi/DPDK, how do you still handle ARP resolution, ICMP, and fallback TCP connections without re-implementing everything?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Hard',
-        title: 'C++ Smart Pointers: Control-Block Atomics, weak_ptr Cycles, and make_shared Tradeoffs',
-        prompt:
-          'Compare std::unique_ptr vs std::shared_ptr memory footprint and thread-safety guarantees. Why does std::make_shared outperform shared_ptr(new T()), and in what subtle memory-retention scenario can make_shared + weak_ptr actually keep megabytes of memory pinned after the last shared_ptr dies?',
-        whyAsked:
-          'Tests deep C++11/17/20 mastery—specifically control-block layout and thread-safety boundaries.',
-        answerHtml: `<p><code>std::unique_ptr&lt;T&gt;</code> has zero overhead over a raw pointer (1 pointer size with default deleter), enforcing exclusive ownership via deleted copy constructor and move semantics. <code>std::shared_ptr&lt;T&gt;</code> is <strong>2 pointers wide</strong> (data pointer + control-block pointer) and increments/decrements an atomic strong reference count on copy/destruction.</p>
-<ul>
-  <li><strong>Thread Safety Nuance:</strong> Modifying the control-block refcount across threads holding <em>separate</em> <code>shared_ptr</code> copies is thread-safe; however, concurrently mutating the <em>same</em> <code>shared_ptr</code> instance or the pointed-to <code>T</code> without locks is a data race!</li>
-  <li><strong><code>make_shared</code> Pros &amp; Hidden Trap:</strong> <code>make_shared&lt;T&gt;()</code> performs a <strong>single heap allocation</strong> holding both the control block and <code>T</code> inline (better cache locality, exception safety). <em>However</em>, the control block tracks both <code>strong_count</code> and <code>weak_count</code>. If a <code>weak_ptr</code> outlives all <code>shared_ptr</code>s, <code>T</code>'s destructor runs when <code>strong_count == 0</code>, but the <strong>single combined memory chunk cannot be freed</strong> until <code>weak_count</code> also drops to 0! For huge objects with long-lived <code>weak_ptr</code>s, allocate <code>shared_ptr(new T())</code> separately.</li>
-</ul>`,
-        followUp:
-          'Why does unique_ptr<T, Deleter> encode the deleter inside its static type whereas shared_ptr<T> type-erases the deleter inside the control block?'
+        "topic": "Financial Networking & Protocols",
+        "difficulty": "Medium-Hard",
+        "title": "Dual-Line Multicast Feed Arbitrator With Sequence Wrap-Around & Microburst Absorber",
+        "prompt": "Exchange feeds broadcast identical L3 order-book updates over redundant Line A and Line B UDP multicast groups using 32-bit sequence numbers. Design an arbitrator handling out-of-order arrivals, 32-bit wrap-around, and slow-disk logging without dropping UDP packets.",
+        "whyAsked": "Tests precision engineering in deterministic market-data ingestion.",
+        "answerHtml": "<p>Arbitration must be strictly single-threaded or lock-free so neither line blocks the other while preserving deterministic state transitions.</p>\n<ul>\n  <li><strong>Signed Modular Sequence Comparison:</strong> Never compare raw <code>seq &gt; expected</code> near <code>2^32 - 1</code>. Use signed wrap-safe arithmetic: <code>int32_t diff = (int32_t)(seq - expectedSeq)</code>. If <code>diff &lt; 0</code>, the packet is stale/duplicate from the slower line—drop immediately. If <code>diff == 0</code>, apply and advance <code>expectedSeq++</code>.</li>\n  <li><strong>Decoupling Disk Logging From Socket Drain:</strong> Never call <code>fwrite()</code> or <code>fsync()</code> on the UDP reader thread! Copy raw packet bytes into a lock-free SPSC ring buffer consumed by a background PCAP/binary logger thread, keeping the socket reader purely in-memory.</li>\n  <li><strong>Packet Capture Timestamping:</strong> Enable hardware NIC timestamping (<code>SO_TIMESTAMPNS</code>) so latency attribution separates genuine exchange delay from host scheduling jitter.</li>\n</ul>",
+        "followUp": "Why can a 4 MB default Linux rmem_max drop 100 packets in under 200 microseconds during an options-quote burst, and how do you size NIC RX descriptors (ethtool -G) alongside SO_RCVBUF?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Medium-Hard',
-        title: 'C++ Storage Classes, ODR Violations, and ELF Compilation-Linking-Loading Pipeline',
-        prompt:
-          'Trace a C++ source file from preprocessing through ELF relocation and dynamic loading. Explain how static at file scope vs function scope vs class scope changes symbol visibility in the ELF symbol table, and how One Definition Rule (ODR) violations occur with inline/header definitions.',
-        whyAsked:
-          'D. E. Shaw C++ rounds check if candidates truly understand translation units, linkage, and linker errors rather than treating compilation as magic.',
-        answerHtml: `<p><strong>Pipeline:</strong> (1) <em>Preprocessor</em> expands macros/<code>#include</code>; (2) <em>Compiler</em> parses AST, optimizes IR, emits assembly; (3) <em>Assembler</em> produces relocatable object files (<code>.o</code>) with unresolved symbol references and <code>.text/.data/.bss/.symtab</code> sections; (4) <em>Linker</em> merges sections, resolves external symbols across <code>.o</code>/<code>.a</code> archives, and patches relocation entries; (5) <em>Dynamic Loader (<code>ld.so</code>)</em> maps shared libraries (<code>.so</code>) via GOT/PLT lazy binding at runtime.</p>
-<ul>
-  <li><strong><code>static</code> Linkage:</strong> File-scope <code>static</code> gives <em>internal linkage</em> (marked <code>STB_LOCAL</code> in ELF <code>.symtab</code>, invisible to other translation units). Function-scope <code>static</code> persists in <code>.data/.bss</code> across calls (since C++11, initialized thread-safely via guard variables). Class-scope <code>static</code> shares one instance across all objects, requiring a single out-of-class definition (or <code>inline static</code> in C++17).</li>
-  <li><strong>ODR Violations:</strong> Defining a non-<code>inline</code> function or non-<code>const</code> global in a header included by two <code>.cpp</code> files triggers a duplicate-symbol linker error; defining two classes with the same name but different layouts across TUs causes silent UB without linker detection.</li>
-</ul>`,
-        followUp:
-          'What does extern "C" actually disable in the object file, and why can two overloaded C++ functions not both use extern "C"?'
+        "topic": "Hard Quant & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Single-Cell Memory Reservoir Sampling & Conway’s Pattern Waiting-Time Martingale",
+        "prompt": "Solve two classic D. E. Shaw quantitative problems: (1) sample k items uniformly at random from an unknown-length stream using O(k) memory with mathematical proof, and (2) compute the expected number of fair coin flips until seeing \"HTH\" versus \"HTT\".",
+        "whyAsked": "Literally combines D. E. Shaw’s signature streaming probability question with rigorous martingale expected-value reasoning.",
+        "answerHtml": "<p>Both problems test exact probabilistic invariants rather than brute-force simulation.</p>\n<ul>\n  <li><strong>Part 1 — Reservoir Sampling (Algorithm R):</strong> Store the first <code>k</code> items in <code>R[0..k-1]</code>. For the <code>i</code>-th item (1-indexed, <code>i &gt; k</code>), draw uniform integer <code>j in [1..i]</code>; if <code>j &lt;= k</code>, set <code>R[j-1] = stream[i]</code>.\n    <br/><em>Inductive Proof:</em> Assume after <code>i-1</code> items, each item is in <code>R</code> with probability <code>k/(i-1)</code>. On step <code>i</code>, item <code>i</code> enters with probability <code>k/i</code>. Any prior item stays iff it was already present AND is not overwritten: <code>(k/(i-1)) * (1 - (k/i)*(1/k)) = (k/(i-1)) * ((i-1)/i) = k/i</code>.</li>\n  <li><strong>Part 2 — Expected Flips for HTH vs HTT (Conway's Leading-Number / Martingale):</strong> Imagine a fair casino where a new bettor arrives before each flip, betting $1 on the 1st letter, doubling to $2 on the 2nd, $4 on the 3rd if still alive. At stopping time <code>T</code>, total house payout equals <code>T</code> (fair game =&gt; <code>E[T] = total payout of active bettors</code>).\n    <ul>\n      <li>For <strong>HTH</strong>: Prefix matches suffix of length 1 (<code>H</code>) and length 3 (<code>HTH</code>), so payout is <code>2^3 + 2^1 = 10</code> flips!</li>\n      <li>For <strong>HTT</strong>: No proper non-empty prefix matches a suffix, so only the final bettor collects <code>2^3 = 8</code> flips! (Even though both have length 3, <code>E[HTH] = 10 &gt; E[HTT] = 8</code> because failing on the 3rd flip of <code>HTH</code> resets partially to <code>H</code>, wait—failing <code>HTH</code> with <code>T</code> resets completely to empty whereas failing <code>HTT</code> with <code>H</code> gives you a fresh <code>H</code> start!)</li>\n    </ul>\n  </li>\n</ul>",
+        "followUp": "How do you adapt Reservoir Sampling when each streaming element carries a positive weight w_i and you must sample proportional to weight in O(k log k) time?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Hard',
-        title: 'OS Inter-Process Communication: POSIX Shared Memory vs Message Passing & Deadlocks',
-        prompt:
-          'Compare POSIX Shared Memory (shm_open + mmap) against pipes/message queues for low-latency IPC between market-data feed handlers and strategy engines. How do you synchronize shared memory without busy-spinning 100% CPU, and what are the four Coffman conditions for deadlock?',
-        whyAsked:
-          'Core systems/OS question in D. E. Shaw MTS loops combining practical Linux IPC architecture with theoretical deadlock prevention.',
-        answerHtml: `<p><strong>Message Passing (Pipes / UNIX Sockets / POSIX MQ):</strong> Copies bytes twice across the kernel boundary (user -&gt; kernel buffer -&gt; user) with syscall overhead, giving built-in synchronization and isolation. <strong>Shared Memory (<code>shm_open</code> + <code>mmap</code>):</strong> Maps identical physical RAM frames into both processes' virtual address spaces—achieving <strong>zero-copy</strong> nanosecond reads/writes after setup, at the cost of manual synchronization and risk of memory corruption across processes.</p>
-<ul>
-  <li><strong>Synchronizing Shared Memory:</strong> Place process-shared primitives inside the mapped region—e.g., <code>pthread_mutex_t</code> initialized with <code>PTHREAD_PROCESS_SHARED</code> (backed by Linux <code>futex</code> so waiters sleep in kernel only on contention), or atomic sequence counters / lock-free ring buffers with <code>futex(FUTEX_WAIT)</code> fallback.</li>
-  <li><strong>Four Coffman Deadlock Conditions:</strong> (1) Mutual Exclusion, (2) Hold and Wait, (3) No Preemption, (4) Circular Wait. Breaking <em>Circular Wait</em> via global lock-acquisition ordering is the standard practical defense in multi-lock engines.</li>
-</ul>`,
-        followUp:
-          'How does a Linux futex avoid making any system call in the uncontended fast path?'
+        "topic": "Hard Quant & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Minimum-Cost Jump DP & Bitset-Accelerated Grid Reachability With Obstacles",
+        "prompt": "Given an integer array A[0..N-1] (N <= 10^5) where from index i you can jump up to A[i] steps right paying cost C[i] (or jump at most K steps using a monotonic structure), and a 2000x2000 obstacle grid with Q dynamic queries, explain how to eliminate O(N^2) bottlenecks.",
+        "whyAsked": "Targets D. E. Shaw HackerRank CodePair DP + matrix obstacle optimization problems.",
+        "answerHtml": "<p>Quadratic transitions fail under strict 1–2 second CodePair limits; exploit either sliding-window monotonicity or hardware word-level parallelism.</p>\n<ul>\n  <li><strong>Bounded Jump DP (Sliding Min-Deque / Segment Tree):</strong>\n    <ul>\n      <li>If you can jump from <code>i</code> to any <code>j in [i+1, i+K]</code> paying <code>cost[j]</code>, maintain a monotonic increasing deque of <code>dp[idx]</code> over the last <code>K</code> indices, giving strict <strong>O(N)</strong> time.</li>\n      <li>If jump reach <code>A[i]</code> varies per index, <code>dp[j]</code> receives transitions from <code>i</code> where <code>i + A[i] &gt;= j</code>: use a lazy-propagation Min-Segment Tree (range update <code>chmin</code> on <code>[i+1, i+A[i]]</code>, point query at <code>i</code>) in <strong>O(N log N)</strong>.</li>\n    </ul>\n  </li>\n  <li><strong>2000x2000 Grid Reachability via Bitsets:</strong> For directed down/right reachability across an obstacle grid, pack each row into <code>ceil(2000 / 64) = 32</code> 64-bit words (<code>std::bitset&lt;2000&gt;</code>). Computing reachability row-by-row via <code>reach[r] = ((reach[r-1] | (reach[r] &lt;&lt; 1)) &amp; openMask[r])</code> executes in <code>2000 * 32 ≈ 64,000</code> CPU instructions—under 1 millisecond!</li>\n</ul>",
+        "followUp": "In the Queen-obstacle matrix variation (8 directions, up to 10^5 obstacles on an N x N board where N = 10^9), why must you sort/hash obstacle coordinates instead of allocating an N x N grid?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Hard',
-        title: 'Virtual Memory: Demand Paging, Copy-on-Write fork(), Belady’s Anomaly, and Thrashing',
-        prompt:
-          'Explain how OS Demand Paging and Copy-on-Write (CoW) make fork() near-instantaneous even for a 16 GB process. Define Thrashing via the Working-Set model, and explain why FIFO page replacement exhibits Belady’s Anomaly while LRU does not.',
-        whyAsked:
-          'Tests deep kernel/MMU mechanics frequently asked in D. E. Shaw OS interviews.',
-        answerHtml: `<p><strong>Demand Paging &amp; Copy-on-Write:</strong> <code>fork()</code> does not copy 16 GB of physical RAM. It duplicates only the child's page tables pointing to the parent's existing physical frames and marks all writable PTEs <strong>read-only + CoW</strong>. Only when either process writes to a page does the MMU raise a protection fault; the kernel allocates a fresh physical frame, copies that single 4 KB page, and restores write permission.</p>
-<ul>
-  <li><strong>Belady’s Anomaly:</strong> Adding more physical frames can paradoxically <em>increase</em> page faults under FIFO because FIFO lacks the <strong>stack property</strong> (the set of pages in memory with <code>k</code> frames is not always a subset of pages with <code>k+1</code> frames). Stack algorithms like LRU and Optimal satisfy the inclusion property and never suffer Belady's anomaly.</li>
-  <li><strong>Thrashing:</strong> Occurs when the sum of active processes' working sets exceeds physical RAM—CPU utilization collapses because threads constantly stall on major page faults (disk swap I/O). Fix via Working-Set admission control (suspending processes) or Page-Fault Frequency (PFF) bounds.</li>
-</ul>`,
-        followUp:
-          'Why do Redis/JVM snapshot backups via fork() still suffer sudden latency spikes under heavy write workloads despite Copy-on-Write?'
+        "topic": "Hard Quant & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Dual-Heap Running Median & Sliding-Window Top-K With Lazy Tombstone Accounting",
+        "prompt": "Design a data structure supporting Add(x), Remove(x), and GetMedian() over a sliding window of size K in an integer stream of 10^6 elements. Prove why naive heap-size comparison breaks under lazy deletion and give the exact invariant.",
+        "whyAsked": "D. E. Shaw frequently upgrades LeetCode Dual-Heap Median by adding sliding-window removals and demanding bug-free C++ implementation.",
+        "answerHtml": "<p><code>std::priority_queue</code> lacks O(log K) arbitrary removal. Lazy deletion stores pending removals in a hash map <code>delayed[val]++</code>, pruning them only when exposed at <code>top()</code>.</p>\n<ul>\n  <li><strong>The Classic Bug:</strong> Comparing <code>maxHeap.size()</code> vs <code>minHeap.size()</code> fails because one heap may contain 500 deleted tombstones while the other has 0!</li>\n  <li><strong>Exact Valid-Count Invariant:</strong> Maintain explicit integers <code>smallValid</code> and <code>largeValid</code> counting only <em>live</em> elements. Enforce <code>smallValid == largeValid</code> (even K) or <code>smallValid == largeValid + 1</code> (odd K).</li>\n  <li><strong>Pruning Rule:</strong> Immediately after any move between heaps or removal affecting a heap's top, run <code>prune(heap)</code> (popping while <code>delayed[heap.top()] &gt; 0</code> and decrementing <code>delayed</code>). Because a value's live membership determines which side of the median split it fell into, compare against <code>small.top()</code> <em>before</em> deleting to know whether to decrement <code>smallValid</code> or <code>largeValid</code>.</li>\n</ul>\n<pre><code>void prune(auto&amp; pq) {\n  while (!pq.empty() &amp;&amp; delayed[pq.top()] &gt; 0) {\n    if (--delayed[pq.top()] == 0) delayed.erase(pq.top());\n    pq.pop();\n  }\n}</code></pre>",
+        "followUp": "When is std::multiset with a tracked median iterator cleaner than Dual-Heap + lazy deletion, and what is the hidden cache-locality tradeoff?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Hard',
-        title: 'B+ Tree Leaf Pages, Covering Indexes, and Write-Ahead Logging (WAL) Recovery',
-        prompt:
-          'Compute why a 4-level B+ Tree with 16 KB pages holds hundreds of millions of rows. Contrast clustered vs non-clustered indexes, explain covering indexes, and walk through how WAL (ARIES redo/undo) guarantees Atomicity and Durability across a mid-transaction crash.',
-        whyAsked:
-          'D. E. Shaw DBMS rounds test quantitative B+ Tree fan-out math and crash-recovery guarantees rather than surface definitions.',
-        answerHtml: `<p><strong>B+ Tree Fan-Out Math:</strong> With 16 KB internal nodes and 16-byte <code>(8B key + 8B page pointer)</code> entries, fan-out is ~1000. Three internal levels + 1 leaf level index <code>1000^3 = 10^9</code> rows in just 4 page reads (and the top 2–3 levels stay pinned in RAM buffer pool).</p>
-<ul>
-  <li><strong>Clustered vs Non-Clustered &amp; Covering:</strong> Clustered leaf pages hold full row tuples ordered by key; non-clustered leaf pages store <code>(index_cols, row_locator)</code>. A <strong>Covering Index</strong> includes every column in <code>SELECT/WHERE/ORDER BY</code> (e.g., <code>CREATE INDEX idx ON Orders(cust_id, status) INCLUDE (total)</code>), satisfying queries via Index-Only Scan without touching heap/clustered pages.</li>
-  <li><strong>WAL &amp; ARIES Recovery:</strong> Before any dirty data page is flushed to disk (or before commit returns), sequential log records containing <code>(LSN, tx_id, before_image, after_image)</code> are synced to the append-only WAL. On crash restart: (1) <em>Analysis</em> identifies active uncommitted transactions and dirty pages; (2) <em>Redo</em> repeats history forward from the earliest dirty-page checkpoint LSN (ensuring Durability); (3) <em>Undo</em> rolls back uncommitted transactions backward using before-images (ensuring Atomicity).</li>
-</ul>`,
-        followUp:
-          'What is the STEAL vs NO-FORCE buffer pool policy, and why do modern databases combine STEAL + NO-FORCE with WAL?'
+        "topic": "C++ Runtime & OS Internals",
+        "difficulty": "Hard",
+        "title": "C++ vptr/vtable Memory Layout, Virtual Inheritance & Non-Virtual Destructor UB",
+        "prompt": "Trace the exact byte layout of a polymorphic C++ object under single, multiple, and diamond virtual inheritance. Explain how dynamic_cast inspects RTTI at runtime and why deleting a derived class via a non-virtual base pointer causes heap corruption.",
+        "whyAsked": "A staple D. E. Shaw C++ internals deep-dive separating C++ library users from systems engineers.",
+        "answerHtml": "<p>Polymorphic classes (having at least one <code>virtual</code> method) carry a hidden pointer (<code>vptr</code>, 8 bytes on 64-bit) typically at offset <code>0</code> pointing to a per-class read-only <code>vtable</code> stored in <code>.rodata</code>.</p>\n<ul>\n  <li><strong>Single vs Multiple Inheritance Layout:</strong> Single inheritance appends derived fields after base fields and overrides slots in a copied <code>vtable</code>. Multiple inheritance (<code>class D : public B1, public B2</code>) embeds <strong>two</strong> <code>vptr</code>s inside <code>D</code>; converting <code>D*</code> to <code>B2*</code> adjusts the pointer address by <code>sizeof(B1)</code>, and <code>vtable</code> entries for <code>B2</code> use compiler-generated <strong>thunk</strong> trampolines to shift <code>this</code> back to <code>D*</code> before calling <code>D::foo()</code>.</li>\n  <li><strong>Diamond Virtual Inheritance:</strong> <code>vtable</code> stores a <code>vbase_offset</code> so both sub-objects locate the single shared virtual base dynamically, adding one pointer indirection on base field access.</li>\n  <li><strong>Non-Virtual Destructor UB:</strong> Deleting <code>Derived*</code> through <code>Base*</code> without <code>virtual ~Base()</code> invokes static dispatch on <code>~Base()</code> (leaking <code>Derived</code> members) AND under multiple inheritance passes the shifted <code>B2*</code> address to <code>operator delete</code> instead of the original allocation start address—corrupting allocator metadata!</li>\n</ul>",
+        "followUp": "How does C++20 devirtualization (final keyword / LTO) allow the compiler to bypass the vptr indirection, and why can virtual calls inside constructors never call Derived overrides?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Medium-Hard',
-        title: 'Finding the Nth Highest Salary in SQL Without Using Subqueries',
-        prompt:
-          'Given Employee(id, salary), find the Nth highest distinct salary strictly WITHOUT writing any nested subquery (no SELECT inside WHERE or FROM, and no CTE if restricted to a single flat query—then show the window-function variant too). Explain how the self-join + GROUP BY formulation works.',
-        whyAsked:
-          'A specific D. E. Shaw SQL interview favorite designed to catch candidates who only memorized `WHERE salary = (SELECT ...)` patterns.',
-        answerHtml: `<p>Join the table to itself where <code>e2.salary &gt;= e1.salary</code> (counting how many distinct salaries are greater than or equal to <code>e1.salary</code>), group by <code>e1.salary</code>, and filter with <code>HAVING COUNT(DISTINCT e2.salary) = N</code>:</p>
-<pre><code>SELECT e1.salary
-FROM Employee e1
-JOIN Employee e2
-  ON e2.salary &gt;= e1.salary
-GROUP BY e1.salary
-HAVING COUNT(DISTINCT e2.salary) = :N;</code></pre>
-<ul>
-  <li><strong>Why It Works:</strong> The highest salary has exactly <code>1</code> distinct salary <code>&gt;=</code> itself; the 2nd highest distinct salary has exactly <code>2</code> distinct salaries <code>&gt;=</code> itself, and so on. Ties naturally collapse under <code>GROUP BY e1.salary</code> and <code>COUNT(DISTINCT e2.salary)</code>.</li>
-  <li><strong>Performance Tradeoff:</strong> The triangular self-join is <strong>O(U^2)</strong> where <code>U</code> is distinct salaries, so in production when window functions are permitted, <code>DENSE_RANK()</code> (with outer filter) or <code>SELECT DISTINCT salary FROM Employee ORDER BY salary DESC LIMIT 1 OFFSET N-1</code> runs in <strong>O(U log U)</strong> (or <strong>O(N)</strong> using an index on <code>salary</code>).</li>
-</ul>`,
-        followUp:
-          'How does LIMIT 1 OFFSET N-1 behave if the table has 10^7 rows and an index on salary vs no index?'
+        "topic": "C++ Runtime & OS Internals",
+        "difficulty": "Medium-Hard",
+        "title": "Virtual Memory Demand Paging, Copy-on-Write (fork), TLB Shootdowns & mlockall",
+        "prompt": "Trace what happens inside the Linux kernel when a process accesses a freshly mmap’d anonymous page for the first time, why fork() spikes latency later via Copy-on-Write faults, and why trading engines call mlockall(MCL_CURRENT | MCL_FUTURE).",
+        "whyAsked": "Tests core OS memory subsystems directly linked to D. E. Shaw OS + C++ interview rounds.",
+        "answerHtml": "<p><code>malloc()</code> or anonymous <code>mmap()</code> reserves virtual address space (a <code>vm_area_struct</code>) lazily without allocating physical RAM frames until first touch.</p>\n<ul>\n  <li><strong>Demand Paging Path:</strong> First write triggers a hardware Page Fault -&gt; kernel checks VMA permissions -&gt; allocates a zeroed 4KB physical frame -&gt; installs PTE -&gt; updates TLB -&gt; resumes instruction (a <strong>minor page fault</strong>, costing ~1–3 us).</li>\n  <li><strong>Copy-on-Write (<code>fork()</code>) Latency Trap:</strong> Calling <code>fork()</code> marks parent PTEs read-only and shares physical frames with the child. The next write in <em>either</em> process triggers a CoW page fault, allocating a new frame and copying 4KB on the hot path! (Also why Redis/trading snapshots avoid frequent forks during market hours.)</li>\n  <li><strong>TLB Shootdowns &amp; <code>mlockall</code>:</strong> Calling <code>munmap()</code> sends Inter-Processor Interrupts (IPIs) to invalidate stale TLB entries across all cores. Calling <code>mlockall(MCL_CURRENT | MCL_FUTURE)</code> at startup pins all pages into physical RAM and prevents swap-out major faults (milliseconds of disk stall) during live trading.</li>\n</ul>",
+        "followUp": "What is Thrashing in terms of the Working Set Model, and why does adding more runnable threads make page-fault throughput collapse exponentially?"
       },
       {
-        topic: 'Quant & Probability Puzzles',
-        difficulty: 'Hard',
-        title: 'Single-Cell Memory Uniform Streaming Selection (Reservoir Sampling) & Expectation',
-        prompt:
-          'Elements arrive in an unbounded stream of unknown length N. You have memory to store ONLY ONE element plus a counter. Design an algorithm choosing an element uniformly at random (probability 1/N for every item) and prove correctness by induction. Follow-up: what is the expected number of swaps/replacements over N items?',
-        whyAsked:
-          'Classic D. E. Shaw Quant/MTS puzzle testing probabilistic induction and harmonic series expectation.',
-        answerHtml: `<p><strong>Algorithm (Reservoir Sampling for k = 1):</strong> Maintain <code>chosen</code> and integer count <code>i = 0</code>. When the <code>i</code>-th item (1-indexed) arrives, increment <code>i</code> and replace <code>chosen = item</code> with probability <code>1 / i</code> (e.g., <code>rand() % i == 0</code> using uniform RNG without modulo bias).</p>
-<ul>
-  <li><strong>Proof by Induction:</strong> Base case <code>i = 1</code>: item 1 is kept with probability <code>1/1 = 1</code>. Assume after <code>i - 1</code> items, each of items <code>1..i-1</code> sits in <code>chosen</code> with probability <code>1/(i-1)</code>. On item <code>i</code>, item <code>i</code> is chosen with probability <code>1/i</code>; any earlier item survives iff it was already chosen (<code>1/(i-1)</code>) AND is not replaced (<code>(i-1)/i</code>), yielding <code>(1/(i-1)) · ((i-1)/i) = 1/i</code>!</li>
-  <li><strong>Expected Replacements:</strong> By linearity of expectation, total expected writes = <code>sum_{i=1..N} (1/i) = H_N ≈ ln(N) + 0.577</code>—only ~14 replacements for a million-element stream!</li>
-</ul>`,
-        followUp:
-          'How do you generalize to k items in O(k + k log(N/k)) expected time using Algorithm L (skipping gaps) instead of generating N random numbers?'
+        "topic": "Database MVCC & Storage Internals",
+        "difficulty": "Hard",
+        "title": "Clustered vs Non-Clustered B+ Tree Lookups, WAL ARIES Recovery & MVCC Vacuuming",
+        "prompt": "Explain why a secondary index lookup on a 1B-row table costs twice as many B+ tree traversals in InnoDB vs a heap-organized Postgres table, how ARIES WAL guarantees Atomicity/Durability, and why MVCC causes table bloat under heavy updates.",
+        "whyAsked": "Tests deep database storage-engine mechanics requested in D. E. Shaw MTS rounds.",
+        "answerHtml": "<p>Storage engines organize table rows either inside the primary B+ tree leaves (Clustered, e.g., InnoDB) or in an unordered heap file (Heap + Tuple IDs, e.g., PostgreSQL).</p>\n<ul>\n  <li><strong>Clustered vs Heap Secondary Lookup:</strong> In InnoDB, secondary index leaves store the <strong>Primary Key</strong> (not physical offset). A non-covering secondary lookup traverses the secondary B+ tree (height ~4) to get the PK, then traverses the clustered primary B+ tree (height ~4) to fetch the row—<strong>double lookup</strong> (mitigated by keeping PKs small like <code>BIGINT</code>, never random UUIDv4s which fragment leaf pages!). Postgres secondary indexes store physical <code>ctid (page, offset)</code> directly, taking 1 index walk + 1 heap page read, though updates that relocate rows must update <em>all</em> secondary indexes unless HOT (Heap-Only Tuple) applies.</li>\n  <li><strong>WAL &amp; ARIES:</strong> Changes append to the Write-Ahead Log (<code>LSN</code>) and flush via <code>fsync</code> group commit <em>before</em> dirty buffer-pool pages hit datafiles. Crash recovery runs <strong>Analysis -&gt; Redo (repeating history) -&gt; Undo (rolling back uncommitted transactions via CLRs)</strong>.</li>\n  <li><strong>MVCC Bloat:</strong> Updates create new tuple versions instead of overwriting. Long-running analytical transactions hold back the global oldest snapshot <code>xmin</code>, preventing <code>VACUUM</code> / purge threads from reclaiming dead versions and degrading scan speed.</li>\n</ul>",
+        "followUp": "Why do random UUIDv4 primary keys destroy InnoDB clustered B+ tree insert throughput compared to monotonically increasing BIGINT or UUIDv7?"
       },
       {
-        topic: 'System Design / Concurrency',
-        difficulty: 'Medium-Hard',
-        title: 'Eliminating Tail Latency From False Sharing and Heap Fragmentation in C++',
-        prompt:
-          'A multi-threaded pricing engine uses an array struct Metric { atomic<long> count; } stats[8]; updated concurrently by 8 pinned threads. Throughput degrades 10x compared to single-threaded scaling. Diagnose the hardware cause and fix it cleanly in C++17.',
-        whyAsked:
-          'Tests L1/L2 cache-line awareness and practical low-latency C++ engineering valued across D. E. Shaw systems teams.',
-        answerHtml: `<p><strong>Root Cause — False Sharing:</strong> An <code>atomic&lt;long&gt;</code> occupies 8 bytes, so all 8 counters pack into a single <strong>64-byte CPU cache line</strong>. Even though each thread touches a disjoint index <code>stats[tid]</code>, the MESI cache-coherence protocol requires core ownership (Exclusive/Modified state) of the entire 64-byte cache line—forcing continuous cache-line bouncing across CPU cores over the interconnect!</p>
-<ul>
-  <li><strong>C++17 Fix:</strong> Align each per-thread struct to the destructive interference boundary using <code>alignas(std::hardware_destructive_interference_size)</code> (typically 64 bytes on x86-64, 128 bytes on Apple/some ARM64):</li>
-</ul>
-<pre><code>struct alignas(64) PaddedCounter {
-  std::atomic&lt;long long&gt; value{0};
-};
-PaddedCounter stats[8]; // Each thread's counter sits on an isolated cache line</code></pre>
-<p><strong>Heap Fragmentation Companion:</strong> Avoid per-tick <code>new/delete</code> on hot paths; pre-allocate fixed-size slab/arena pools per thread so allocator locks and TLB fragmentation never trigger p99.9 latency spikes.</p>`,
-        followUp:
-          'Why can alignas(64) still share across adjacent cache lines on modern Intel CPUs with spatial prefetchers (128-byte adjacent-line prefetch)?'
+        "topic": "Production Risk & Incident Judgment",
+        "difficulty": "Hard",
+        "title": "Post-Mortem: NUMA Cross-Node Latency Spike & C++ Static Initialization Fiasco",
+        "prompt": "A newly deployed C++ pricing daemon exhibits a 12x P99 latency regression on a dual-socket server, and crashes sporadically at startup depending on link order. Diagnose both root causes and establish permanent engineering guardrails.",
+        "whyAsked": "Tests senior C++ systems diagnostic judgment on hardware topology and linkage invariants.",
+        "answerHtml": "<p>These are two distinct low-level systems pitfalls common in multi-socket C++ quant infrastructure.</p>\n<ul>\n  <li><strong>1. NUMA Cross-Socket Memory Penalty:</strong> Thread 0 on Socket 0 allocated a huge lookup table during init, or first-touch happened on Socket 0, while worker Thread 8 ran on Socket 1. Every L3 cache miss traversed the inter-socket UPI/QPI link (+40–80ns extra latency + link saturation).\n    <br/><em>Fix:</em> Bind processes/threads with <code>numactl --cpunodebind=0 --membind=0</code> (or allocate per-NUMA-node shards via <code>numa_alloc_onnode</code> after pinning threads).</li>\n  <li><strong>2. Static Initialization Order Fiasco:</strong> Two <code>.cpp</code> translation units define global/static objects where <code>A</code>'s constructor references <code>B</code>. C++ does NOT specify initialization order across separate translation units, so changing link order reads uninitialized memory of <code>B</code>.\n    <br/><em>Fix:</em> Replace non-trivial globals with <strong>Construct-On-First-Use</strong> (function-local <code>static</code> inside an accessor, guaranteed thread-safe in C++11+) or <code>constinit</code> compile-time initialization, and enforce <code>-Wglobal-constructors</code> in CI.</li>\n</ul>",
+        "followUp": "How do you verify remote NUMA memory traffic in production on Linux using perf stat or numastat without restarting the trading binary?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Member Technical Staff (Core Systems & Trading Tech)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Clears one of the toughest campus hiring bars in India: strict sectional HackerRank OA followed by two live CodePair technical rounds that require compiling and passing test suites, plus an in-house final panel with Principal Engineers.',
-        rounds: [
+        "trackLabel": "On-Campus Member Technical Staff (Core Systems & Trading Tech)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Hard",
+        "verdict": "Offer Extended",
+        "overview": "Clears one of the toughest campus hiring bars in India: strict sectional HackerRank OA followed by two live CodePair technical rounds that require compiling and passing test suites, plus an in-house final panel with Principal Engineers.",
+        "rounds": [
           {
-            name: 'Round 1: Strict Sectional HackerRank OA',
-            duration: '95 mins',
-            summary:
-              'Timed individual sections: Quantitative Aptitude, Core OS/DBMS/C++ Output MCQs, and 2 Medium-Hard Coding problems.',
-            actualQuestions: [
-              'Queen valid moves on a 10^9×10^9 board with 10^5 obstacles.',
-              'Minimum cost path with variable jump lengths using deque-optimized DP.',
-              'C++ virtual destructor/vptr output prediction and OS Fork/Copy-on-Write page count.'
+            "name": "Round 1: Strict Sectional HackerRank OA",
+            "duration": "95 mins",
+            "summary": "Timed individual sections: Quantitative Aptitude, Core OS/DBMS/C++ Output MCQs, and 2 Medium-Hard Coding problems.",
+            "actualQuestions": [
+              "Queen valid moves on a 10^9×10^9 board with 10^5 obstacles.",
+              "Minimum cost path with variable jump lengths using deque-optimized DP.",
+              "C++ virtual destructor/vptr output prediction and OS Fork/Copy-on-Write page count."
             ]
           },
           {
-            name: 'Round 2: HackerRank CodePair Round 1',
-            duration: '60 mins',
-            summary:
-              'Required compiling C++ code live inside CodePair and passing hidden stress cases while defending complexity.',
-            actualQuestions: [
-              'Sliding window median with dynamic insertions and deletions (dual heaps + lazy deletion).',
-              'Explain unique_ptr vs shared_ptr control block and why make_shared can delay memory deallocation with weak_ptr.'
+            "name": "Round 2: HackerRank CodePair Round 1",
+            "duration": "60 mins",
+            "summary": "Required compiling C++ code live inside CodePair and passing hidden stress cases while defending complexity.",
+            "actualQuestions": [
+              "Sliding window median with dynamic insertions and deletions (dual heaps + lazy deletion).",
+              "Explain unique_ptr vs shared_ptr control block and why make_shared can delay memory deallocation with weak_ptr."
             ]
           },
           {
-            name: 'Round 3: Core CS & C++ Internals Round',
-            duration: '60 mins',
-            summary:
-              'Zero fluff—rapid deep dive into OS IPC, B+ Tree recovery, and a probability puzzle.',
-            actualQuestions: [
-              'Draw vptr/vtable layout under multiple inheritance and explain constructor virtual dispatch.',
-              'Single-cell memory uniform streaming sampling (Reservoir Sampling + harmonic expectation proof).',
-              'Write SQL for 4th highest salary without using any subquery.'
+            "name": "Round 3: Core CS & C++ Internals Round",
+            "duration": "60 mins",
+            "summary": "Zero fluff—rapid deep dive into OS IPC, B+ Tree recovery, and a probability puzzle.",
+            "actualQuestions": [
+              "Draw vptr/vtable layout under multiple inheritance and explain constructor virtual dispatch.",
+              "Single-cell memory uniform streaming sampling (Reservoir Sampling + harmonic expectation proof).",
+              "Write SQL for 4th highest salary without using any subquery."
             ]
           },
           {
-            name: 'Round 4: Senior Leadership Final Loop',
-            duration: '50 mins',
-            summary:
-              'Architectural discussion of false sharing, low-latency memory allocation, and deep grilling on past internship code.',
-            actualQuestions: [
-              'Diagnose 10x multi-threaded throughput regression from false sharing on adjacent atomics.',
-              'Compare POSIX shared memory synchronization via futex vs pipes.'
+            "name": "Round 4: Senior Leadership Final Loop",
+            "duration": "50 mins",
+            "summary": "Architectural discussion of false sharing, low-latency memory allocation, and deep grilling on past internship code.",
+            "actualQuestions": [
+              "Diagnose 10x multi-threaded throughput regression from false sharing on adjacent atomics.",
+              "Compare POSIX shared memory synchronization via futex vs pipes."
             ]
           }
         ],
-        takeaways: [
-          'D. E. Shaw CodePair rounds expect working, compilable code—test edge cases live and never leave pseudocode.',
-          'Know C++ object internals (vtable, smart pointer control blocks, linkage) and OS internals (CoW, thrashing, WAL) deeply.',
-          'Every sectional timer in the OA is a strict cutoff; do not neglect the OS/C++ MCQs or quant puzzles.'
+        "takeaways": [
+          "D. E. Shaw CodePair rounds expect working, compilable code—test edge cases live and never leave pseudocode.",
+          "Know C++ object internals (vtable, smart pointer control blocks, linkage) and OS internals (CoW, thrashing, WAL) deeply.",
+          "Every sectional timer in the OA is a strict cutoff; do not neglect the OS/C++ MCQs or quant puzzles."
         ]
       },
       {
-        trackLabel: 'Off-Campus MTS Drive (Financial Data & Infrastructure)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Targeted off-campus hiring loop for candidates with strong systems/database fundamentals. Emphasized distributed reliability, storage engines, and clean algorithmic problem solving.',
-        rounds: [
+        "trackLabel": "Off-Campus MTS Drive (Financial Data & Infrastructure)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Hard",
+        "verdict": "Offer Extended",
+        "overview": "Targeted off-campus hiring loop for candidates with strong systems/database fundamentals. Emphasized distributed reliability, storage engines, and clean algorithmic problem solving.",
+        "rounds": [
           {
-            name: 'Round 1: Online Assessment',
-            duration: '90 mins',
-            summary:
-              'Heavy SQL/DBMS + C++ MCQs alongside 2 DP/Graph problems.',
-            actualQuestions: [
-              'Coin change variants with path reconstruction and constrained denominations.',
-              'B+ Tree height and WAL redo/undo sequence MCQs.'
+            "name": "Round 1: Online Assessment",
+            "duration": "90 mins",
+            "summary": "Heavy SQL/DBMS + C++ MCQs alongside 2 DP/Graph problems.",
+            "actualQuestions": [
+              "Coin change variants with path reconstruction and constrained denominations.",
+              "B+ Tree height and WAL redo/undo sequence MCQs."
             ]
           },
           {
-            name: 'Round 2: Live CodePair Screen',
-            duration: '60 mins',
-            summary:
-              'Live coding on streaming Top-K heavy hitters + debugging a memory leak in C++.',
-            actualQuestions: [
-              'Maintain real-time Top-K frequent symbols over a high-volume stream.',
-              'Find cyclic shared_ptr leak and resolve using weak_ptr.'
+            "name": "Round 2: Live CodePair Screen",
+            "duration": "60 mins",
+            "summary": "Live coding on streaming Top-K heavy hitters + debugging a memory leak in C++.",
+            "actualQuestions": [
+              "Maintain real-time Top-K frequent symbols over a high-volume stream.",
+              "Find cyclic shared_ptr leak and resolve using weak_ptr."
             ]
           },
           {
-            name: 'Round 3: Virtual Final Panel (2 Rounds)',
-            duration: '100 mins total',
-            summary:
-              'Covered ARIES WAL recovery, covering indexes, virtual memory thrashing, and behavioral ownership.',
-            actualQuestions: [
-              'How does WAL preserve Atomicity and Durability under STEAL/NO-FORCE buffering?',
-              'Contrast Demand Paging Belady anomaly vs LRU stack inclusion property.'
+            "name": "Round 3: Virtual Final Panel (2 Rounds)",
+            "duration": "100 mins total",
+            "summary": "Covered ARIES WAL recovery, covering indexes, virtual memory thrashing, and behavioral ownership.",
+            "actualQuestions": [
+              "How does WAL preserve Atomicity and Durability under STEAL/NO-FORCE buffering?",
+              "Contrast Demand Paging Belady anomaly vs LRU stack inclusion property."
             ]
           }
         ],
-        takeaways: [
-          'Pair strong DP/Heap fluency with real database storage knowledge (WAL, B+ tree fan-out, covering indexes).',
-          'Practice explaining probability derivations cleanly out loud—expect at least one streaming or expectation puzzle.',
-          'Keep C++ syntax sharp for compilation under CodePair watchfulness.'
+        "takeaways": [
+          "Pair strong DP/Heap fluency with real database storage knowledge (WAL, B+ tree fan-out, covering indexes).",
+          "Practice explaining probability derivations cleanly out loud—expect at least one streaming or expectation puzzle.",
+          "Keep C++ syntax sharp for compilation under CodePair watchfulness."
         ]
       },
       {
-        trackLabel: 'On-Campus MTS Loop (Research Engineering)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Solved all OA and Round 1 CodePair problems cleanly, then stumbled in the final in-house loop when pressed on C++ multiple-inheritance layout and SQL without subqueries.',
-        rounds: [
+        "trackLabel": "On-Campus MTS Loop (Research Engineering)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Solved all OA and Round 1 CodePair problems cleanly, then stumbled in the final in-house loop when pressed on C++ multiple-inheritance layout and SQL without subqueries.",
+        "rounds": [
           {
-            name: 'Round 1: Sectional OA',
-            duration: '95 mins',
-            summary:
-              'Passed both coding problems and quant cutoffs.',
-            actualQuestions: [
-              'Sparse chessboard obstacles queen moves.',
-              'Minimum cost path DP.'
+            "name": "Round 1: Sectional OA",
+            "duration": "95 mins",
+            "summary": "Passed both coding problems and quant cutoffs.",
+            "actualQuestions": [
+              "Sparse chessboard obstacles queen moves.",
+              "Minimum cost path DP."
             ]
           },
           {
-            name: 'Round 2: CodePair Screen',
-            duration: '60 mins',
-            summary:
-              'Implemented stream median with two multisets and proved O(log N) complexity.',
-            actualQuestions: [
-              'Dynamic stream median supporting deletions.',
-              'Explain iterator invalidation rules across vector, deque, and map.'
+            "name": "Round 2: CodePair Screen",
+            "duration": "60 mins",
+            "summary": "Implemented stream median with two multisets and proved O(log N) complexity.",
+            "actualQuestions": [
+              "Dynamic stream median supporting deletions.",
+              "Explain iterator invalidation rules across vector, deque, and map."
             ]
           },
           {
-            name: 'Round 3: Final Systems & DB Panel',
-            duration: '60 mins',
-            summary:
-              'Could not explain pointer-adjustment thunks under multiple inheritance or derive Nth highest salary without subqueries.',
-            actualQuestions: [
-              'Draw memory layout of Derived : public Base1, public Base2 and explain Base2* virtual dispatch.',
-              'Write Nth highest salary in SQL with zero subqueries.',
-              'Derive expected trials until K consecutive heads.'
+            "name": "Round 3: Final Systems & DB Panel",
+            "duration": "60 mins",
+            "summary": "Could not explain pointer-adjustment thunks under multiple inheritance or derive Nth highest salary without subqueries.",
+            "actualQuestions": [
+              "Draw memory layout of Derived : public Base1, public Base2 and explain Base2* virtual dispatch.",
+              "Write Nth highest salary in SQL with zero subqueries.",
+              "Derive expected trials until K consecutive heads."
             ]
           }
         ],
-        takeaways: [
-          'Memorizing standard LeetCode SQL subquery templates fails at D. E. Shaw—understand relational self-join cardinality.',
-          'If you list C++ on your resume, expect questions on vptr, ABI layout, linkage, and undefined behavior.',
-          'Practice Markov-chain / linearity-of-expectation coin-flip puzzles until derivations are second nature.'
+        "takeaways": [
+          "Memorizing standard LeetCode SQL subquery templates fails at D. E. Shaw—understand relational self-join cardinality.",
+          "If you list C++ on your resume, expect questions on vptr, ABI layout, linkage, and undefined behavior.",
+          "Practice Markov-chain / linearity-of-expectation coin-flip puzzles until derivations are second nature."
         ]
       }
     ]
   },
-
-  'mu-sigma': {
-    qa: [
+  "mu-sigma": {
+    "qa": [
       {
-        topic: 'Guesstimates & Market Sizing',
-        difficulty: 'Medium-Hard',
-        title: 'Estimating Monthly Smartwatch Unit Sales in India Using MECE Segmentation',
-        prompt:
-          'Estimate the number of smartwatches sold in India per month. Build a transparent top-down MECE model, defend every conversion assumption explicitly, and perform a quick bottom-up sanity check.',
-        whyAsked:
-          'Mu Sigma interviewers test structured problem decomposition (MECE), sanity-checking intuition, and calm arithmetic recalculation when assumptions are challenged.',
-        answerHtml: `<p>Start by clarifying scope: consumer wrist-wearables (including budget Bluetooth-calling watches Rs 1,500–4,000 and premium smartwatches &gt; Rs 15,000), excluding basic analog watches.</p>
-<ul>
-  <li><strong>Top-Down Population Funnel:</strong>
-    <ul>
-      <li>India population: ~1.42 billion (~142 crore).</li>
-      <li>Urban vs Rural split: ~35% Urban (500M) vs ~65% Rural (920M).</li>
-      <li>Target Age Cohort (15–55 yrs, smartphone-active): ~60% of Urban = 300M; ~50% of Rural = 460M.</li>
-      <li>Income &amp; Smartphone Affordability Filter:
-        <ul>
-          <li>Urban Upper/Middle Tier (~40% addressable): 120M potential buyers, ~35% current smartwatch penetration/adoption window -&gt; 42M active installed base.</li>
-          <li>Rural Affluent/Youth (~10% addressable): 46M potential buyers, ~15% adoption -&gt; ~7M active base.</li>
-        </ul>
-      </li>
-      <li>Total active base ≈ 49M (~50M).</li>
-    </ul>
-  </li>
-  <li><strong>Replacement + New-Buyer Flow:</strong> Average replacement cycle ~2.5 years (30 months) -&gt; 50M / 30 ≈ <strong>1.67M/month</strong> replacement demand, plus ~1.0–1.5M/month new first-time adopters (budget wearables booming in Tier-2/3 cities) -&gt; <strong>~2.8M to 3.2M units/month</strong> (~35–38M/year).</li>
-  <li><strong>Sanity Check:</strong> Industry shipments in India historically sit around 35–45M units/year (~3–3.7M/month), confirming the estimate lands squarely in the realistic ballpark.</li>
-</ul>`,
-        followUp:
-          'How would your monthly estimate shift during October–November festive e-commerce sales, and what single metric would you check first if a smartwatch client claimed unit sales rose 20% while profit fell 10%?'
+        "topic": "MECE Guesstimate & Market Sizing",
+        "difficulty": "Medium",
+        "title": "Monthly Smartwatch Unit Sales in India (Urban + Tier-2/3 Demand Funnel)",
+        "prompt": "Estimate the total number of smartwatches (both budget fitness bands/calling watches and premium ecosystems) sold per month in India. Show a strictly MECE top-down funnel, justify every assumption, and run a supply-side sanity check.",
+        "whyAsked": "Core Mu Sigma interview guesstimate testing structured MECE decomposition, Indian consumer segmentation, and numerical sanity checking.",
+        "answerHtml": "<p>Anchor on India's population (~1.42B) and segment strictly by <strong>Urban vs Rural</strong> and <strong>Affordability / Smartphone Ownership</strong> before applying replacement cycles.</p>\n<ul>\n  <li><strong>Step 1 — Addressable Smartphone Base:</strong> Total population ~1,420M. Urban (~36% = 510M) vs Rural (~64% = 910M). Active smartphone users (targetable for smartwatches): ~65% of Urban (~330M) and ~35% of Rural (~320M) = ~650M smartphone users.</li>\n  <li><strong>Step 2 — Income &amp; Adoption Penetration (MECE Tiers):</strong>\n    <ul>\n      <li><em>Affluent / Premium Tier (INR 15k+ watches, ~5% of smartphone base = 32M):</em> High adoption ~40% (~12.8M active users), 2.5-year replacement =&gt; ~0.43M/month.</li>\n      <li><em>Mid / Mass-Urban Budget Tier (INR 1.5k–5k watches, ~30% = 195M):</em> Penetration ~22% (~43M active users), 1.5-year replacement/churn =&gt; ~2.38M/month.</li>\n      <li><em>Entry / Rural &amp; Tier-3 Tier (~65% = 423M):</em> Penetration ~5% (~21M active users), 2-year replacement =&gt; ~0.88M/month.</li>\n    </ul>\n  </li>\n  <li><strong>Step 3 — Net Growth &amp; Gifting Adjustment:</strong> Adding ~15% for first-time net new adopters + corporate/festive gifting brings baseline steady-state demand to <strong>~3.7M × 1.15 ≈ 4.2M units/month</strong> (~50M units/year).</li>\n  <li><strong>Sanity Check:</strong> At an average blended ASP of ~INR 2,800, 50M units/year implies ~INR 14,000 Cr (~$1.7B) annual India wearables market—aligning with major Indian OEMs (Noise, boAt, Fire-Boltt, Apple/Samsung) shipping 10–14M units per quarter.</li>\n</ul>",
+        "followUp": "If festive quarter (Oct–Dec) drives 40% of annual volume, how does your monthly estimate shift for a non-festive Tuesday-run-rate month like February?"
       },
       {
-        topic: 'Guesstimates & Market Sizing',
-        difficulty: 'Medium-Hard',
-        title: 'Estimating Daily Petrol Consumption in Bengaluru via Demand & Supply Triangulation',
-        prompt:
-          'Estimate the total liters of petrol consumed per day in Bengaluru. Cross-verify your demand-side vehicle calculation against a supply-side petrol pump throughput check.',
-        whyAsked:
-          'Tests whether candidates avoid double-counting commercial diesel vehicles (trucks, BMTC buses, diesel cabs) and verify demand models against physical supply capacity.',
-        answerHtml: `<p>Explicitly isolate <strong>petrol-powered</strong> vehicles from diesel/EV/CNG fleets first—forgetting that heavy buses/trucks burn diesel is the #1 mistake in this guesstimate.</p>
-<ul>
-  <li><strong>Demand-Side Vehicle Model (Bengaluru population ~1.35 Cr / 13.5M):</strong>
-    <ul>
-      <li><em>Two-Wheelers:</em> ~6.5M registered; ~70% active daily (~4.5M) × ~95% petrol ≈ 4.3M petrol bikes/scooters. Average 22 km/day at 45 km/L ≈ 0.49 L/day -&gt; <strong>~2.1M liters/day</strong>.</li>
-      <li><em>Private Cars &amp; Petrol Taxis/Autos:</em> ~2.2M cars; ~60% active (~1.3M) × ~65% petrol (rest diesel/EV) ≈ 850k petrol cars. Average 25 km/day at 12.5 km/L (city traffic) = 2 L/day -&gt; <strong>~1.7M liters/day</strong>.</li>
-      <li><em>Petrol Autos &amp; Backup Generators:</em> ~250k autos (mostly LPG/CNG/EV, ~20% petrol = 50k × 3 L/day ≈ 0.15M L) + misc ~0.15M L.</li>
-      <li><strong>Total Demand:</strong> ~2.1 + 1.7 + 0.3 ≈ <strong>~4.1 million liters/day</strong>.</li>
-    </ul>
-  </li>
-  <li><strong>Supply-Side Cross-Check:</strong> Bengaluru has roughly ~450–500 petrol stations. Average station operates ~6 nozzles pumping ~8,000–9,000 L petrol/day -&gt; 475 × 8,500 ≈ <strong>~4.04 million liters/day</strong>. Demand and supply converge within 2%!</li>
-</ul>`,
-        followUp:
-          'Suppose EV two-wheeler adoption hits 30% in Bengaluru over 3 years—how do you re-segment the fleet to forecast petrol station revenue loss?'
+        "topic": "MECE Guesstimate & Market Sizing",
+        "difficulty": "Medium-Hard",
+        "title": "Daily Petrol Consumption in Bengaluru (Vehicle-Class Bottom-Up & Pump Cross-Check)",
+        "prompt": "Estimate the daily retail petrol consumption (in liters/day) across Bengaluru city limits. Distinguish strictly between petrol and diesel/EV fleets, and cross-validate your demand model against fuel-station supply capacity.",
+        "whyAsked": "Classic Mu Sigma Bengaluru-campus guesstimate probing fuel-type exclusions (diesel trucks/buses, EVs) and multi-method triangulation.",
+        "answerHtml": "<p>A common trap is multiplying all registered vehicles by petrol consumption—ignoring commercial diesel fleets, EV two-wheelers, and dormant/scrapped registrations.</p>\n<ul>\n  <li><strong>Step 1 — Active Daily Vehicle Population (Bengaluru ~13M pop, ~3.2M households):</strong>\n    <ul>\n      <li><em>Two-Wheelers (Petrol):</em> ~4.5M active (excluding ~10% EV scooters). ~65% ride on a typical day = 2.9M active daily. Avg 22 km/day at 45 km/L =&gt; <code>2.9M * (22 / 45) ≈ 1.42M L/day</code>.</li>\n      <li><em>Private Four-Wheelers (Petrol):</em> ~1.6M cars total; ~65% petrol (~1.04M), rest diesel/CNG/EV. ~60% driven daily = 0.62M. Avg 25 km/day at 13 km/L =&gt; <code>0.62M * (25 / 13) ≈ 1.19M L/day</code>.</li>\n      <li><em>Cabs &amp; Autos (Petrol Share):</em> Most autos/cabs run on CNG/LPG/Diesel; assume ~25% of ~250k cabs/autos use petrol (~62k) running 80 km/day at 16 km/L =&gt; <code>~0.31M L/day</code>.</li>\n      <li><em>Buses / Heavy Trucks:</em> Excluded (99% Diesel/Electric).</li>\n    </ul>\n  </li>\n  <li><strong>Demand Total:</strong> <code>1.42 + 1.19 + 0.31 ≈ 2.9M – 3.1M liters/day</code>.</li>\n  <li><strong>Supply Triangulation (Fuel Pumps):</strong> Bengaluru has ~400–450 petrol bunks. Each bunk averages ~4 petrol nozzles serving ~80 vehicles/hour across 14 effective peak+off-peak hours (~2.5 L/2W, ~15 L/car, blended ~6 L/fill) =&gt; <code>425 * 4 * 80 * 14 * ...</code> wait: verify per-nozzle throughput! At ~12 fills/nozzle/hr over 14 hrs = 672 fills/station * ~10 L blended ≈ 6,700 L/station/day =&gt; <code>430 * 6,700 ≈ 2.88M L/day</code>. Both methods converge tightly near <strong>~3.0 million liters/day</strong>!</li>\n</ul>",
+        "followUp": "How would a 30% work-from-home shift in IT corridors change the Two-Wheeler vs Cab ratio, and why did you verify fills-per-nozzle-per-hour during triangulation?"
       },
       {
-        topic: 'Business Case & Decision Science',
-        difficulty: 'Hard',
-        title: 'Diagnosing a Two-Quarter Retail Footfall and Revenue Decline',
-        prompt:
-          'A national apparel retail chain reports a 14% drop in store footfall and an 18% drop in revenue over the last two quarters across metro stores. Walk through a structured root-cause investigation and recommend measurable corrective experiments.',
-        whyAsked:
-          'Core Mu Sigma case interview prompt evaluating hypothesis-driven diagnostic thinking (Internal vs External, Funnel decomposition) rather than jumping blindly to "run discounts."',
-        answerHtml: `<p>Decompose the business problem via an issue tree before proposing solutions: <code>Revenue = Footfall × Conversion Rate × Average Basket Value (ABV)</code>. Notice revenue (-18%) fell <em>faster</em> than footfall (-14%), signaling both a traffic problem AND an in-store conversion/ticket-size leak.</p>
-<ul>
-  <li><strong>1. Segment &amp; Isolate Scope:</strong> Is the drop uniform across all metro stores, or concentrated in specific malls, weekend vs weekday cohorts, or specific categories (menswear/womenswear/kids)?</li>
-  <li><strong>2. External Drivers:</strong>
-    <ul>
-      <li>New competitor openings or aggressive D2C / quick-commerce discounts nearby.</li>
-      <li>Macro/seasonal shifts (unseasonal weather delaying winter/festive collection demand, local metro construction blocking mall access).</li>
-    </ul>
-  </li>
-  <li><strong>3. Internal Drivers (Controllable):</strong>
-    <ul>
-      <li><em>Pre-Store / Marketing:</em> Reduced loyalty notifications, broken local SEO, or mismatch between online promos and store pricing.</li>
-      <li><em>In-Store Experience:</em> Stockouts on fast-moving sizes (M/L) explaining why visitors leave empty-handed (hurting conversion &amp; ABV), long billing queues, or stale visual merchandising.</li>
-    </ul>
-  </li>
-  <li><strong>Actionable Experiments:</strong> Run geo-matched A/B pilots—e.g., automated size-replenishment alerts + click-and-collect incentives in 20 test stores vs 20 control stores over 6 weeks, tracking conversion lift and gross margin (not just top-line sales).</li>
-</ul>`,
-        followUp:
-          'If footfall is recovering in test stores solely because of a 30% blanket discount, how do you calculate whether the campaign is destroying contribution margin?'
+        "topic": "MECE Guesstimate & Market Sizing",
+        "difficulty": "Medium-Hard",
+        "title": "Annual Revenue & Unit Economics of Quick-Commerce Dark Stores in a Tier-1 Metro",
+        "prompt": "Estimate the annual gross merchandise value (GMV) and net platform revenue of a single quick-commerce operator (like Blinkit/Zepto) in a Tier-1 metro city like Mumbai or Bengaluru, then sanity check against rider utilization.",
+        "whyAsked": "Tests spatial catchment sizing, peak-vs-trough capacity constraints, and distinguishing GMV from net revenue.",
+        "answerHtml": "<p>Anchor spatially on deliverable area and dark-store catchment radius rather than blindly guessing city orders.</p>\n<ul>\n  <li><strong>Step 1 — Dark Store Count:</strong> Metro serviceable area ~600 sq km. A 10-minute delivery dark store covers a ~1.5 km radius (<code>pi * 1.5^2 ≈ 7 sq km</code>, ~5 sq km effective overlap-adjusted). Assuming 70% dense coverage =&gt; <code>(600 * 0.7) / 5 ≈ 84 dark stores</code> (~80–90 stores).</li>\n  <li><strong>Step 2 — Daily Orders Per Store:</strong> Operating 18 hrs/day (06:00–24:00).\n    <ul>\n      <li><em>Peak hours (6 hrs: morning 8–10, evening 5–9):</em> ~110 orders/hr = 660 orders.</li>\n      <li><em>Mid-day/late hours (12 hrs):</em> ~35 orders/hr = 420 orders.</li>\n      <li>Total ≈ <strong>1,080 orders/store/day</strong> (mature store).</li>\n    </ul>\n  </li>\n  <li><strong>Step 3 — GMV vs Platform Revenue:</strong> At Average Order Value (AOV) of INR 550:\n    <br/>Daily City GMV = <code>84 * 1,080 * 550 ≈ INR 5.0 Cr/day</code> =&gt; Annual GMV ≈ <strong>INR 1,825 Cr (~$220M)</strong>.\n    <br/>Net Platform Revenue (18%–22% gross margin + ad revenue + delivery/handling fees ≈ 22% take rate) ≈ <strong>INR 400 Cr/year</strong>.</li>\n  <li><strong>Rider Sanity Check:</strong> 1,080 orders/day/store with 2.2 deliveries/rider/hour over a 9-hour shift (~20 orders/rider/day) requires ~54 riders/store—realistic for a high-throughput urban dark store.</li>\n</ul>",
+        "followUp": "Why does increasing AOV from INR 400 to INR 600 swing dark-store contribution margin from negative to positive even if rider cost per order rises slightly?"
       },
       {
-        topic: 'Business Case & Decision Science',
-        difficulty: 'Medium-Hard',
-        title: 'Designing an A/B Pricing Experiment Under Seasonality and Cannibalization',
-        prompt:
-          'An e-commerce marketplace wants to test raising its free-delivery threshold from Rs 499 to Rs 699. How do you design the experiment, prevent user-level bias and SKU cannibalization from corrupting p-values, and choose your primary guardrail metrics?',
-        whyAsked:
-          'Tests practical experimentation rigor expected of Trainee Decision Scientists working on retail and pricing analytics.',
-        answerHtml: `<p><strong>Unit of Randomization:</strong> Randomize at the <strong>user/account level</strong> (not session or order level) via consistent hashing—otherwise the same shopper sees Rs 499 on mobile and Rs 699 on desktop, causing experience shock and violating SUTVA independence.</p>
-<ul>
-  <li><strong>Controlling Seasonality &amp; Novelty:</strong> Run both Control (Rs 499) and Treatment (Rs 699) concurrently for at least 2 full weekly cycles (14+ days) to span payday and weekend effects; stratify randomization by historical order-frequency tier and metro/non-metro city.</li>
-  <li><strong>Success &amp; Guardrail Metrics:</strong>
-    <ul>
-      <li><em>Primary Metric:</em> Net Contribution Margin per Visitor (shipping fees collected + gross margin from larger baskets minus churned orders).</li>
-      <li><em>Guardrails:</em> Checkout abandonment rate at the shipping-fee screen, 30-day repeat order frequency (checking long-term retention decay), and customer support refund tickets.</li>
-    </ul>
-  </li>
-  <li><strong>Avoiding Peeking Bias:</strong> Pre-compute sample size via power analysis (80% power, alpha = 0.05, Minimum Detectable Effect) and refrain from stopping early when p fluctuates mid-week.</li>
-</ul>`,
-        followUp:
-          'What happens if a viral referral campaign spikes new low-intent signups exclusively in one city mid-experiment?'
+        "topic": "MECE Guesstimate & Market Sizing",
+        "difficulty": "Hard",
+        "title": "Peak Concurrent Video-Streaming Bandwidth for a Major Cricket Final in India",
+        "prompt": "Estimate the peak aggregate outbound CDN bandwidth (in Tbps) required to stream an India vs Australia World Cup final live across digital platforms.",
+        "whyAsked": "Combines population funneling with technical bitrate distribution and adaptive streaming mechanics.",
+        "answerHtml": "<p>Avoid multiplying every TV viewer by 4K bitrates; segment strictly into digital mobile/CTV streams and apply realistic Adaptive Bitrate (ABR) tiers.</p>\n<ul>\n  <li><strong>Step 1 — Peak Concurrent Digital Viewers:</strong> Out of ~650M smartphone users + ~35M Connected TVs (CTV), assume ~45% of smartphone users watch or check the final at peak climax (~290M total unique reach), with ~20% concurrent during the final overs =&gt; <strong>~55M–60M concurrent digital streams</strong> (52M mobile + 6M CTV/Web).</li>\n  <li><strong>Step 2 — Bitrate Segmentation:</strong>\n    <ul>\n      <li><em>Connected TV / Wi-Fi 1080p–4K (6M streams):</em> Blended ~7 Mbps =&gt; <code>42 Tbps</code>.</li>\n      <li><em>Mobile Wi-Fi / 5G HD 720p–1080p (30% of mobile = 15.6M):</em> ~2.5 Mbps =&gt; <code>39 Tbps</code>.</li>\n      <li><em>Mobile 4G Standard 480p (50% of mobile = 26M):</em> ~1.0 Mbps =&gt; <code>26 Tbps</code>.</li>\n      <li><em>Mobile Low-Bandwidth / Data-Saver 360p (20% = 10.4M):</em> ~0.45 Mbps =&gt; <code>4.7 Tbps</code>.</li>\n    </ul>\n  </li>\n  <li><strong>Total Peak Egress:</strong> <code>42 + 39 + 26 + 4.7 ≈ 112 Tbps</code> (~110–120 Tbps across edge CDN PoPs).</li>\n  <li><strong>Sanity Check:</strong> Total India peak internet traffic sits around ~150–200 Tbps during mega-events, and streaming platforms routinely pre-provision 80–120 Tbps across multi-CDN ISP caches (peering directly inside Jio/Airtel ASNs) to survive final-over spikes.</li>\n</ul>",
+        "followUp": "How does lowering ABR default cap from 1080p to 720p on mobile during the last 5 overs protect origin/CDN saturation without degrading perceived UX?"
       },
       {
-        topic: 'Quantitative Puzzles',
-        difficulty: 'Medium-Hard',
-        title: 'Non-Uniform Burning Ropes to Measure Exactly 45 Minutes',
-        prompt:
-          'You have two ropes, each taking exactly 60 minutes to burn end-to-end, but both burn at completely non-uniform rates (half the rope might take 5 minutes and the rest 55 minutes). How do you measure exactly 45 minutes? Follow up: with 3 such ropes, what exact durations can you measure?',
-        whyAsked:
-          'Classic Mu Sigma analytical puzzle testing creative symmetry breaking (burning from both ends simultaneously halves remaining burn time regardless of density).',
-        answerHtml: `<p>Even though burn rate varies along the rope, lighting a segment from <strong>both ends simultaneously</strong> guarantees the two flame fronts meet in exactly half of that segment's remaining burn time.</p>
-<ul>
-  <li><strong>Step 1 (T = 0):</strong> Light Rope A at <strong>both ends</strong> AND Rope B at <strong>one end</strong> simultaneously.</li>
-  <li><strong>Step 2 (T = 30 min):</strong> Rope A finishes burning completely at exactly <code>30</code> minutes. At that exact instant, Rope B has <code>30</code> minutes of burn time left—light the <strong>other end</strong> of Rope B right now!</li>
-  <li><strong>Step 3 (T = 45 min):</strong> Burning from both ends, the remaining 30-minute portion of Rope B finishes in <code>30 / 2 = 15</code> minutes. Total elapsed time = <code>30 + 15 = 45</code> minutes!</li>
-</ul>
-<p><strong>3-Rope Extension:</strong> With sequential halving of 60-minute ropes, you can measure binary fractions of 60 such as <code>7.5, 15, 22.5, 30, 37.5, 45, 52.5, 60, 75, 90, 105...</code> minutes by chaining dual-end burns across ropes.</p>`,
-        followUp:
-          'Using the same non-uniform 60-minute ropes, is it possible to measure exactly 20 minutes? Explain why or why not.'
+        "topic": "Root-Cause Business Case Study",
+        "difficulty": "Medium-Hard",
+        "title": "Diagnosing a Sudden Two-Quarter Drop in Retail Footfall Despite Flat Marketing Spend",
+        "prompt": "A national apparel retail chain sees store footfall drop 22% YoY over two consecutive quarters while marketing spend and brand awareness remain unchanged. Walk through a structured root-cause investigation and propose prioritized actions.",
+        "whyAsked": "Directly mirrors Mu Sigma’s signature retail footfall case study testing hypothesis trees before jumping to solutions.",
+        "answerHtml": "<p>Never jump straight to \"run more discounts.\" First isolate <em>where</em> and <em>among whom</em> the 22% drop concentrates using a <strong>2-Axis MECE Issue Tree (External vs Internal)</strong>.</p>\n<ul>\n  <li><strong>Step 1 — Granular Slicing (Localize the Bleeding):</strong> Slice footfall by Region/Store Format (mall vs high-street), Daypart (weekday vs weekend), Customer Segment (new vs repeat loyalty members), and Weather/Calendar anomalies.</li>\n  <li><strong>Step 2 — External Drivers Hypothesis:</strong>\n    <ul>\n      <li><em>Competitive Entry:</em> Did a value-fashion competitor open nearby stores or run aggressive local pricing?</li>\n      <li><em>Macro / Channel Shift:</em> Are repeat customers migrating from physical stores to our own e-commerce app (omnichannel cannibalization) or marketplaces?</li>\n    </ul>\n  </li>\n  <li><strong>Step 3 — Internal Drivers Hypothesis:</strong>\n    <ul>\n      <li><em>Pre-Visit / Discovery:</em> Flat spend but shifted channel mix (e.g., upper-funnel branding vs local store-visit search/maps), or store closures/renovation access issues.</li>\n      <li><em>Repeat Deterioration:</em> Stockouts on top-selling sizes (M/L) in Q-2 causing frustrated shoppers not to return; store experience/billing queue wait times; uncompetitive pricing/markdown cadence.</li>\n    </ul>\n  </li>\n  <li><strong>Prioritized Action Plan:</strong> Quantify each driver via store-cluster difference-in-differences (stores near new competitors vs control). If repeat visits dropped due to size stockouts + slow billing, fix SKU replenishment &amp; mobile POS first; if omnichannel cannibalization, launch Buy-Online-Pick-Up-In-Store (BOPIS) incentives to convert online intent back into store cross-sell footfall.</li>\n</ul>",
+        "followUp": "Suppose data shows repeat-customer footfall fell 30% only in high-street stores while mall stores stayed flat, AND conversion rate among visitors actually rose—what does that tell you?"
       },
       {
-        topic: 'Quantitative Puzzles',
-        difficulty: 'Medium-Hard',
-        title: 'Minimum Balance Weighings to Isolate an Odd Coin With Unknown Polarity',
-        prompt:
-          'You are given 12 identical-looking coins, 1 of which is counterfeit (either heavier or lighter—you do not know which), and a two-pan balance scale. Find the counterfeit coin and state whether it is heavier or lighter in the minimum number of weighings.',
-        whyAsked:
-          'Tests information-theoretic branching (3 outcomes per weighing: left-heavy, right-heavy, balanced -> 3^3 = 27 states >= 24 coin-polarity outcomes).',
-        answerHtml: `<p>Since there are <code>12 × 2 = 24</code> possibilities (12 coins × {heavy, light}) and each weighing has 3 outcomes, 2 weighings (3^2 = 9) cannot suffice; <strong>3 weighings</strong> (3^3 = 27) are necessary and sufficient.</p>
-<ul>
-  <li><strong>Weighing 1:</strong> Weigh <code>[1,2,3,4]</code> vs <code>[5,6,7,8]</code> (leaving <code>[9,10,11,12]</code> aside).
-    <ul>
-      <li><strong>Case A (Balanced):</strong> Counterfeit is in <code>[9,10,11,12]</code> and <code>1..8</code> are genuine. Weigh <code>[9,10,11]</code> vs <code>[1,2,3]</code>:
-        <ul>
-          <li>If balanced -&gt; <code>12</code> is counterfeit; weigh <code>12</code> vs <code>1</code> in Weighing 3 for heavy/light.</li>
-          <li>If <code>[9,10,11]</code> tilts heavy (or light), we know polarity! Weigh <code>9</code> vs <code>10</code> in Weighing 3 to pinpoint <code>9</code>, <code>10</code>, or <code>11</code>.</li>
-        </ul>
-      </li>
-      <li><strong>Case B (e.g., <code>[1,2,3,4]</code> &gt; <code>[5,6,7,8]</code>):</strong> Either one of <code>1..4</code> is heavy OR one of <code>5..8</code> is light (and <code>9..12</code> are genuine). Weigh <code>[1,2,5]</code> vs <code>[3,6,9]</code> (rotating coins across pans + using genuine <code>9</code>):
-        <ul>
-          <li>Balanced -&gt; counterfeit is <code>4(H)</code>, <code>7(L)</code>, or <code>8(L)</code>; Weighing 3 tests <code>7</code> vs <code>8</code>.</li>
-          <li>Left heavy -&gt; <code>1(H)</code>, <code>2(H)</code>, or <code>6(L)</code>; Weighing 3 tests <code>1</code> vs <code>2</code>.</li>
-          <li>Right heavy -&gt; <code>3(H)</code> or <code>5(L)</code>; Weighing 3 tests <code>3</code> vs <code>9</code>.</li>
-        </ul>
-      </li>
-    </ul>
-  </li>
-</ul>`,
-        followUp:
-          'What is the maximum number of coins N you can solve in 3 weighings if you are given one extra known-genuine reference coin upfront?'
+        "topic": "Root-Cause Business Case Study",
+        "difficulty": "Hard",
+        "title": "E-Commerce Cart-to-Checkout Conversion Dropped 18% After a UI & Pricing Redesign",
+        "prompt": "Two weeks after shipping a checkout redesign and dynamic delivery-fee model, Cart-to-Checkout conversion fell 18% overall—yet conversion actually went UP on iOS and stayed flat on Desktop. Diagnose the paradox and pinpoint the root causes.",
+        "whyAsked": "Tests funnel telemetry isolation, Simpson’s Paradox awareness, and separating UX bugs from pricing elasticity.",
+        "answerHtml": "<p>Overall metrics falling while iOS rose and Desktop stayed flat signals either a severe <strong>Android-specific regression</strong> or a <strong>mix-shift / Simpson's Paradox</strong> effect.</p>\n<ul>\n  <li><strong>Step 1 — Funnel Micro-Step Breakdown:</strong> Split Cart -&gt; Address Selection -&gt; Delivery Fee Reveal -&gt; Payment Method -&gt; Order Confirmed.\n    <ul>\n      <li>If drop concentrates at <em>Delivery Fee Reveal</em> specifically on low-AOV orders (&lt; INR 499), the dynamic fee threshold triggered sticker shock.</li>\n      <li>If drop concentrates on <em>Android &lt; OS 12 / low-RAM devices</em> during Payment Sheet render, suspect a frontend JS bundle bloat, broken UPI intent deep-link, or layout occlusion hiding the \"Pay\" CTA below the keyboard fold.</li>\n    </ul>\n  </li>\n  <li><strong>Step 2 — Check Mix-Shift (Simpson's Paradox):</strong> Did a simultaneous paid-social ad campaign flood low-intent Android traffic into carts? Check segment-level conversion rates <em>controlling</em> for traffic source and AOV bucket.</li>\n  <li><strong>Step 3 — Remediation:</strong> Roll back or A/B isolate the Android webview bundle and delivery-fee threshold separately (never bundle UI + pricing changes in one release!). Offer free-shipping progress nudges (\"Add INR 90 more to waive fee\") to recover AOV instead of losing the cart.</li>\n</ul>",
+        "followUp": "Why is bundling a checkout UI change and a pricing-tier change in a single release an analytical anti-pattern, and how would you disentangle them retroactively?"
       },
       {
-        topic: 'Quantitative Puzzles',
-        difficulty: 'Medium',
-        title: 'Bridge-and-Torch Asymmetric Capacity Optimization Under Strict Time Budget',
-        prompt:
-          'Four engineers need to cross a narrow dark bridge with one torch. Their individual crossing times are 1, 2, 7, and 10 minutes. At most two people can cross together (walking at the slower person’s pace), and the torch must be carried back every time. What is the true minimum total crossing time?',
-        whyAsked:
-          'Exposes naive greedy intuition ("always shuttle using the fastest person") which yields 21 minutes instead of the optimal 19 minutes.',
-        answerHtml: `<p>The naive greedy plan sends <code>1</code> back and forth with each person: <code>(1+10) + 1 + (1+7) + 1 + (1+2) = 21</code> minutes. To beat 21, pair the <strong>two slowest engineers (7 and 10) together</strong> so the 7-minute cost is absorbed inside the 10-minute trip!</p>
-<ul>
-  <li><strong>Step 1:</strong> <code>1</code> and <code>2</code> cross together -&gt; <strong>2 min</strong> (Total: 2).</li>
-  <li><strong>Step 2:</strong> <code>1</code> returns with torch -&gt; <strong>1 min</strong> (Total: 3).</li>
-  <li><strong>Step 3:</strong> <code>7</code> and <code>10</code> cross together -&gt; <strong>10 min</strong> (Total: 13).</li>
-  <li><strong>Step 4:</strong> <code>2</code> (waiting on the far side!) returns with torch -&gt; <strong>2 min</strong> (Total: 15).</li>
-  <li><strong>Step 5:</strong> <code>1</code> and <code>2</code> cross together -&gt; <strong>2 min</strong> (Total: <strong>17 min</strong>!).</li>
-</ul>
-<p><strong>General Rule:</strong> Compare <code>2·t_2 + t_1 + t_n</code> (pairing slowest two) vs <code>2·t_1 + t_{n-1} + t_n</code> (fast shuttle) dynamically at each slowest-pair reduction.</p>`,
-        followUp:
-          'If crossing times are 1, 5, 6, 10 instead of 1, 2, 7, 10, which strategy wins—pairing slowest two or fast-shuttle—and why?'
+        "topic": "Root-Cause Business Case Study",
+        "difficulty": "Medium-Hard",
+        "title": "SaaS Month-3 Churn Spiked Despite Higher Month-1 Activation Metrics",
+        "prompt": "A B2B SaaS product revamped onboarding and boosted Month-1 Activation (\"created 3 dashboards\") from 42% to 68%. Two months later, Month-3 retention plunged by 14 percentage points. Explain how improving an early metric can cause worse downstream churn.",
+        "whyAsked": "Probes Goodhart’s Law, proxy metric misalignment, and cohort-decay diagnostics.",
+        "answerHtml": "<p>When teams optimize a proxy metric aggressively (<strong>Goodhart's Law</strong>), they often inflate superficial completion without creating durable customer value.</p>\n<ul>\n  <li><strong>Diagnostic Slices:</strong>\n    <ul>\n      <li><em>Vanity / Forced Activation:</em> Did the new onboarding auto-generate 3 template dashboards for users, inflating the \"3 dashboards\" counter without the user ever connecting real live data sources?</li>\n      <li><em>Cohort Quality Mix:</em> Did a new freemium/promo campaign bring low-intent SMB users who completed guided onboarding easily in Month 1 but lacked recurring workflow need by Month 3?</li>\n      <li><em>Involuntary vs Voluntary Churn:</em> Separate credit-card expiry / dunning failures (trial-to-paid billing shock at Day 60/90) from active cancellations.</li>\n    </ul>\n  </li>\n  <li><strong>Corrective Framework:</strong> Redefine North Star Activation via <strong>correlation with 6-month retention</strong> (e.g., \"shared live dashboard viewed by &gt;= 2 teammates in Week 2\"), instrument feature-usage decay curves between Week 3 and Week 10, and trigger Customer Success interventions when weekly active team queries drop &gt;40%.</li>\n</ul>",
+        "followUp": "How do you prove statistically that \"teammate collaboration in Week 2\" actually causes retention rather than merely reflecting already-committed teams?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Medium-Hard',
-        title: 'SQL LEFT JOIN Filtering Traps, Cohort Retention, and NULL Aggregation Pitfalls',
-        prompt:
-          'Given Users(user_id, signup_date) and Orders(order_id, user_id, order_date, amount), explain why putting WHERE o.order_date >= "2025-01-01" after a LEFT JOIN silently converts it into an INNER JOIN. Then write a clean query returning every user’s total 2025 spend (0 for non-buyers) and Month-1 retention rate.',
-        whyAsked:
-          'Mu Sigma SQL assessments routinely test LEFT JOIN predicate placement and COALESCE/COUNT(*) vs COUNT(col) bugs.',
-        answerHtml: `<p>When a <code>LEFT JOIN</code> finds no matching order for a user, SQL emits <code>NULL</code> for all <code>Orders</code> columns. Filtering <code>WHERE o.order_date &gt;= '2025-01-01'</code> drops every <code>NULL</code> row—silently turning the outer join into an inner join! Move table-specific filters on the nullable right table into the <strong><code>ON</code> clause</strong>.</p>
-<pre><code>SELECT u.user_id,
-       COALESCE(SUM(o.amount), 0) AS total_2025_spend,
-       COUNT(o.order_id) AS order_count  -- Note: COUNT(*) would wrongly return 1 for 0-order users!
-FROM Users u
-LEFT JOIN Orders o
-  ON u.user_id = o.user_id
- AND o.order_date &gt;= '2025-01-01'
- AND o.order_date &lt;  '2026-01-01'
-GROUP BY u.user_id;</code></pre>
-<p><strong>Month-1 Cohort Retention:</strong> Join <code>Users</code> to distinct active months in <code>Orders</code> where <code>TIMESTAMPDIFF(MONTH, DATE_FORMAT(signup_date, '%Y-%m-01'), DATE_FORMAT(order_date, '%Y-%m-01')) = 1</code> and compute <code>COUNT(DISTINCT retained_user) * 1.0 / COUNT(DISTINCT cohort_user)</code>.</p>`,
-        followUp:
-          'Explain why AVG(amount) behaves differently from SUM(amount) / COUNT(*) when some rows have amount IS NULL.'
+        "topic": "Root-Cause Business Case Study",
+        "difficulty": "Hard",
+        "title": "FMCG Distributor Margin Compression & Stockouts Despite Record Factory Output",
+        "prompt": "An FMCG company produced record factory volume this quarter, yet retail shelves show 19% stockouts on top SKUs and distributors complain of shrinking margins and overflowing warehouses. Diagnose the supply-chain breakdown.",
+        "whyAsked": "Tests classic decision-science supply-chain reasoning (Bullwhip Effect, SKU mix mismatch, and trade-promo distortion).",
+        "answerHtml": "<p>High aggregate factory output paired with simultaneous stockouts and overflowing warehouses proves a <strong>SKU-level &amp; spatial mix mismatch</strong> amplified by trade-promotion distortion.</p>\n<ul>\n  <li><strong>Root Cause 1 — Quarter-End Trade Loading (Bullwhip Effect):</strong> Sales incentives pushed bulk discounts on slow-moving / high-margin SKUs at quarter-end. Distributors over-bought slow SKUs to hit slab rebates, tying up working capital and warehouse bays while starving fast-moving core SKUs.</li>\n  <li><strong>Root Cause 2 — Forecast Aggregation Bias:</strong> Planning forecasted total category tonnage rather than SKU × Region velocity, over-allocating factory lines to long-run slow SKUs to optimize factory OEE (Overall Equipment Effectiveness) at the expense of shelf availability.</li>\n  <li><strong>Root Cause 3 — Margin Erosion:</strong> Aged inventory forced distributors into distressed secondary markdowns and higher expiry/damage write-offs.</li>\n  <li><strong>Decision Science Fix:</strong> Shift distributor incentives from <em>sell-in</em> (factory billing) to <em>sell-out</em> (retail POS scan velocity), implement multi-echelon safety-stock optimization using SKU-level demand volatility, and switch factory scheduling to shorter agile changeovers for A-class SKUs.</li>\n</ul>",
+        "followUp": "Which three operational KPIs would you put on an executive dashboard to detect this sell-in vs sell-out divergence 6 weeks earlier?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Medium',
-        title: 'Detecting Simpson’s Paradox and Rolling Metrics in Python/Pandas & Excel',
-        prompt:
-          'An overall clinic report shows Treatment B has a higher recovery rate (82%) than Treatment A (78%), yet inside BOTH mild-case and severe-case subgroups, Treatment A outperforms Treatment B. Explain how Simpson’s Paradox arises mathematically and how you detect confounding segments in Pandas/SQL.',
-        whyAsked:
-          'Mu Sigma Decision Scientists must catch misleading aggregated dashboards before clients act on reversed conclusions.',
-        answerHtml: `<p><strong>Simpson’s Paradox</strong> happens when a lurking confounding variable (case severity) has strongly skewed sample sizes across groups—e.g., Treatment A received 90% severe patients (low baseline recovery) while Treatment B received 90% mild patients (high baseline recovery). Weighted averaging reverses the subgroup trend.</p>
-<ul>
-  <li><strong>Diagnostic Check in Pandas:</strong> Always stratify KPIs by candidate confounders using <code>df.groupby(['severity', 'treatment']).agg(rate=('recovered', 'mean'), n=('recovered', 'count'))</code> and inspect segment weights (<code>n</code>) alongside rates.</li>
-  <li><strong>Excel / Pivot Check:</strong> Build a 2D PivotTable with treatment as columns, severity as rows, and compare both <em>Values as %</em> and <em>Count of Patients</em> before trusting Grand Totals.</li>
-  <li><strong>Resolution:</strong> Never blindly aggregate heterogeneous cohorts—use stratified weighting (Mantel-Haenszel) or causal regression controlling for severity.</li>
-</ul>`,
-        followUp:
-          'In an e-commerce conversion report, give a real-world example where mobile vs desktop traffic mix flips overall conversion rate month-over-month.'
+        "topic": "Bayesian & A/B Experimentation",
+        "difficulty": "Hard",
+        "title": "Peeking Inflation, Multiple-Testing Bias & Marketplace Network Interference",
+        "prompt": "A product manager monitors an A/B test daily and stops it on Day 4 as soon as p = 0.038 across 1 of 6 tracked KPIs. Explain why the true false-positive rate is far above 5%, and why user-level randomization fails in a ride-sharing or e-commerce marketplace.",
+        "whyAsked": "Separates trained Decision Scientists from folks who merely run t-test library calls without statistical validity.",
+        "answerHtml": "<p>Standard fixed-horizon p-values assume a <strong>single</strong> test at a predetermined sample size <code>N</code>. Violating both assumptions destroys Type-I error control.</p>\n<ul>\n  <li><strong>Peeking + Multiple Hypotheses:</strong> Checking <code>p &lt; 0.05</code> daily over 14 days alone inflates false-positive rate to ~20–25%. Testing <code>K = 6</code> independent KPIs raises family-wise error rate to <code>1 - (1 - 0.05)^6 ≈ 26.5%</code>—combined, false-positive probability exceeds 50%!\n    <br/><em>Fix:</em> Pre-register one primary OEC (Overall Evaluation Criterion), apply <strong>Sequential Testing</strong> (O'Brien-Fleming alpha-spending or always-valid mSPRT confidence sequences) if early stopping is required, and control False Discovery Rate (Benjamini-Hochberg) across secondary metrics.</li>\n  <li><strong>Marketplace Network Interference (SUTVA Violation):</strong> In ride-sharing or delivery apps, Treatment drivers/users compete for the <em>same finite pool</em> of rides/couriers as Control users. Giving Treatment riders a discount steals drivers from Control riders, artificially exaggerating Treatment's lift!\n    <br/><em>Fix:</em> Use <strong>Geo-Cluster Randomization</strong> or <strong>Time-Switchback Designs</strong> (alternating Treatment/Control across 1-hour city blocks).</li>\n</ul>",
+        "followUp": "How does CUPED (Controlled-experiment Using Pre-Experiment Data) reduce variance and shorten required A/B test runtime without biasing the estimator?"
       },
       {
-        topic: 'Business Case & Decision Science',
-        difficulty: 'Medium-Hard',
-        title: 'Structuring Ambiguous Client Problems via SCQ and MuPDNA Frameworks',
-        prompt:
-          'A telecom VP asks: "Our prepaid churn spiked last quarter—build us a machine learning model to predict churners." Why is jumping straight to XGBoost a mistake, and how do you re-frame the engagement using Situation-Complication-Question (SCQ) before modeling?',
-        whyAsked:
-          'Directly mirrors Mu Sigma’s signature consulting mindset: framing the business decision before writing algorithms.',
-        answerHtml: `<p>Predicting who might churn has zero business value unless the client knows <em>why</em> they are leaving, <em>which segments are economically worth saving</em>, and <em>what retention action</em> changes behavior profitably.</p>
-<ul>
-  <li><strong>SCQ Framing:</strong>
-    <ul>
-      <li><em>Situation:</em> Telecom holds 40M prepaid subscribers with historical 3% monthly churn and Rs 180 ARPU.</li>
-      <li><em>Complication:</em> Churn jumped to 4.8% last quarter, concentrated in high-ARPU 4G data users, threatening Rs 120 Cr annualized margin—and past blanket recharge discounts eroded profitability.</li>
-      <li><em>Question:</em> Which controllable service/pricing triggers drive high-LTV churn, and what targeted retention offer maximizes net customer lifetime value (CLV) minus retention cost?</li>
-    </ul>
-  </li>
-  <li><strong>Execution Plan:</strong> Start with descriptive EDA (network drop logs, competitor tariff launches, recharge friction) before training an interpretable uplift/churn model paired with A/B-tested intervention playbooks.</li>
-</ul>`,
-        followUp:
-          'If your churn model achieves 92% accuracy on an imbalanced 4% churn dataset, why might it actually be completely useless?'
+        "topic": "Bayesian & A/B Experimentation",
+        "difficulty": "Hard",
+        "title": "Bayesian Beta-Binomial Updating & Prior Dominance in Low-Volume Conversion Tests",
+        "prompt": "A new enterprise landing page gets 2 conversions out of 20 visits (10%), compared to the baseline 3% historical rate across 10,000 visits. Contrast a naive frequentist conclusion with a Bayesian Beta-Binomial posterior update.",
+        "whyAsked": "Tests probabilistic reasoning under small samples—critical for Mu Sigma decision models.",
+        "answerHtml": "<p>With only <code>n = 20</code> visits, <code>2/20 = 10%</code> has huge sampling variance (a single extra conversion flips it from 5% to 15%). Bayesian updating prevents overreacting to small-sample noise.</p>\n<ul>\n  <li><strong>Conjugate Beta-Binomial Model:</strong> Encode historical baseline knowledge (<code>3%</code> with moderate confidence equivalent to 100 pseudo-observations) as a prior <code>Beta(alpha_0 = 3, beta_0 = 97)</code>, whose prior mean is <code>3 / 100 = 3.0%</code>.</li>\n  <li><strong>Posterior Update:</strong> Observing <code>k = 2</code> conversions in <code>n = 20</code> trials updates parameters additively:\n    <br/><code>alpha_post = 3 + 2 = 5</code>, <code>beta_post = 97 + (20 - 2) = 115</code>.</li>\n  <li><strong>Posterior Mean &amp; Decision:</strong> <code>E[p | data] = 5 / (5 + 115) = 5 / 120 ≈ 4.17%</code>—shrunk heavily from <code>10%</code> back toward <code>3%</code>! Furthermore, compute <code>P(p_new &gt; p_base | data)</code> via Monte Carlo draws from the two Beta posteriors to express decision risk directly as expected uplift rather than a fragile binary p-value.</li>\n</ul>",
+        "followUp": "When is an uninformative Beta(1, 1) prior dangerous in conversion rate optimization, and how do you guard against confirmation bias when selecting informative priors?"
       },
       {
-        topic: 'Business Case & Decision Science',
-        difficulty: 'Medium-Hard',
-        title: 'Cross-Examination Defense of muApt Quant, DI, and Video Synthesis Responses',
-        prompt:
-          'During Mu Sigma personal interviews, panelists pull up your muApt test attempt and ask you to re-derive a Data Interpretation / pseudocode answer on the spot or challenge your Video Synthesis summary. How do you handle being challenged when you realize a test assumption was flawed?',
-        whyAsked:
-          'Unique to Mu Sigma: interviewers deliberately stress-test intellectual honesty, composure under contradiction, and reasoning clarity.',
-        answerHtml: `<p>Panelists do not expect 100% perfection on timed muApt items—they evaluate whether you <strong>reason transparently</strong> or bluff defensively.</p>
-<ul>
-  <li><strong>When Your Derivation Holds:</strong> Re-state the given table/pseudocode variables cleanly, walk line-by-line through boundary trace values, and verify the arithmetic calmly rather than repeating the final choice letter.</li>
-  <li><strong>When You Catch a Mistake Under Cross-Questioning:</strong> Acknowledge the oversight immediately without panic ("Looking at the base year denominator again, I divided by Year 2 instead of Year 1—let me recompute the percentage delta right now"), then re-solve cleanly on paper.</li>
-  <li><strong>Video Synthesis Alignment:</strong> Keep a crisp 3-bullet mental summary of the prompt you recorded in muApt (problem statement, key insight, assumption/caveat) so your spoken interview rationale stays consistent with your video submission.</li>
-</ul>`,
-        followUp:
-          'Suppose the interviewer pushes back on a guesstimate assumption—say urban smartphone penetration—with a number half of yours. How do you adapt live without abandoning your model structure?'
+        "topic": "Analytical SQL & Stakeholder Judgment",
+        "difficulty": "Medium-Hard",
+        "title": "SQL Sessionization, 7-Day Rolling Retention & Preventing Multi-Join Fan-Out",
+        "prompt": "Given an events(user_id, event_ts) table, write a single SQL query grouping clicks into sessions where a gap > 30 minutes starts a new session, then explain why joining orders with order_items and payments in one query silently inflates total revenue.",
+        "whyAsked": "Directly tests Mu Sigma SQL analytical fluency (window functions + join cardinality pitfalls).",
+        "answerHtml": "<p>Sessionization requires comparing consecutive timestamps per user via <code>LAG()</code> and taking a cumulative sum of session-boundary flags.</p>\n<pre><code>WITH lagged AS (\n  SELECT user_id, event_ts,\n    CASE WHEN EXTRACT(EPOCH FROM (event_ts - LAG(event_ts) OVER (\n      PARTITION BY user_id ORDER BY event_ts))) &gt; 1800\n      OR LAG(event_ts) OVER (PARTITION BY user_id ORDER BY event_ts) IS NULL\n    THEN 1 ELSE 0 END AS is_new_sess\n  FROM events\n)\nSELECT user_id, event_ts,\n  SUM(is_new_sess) OVER (PARTITION BY user_id ORDER BY event_ts) AS session_num\nFROM lagged;</code></pre>\n<ul>\n  <li><strong>Multi-Join Fan-Out Trap:</strong> Suppose Order #1 has <code>3</code> rows in <code>order_items</code> and <code>2</code> partial rows in <code>payments</code>. Joining <code>orders JOIN order_items JOIN payments</code> produces a <code>3 × 2 = 6</code> row Cartesian product per order—doubling item revenue and tripling payment totals when you run <code>SUM()</code>!</li>\n  <li><strong>Safe Fix:</strong> Pre-aggregate each 1-to-many child table in its own CTE keyed by <code>order_id</code> <em>before</em> joining back to <code>orders</code>.</li>\n</ul>",
+        "followUp": "How would you compute exact Rolling 7-Day Active Users (DAU/WAU ratio) for every calendar day efficiently in SQL without O(N^2) self-joins?"
       },
       {
-        topic: 'Behavioral & Engineering Judgment',
-        difficulty: 'Medium',
-        title: 'Navigating Multi-Year Service Commitment, Ambiguity, and Steep Learning Curves',
-        prompt:
-          'Mu Sigma probes candidates closely on readiness for client-facing ambiguity, rotational domains, and its multi-year trainee-to-decision-scientist progression/commitment. How do you articulate genuine fit without sounding rehearsed?',
-        whyAsked:
-          'Mu Sigma filters out candidates treating the offer strictly as a short-term backup before MS/MBA applications.',
-        answerHtml: `<p>Demonstrate authentic alignment with <strong>applied interdisciplinary problem-solving</strong> rather than reciting brochure slogans:</p>
-<ul>
-  <li><strong>Growth Trajectory:</strong> Highlight specific examples from projects or hackathons where you enjoyed translating messy datasets into business decisions (combining math, SQL/Python, and storytelling) rather than writing isolated boilerplate CRUD code.</li>
-  <li><strong>Ambiguity Tolerance:</strong> Share a concrete example of an open-ended project where requirements were unclear, explaining how you broke the problem into testable hypotheses and iterated with feedback.</li>
-  <li><strong>Commitment Clarity:</strong> Address relocation and multi-year commitment straightforwardly—emphasizing that ramping from trainee data analysis into owning client decision systems across Fortune 500 engagements naturally compounds over 2–3 years.</li>
-</ul>`,
-        followUp:
-          'Why choose a pure-play Decision Sciences firm over a traditional IT services analyst role or a software development startup?'
+        "topic": "Analytical SQL & Stakeholder Judgment",
+        "difficulty": "Medium-Hard",
+        "title": "Defending a Counter-Intuitive Decision Model to Skeptical Non-Technical Executives",
+        "prompt": "Your churn-propensity model recommends cutting promotional discounts to the top-spending VIP segment because uplift modeling shows they renew organically regardless, while reallocating budget to mid-tier swing users. The VP of Sales pushes back hard: \"Last week two VIPs left!\" How do you handle the room?",
+        "whyAsked": "Mirrors Mu Sigma’s Personal Interview cross-examination and stakeholder synthesis style.",
+        "answerHtml": "<p>Never answer executive pushback with model metrics like \"AUC is 0.87\" or dismiss anecdotal VIP losses. Bridge <strong>causality vs correlation</strong> in commercial dollar terms.</p>\n<ul>\n  <li><strong>Acknowledge &amp; Frame the Uplift Matrix:</strong> Segment customers into 4 causal quadrants: <em>Sure Things</em> (renew anyway), <em>Persuadables</em> (renew only with discount), <em>Lost Causes</em>, and <em>Do-Not-Disturb</em>. Explain that the two lost VIPs belonged to <em>Lost Causes</em> (e.g., product fit/service failure that a 10% coupon wouldn't save anyway), while blanket VIP discounting burns margin on <em>Sure Things</em>.</li>\n  <li><strong>Speak in Incremental ROI &amp; Controlled Pilots:</strong> Quantify the exact margin saved vs incremental revenue gained in a dollar P&amp;L table. Propose a low-risk <strong>10% randomized holdout pilot</strong> for 4 weeks—preserving VIP white-glove service while cutting pure price discounts—so real pilot data settles the debate objectively without betting the whole quarter.</li>\n</ul>",
+        "followUp": "In a live Mu Sigma PI cross-examination, if the interviewer challenges one of your earlier muApt/guesstimate assumptions as off by 2x, should you stick rigidly or recalibrate on the spot?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Trainee Decision Scientist (muApt + Case Loop)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Multi-stage Mu Sigma campus drive starting with the proprietary muApt online test (including Video Synthesis), followed by a collaborative Group Activity, Case/Guesstimate interviews, and a final Personal Interview cross-examining muApt solutions.',
-        rounds: [
+        "trackLabel": "On-Campus Trainee Decision Scientist (muApt + Case Loop)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Multi-stage Mu Sigma campus drive starting with the proprietary muApt online test (including Video Synthesis), followed by a collaborative Group Activity, Case/Guesstimate interviews, and a final Personal Interview cross-examining muApt solutions.",
+        "rounds": [
           {
-            name: 'Stage 1: muApt Online Assessment + Video Synthesis',
-            duration: '90 mins',
-            summary:
-              'Tested quant, data interpretation charts, logical reasoning, SQL/pseudocode output tracing, and a 2-minute spoken Video Synthesis summarizing a business scenario.',
-            actualQuestions: [
-              'Trace nested loop pseudocode computing frequency-weighted prefix counts.',
-              'Multi-chart revenue vs margin Data Interpretation growth comparison.',
-              '2-minute Video Synthesis summarizing key drivers behind rising quick-commerce delivery costs.'
+            "name": "Stage 1: muApt Online Assessment + Video Synthesis",
+            "duration": "90 mins",
+            "summary": "Tested quant, data interpretation charts, logical reasoning, SQL/pseudocode output tracing, and a 2-minute spoken Video Synthesis summarizing a business scenario.",
+            "actualQuestions": [
+              "Trace nested loop pseudocode computing frequency-weighted prefix counts.",
+              "Multi-chart revenue vs margin Data Interpretation growth comparison.",
+              "2-minute Video Synthesis summarizing key drivers behind rising quick-commerce delivery costs."
             ]
           },
           {
-            name: 'Stage 2: Group Activity (Problem Solving)',
-            duration: '35 mins',
-            summary:
-              '8-person group tasked with prioritizing 4 expansion strategies for an EV charging startup under fixed capital constraints. Evaluators scored structured listening and conflict synthesis.',
-            actualQuestions: [
-              'Rank Tier-1 highway corridors vs metro mall parking installations using payback-period estimates.'
+            "name": "Stage 2: Group Activity (Problem Solving)",
+            "duration": "35 mins",
+            "summary": "8-person group tasked with prioritizing 4 expansion strategies for an EV charging startup under fixed capital constraints. Evaluators scored structured listening and conflict synthesis.",
+            "actualQuestions": [
+              "Rank Tier-1 highway corridors vs metro mall parking installations using payback-period estimates."
             ]
           },
           {
-            name: 'Stage 3: Guesstimate, Case & Puzzles Interview',
-            duration: '45 mins',
-            summary:
-              'Heavy focus on MECE structuring, rapid mental math adjustment, and classic logic puzzles.',
-            actualQuestions: [
-              'Estimate the number of smartwatches sold in India per month.',
-              'Measure 45 minutes using two non-uniform 60-minute burning ropes.',
-              'Diagnose why a retail apparel chain lost 14% footfall and 18% revenue over 2 quarters.'
+            "name": "Stage 3: Guesstimate, Case & Puzzles Interview",
+            "duration": "45 mins",
+            "summary": "Heavy focus on MECE structuring, rapid mental math adjustment, and classic logic puzzles.",
+            "actualQuestions": [
+              "Estimate the number of smartwatches sold in India per month.",
+              "Measure 45 minutes using two non-uniform 60-minute burning ropes.",
+              "Diagnose why a retail apparel chain lost 14% footfall and 18% revenue over 2 quarters."
             ]
           },
           {
-            name: 'Stage 4: Personal Interview & muApt Cross-Examination',
-            duration: '35 mins',
-            summary:
-              'Interviewer opened my muApt responses, asked me to re-solve two DI/pseudocode questions from scratch, and checked relocation/service commitment.',
-            actualQuestions: [
-              'Re-derive your muApt Data Interpretation answer and check what happens if base-year volume doubles.',
-              'Write a SQL LEFT JOIN query retaining zero-order users while filtering 2025 dates.'
+            "name": "Stage 4: Personal Interview & muApt Cross-Examination",
+            "duration": "35 mins",
+            "summary": "Interviewer opened my muApt responses, asked me to re-solve two DI/pseudocode questions from scratch, and checked relocation/service commitment.",
+            "actualQuestions": [
+              "Re-derive your muApt Data Interpretation answer and check what happens if base-year volume doubles.",
+              "Write a SQL LEFT JOIN query retaining zero-order users while filtering 2025 dates."
             ]
           }
         ],
-        takeaways: [
-          'Remember what you answered and recorded in muApt—panelists cross-check your Video Synthesis reasoning and DI derivations directly in the final round.',
-          'In the Group Activity, avoid shouting over teammates; summarize conflicting viewpoints into a crisp 2×2 matrix to stand out.',
-          'Always perform a bottom-up or supply-side sanity check at the end of every guesstimate.'
+        "takeaways": [
+          "Remember what you answered and recorded in muApt—panelists cross-check your Video Synthesis reasoning and DI derivations directly in the final round.",
+          "In the Group Activity, avoid shouting over teammates; summarize conflicting viewpoints into a crisp 2×2 matrix to stand out.",
+          "Always perform a bottom-up or supply-side sanity check at the end of every guesstimate."
         ]
       },
       {
-        trackLabel: 'Off-Campus National Decision Scientist Drive',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Virtual off-campus selection pipeline replacing physical GD with a structured Video Synthesis + paired case interview, placing extra emphasis on SQL/Excel intuition and experiment design.',
-        rounds: [
+        "trackLabel": "Off-Campus National Decision Scientist Drive",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Virtual off-campus selection pipeline replacing physical GD with a structured Video Synthesis + paired case interview, placing extra emphasis on SQL/Excel intuition and experiment design.",
+        "rounds": [
           {
-            name: 'Stage 1: muApt + Spoken Communication Assessment',
-            duration: '80 mins',
-            summary:
-              'Aptitude, DI, SQL joins, and automated AI spoken fluency + summarization prompts.',
-            actualQuestions: [
-              'SQL COUNT(*) vs COUNT(col) output with NULL values.',
-              'Summarize a 400-word retail supply-chain brief in 90 seconds.'
+            "name": "Stage 1: muApt + Spoken Communication Assessment",
+            "duration": "80 mins",
+            "summary": "Aptitude, DI, SQL joins, and automated AI spoken fluency + summarization prompts.",
+            "actualQuestions": [
+              "SQL COUNT(*) vs COUNT(col) output with NULL values.",
+              "Summarize a 400-word retail supply-chain brief in 90 seconds."
             ]
           },
           {
-            name: 'Stage 2: Technical Analytics & Case Interview',
-            duration: '50 mins',
-            summary:
-              'Combined a city-level guesstimate with A/B testing design and Simpson’s Paradox debugging.',
-            actualQuestions: [
-              'Estimate daily petrol consumption in Bengaluru with a petrol-pump capacity cross-check.',
-              'Design an A/B test raising free-delivery threshold from Rs 499 to Rs 699.',
-              'Explain why overall recovery rate favors Treatment B while subgroup rates favor Treatment A.'
+            "name": "Stage 2: Technical Analytics & Case Interview",
+            "duration": "50 mins",
+            "summary": "Combined a city-level guesstimate with A/B testing design and Simpson’s Paradox debugging.",
+            "actualQuestions": [
+              "Estimate daily petrol consumption in Bengaluru with a petrol-pump capacity cross-check.",
+              "Design an A/B test raising free-delivery threshold from Rs 499 to Rs 699.",
+              "Explain why overall recovery rate favors Treatment B while subgroup rates favor Treatment A."
             ]
           },
           {
-            name: 'Stage 3: Leadership & Fit Interview',
-            duration: '30 mins',
-            summary:
-              'Tested clarity on client communication, handling ambiguous problem statements, and multi-year commitment.',
-            actualQuestions: [
-              'Frame a telecom churn ML request using Situation-Complication-Question before jumping to algorithms.',
-              'Why Decision Science over pure backend software engineering?'
+            "name": "Stage 3: Leadership & Fit Interview",
+            "duration": "30 mins",
+            "summary": "Tested clarity on client communication, handling ambiguous problem statements, and multi-year commitment.",
+            "actualQuestions": [
+              "Frame a telecom churn ML request using Situation-Complication-Question before jumping to algorithms.",
+              "Why Decision Science over pure backend software engineering?"
             ]
           }
         ],
-        takeaways: [
-          'Speak clearly with structured signposting ("First... Second... To cross-check...") during the AI spoken and virtual case rounds.',
-          'Master SQL outer-join traps and experimentation guardrails—off-campus drives screen tightly for analytics readiness.',
-          'Never jump to "build a neural network" in a case round before defining the business metric and root-cause hypothesis tree.'
+        "takeaways": [
+          "Speak clearly with structured signposting (\"First... Second... To cross-check...\") during the AI spoken and virtual case rounds.",
+          "Master SQL outer-join traps and experimentation guardrails—off-campus drives screen tightly for analytics readiness.",
+          "Never jump to \"build a neural network\" in a case round before defining the business metric and root-cause hypothesis tree."
         ]
       },
       {
-        trackLabel: 'On-Campus Trainee Decision Scientist Loop',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared muApt and Group Activity comfortably, then missed the final offer after guessing defensively during muApt cross-examination and failing to isolate diesel vs petrol fleets in a guesstimate.',
-        rounds: [
+        "trackLabel": "On-Campus Trainee Decision Scientist Loop",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared muApt and Group Activity comfortably, then missed the final offer after guessing defensively during muApt cross-examination and failing to isolate diesel vs petrol fleets in a guesstimate.",
+        "rounds": [
           {
-            name: 'Stage 1: muApt Assessment',
-            duration: '90 mins',
-            summary:
-              'Scored well in quant/pseudocode but rushed two DI percentage-change questions near the end.',
-            actualQuestions: [
-              'Data Interpretation multi-quarter CAGR calculation.',
-              'Pseudocode recursion output trace.'
+            "name": "Stage 1: muApt Assessment",
+            "duration": "90 mins",
+            "summary": "Scored well in quant/pseudocode but rushed two DI percentage-change questions near the end.",
+            "actualQuestions": [
+              "Data Interpretation multi-quarter CAGR calculation.",
+              "Pseudocode recursion output trace."
             ]
           },
           {
-            name: 'Stage 2: Case & Puzzle Round',
-            duration: '40 mins',
-            summary:
-              'Solved the Bridge-and-Torch 17-minute optimal puzzle, but included buses/trucks in a city petrol guesstimate and could not fix the math cleanly when corrected.',
-            actualQuestions: [
-              'Bridge and torch crossing in 17 minutes (1, 2, 7, 10).',
-              'Estimate daily petrol consumption in a metro city.'
+            "name": "Stage 2: Case & Puzzle Round",
+            "duration": "40 mins",
+            "summary": "Solved the Bridge-and-Torch 17-minute optimal puzzle, but included buses/trucks in a city petrol guesstimate and could not fix the math cleanly when corrected.",
+            "actualQuestions": [
+              "Bridge and torch crossing in 17 minutes (1, 2, 7, 10).",
+              "Estimate daily petrol consumption in a metro city."
             ]
           },
           {
-            name: 'Stage 3: Final Personal Interview',
-            duration: '30 mins',
-            summary:
-              'Became flustered when the interviewer pointed out a flaw in one muApt DI approximation and hesitated on relocation clarity.',
-            actualQuestions: [
-              'Defend the growth assumption stated in your muApt Video Synthesis.',
-              'How comfortable are you relocating to Bengaluru with rotational client shifts?'
+            "name": "Stage 3: Final Personal Interview",
+            "duration": "30 mins",
+            "summary": "Became flustered when the interviewer pointed out a flaw in one muApt DI approximation and hesitated on relocation clarity.",
+            "actualQuestions": [
+              "Defend the growth assumption stated in your muApt Video Synthesis.",
+              "How comfortable are you relocating to Bengaluru with rotational client shifts?"
             ]
           }
         ],
-        takeaways: [
-          'Never bluff when an interviewer catches a flaw—acknowledge it calmly, adjust the number, and keep your model structure intact.',
-          'Clarify scope boundaries (petrol vs diesel, residential vs commercial) in the first 30 seconds of every guesstimate.',
-          'Give clear, unambiguous answers regarding relocation and service-tenure expectations.'
+        "takeaways": [
+          "Never bluff when an interviewer catches a flaw—acknowledge it calmly, adjust the number, and keep your model structure intact.",
+          "Clarify scope boundaries (petrol vs diesel, residential vs commercial) in the first 30 seconds of every guesstimate.",
+          "Give clear, unambiguous answers regarding relocation and service-tenure expectations."
         ]
       }
     ]
   },
-
-  'nvidia': {
-    qa: [
+  "nvidia": {
+    "qa": [
       {
-        topic: 'Embedded C & Memory',
-        difficulty: 'Medium-Hard',
-        title: 'C Process Virtual Memory Layout and Programmatic Stack-Growth Direction Check',
-        prompt:
-          'Sketch the virtual address space layout of a compiled C process on Linux x86-64 (Text, Data, BSS, Heap, Memory-Mapped Segment, Stack). Then write a C function to detect at runtime whether the call stack grows toward higher or lower addresses—and explain why naive comparison of two unrelated local pointers invokes Undefined Behavior.',
-        whyAsked:
-          'Canonical NVIDIA Round 1 systems question probing ELF segments, virtual memory, and strict C standard pointer-comparison rules.',
-        answerHtml: `<p>From low to high virtual addresses on Linux x86-64: <code>Text</code> (read-only executable machine code) -&gt; <code>Initialized Data</code> (non-zero globals/statics) -&gt; <code>BSS</code> (zero-initialized globals/statics, zero-page-mapped by OS) -&gt; <code>Heap</code> (grows upward via <code>brk/sbrk</code>) -&gt; <code>mmap</code> region (shared libs, large <code>malloc</code>s) -&gt; <code>Stack</code> (grows downward toward lower addresses on x86/ARM64).</p>
-<ul>
-  <li><strong>C Standard Pointer UB Trap:</strong> Relational operators (<code>&lt;</code>, <code>&gt;</code>) between pointers that do <em>not</em> belong to the same array/struct invoke <strong>Undefined Behavior</strong> in C, and optimizing compilers may fold or eliminate comparisons between two separate local variables in one stack frame!</li>
-  <li><strong>Safe Stack-Direction Probe:</strong> Pass the address of a caller's local variable across a <code>noinline</code> recursive/helper call and compare via <code>uintptr_t</code> (preventing optimizer elimination via <code>volatile</code> or separate compilation):</li>
-</ul>
-<pre><code>#include &lt;stdint.h&gt;
-#include &lt;stdbool.h&gt;
-
-__attribute__((noinline))
-static bool check_growth(uintptr_t parent_addr) {
-  volatile int child_local = 0;
-  uintptr_t child_addr = (uintptr_t)&amp;child_local;
-  return child_addr &lt; parent_addr; // true =&gt; grows downward
-}
-
-bool stack_grows_down(void) {
-  volatile int parent_local = 0;
-  return check_growth((uintptr_t)&amp;parent_local);
-}</code></pre>`,
-        followUp:
-          'Why does an uninitialized global array int buf[1000000]; barely increase the compiled ELF binary file size on disk, whereas initializing one element to 1 bloats the file by ~4 MB?'
+        "topic": "GPU & Hardware Architecture",
+        "difficulty": "Hard",
+        "title": "GPU SIMT Warp Divergence, Memory Coalescing & Shared-Memory Bank Conflicts",
+        "prompt": "Contrast CPU out-of-order low-latency cores against GPU SIMT throughput architecture. Trace what happens in hardware when threads inside a 32-thread CUDA warp take an if-else branch, access strided global memory, or hit 32-bank shared-memory conflicts.",
+        "whyAsked": "Foundational NVIDIA interview question testing whether you understand GPU hardware scheduling rather than just CUDA syntax.",
+        "answerHtml": "<p>CPUs dedicate silicon to large caches, deep branch predictors, and out-of-order execution to minimize single-thread latency; GPUs dedicate silicon to thousands of ALUs and massive register files to hide memory latency via instant zero-overhead <strong>warp context switching</strong>.</p>\n<ul>\n  <li><strong>SIMT Warp Divergence:</strong> 32 threads in a warp share a single Program Counter (until Volta's Independent Thread Scheduling reconvergence). On <code>if (cond) A; else B;</code>, the SM masks inactive threads with an active bitmask, executes <code>A</code> for matching threads while others idle, then flips the mask to execute <code>B</code>—doubling instruction cycles (serialize paths). Fix via branchless predication or grouping same-path work per warp.</li>\n  <li><strong>Global Memory Coalescing:</strong> Warp loads issue 32-byte/128-byte cache-line transactions. Sequential <code>arr[tid]</code> coalesces into 1–2 transactions; strided <code>arr[tid * stride]</code> wastes 90%+ of DRAM bandwidth fetching unused bytes.</li>\n  <li><strong>Shared Memory Bank Conflicts:</strong> On-chip SRAM is divided into 32 4-byte-wide banks. If multiple threads in a warp access <em>different</em> 32-bit addresses mapping to the same bank (<code>(wordIdx % 32)</code>, e.g., column stride 32 in a 32x32 tile), accesses serialize! Fix by padding shared arrays to <code>[32][33]</code>.</li>\n</ul>",
+        "followUp": "How does Volta+ Independent Thread Scheduling change warp synchronization, and why did __syncwarp() become mandatory where lockstep warp-synchronous code used to work?"
       },
       {
-        topic: 'Embedded C & Memory',
-        difficulty: 'Medium-Hard',
-        title: 'Runtime Endianness Detection, Byte Extraction, and Strict-Aliasing Safety',
-        prompt:
-          'Write portable C code to detect Little vs Big Endian at runtime and extract/swap the 4 bytes of a 32-bit unsigned integer. Why can casting uint8_t* to uint32_t* on an unaligned buffer crash on certain architectures or break under -O3 strict aliasing?',
-        whyAsked:
-          'GPU drivers and PCIe/network hardware interfaces manipulate raw register buffers constantly; NVIDIA interviewers test strict aliasing and alignment hazards.',
-        answerHtml: `<p><strong>1. Portable Endianness Check:</strong> Inspect the lowest-addressed byte of a multi-byte integer using <code>unsigned char*</code> (specifically exempted from C strict-aliasing rules!):</p>
-<pre><code>#include &lt;stdint.h&gt;
-#include &lt;stdbool.h&gt;
-
-bool is_little_endian(void) {
-  uint32_t x = 0x01020304U;
-  return *((const uint8_t*)&amp;x) == 0x04U;
-}
-
-uint32_t bswap32(uint32_t x) {
-  return ((x &amp; 0x000000FFU) &lt;&lt; 24) |
-         ((x &amp; 0x0000FF00U) &lt;&lt; 8)  |
-         ((x &amp; 0x00FF0000U) &gt;&gt; 8)  |
-         ((x &amp; 0xFF000000U) &gt;&gt; 24);
-}</code></pre>
-<ul>
-  <li><strong>Alignment &amp; Strict-Aliasing Risks:</strong> Reading <code>*(uint32_t*)byte_buf</code> when <code>byte_buf</code> is not 4-byte aligned causes a hardware <strong>SIGBUS / Alignment Fault</strong> on strict ARM/RISC-V cores (or split cache-line penalties on x86). Furthermore, aliasing a <code>float*</code> and <code>uint32_t*</code> violates C strict aliasing under <code>-O2/-O3</code>, letting GCC reorder/drop writes. Always use <code>memcpy(&amp;u32, byte_buf, sizeof(u32))</code>—modern compilers optimize it down to a single <code>mov</code> instruction safely!</li>
-</ul>`,
-        followUp:
-          'Why is using a C union { uint32_t u; uint8_t b[4]; } legal for type-punning in C99/C11 yet technically Undefined Behavior in standard C++?'
+        "topic": "DMA & Kernel Driver Design",
+        "difficulty": "Hard",
+        "title": "PCIe Zero-Copy DMA Ring Buffers, IOMMU Page Pinning & Doorbell Memory Barriers",
+        "prompt": "Design the host-to-GPU command submission ring buffer in a Linux kernel driver. Explain why user malloc’d memory cannot be DMA’d directly without pinning, how IOMMU/SMMU protects memory, and why a missing wmb() before the MMIO doorbell write hangs the GPU.",
+        "whyAsked": "Directly tests NVIDIA Systems/Driver software engineering depth across PCIe, IOMMU, and memory ordering.",
+        "answerHtml": "<p>Peripheral devices use physical/bus addresses over PCIe, unaware of CPU virtual page tables or OS page swaps.</p>\n<ul>\n  <li><strong>Page Pinning &amp; Scatter-Gather:</strong> Standard user pages can be swapped or migrated by the kernel at any time. The driver calls <code>pin_user_pages()</code> (or allocates coherent buffers via <code>dma_alloc_coherent()</code>) and builds a scatter-gather descriptor list (<code>dma_map_sg()</code>) translating discontiguous physical frames into contiguous PCIe DMA bus addresses via the <strong>IOMMU</strong> (which also enforces device isolation).</li>\n  <li><strong>Descriptor Ordering &amp; Doorbell <code>wmb()</code>:</strong> The driver writes command descriptors into host RAM (normal cacheable memory) and notifies the GPU by writing the new tail index to an uncacheable PCIe BAR MMIO doorbell register. Without a write memory barrier (<code>wmb()</code> / <code>dma_wmb()</code>) between filling descriptors and writing the doorbell, the CPU store buffer or PCIe bridge can deliver the MMIO doorbell <em>before</em> descriptor writes become visible—causing the GPU DMA engine to fetch garbage/stale commands and wedge!</li>\n</ul>\n<pre><code>ring[tail] = cmdDescriptor;\ndma_wmb(); // Ensure descriptor visible to device before doorbell\nwritel(nextTail, dev-&gt;mmio_base + DOORBELL_OFFSET); // Uncacheable MMIO write</code></pre>",
+        "followUp": "Why is PCIe MMIO readback (readl after writel) sometimes required in Linux drivers to flush posted PCIe writes before starting a hardware delay?"
       },
       {
-        topic: 'Embedded C & Memory',
-        difficulty: 'Hard',
-        title: 'Arithmetic Addition, Subtraction, and Overflow-Safe Multiplication Using Only Bitwise Ops',
-        prompt:
-          'Implement integer addition a + b, subtraction a - b, and multiplication a * b using strictly bitwise operators (&, |, ^, ~, <<, >>) with zero +, -, or * operators. Explain the signed right-shift vs left-shift UB traps in C/C++.',
-        whyAsked:
-          'Tests binary carry-lookahead / two’s-complement mastery and C standard undefined-behavior awareness on negative bit-shifts.',
-        answerHtml: `<p><strong>1. Bitwise Addition:</strong> Partial sum without carries is <code>a ^ b</code>; carry bits are <code>(a &amp; b) &lt;&lt; 1</code>. Repeat until carry becomes 0 (cast to <code>uint32_t</code> so shifting the sign bit never triggers signed left-shift UB!):</p>
-<pre><code>int bit_add(int a, int b) {
-  uint32_t ua = (uint32_t)a, ub = (uint32_t)b;
-  while (ub != 0) {
-    uint32_t carry = (ua &amp; ub) &lt;&lt; 1;
-    ua = ua ^ ub;
-    ub = carry;
-  }
-  return (int)ua;
-}
-
-int bit_sub(int a, int b) {
-  // Two's complement: -b = (~b) + 1
-  return bit_add(a, bit_add(~b, 1));
-}</code></pre>
-<p><strong>2. Russian Peasant Bitwise Multiplication:</strong> Iterate over bits of unsigned multiplier <code>ub</code>: whenever <code>ub &amp; 1</code> is set, accumulate <code>ua</code> via <code>bit_add</code>, then <code>ua &lt;&lt;= 1; ub &gt;&gt;= 1;</code> (tracking sign separately or multiplying in <code>uint64_t</code> to prevent 32-bit signed overflow UB). Runs in <strong>O(32) = O(1)</strong> iterations.</p>`,
-        followUp:
-          'How can you compute (a + b) / 2 rounding toward negative infinity without overflow using only bitwise operators?'
+        "topic": "GPU & Hardware Architecture",
+        "difficulty": "Hard",
+        "title": "MESI Cache Coherence Protocol, Store Buffers & Invalidation Queues",
+        "prompt": "Walk through the MESI state transitions (Modified, Exclusive, Shared, Invalid) when Core 0 and Core 1 both update variables in memory, and explain why hardware store buffers and invalidation queues still force software memory fences.",
+        "whyAsked": "Probes whether candidates truly understand multi-core cache coherence vs why lock-free code breaks even on cache-coherent CPUs.",
+        "answerHtml": "<p>Cache coherence guarantees every core eventually sees a consistent view of a single memory location, managed per 64-byte cache line via snooping or directory protocols.</p>\n<ul>\n  <li><strong>MESI States:</strong>\n    <ul>\n      <li><code>M (Modified):</code> Dirty, sole copy in this L1/L2; must writeback before another core reads.</li>\n      <li><code>E (Exclusive):</code> Clean, sole copy; can transition silently to <code>M</code> on write with zero bus traffic.</li>\n      <li><code>S (Shared):</code> Clean, replicated across multiple cores; writing requires broadcasting <em>Read-For-Ownership (RFO)</em> / Invalidate first.</li>\n      <li><code>I (Invalid):</code> Stale line; read/write misses to L3/DRAM or peer cache.</li>\n    </ul>\n  </li>\n  <li><strong>Why Store Buffers &amp; Invalidation Queues Break Intuition:</strong> Waiting synchronously for peer invalidation ACKs stalls Core 0. So Core 0 pushes writes into a local <strong>Store Buffer</strong> and moves on—meaning Core 0 can read its own buffered write while Core 1 hasn't seen it yet (Store-Load reordering!). Similarly, Core 1 puts incoming invalidations into an <strong>Invalidation Queue</strong> and ACKs immediately, risking reading a stale cached value until a read barrier (<code>rmb</code> / <code>acquire</code>) drains the queue.</li>\n</ul>",
+        "followUp": "How does false sharing degrade scaling when Core 0 writes array[0] and Core 1 writes array[1], and what perf hardware counter exposes this?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Hard',
-        title: 'C++ Inheritance Construction/Destruction Order, vptr Mechanics, and Pure Virtual Calls',
-        prompt:
-          'Trace exact constructor and destructor execution order across Base -> Middle -> Derived when Derived also owns member objects (Composition). Explain how vptr evolves during construction, and why calling a pure virtual function indirectly from Base::Base() compiles cleanly yet crashes at runtime.',
-        whyAsked:
-          'NVIDIA C++ driver/compiler teams test object construction order and virtual-table pointer patching rigorously.',
-        answerHtml: `<p><strong>Execution Order:</strong></p>
-<ol>
-  <li><em>Construction (Top-Down, Members Before Body):</em> Virtual bases -&gt; Direct base <code>Base()</code> -&gt; <code>Middle()</code> -&gt; <code>Derived</code>'s non-static member objects (in declaration order inside class, NOT initializer-list order!) -&gt; <code>Derived()</code> body.</li>
-  <li><em>Destruction (Exact Reverse):</em> <code>~Derived()</code> body -&gt; <code>Derived</code> member destructors (reverse declaration order) -&gt; <code>~Middle()</code> -&gt; <code>~Base()</code> -&gt; virtual bases.</li>
-</ol>
-<ul>
-  <li><strong>How <code>vptr</code> Evolves:</strong> Entering <code>Base::Base()</code> sets <code>this-&gt;vptr = &amp;Base_vtable</code>. Entering <code>Middle::Middle()</code> overwrites <code>vptr = &amp;Middle_vtable</code>, and <code>Derived::Derived()</code> sets <code>vptr = &amp;Derived_vtable</code>.</li>
-  <li><strong>Pure Virtual Crash Trap:</strong> Calling <code>pureVirtualFn()</code> directly in <code>Base()</code> usually fails at link time; however, calling a non-virtual helper <code>init()</code> inside <code>Base()</code> which invokes <code>pureVirtualFn()</code> compiles cleanly! At runtime, <code>vptr</code> points to <code>Base_vtable</code> whose pure-virtual slot holds <code>__cxa_pure_virtual</code>, aborting immediately with <em>"pure virtual method called"</em>.</li>
-</ul>`,
-        followUp:
-          'What happens if an exception is thrown inside Derived’s constructor body after Base() and two member objects have already constructed?'
+        "topic": "GPU & Hardware Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "4-Level Virtual-to-Physical Page Table Walk, TLB Shootdowns & HugePages",
+        "prompt": "Trace the exact hardware and OS steps on a TLB miss during a memory load on x86_64, explain why munmap() triggers expensive cross-core TLB shootdowns, and quantify how 2 MB HugePages help GPU host staging buffers.",
+        "whyAsked": "Explicitly highlighted in NVIDIA Computer Architecture interviews.",
+        "answerHtml": "<p>Every virtual memory access requires translating Virtual Address (VA) to Physical Address (PA); checking RAM page tables on every instruction would slow execution 4x+.</p>\n<ul>\n  <li><strong>4-Level Page Walk (x86_64 48-bit VA):</strong> On a TLB miss, the hardware Page Table Walker uses <code>CR3</code> as root and indexes 9 bits each across <code>PML4 -&gt; PDPT -&gt; PD -&gt; PT</code> + 12-bit page offset = up to 4 sequential memory reads before locating the physical frame (plus caching intermediate levels in paging-structure caches).</li>\n  <li><strong>TLB Shootdowns:</strong> Because TLBs are per-core and non-coherent with RAM page tables, when the kernel unmaps or changes permissions (<code>munmap</code>/<code>mprotect</code>), it must send Inter-Processor Interrupts (IPIs) to every core running threads of that process to execute <code>invlpg</code>, stalling all cores briefly.</li>\n  <li><strong>2 MB HugePages Advantage:</strong> Collapses the 4-level walk to 3 levels and increases TLB reach by <strong>512x</strong> (one TLB entry covers 2 MB instead of 4 KB), drastically cutting TLB misses and IOMMU scatter-gather descriptor counts for multi-GB CUDA host pinned buffers.</li>\n</ul>",
+        "followUp": "How do x86 PCID (Process-Context Identifiers) and ARM ASIDs avoid flushing the entire TLB on process context switches?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Medium-Hard',
-        title: 'Rule of Three/Five/Zero and std::vector Amortized Growth Reallocation',
-        prompt:
-          'Implement a Resource-owning DynamicBuffer class following the Rule of Five (including move noexcept!). Then explain why std::vector doubling capacity achieves O(1) amortized push_back, and why omitting noexcept on a move constructor silently degrades vector reallocation from fast moves to expensive copies.',
-        whyAsked:
-          'Separates candidates who know C++11 move semantics superficially from systems engineers who understand strong exception safety in STL containers.',
-        answerHtml: `<p><strong>Rule of Three/Five/Zero:</strong> If a class manages a raw resource (pointer/FD/GPU handle), defining a custom destructor requires defining/deleting copy constructor &amp; copy assignment (Rule of Three), plus move constructor &amp; move assignment (Rule of Five)—or delegating ownership to <code>unique_ptr/vector</code> so custom special members aren't needed (Rule of Zero).</p>
-<ul>
-  <li><strong>The <code>noexcept</code> Vector Reallocation Trap:</strong> During <code>std::vector::push_back</code> capacity doubling, <code>std::vector</code> provides the <strong>strong exception guarantee</strong> (if relocation throws halfway, the old buffer must remain intact). If <code>T</code>'s move constructor is <em>not</em> marked <code>noexcept</code>, <code>std::move_if_noexcept</code> refuses to move elements (because moving mutates sources irreversibly!) and silently falls back to <strong>copying every element</strong>!</li>
-  <li><strong>Amortized Proof:</strong> Doubling from 1 to <code>N</code> copies <code>1 + 2 + 4 + ... + N/2 &lt; N</code> total elements across <code>N</code> insertions -&gt; <strong>O(1)</strong> amortized per insertion, invalidating all prior iterators/pointers/references on reallocation.</li>
-</ul>`,
-        followUp:
-          'Compare push_back vs emplace_back for constructing heavy objects inside std::vector, and show an edge case where emplace_back still triggers a temporary or loses safety.'
+        "topic": "OS & Concurrency Internals",
+        "difficulty": "Hard",
+        "title": "Priority Inversion in Driver Threads & Priority Inheritance Protocol (PIP)",
+        "prompt": "A high-priority GPU telemetry thread (P_high) deadlocks/starves for 200ms waiting on a mutex held by a low-priority logging thread (P_low), while medium-priority compute threads (P_med) monopolize the CPU. Trace this classic Priority Inversion and how PIP/PCP fixes it.",
+        "whyAsked": "Explicitly tested in NVIDIA Systems/OS rounds (referenced directly in NVIDIA prep research).",
+        "answerHtml": "<p>Priority inversion occurs when a high-priority thread is indirectly preempted by unrelated medium-priority threads because of a shared lock.</p>\n<ul>\n  <li><strong>Unbounded Inversion Sequence:</strong> (1) <code>P_low</code> acquires mutex <code>M</code>. (2) <code>P_high</code> wakes up, needs <code>M</code>, and blocks. (3) <code>P_med</code> becomes runnable and preempts <code>P_low</code> indefinitely because <code>P_med &gt; P_low</code>—preventing <code>P_low</code> from ever finishing its critical section and releasing <code>M</code>!</li>\n  <li><strong>Priority Inheritance Protocol (PIP):</strong> When <code>P_high</code> blocks on <code>M</code> owned by <code>P_low</code>, the OS temporarily boosts <code>P_low</code>'s effective priority to <code>P_high</code> (transitively across lock chains). <code>P_med</code> can no longer preempt <code>P_low</code>, so <code>P_low</code> finishes quickly, releases <code>M</code>, and reverts to its base priority.</li>\n  <li><strong>Priority Ceiling Protocol (PCP):</strong> Assigns each mutex the highest priority of any thread that can acquire it; acquiring <code>M</code> immediately elevates the holder to the ceiling, preventing both unbounded inversion and chained lock deadlocks.</li>\n</ul>",
+        "followUp": "Why can a POSIX semaphore NOT support Priority Inheritance whereas pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT) can?"
       },
       {
-        topic: 'System Design / Concurrency',
-        difficulty: 'Hard',
-        title: 'Process vs Thread Context-Switch Overhead and Bounded-Buffer Semaphore Sync',
-        prompt:
-          'Contrast the exact hardware/kernel costs of switching between two threads of the same process vs two separate processes. Then implement a thread-safe bounded producer-consumer ring buffer using counting semaphores and a mutex—and show how reversing two wait() lines triggers an immediate deadlock.',
-        whyAsked:
-          'Tests OS internals (TLB flushes, CR3 page-table switch) alongside classic semaphore deadlock ordering.',
-        answerHtml: `<p><strong>Thread vs Process Switch Cost:</strong> Both save/restore CPU general-purpose/FPU registers and kernel stack pointers. Switching <em>processes</em> additionally switches the page-table base register (<code>CR3</code> on x86-64), which invalidates non-PCID/ASID <strong>TLB entries</strong> and pollutes L1/L2 virtually-indexed caches—triggering hundreds of cold cache/TLB misses afterward.</p>
-<ul>
-  <li><strong>Bounded Buffer Sync:</strong> Use <code>sem_empty(CAP)</code>, <code>sem_full(0)</code>, and <code>mutex(1)</code>.</li>
-  <li><strong>Producer:</strong> <code>wait(sem_empty); lock(mutex); push(item); unlock(mutex); post(sem_full);</code></li>
-  <li><strong>Consumer:</strong> <code>wait(sem_full); lock(mutex); item = pop(); unlock(mutex); post(sem_empty);</code></li>
-  <li><strong>Deadlock Trap:</strong> Calling <code>lock(mutex)</code> <em>before</em> <code>wait(sem_empty)</code> causes instant deadlock when the buffer is full: the producer holds <code>mutex</code> while sleeping on <code>sem_empty</code>, preventing any consumer from ever acquiring <code>mutex</code> to drain the buffer!</li>
-</ul>`,
-        followUp:
-          'How do ASIDs (ARM) and PCIDs (x86-64) reduce TLB flush penalties during cross-process context switches?'
+        "topic": "C++ Runtime & Memory Layout",
+        "difficulty": "Medium-Hard",
+        "title": "C Process Memory Layout, Programmatic Stack-Growth Check & Endianness Swap",
+        "prompt": "Diagram the 5 segments of a C process in virtual memory. Write a UB-free C function to detect stack growth direction at runtime without compiler optimization folding it, and detect host endianness cleanly.",
+        "whyAsked": "Core NVIDIA C screening questions—subtle because naive pointer subtraction across distinct stack objects is Undefined Behavior in C!",
+        "answerHtml": "<p>From low to high virtual addresses on Linux x86_64/ARM64: <code>Text (.text) -&gt; Initialized Data (.data) -&gt; Uninitialized Data (.bss, zero-filled by OS) -&gt; Heap (grows upward via brk/mmap) -&gt; [mmap region] -&gt; Stack (grows downward)</code>.</p>\n<ul>\n  <li><strong>UB-Free Stack Direction Check:</strong> Subtracting or comparing unrelated pointers <code>&amp;a &lt; &amp;b</code> is technically Undefined Behavior (and compilers may inline/reorder locals inside one frame!). Pass the caller's local address to a <code>__attribute__((noinline))</code> helper and compare via <code>uintptr_t</code>.</li>\n  <li><strong>Endianness Check:</strong> Cast <code>uint32_t x = 1;</code> to <code>uint8_t*</code> (valid under C strict aliasing because <code>char/uint8_t</code> may alias any type). If <code>*((uint8_t*)&amp;x) == 1</code>, the machine is Little Endian (LSB at lowest address).</li>\n</ul>\n<pre><code>__attribute__((noinline))\nstatic int checkStackHelper(uintptr_t parentAddr) {\n  volatile int childVar = 0;\n  uintptr_t childAddr = (uintptr_t)&amp;childVar;\n  return (childAddr &lt; parentAddr) ? -1 : 1; // -1 =&gt; grows downward\n}\n\nint stackDirection(void) {\n  volatile int parentVar = 0;\n  return checkStackHelper((uintptr_t)&amp;parentVar);\n}</code></pre>",
+        "followUp": "Why are uninitialized static/global arrays placed in .bss instead of .data, and how does that reduce ELF binary size on disk?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Hard',
-        title: 'Diagnosing Unbounded Priority Inversion and Fixing It via Priority Inheritance',
-        prompt:
-          'Explain the Mars Pathfinder Priority Inversion bug scenario step by step using High (H), Medium (M), and Low (L) priority tasks sharing a resource mutex. Compare Priority Inheritance Protocol (PIP) vs Priority Ceiling Protocol (PCP) to eliminate unbounded inversion and chained deadlocks.',
-        whyAsked:
-          'Explicitly flagged in NVIDIA systems/firmware interviews because real-time kernel/driver schedulers rely on PIP/PCP guarantees.',
-        answerHtml: `<p><strong>Priority Inversion Scenario:</strong></p>
-<ol>
-  <li>Low-priority task <code>L</code> acquires mutex <code>M_lock</code>.</li>
-  <li>High-priority task <code>H</code> wakes up, preempts <code>L</code>, tries to acquire <code>M_lock</code>, and blocks waiting for <code>L</code>.</li>
-  <li>Before <code>L</code> can finish and release <code>M_lock</code>, unrelated CPU-bound Medium-priority task <code>M</code> becomes runnable and <strong>preempts <code>L</code></strong>! Because <code>M &gt; L</code>, <code>M</code> starves <code>L</code> indefinitely, which transitively starves <code>H</code> beyond its hard real-time deadline (watchdog reset!).</li>
-</ol>
-<ul>
-  <li><strong>Priority Inheritance Protocol (PIP):</strong> While <code>H</code> blocks on <code>M_lock</code> held by <code>L</code>, the kernel temporarily boosts <code>L</code>'s effective priority to <code>priority(H)</code> so <code>M</code> cannot preempt <code>L</code>. Once <code>L</code> releases <code>M_lock</code>, <code>L</code> reverts to its base priority and <code>H</code> runs immediately.</li>
-  <li><strong>Priority Ceiling Protocol (PCP):</strong> Assigns every mutex a static ceiling equal to the highest-priority task that can ever lock it (<code>rt_mutex</code> / Immediate Ceiling bumps holder priority immediately upon lock acquisition), preventing both unbounded inversion AND multi-lock deadlocks!</li>
-</ul>`,
-        followUp:
-          'Why can a binary semaphore (without ownership tracking) NOT implement Priority Inheritance, whereas a POSIX mutex with PTHREAD_PRIO_INHERIT can?'
+        "topic": "C++ Runtime & Memory Layout",
+        "difficulty": "Medium-Hard",
+        "title": "C++ Rule of Five, Construction Order & noexcept Move Optimization in std::vector",
+        "prompt": "Trace exact constructor/destructor ordering in a multi-level virtual inheritance chain, implement the Rule of Five for a raw GPU-buffer handle wrapper, and explain why omitting noexcept on a move constructor halves std::vector push_back throughput.",
+        "whyAsked": "Evaluates modern C++ resource safety (RAII) and move-semantics internals.",
+        "answerHtml": "<p>Construction builds from base to derived (virtual bases first, then non-virtual bases left-to-right, then member variables in declaration order, then derived body); destruction runs in exact reverse order.</p>\n<ul>\n  <li><strong>Why <code>std::vector</code> Ignores Non-<code>noexcept</code> Moves:</strong> <code>vector::push_back</code> guarantees the <strong>Strong Exception Guarantee</strong> (if reallocation throws midway, the original vector stays intact). Copying leaves old elements intact on failure; moving mutates/steals old elements! Therefore <code>std::move_if_noexcept</code> only moves elements during growth if the move constructor is marked <code>noexcept</code>—otherwise it silently falls back to slow deep-copying!</li>\n  <li><strong>Rule of Five Handle Guard:</strong> Always check self-assignment in copy/move assignment, null out the source pointer after stealing in move constructor/assignment, and mark move operations <code>noexcept</code>.</li>\n</ul>\n<pre><code>class DeviceBuffer {\n  void* ptr_ = nullptr; size_t bytes_ = 0;\npublic:\n  DeviceBuffer(DeviceBuffer&amp;&amp; o) noexcept : ptr_(o.ptr_), bytes_(o.bytes_) {\n    o.ptr_ = nullptr; o.bytes_ = 0;\n  }\n  DeviceBuffer&amp; operator=(DeviceBuffer&amp;&amp; o) noexcept {\n    if (this != &amp;o) { freeDevice(ptr_); ptr_ = o.ptr_; bytes_ = o.bytes_; o.ptr_ = nullptr; o.bytes_ = 0; }\n    return *this;\n  }\n  ~DeviceBuffer() { if (ptr_) freeDevice(ptr_); }\n};</code></pre>",
+        "followUp": "What happens if a destructor throws an exception while stack unwinding is already active from an earlier exception?"
       },
       {
-        topic: 'System Design / Concurrency',
-        difficulty: 'Hard',
-        title: 'Lock-Free SPSC Ring Buffer Over POSIX Shared Memory With Memory Barriers',
-        prompt:
-          'Design a zero-copy Single-Producer Single-Consumer (SPSC) ring buffer over POSIX shared memory (mmap) between a GPU telemetry daemon and a consumer logger. Which C++11 atomic memory orderings (relaxed vs acquire/release vs seq_cst) are required on head and tail indices—and why can relaxed alone fail on ARM64?',
-        whyAsked:
-          'Tests weak-memory-model ordering (ARM/GPU vs x86 TSO) crucial for NVIDIA SoC/Tegra and CUDA driver engineers.',
-        answerHtml: `<p>Store power-of-2 capacity <code>N</code> slots plus cache-line-aligned <code>alignas(64) std::atomic&lt;size_t&gt; head, tail;</code> inside the shared <code>mmap</code> region.</p>
-<ul>
-  <li><strong>Producer (<code>push</code>):</strong>
-    <ol>
-      <li>Read own <code>tail</code> with <code>memory_order_relaxed</code> (only producer writes <code>tail</code>).</li>
-      <li>Read consumer's <code>head</code> with <code>memory_order_acquire</code> to observe slots already freed.</li>
-      <li>If <code>(tail - head) == N</code>, buffer full. Otherwise write payload into <code>buf[tail &amp; (N - 1)]</code>.</li>
-      <li>Publish via <code>tail.store(tail + 1, memory_order_release)</code>!</li>
-    </ol>
-  </li>
-  <li><strong>Why <code>relaxed</code> Alone Fails on Weakly Ordered CPUs (ARM64):</strong> Without <code>release</code> on producer <code>tail</code> store and <code>acquire</code> on consumer <code>tail</code> load, ARM64 hardware or the compiler may reorder the consumer's payload read <em>before</em> verifying the updated <code>tail</code>—or make the updated <code>tail</code> visible before the payload stores reach shared cache—reading stale/torn garbage! <code>acquire/release</code> enforces exact synchronization without expensive full <code>seq_cst</code> fences.</li>
-</ul>`,
-        followUp:
-          'Why must head and tail sit on separate 64-byte cache lines, and how do you avoid head == tail ambiguity between full and empty?'
+        "topic": "OS & Concurrency Internals",
+        "difficulty": "Medium-Hard",
+        "title": "Process vs Thread Switch Cost, POSIX Shared Memory IPC & Semaphore Deadlocks",
+        "prompt": "Compare kernel context-switch overhead between two processes versus two pthreads of the same process, and show how two cooperating GPU worker processes avoid deadlocks when sharing a bounded POSIX shm_open ring.",
+        "whyAsked": "Bridges NVIDIA OS fundamentals (process vs thread, IPC, semaphores) with practical multi-process synchronization.",
+        "answerHtml": "<p>Both OS processes and pthreads (Linux 1:1 NPTL threads) are scheduled as kernel <code>task_struct</code>s, paying similar register save/restore and scheduler overhead—the key divergence is <strong>address-space switching</strong>.</p>\n<ul>\n  <li><strong>Process vs Thread Context Switch:</strong> Switching between threads of the same process keeps the same page-table root (<code>CR3</code>), preserving TLB entries and cache hotness. Switching processes updates <code>CR3</code>, invalidating non-global TLB entries (unless hardware PCID/ASID tags are active) and hurting L1/L2 instruction/data cache locality.</li>\n  <li><strong>POSIX Semaphore Bounded-Buffer Deadlock Trap:</strong> In classic Producer-Consumer using <code>sem_empty</code>, <code>sem_full</code>, and <code>mutex</code>, acquiring <code>mutex</code> <em>before</em> <code>sem_wait(&amp;sem_empty)</code> deadlocks immediately when the buffer fills (Producer holds <code>mutex</code> waiting for Consumer, who needs <code>mutex</code> to drain!). Always wait on resource counting semaphores <strong>outside</strong> the mutex critical section.</li>\n</ul>",
+        "followUp": "Why do user-space futexes avoid entering the kernel on uncontended locks, and what happens to a process-shared futex if the holder dies with SIGKILL?"
       },
       {
-        topic: 'Computer Architecture & GPU',
-        difficulty: 'Hard',
-        title: 'CPU Latency-Optimized Architecture vs GPU SIMT Throughput, Divergence & Coalescing',
-        prompt:
-          'Contrast CPU architectural priorities (branch predictors, out-of-order execution, large L2/L3 caches) with NVIDIA GPU SM architecture (SIMT warps, massive register files, hide-latency warp scheduling). Explain how warp branch divergence and uncoalesced global memory accesses cripple kernel throughput.',
-        whyAsked:
-          'Signature NVIDIA systems/GPU architecture question separating candidates who truly understand parallel GPU execution from buzzword knowledge.',
-        answerHtml: `<p><strong>CPUs</strong> minimize latency for a few sequential threads by spending silicon area on deep speculative branch predictors, Out-of-Order reorder buffers, and multi-MB caches. <strong>GPUs</strong> maximize aggregate throughput across tens of thousands of lightweight threads using simple in-order SIMT Streaming Multiprocessors (SMs), huge register files (enabling <strong>zero-overhead context switching</strong> between warps whenever a warp stalls on DRAM!), and high-bandwidth HBM/GDDR memory.</p>
-<ul>
-  <li><strong>Warp Divergence:</strong> A warp (32 threads on NVIDIA GPUs) executes a single instruction lockstep (or Independent Thread Scheduling per-thread PC since Volta). If half the warp takes an <code>if</code> branch and half takes <code>else</code>, hardware masks inactive threads and <strong>serializes both execution paths</strong>—halving peak ALU utilization.</li>
-  <li><strong>Memory Coalescing:</strong> When 32 threads in a warp access contiguous 32-bit words (<code>arr[tid]</code>), the memory controller coalesces them into 1–2 128-byte cache-line transactions. Strided/random scatter (<code>arr[tid * 32]</code>) triggers up to 32 separate memory transactions, wasting >90% of DRAM bandwidth!</li>
-</ul>`,
-        followUp:
-          'How do CUDA Shared Memory bank conflicts mirror uncoalesced global memory accesses, and how does 1-element struct padding fix a 32-way bank conflict?'
+        "topic": "Hard Systems & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Lock-Free O(1) Fixed-Size Slab Allocator With Tagged ABA-Safe Freelist",
+        "prompt": "Design an O(1) lock-free memory pool allocating fixed 256-byte descriptor blocks concurrently from 32 CPU threads without calling malloc/free on the hot path, and prove it is immune to ABA corruption.",
+        "whyAsked": "Combines algorithmic pointer-tagging with lock-free systems design heavily valued in NVIDIA driver/runtime teams.",
+        "answerHtml": "<p>General-purpose <code>malloc</code> suffers lock contention and heap fragmentation. A slab allocator pre-carves a contiguous buffer into <code>N</code> 256-byte slots, threading unused slots into an <strong>intrusive lock-free stack</strong>.</p>\n<ul>\n  <li><strong>Intrusive Freelist:</strong> Each free block stores the index/offset of the next free block directly inside its own first 8 bytes (zero external metadata overhead!).</li>\n  <li><strong>ABA-Safe Tagged Head:</strong> Store head as a packed 64-bit integer <code>{ uint32_t slotIndex; uint32_t versionTag; }</code> (or 128-bit pointer+tag). Every <code>alloc()</code> pops <code>slotIndex</code> and increments <code>versionTag</code> via atomic <code>compare_exchange_weak</code>. Even if another thread frees and re-pushes the exact same <code>slotIndex</code>, the incremented <code>versionTag</code> fails the stale CAS, preventing ABA corruption.</li>\n  <li><strong>Per-Core Scaling:</strong> For zero cross-core CAS traffic, assign each CPU core a small local L1 magazine (batch of 16 blocks), falling back to the global atomic slab only when empty/full.</li>\n</ul>\n<pre><code>struct TaggedHead { uint32_t idx; uint32_t tag; };\nstd::atomic&lt;uint64_t&gt; head_; // packed TaggedHead\n\nuint32_t allocSlot() {\n  uint64_t cur = head_.load(std::memory_order_acquire);\n  while (true) {\n    TaggedHead h = unpack(cur);\n    if (h.idx == NONE) return NONE;\n    TaggedHead next{ nextFree[h.idx], h.tag + 1 };\n    if (head_.compare_exchange_weak(cur, pack(next),\n        std::memory_order_acq_rel, std::memory_order_acquire))\n      return h.idx;\n  }\n}</code></pre>",
+        "followUp": "Why can memory_order_acquire on the load inside allocSlot still read a stale nextFree[h.idx] if another thread modified it concurrently, and why does the versionTag save correctness?"
       },
       {
-        topic: 'Computer Architecture & GPU',
-        difficulty: 'Hard',
-        title: 'MESI Cache Coherence, Virtual-to-Physical Translation, and TLB Shootdowns',
-        prompt:
-          'Trace a memory load from virtual address generation through L1 VIPT cache lookup, TLB miss page-table walk, and MESI snooping across multi-core caches. What triggers an OS TLB shootdown across cores, and why is it expensive?',
-        whyAsked:
-          'Tests end-to-end hardware/OS address translation and multi-core coherence pipelines.',
-        answerHtml: `<p><strong>Address Translation &amp; L1 VIPT Lookup:</strong> On a load, the CPU sends the virtual page number to the L1 D-TLB while simultaneously indexing the L1 cache set using low page-offset bits (Virtually Indexed, Physically Tagged — VIPT, allowing TLB lookup and cache-set read in parallel!). Upon TLB hit, the physical page frame tag compares against cache-way tags.</p>
-<ul>
-  <li><strong>TLB Miss:</strong> Hardware page-table walker traverses the 4-level/5-level radix page table (<code>PML4 -&gt; PDPT -&gt; PD -&gt; PT</code>) in memory/caches to populate the TLB (or traps to kernel on unmapped page fault).</li>
-  <li><strong>MESI Coherence States:</strong> Each cache line tracks <em>Modified, Exclusive, Shared, Invalid</em>. When Core 0 writes to a line marked <em>Shared</em>, it broadcasts a Read-For-Ownership (RFO) invalidate over the interconnect, forcing Core 1's copy to <em>Invalid</em> before Core 0 transitions to <em>Modified</em>.</li>
-  <li><strong>TLB Shootdowns:</strong> Hardware does <em>not</em> keep per-core TLBs coherent on page-table permission downgrades or <code>munmap()</code>! The OS kernel must send synchronous <strong>Inter-Processor Interrupts (IPIs)</strong> to every core running threads of that process, forcing each core to flush its local TLB entry and acknowledge—costing microseconds of cross-core stalls.</li>
-</ul>`,
-        followUp:
-          'Why must a VIPT L1 cache’s (Sets × LineSize) stay <= PageSize (4 KB) unless hardware implements aliasing detection?'
+        "topic": "Hard Systems & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Parallel Work-Efficient Prefix Sum (Blelloch Scan) & Bank-Conflict Padding",
+        "prompt": "Explain how to compute an exclusive prefix sum over an array of N = 1024 floats inside a GPU thread block in O(log N) parallel steps with O(N) total work (not Hillis-Steele O(N log N) work), while achieving zero shared-memory bank conflicts.",
+        "whyAsked": "Tests parallel algorithm design (work-efficiency vs step-efficiency) central to CUDA/GPGPU primitives like stream compaction and radix sort.",
+        "answerHtml": "<p>Naive Hillis-Steele scan runs in <code>log N</code> steps but performs <code>O(N log N)</code> additions, saturating ALUs on large tiles. Blelloch's two-phase tree scan achieves optimal <strong>O(N)</strong> total additions in <strong>O(log N)</strong> parallel steps.</p>\n<ul>\n  <li><strong>Phase 1 — Up-Sweep (Reduce):</strong> For stride <code>d = 1, 2, 4, ..., N/2</code>, active threads add pairs <code>s[idx + 2d - 1] += s[idx + d - 1]</code>, building partial sums up a binary tree until <code>s[N-1]</code> holds the total block sum.</li>\n  <li><strong>Phase 2 — Down-Sweep (Distribute):</strong> Clear <code>s[N-1] = 0</code> (identity for exclusive scan). Reverse stride <code>d = N/2 ... 1</code>: each active node swaps its left child value into itself and sets right child to <code>old_right + old_left</code>.</li>\n  <li><strong>Zero Bank Conflicts:</strong> Striding by powers of 2 causes severe 2-way, 4-way, up to 32-way bank conflicts! Insert conflict-free macro <code>#define PAD(i) ((i) + ((i) &gt;&gt; 5))</code> so every 32-element stride shifts by +1 bank, guaranteeing 0 conflicts.</li>\n</ul>",
+        "followUp": "How do you extend single-block Blelloch scan to 100 million elements across thousands of GPU SMs using decoupled look-back in a single kernel launch?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium',
-        title: 'In-Place Linked List Reversal and Floyd’s Cycle Entry Proof',
-        prompt:
-          'Reverse a singly linked list in-place iteratively (and show why naive recursion fails at N = 10^6). Then prove mathematically why resetting one pointer to head after slow/fast pointers collide inside a cycle always meets at the exact cycle entry node.',
-        whyAsked:
-          'Standard NVIDIA C/Systems coding screen checking pointer manipulation without memory leaks and mathematical rigor.',
-        answerHtml: `<p><strong>Iterative Reversal:</strong> Maintain <code>prev = nullptr, curr = head</code>. Inside loop: save <code>next = curr-&gt;next</code>, point <code>curr-&gt;next = prev</code>, advance <code>prev = curr; curr = next;</code>. Returns <code>prev</code> in <strong>O(N)</strong> time and <strong>O(1)</strong> space (whereas recursion allocates <code>O(N)</code> stack frames and overflows Linux's 8 MB stack around ~200k–500k nodes).</p>
-<ul>
-  <li><strong>Floyd's Cycle Entry Proof:</strong> Let distance from <code>head</code> to cycle start be <code>L</code>, cycle length be <code>C</code>, and distance from cycle start to first collision be <code>X</code>.</li>
-  <li>At collision, <code>slow</code> traveled <code>L + X</code> and <code>fast</code> traveled <code>2(L + X) = L + X + k·C</code> for some integer <code>k &gt;= 1</code>.</li>
-  <li>Subtracting gives <code>L + X = k·C</code>, so <code>L = k·C - X = (k - 1)·C + (C - X)</code>!</li>
-  <li>Therefore, advancing one pointer from <code>head</code> (distance <code>L</code>) and one from collision (wrapping <code>k-1</code> loops plus remaining <code>C - X</code> steps to cycle start) guarantees they collide at the exact cycle entry!</li>
-</ul>`,
-        followUp:
-          'How do you reverse nodes in groups of K in O(1) extra space while leaving a trailing partial group (< K) untouched?'
+        "topic": "Hard Systems & Algorithmic Approach",
+        "difficulty": "Medium-Hard",
+        "title": "Bitwise Adder, Branchless Min/Max & Fast Alignment Arithmetic",
+        "prompt": "Implement integer addition without +/- operators, branchless min(a, b) without conditional jumps, and fast alignment rounding in C, highlighting signed-overflow Undefined Behavior pitfalls.",
+        "whyAsked": "Classic NVIDIA C bitwise coding round evaluating hardware-level integer representation mastery.",
+        "answerHtml": "<p>Hardware CPUs add via XOR (sum without carry) and shifted AND (carry propagation); branchless primitives prevent pipeline branch mispredictions on unpredictable data.</p>\n<ul>\n  <li><strong>Bitwise Addition (Unsigned Safe):</strong> Cast to <code>uint32_t</code> before shifting so left-shifting negative/sign bits never triggers C Undefined Behavior:\n    <br/><code>while (b != 0) { uint32_t carry = (a &amp; b) &lt;&lt; 1; a ^= b; b = carry; }</code></li>\n  <li><strong>Branchless Min (Without Overflow):</strong> Classic <code>b ^ ((a ^ b) &amp; -(a &lt; b))</code> avoids subtraction overflow (unlike <code>(a - b) &gt;&gt; 31</code> which breaks when <code>a = INT_MIN, b = 1</code>) and compiles cleanly to a single <code>CMOV</code> instruction.</li>\n  <li><strong>Power-of-2 Alignment:</strong> Round <code>sz</code> up to alignment <code>A</code> (power of 2): <code>(sz + (A - 1)) &amp; ~(A - 1)</code>. Check power of 2: <code>x &gt; 0 &amp;&amp; (x &amp; (x - 1)) == 0</code>.</li>\n</ul>",
+        "followUp": "Why can right-shifting a negative signed integer (x >> 31) differ across architectures in older C standards, and how does C++20 standardize two’s complement shifts?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'First Non-Repeating Character in O(n) Time and O(1) Space Under High-Throughput Streams',
-        prompt:
-          'Given a byte stream of length N (N up to 10^8), find the first non-repeating character after every incoming character in O(1) amortized time per byte using fixed O(256) auxiliary memory—without re-scanning the stream from index 0.',
-        whyAsked:
-          'Moves beyond the trivial static two-pass array scan into true single-pass streaming data structure design.',
-        answerHtml: `<p>For a <em>static</em> string, two passes over a <code>freq[256]</code> array suffice in <strong>O(N)</strong> time. For a <strong>streaming</strong> byte feed needing O(1) answer after every character:</p>
-<ul>
-  <li>Maintain a <code>freq[256]</code> count array, an <code>inQueue[256]</code> boolean/node table, and a <strong>Doubly Linked List</strong> (or compact 256-slot static array-backed DLL / FIFO queue of unique candidates).</li>
-  <li><strong>Queue + Frequency Approach (Zero Pointer Allocations):</strong> Push byte <code>c</code> into a <code>char queue[256]</code> only on its <em>first</em> arrival (<code>freq[c] == 1</code>), incrementing <code>freq[c]</code> on every arrival. To report the current first non-repeating character, lazily pop from the front of the queue while <code>!empty &amp;&amp; freq[queue.front()] &gt; 1</code>!</li>
-  <li><strong>Complexity:</strong> Each of the at most 256 distinct bytes enters and leaves the queue at most once across the entire <code>10^8</code>-byte stream—strictly <strong>O(N)</strong> total time and <strong>O(1)</strong> (fixed ~512 bytes) space!</li>
-</ul>`,
-        followUp:
-          'What changes if the alphabet is full 32-bit Unicode codepoints instead of 8-bit bytes?'
+        "topic": "Systems Debugging & Incident Judgment",
+        "difficulty": "Hard",
+        "title": "Post-Mortem: Intermittent GPU Watchdog TDR Hang Under Multi-Process MPS Workload",
+        "prompt": "Customers report intermittent GPU Timeout Detection & Recovery (TDR) hangs every ~6 hours only when running 8 concurrent inference processes via Multi-Process Service (MPS) on PCIe Gen4 servers. Single-process stress tests pass 100%. Diagnose and resolve.",
+        "whyAsked": "Evaluates silicon-level/driver debugging discipline under non-deterministic concurrency.",
+        "answerHtml": "<p>Failure appearing only under multi-process MPS concurrency points to <strong>shared ring-buffer/fence contention, priority inversion, or missing write barriers across process contexts</strong>.</p>\n<ul>\n  <li><strong>Systematic Triage Plan:</strong>\n    <ul>\n      <li>Capture GPU engine state &amp; ring head/tail registers on TDR via kernel crash dump / debugfs to see whether the GPU stalled on a bad descriptor, an unfulfilled semaphore wait, or an infinite shader loop.</li>\n      <li>Check for <strong>cross-process timeline semaphore deadlock</strong>: Process A awaits a GPU signal from Process B while Process B's work is queued behind Process A on a single shared hardware channel (MPS false dependency).</li>\n      <li>Audit host doorbell path for missing <code>dma_wmb()</code> or unpinned user memory page migration (<code>HMM</code>/CoW fault) stalling PCIe ATS/PRI translation while holding hardware channel lock.</li>\n    </ul>\n  </li>\n  <li><strong>Structural Resolution:</strong> Isolate per-client hardware channels/sub-queues where supported, enforce timeout-bounded fence waits with explicit poison-state telemetry, and add randomized multi-process chaos stress tests to pre-release CI.</li>\n</ul>",
+        "followUp": "How do you distinguish an infinite loop inside a user CUDA kernel from a kernel-driver PCIe doorbell ordering bug using GPU PMU / hardware engine status registers?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Systems Software Engineer (GPU Driver & Kernel Stack)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Rigorous systems-heavy loop focusing overwhelmingly on C memory layout, bitwise manipulation, OS concurrency/synchronization, and computer architecture rather than pure competitive programming tricks.',
-        rounds: [
+        "trackLabel": "On-Campus Systems Software Engineer (GPU Driver & Kernel Stack)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Hard",
+        "verdict": "Offer Extended",
+        "overview": "Rigorous systems-heavy loop focusing overwhelmingly on C memory layout, bitwise manipulation, OS concurrency/synchronization, and computer architecture rather than pure competitive programming tricks.",
+        "rounds": [
           {
-            name: 'Round 1: Systems & C/C++ Online Assessment',
-            duration: '75 mins',
-            summary:
-              '30 deep MCQs on pointers, endianness, OS paging/deadlocks, and CPU pipelines plus 2 C coding problems.',
-            actualQuestions: [
-              'Predict output of pointer-to-array increments, struct padding, and static variable linkage.',
-              'Add and multiply two integers using only bitwise operators.',
-              'Reverse a linked list in groups of K.'
+            "name": "Round 1: Systems & C/C++ Online Assessment",
+            "duration": "75 mins",
+            "summary": "30 deep MCQs on pointers, endianness, OS paging/deadlocks, and CPU pipelines plus 2 C coding problems.",
+            "actualQuestions": [
+              "Predict output of pointer-to-array increments, struct padding, and static variable linkage.",
+              "Add and multiply two integers using only bitwise operators.",
+              "Reverse a linked list in groups of K."
             ]
           },
           {
-            name: 'Round 2: Core C & OS Systems Interview',
-            duration: '60 mins',
-            summary:
-              'Whiteboard C coding and deep inspection of ELF sections, stack direction, and real-time priority inversion.',
-            actualQuestions: [
-              'Draw process virtual memory layout and write a UB-free C probe to detect stack growth direction.',
-              'Detect Little vs Big Endian and explain strict-aliasing hazards with memcpy vs pointer casts.',
-              'Explain Priority Inversion (Mars Pathfinder) and compare Priority Inheritance vs Priority Ceiling.'
+            "name": "Round 2: Core C & OS Systems Interview",
+            "duration": "60 mins",
+            "summary": "Whiteboard C coding and deep inspection of ELF sections, stack direction, and real-time priority inversion.",
+            "actualQuestions": [
+              "Draw process virtual memory layout and write a UB-free C probe to detect stack growth direction.",
+              "Detect Little vs Big Endian and explain strict-aliasing hazards with memcpy vs pointer casts.",
+              "Explain Priority Inversion (Mars Pathfinder) and compare Priority Inheritance vs Priority Ceiling."
             ]
           },
           {
-            name: 'Round 3: C++, GPU Architecture & Concurrency Deep Dive',
-            duration: '65 mins',
-            summary:
-              'Focused on C++ vtables, lock-free shared memory ring buffers, and CPU vs GPU execution.',
-            actualQuestions: [
-              'Trace vptr evolution during Derived construction and explain pure virtual call crashes.',
-              'Design an SPSC ring buffer over mmap shared memory specifying acquire/release barriers.',
-              'Contrast CPU latency design with GPU SIMT warp divergence and coalesced global memory loads.'
+            "name": "Round 3: C++, GPU Architecture & Concurrency Deep Dive",
+            "duration": "65 mins",
+            "summary": "Focused on C++ vtables, lock-free shared memory ring buffers, and CPU vs GPU execution.",
+            "actualQuestions": [
+              "Trace vptr evolution during Derived construction and explain pure virtual call crashes.",
+              "Design an SPSC ring buffer over mmap shared memory specifying acquire/release barriers.",
+              "Contrast CPU latency design with GPU SIMT warp divergence and coalesced global memory loads."
             ]
           },
           {
-            name: 'Round 4: Hiring Manager & Kernel Debugging Fit',
-            duration: '40 mins',
-            summary:
-              'Walked through an OS kernel/embedded project on my resume, race-condition debugging methodology, and team alignment.',
-            actualQuestions: [
-              'How did you isolate a race condition or memory corruption bug without printfs altering timing?'
+            "name": "Round 4: Hiring Manager & Kernel Debugging Fit",
+            "duration": "40 mins",
+            "summary": "Walked through an OS kernel/embedded project on my resume, race-condition debugging methodology, and team alignment.",
+            "actualQuestions": [
+              "How did you isolate a race condition or memory corruption bug without printfs altering timing?"
             ]
           }
         ],
-        takeaways: [
-          'Know C memory internals cold—stack vs heap, endianness, strict aliasing, and bitwise arithmetic are tested in almost every round.',
-          'Understand GPU fundamentals (SIMT warps, coalescing, bank conflicts) even if applying for general Systems Software roles.',
-          'Practice explaining atomic memory orderings (`acquire`/`release`) and Priority Inversion clearly with step-by-step timelines.'
+        "takeaways": [
+          "Know C memory internals cold—stack vs heap, endianness, strict aliasing, and bitwise arithmetic are tested in almost every round.",
+          "Understand GPU fundamentals (SIMT warps, coalescing, bank conflicts) even if applying for general Systems Software roles.",
+          "Practice explaining atomic memory orderings (`acquire`/`release`) and Priority Inversion clearly with step-by-step timelines."
         ]
       },
       {
-        trackLabel: 'Summer Intern to PPO Conversion (Compiler & CUDA Runtime)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Hard',
-        verdict: 'PPO Converted',
-        overview:
-          'Selected through campus internship drive with two deep C++/CompArch rounds, followed by a 6-month systems internship converted to FTE based on code quality, benchmarking rigor, and mentor panel review.',
-        rounds: [
+        "trackLabel": "Summer Intern to PPO Conversion (Compiler & CUDA Runtime)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Hard",
+        "verdict": "PPO Converted",
+        "overview": "Selected through campus internship drive with two deep C++/CompArch rounds, followed by a 6-month systems internship converted to FTE based on code quality, benchmarking rigor, and mentor panel review.",
+        "rounds": [
           {
-            name: 'Round 1: Intern OA',
-            duration: '60 mins',
-            summary:
-              'C/C++ debugging MCQs, OS/Architecture fundamentals, and 2 medium coding tasks.',
-            actualQuestions: [
-              'First non-repeating character in a stream in O(1) space.',
-              'Bit-manipulation mask extraction and power-of-2 checks.'
+            "name": "Round 1: Intern OA",
+            "duration": "60 mins",
+            "summary": "C/C++ debugging MCQs, OS/Architecture fundamentals, and 2 medium coding tasks.",
+            "actualQuestions": [
+              "First non-repeating character in a stream in O(1) space.",
+              "Bit-manipulation mask extraction and power-of-2 checks."
             ]
           },
           {
-            name: 'Round 2: C++ & Architecture Technical Interview',
-            duration: '60 mins',
-            summary:
-              'Drilled Rule of Five, noexcept vector reallocation, and TLB/cache lookup pipelines.',
-            actualQuestions: [
-              'Why does omitting noexcept on a move constructor force std::vector to copy during growth?',
-              'Trace a VIPT L1 cache lookup + TLB miss + MESI RFO invalidation.'
+            "name": "Round 2: C++ & Architecture Technical Interview",
+            "duration": "60 mins",
+            "summary": "Drilled Rule of Five, noexcept vector reallocation, and TLB/cache lookup pipelines.",
+            "actualQuestions": [
+              "Why does omitting noexcept on a move constructor force std::vector to copy during growth?",
+              "Trace a VIPT L1 cache lookup + TLB miss + MESI RFO invalidation."
             ]
           },
           {
-            name: 'Stage 3: End-of-Internship PPO Defense',
-            duration: '45 mins',
-            summary:
-              'Presented latency improvements from optimizing an internal CUDA runtime memory pool allocator and passed code-review scrutiny.',
-            actualQuestions: [
-              'Quantify fragmentation reduction and multi-thread lock contention before/after your slab pool patch.'
+            "name": "Stage 3: End-of-Internship PPO Defense",
+            "duration": "45 mins",
+            "summary": "Presented latency improvements from optimizing an internal CUDA runtime memory pool allocator and passed code-review scrutiny.",
+            "actualQuestions": [
+              "Quantify fragmentation reduction and multi-thread lock contention before/after your slab pool patch."
             ]
           }
         ],
-        takeaways: [
-          'Modern C++ systems nuances (`noexcept`, `move_if_noexcept`, smart pointers, `vptr`) carry huge weight for compiler/runtime teams.',
-          'During an internship, always back optimizations with profiler traces (Nsight / perf) and regression benchmarks.',
-          'Be meticulous about C++ undefined behavior—NVIDIA reviewers flag UB instantly.'
+        "takeaways": [
+          "Modern C++ systems nuances (`noexcept`, `move_if_noexcept`, smart pointers, `vptr`) carry huge weight for compiler/runtime teams.",
+          "During an internship, always back optimizations with profiler traces (Nsight / perf) and regression benchmarks.",
+          "Be meticulous about C++ undefined behavior—NVIDIA reviewers flag UB instantly."
         ]
       },
       {
-        trackLabel: 'Off-Campus Systems / ASIC Firmware Loop',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared OA and Round 1 C/bitwise screening, then lost out in Round 2 due to shaky semaphore deadlock explanations and weak understanding of TLB shootdowns and cache coherence.',
-        rounds: [
+        "trackLabel": "Off-Campus Systems / ASIC Firmware Loop",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared OA and Round 1 C/bitwise screening, then lost out in Round 2 due to shaky semaphore deadlock explanations and weak understanding of TLB shootdowns and cache coherence.",
+        "rounds": [
           {
-            name: 'Stage 1: Systems & C/C++ Online Assessment',
-            duration: '75 mins',
-            summary:
-              'Scored near the top on C pointer arithmetic, bitwise output MCQs, and 2 coding problems.',
-            actualQuestions: [
-              'Predict sizeof() of aligned vs bitfield C structs.',
-              'Implement bitwise integer addition without + or -.'
+            "name": "Stage 1: Systems & C/C++ Online Assessment",
+            "duration": "75 mins",
+            "summary": "Scored near the top on C pointer arithmetic, bitwise output MCQs, and 2 coding problems.",
+            "actualQuestions": [
+              "Predict sizeof() of aligned vs bitfield C structs.",
+              "Implement bitwise integer addition without + or -."
             ]
           },
           {
-            name: 'Stage 2: C & Bit Manipulation Screen',
-            duration: '50 mins',
-            summary:
-              'Implemented Floyd cycle entry proof and bitwise byte swap cleanly.',
-            actualQuestions: [
-              'Prove Floyd cycle-start detection math.',
-              'Swap odd/even bits and detect endianness in C.'
+            "name": "Stage 2: C & Bit Manipulation Screen",
+            "duration": "50 mins",
+            "summary": "Implemented Floyd cycle entry proof and bitwise byte swap cleanly.",
+            "actualQuestions": [
+              "Prove Floyd cycle-start detection math.",
+              "Swap odd/even bits and detect endianness in C."
             ]
           },
           {
-            name: 'Stage 3: OS Concurrency & Architecture Round',
-            duration: '60 mins',
-            summary:
-              'Swapped mutex and counting semaphore wait order in bounded-buffer code (causing deadlock) and struggled to explain why munmap triggers TLB shootdowns.',
-            actualQuestions: [
-              'Implement producer-consumer bounded buffer with semaphores.',
-              'Explain why OS must issue IPIs for TLB shootdowns across cores.',
-              'Contrast process vs thread switch overhead beyond stack pointers.'
+            "name": "Stage 3: OS Concurrency & Architecture Round",
+            "duration": "60 mins",
+            "summary": "Swapped mutex and counting semaphore wait order in bounded-buffer code (causing deadlock) and struggled to explain why munmap triggers TLB shootdowns.",
+            "actualQuestions": [
+              "Implement producer-consumer bounded buffer with semaphores.",
+              "Explain why OS must issue IPIs for TLB shootdowns across cores.",
+              "Contrast process vs thread switch overhead beyond stack pointers."
             ]
           }
         ],
-        takeaways: [
-          'Always dry-run semaphore wait() ordering against full-buffer and empty-buffer edge states before finishing.',
-          'Study hardware-OS boundaries closely: CR3 switches, PCID/ASID, TLB shootdowns, and MESI false sharing.',
-          'If you miss a deadlock hazard in live code, acknowledge the lock-inversion immediately when hinted and fix the acquisition order.'
+        "takeaways": [
+          "Always dry-run semaphore wait() ordering against full-buffer and empty-buffer edge states before finishing.",
+          "Study hardware-OS boundaries closely: CR3 switches, PCID/ASID, TLB shootdowns, and MESI false sharing.",
+          "If you miss a deadlock hazard in live code, acknowledge the lock-inversion immediately when hinted and fix the acquisition order."
         ]
       }
     ]
   },
-
-  'qualcomm': {
-    qa: [
+  "qualcomm": {
+    "qa": [
       {
-        topic: 'Embedded C & Memory',
-        difficulty: 'Hard',
-        title: 'Heap Allocator Internals: How free(ptr) Knows Size and realloc() Dangling Pointer Bugs',
-        prompt:
-          'Compare malloc, calloc, and realloc under the hood. When you call free(ptr) passing ONLY a void* with no size argument, how does the allocator know how many bytes to reclaim? Also write a bug-free realloc resizing loop and explain why realloc(ptr, new_size) directly assigned back to ptr leaks memory.',
-        whyAsked:
-          'Signature Qualcomm firmware question probing glibc ptmalloc / embedded heap chunk metadata and memory leak hygiene.',
-        answerHtml: `<p><strong>How <code>free(ptr)</code> Tracks Size:</strong> The allocator allocates slightly more memory than requested and stores a hidden <strong>chunk header</strong> immediately <em>before</em> the user pointer (e.g., at <code>((chunk_hdr*)ptr) - 1</code>). In glibc <code>ptmalloc</code>, this header stores the chunk's total size (with lowest 3 bits repurposed as flags: <code>PREV_INUSE</code>, <code>IS_MMAPPED</code>, <code>NON_MAIN_ARENA</code> because sizes are 8/16-byte aligned). Calling <code>free(ptr + 4)</code> corrupts metadata and triggers an instant abort!</p>
-<ul>
-  <li><strong><code>malloc</code> vs <code>calloc</code>:</strong> <code>malloc</code> leaves heap bytes uninitialized (except fresh anonymous <code>mmap</code> pages zeroed by OS for security). <code>calloc(n, sz)</code> checks for <code>n * sz</code> integer overflow AND zero-initializes (and for large allocations via <code>mmap</code>, avoids dirtying physical pages until written!).</li>
-  <li><strong><code>realloc</code> Leak &amp; Dangling Trap:</strong> Writing <code>ptr = realloc(ptr, big_sz);</code> loses the original pointer if allocation fails and returns <code>NULL</code>—leaking the old block! Worse, if <code>realloc</code> moves the block to a new address, any <em>secondary alias pointer</em> still pointing into the old block becomes a dangling Use-After-Free bug.</li>
-</ul>
-<pre><code>void *tmp = realloc(ptr, new_size);
-if (tmp == NULL) {
-  // ptr is still valid here! Clean up or handle OOM safely
-  return ERR_NOMEM;
-}
-ptr = tmp;</code></pre>`,
-        followUp:
-          'What happens inside free() if two adjacent free chunks sit next to each other in memory (coalescing & boundary tags), and what causes external heap fragmentation on an RTOS without an MMU?'
+        "topic": "Embedded C & Memory Architecture",
+        "difficulty": "Hard",
+        "title": "Custom Byte-Aligned Allocator (aligned_malloc/free) & Heap Chunk Metadata",
+        "prompt": "Implement aligned_malloc(size_t bytes, size_t alignment) and aligned_free(void* ptr) on top of standard malloc/free for DMA buffers requiring 64-byte or 4096-byte alignment. Also explain how standard free(ptr) knows how many bytes to reclaim without receiving a size parameter.",
+        "whyAsked": "One of Qualcomm’s most frequently asked Embedded C coding questions—probes pointer arithmetic, integer overflow checks, and allocator metadata internals.",
+        "answerHtml": "<p>Standard <code>malloc()</code> only guarantees <code>max_align_t</code> (8 or 16 bytes). To guarantee arbitrary power-of-2 alignment <code>A</code>, over-allocate enough padding plus space to stash the original raw pointer right behind the aligned address.</p>\n<ul>\n  <li><strong>Allocation Math:</strong> Validate <code>A &gt;= sizeof(void*)</code> and <code>(A &amp; (A - 1)) == 0</code>. Request <code>bytes + (A - 1) + sizeof(void*)</code> from <code>malloc</code> (guarding against <code>size_t</code> wrap-around).</li>\n  <li><strong>Pointer Alignment &amp; Stashing:</strong> Advance <code>rawAddr + sizeof(void*) + (A - 1)</code> and mask <code>&amp; ~(A - 1)</code>. Store <code>rawPtr</code> at <code>((void**)aligned)[-1]</code> so <code>aligned_free</code> recovers and frees <code>rawPtr</code> in <strong>O(1)</strong>.</li>\n  <li><strong>How Standard <code>free(p)</code> Knows Size:</strong> Allocators (dlmalloc/ptmalloc) place an inline <strong>chunk header</strong> immediately preceding the returned user pointer (<code>p - sizeof(size_t)</code>) encoding chunk size + status bits (<code>PREV_INUSE</code>, <code>IS_MMAPPED</code>), enabling O(1) coalescing via boundary tags.</li>\n</ul>\n<pre><code>void* aligned_malloc(size_t size, size_t align) {\n  if (align == 0 || (align &amp; (align - 1)) != 0) return NULL;\n  if (align &lt; sizeof(void*)) align = sizeof(void*);\n  size_t extra = (align - 1) + sizeof(void*);\n  if (size &gt; SIZE_MAX - extra) return NULL;\n  void* raw = malloc(size + extra);\n  if (!raw) return NULL;\n  uintptr_t addr = ((uintptr_t)raw + sizeof(void*) + (align - 1)) &amp; ~(uintptr_t)(align - 1);\n  ((void**)addr)[-1] = raw;\n  return (void*)addr;\n}\n\nvoid aligned_free(void* aligned) {\n  if (aligned) free(((void**)aligned)[-1]);\n}</code></pre>",
+        "followUp": "What happens if a buggy DMA write underflows 4 bytes behind aligned_ptr, and how do canary words inside the padding help catch it during firmware bring-up?"
       },
       {
-        topic: 'Embedded C & Memory',
-        difficulty: 'Medium-Hard',
-        title: 'Struct Alignment, Padding Minimization, and #pragma pack(1) Bus Faults on ARM',
-        prompt:
-          'Calculate sizeof() and field offsets for struct Packet { char a; double b; int c; char d; }; on 64-bit LP64, then reorder fields to minimize RAM footprint. Explain what #pragma pack(1) changes and why dereferencing a packed multi-byte field on embedded ARM/RISC-V cores can trigger a hardware fault or performance collapse.',
-        whyAsked:
-          'Qualcomm modem/BSP teams pack hundreds of protocol structs; careless packing causes unaligned bus traps on ARM Cortex-R/M cores.',
-        answerHtml: `<p>Under standard alignment rules, every member sits at an offset divisible by its own alignment requirement, and total <code>sizeof(struct)</code> rounds up to a multiple of the <strong>largest member's alignment</strong> (<code>8</code> bytes here).</p>
-<ul>
-  <li><strong>Original Layout (24 bytes):</strong> <code>a</code> at <code>0</code> (1B) + 7B padding -&gt; <code>b</code> at <code>8</code> (8B) -&gt; <code>c</code> at <code>16</code> (4B) -&gt; <code>d</code> at <code>20</code> (1B) + 3B tail padding = <strong>24 bytes</strong>.</li>
-  <li><strong>Reordered Layout (Descending Alignment — 16 bytes):</strong> <code>double b</code> (8B, off 0) -&gt; <code>int c</code> (4B, off 8) -&gt; <code>char a</code> (1B, off 12) -&gt; <code>char d</code> (1B, off 13) + 2B tail padding = <strong>16 bytes</strong> (33% RAM saved with zero alignment penalty!).</li>
-  <li><strong><code>#pragma pack(1)</code> Hazard:</strong> Compresses the struct to <code>14</code> bytes by eliminating padding, forcing <code>double b</code> onto offset <code>1</code>. Taking <code>&amp;pkt.b</code> yields an unaligned <code>double*</code>; passing it to code expecting 8-byte alignment causes an <strong>Alignment Fault / UsageFault</strong> on strict ARM/DSP hardware or forces multi-cycle byte-by-byte load synthesis by the compiler.</li>
-</ul>`,
-        followUp:
-          'How do you implement offsetof(TYPE, MEMBER) cleanly in C without dereferencing a NULL pointer as Undefined Behavior?'
+        "topic": "Embedded C & Hardware Interfaces",
+        "difficulty": "Hard",
+        "title": "MMIO volatile Registers vs Hardware Memory Barriers (DMB / DSB / ISB)",
+        "prompt": "A Qualcomm modem driver sets up a DMA descriptor in SRAM, writes a volatile status flag, and rings a memory-mapped hardware register (*MMIO_DOORBELL = 1). Yet on an ARM Cortex-A SoC, the hardware occasionally reads stale descriptor data. Why did volatile fail?",
+        "whyAsked": "Exposes the #1 misconception in embedded C: confusing compiler optimization barriers (volatile) with CPU/bus hardware ordering barriers.",
+        "answerHtml": "<p><code>volatile</code> strictly instructs the <strong>C compiler</strong> not to cache a memory location in a CPU register, eliminate redundant loads/stores, or reorder <code>volatile</code> accesses relative to <em>other</em> <code>volatile</code> accesses. It emits <strong>zero CPU fence instructions</strong>!</p>\n<ul>\n  <li><strong>Why ARM Out-of-Order Execution Breaks It:</strong> Descriptor writes target <em>Normal Cacheable</em> memory, which sits in the CPU's write buffer/L1 cache, while <code>MMIO_DOORBELL</code> targets <em>Device-nGnRnE</em> memory. An out-of-order ARM core (and AXI interconnect) can let the Device write bypass normal buffered writes!</li>\n  <li><strong>ARM Barrier Semantics:</strong>\n    <ul>\n      <li><code>DMB (Data Memory Barrier):</code> Ensures all memory accesses before <code>DMB</code> are observed by other bus masters (DMA/cores) before any memory access after <code>DMB</code>.</li>\n      <li><code>DSB (Data Synchronization Barrier):</code> Stronger—stalls CPU execution until all preceding memory accesses and cache/TLB maintenance instructions completely finish (required before <code>WFI</code> or enabling interrupts).</li>\n      <li><code>ISB (Instruction Synchronization Barrier):</code> Flushes CPU pipeline and prefetch buffer (required after modifying <code>SCTLR</code>, <code>TTBR0</code>, or MMU/MPU registers).</li>\n    </ul>\n  </li>\n</ul>",
+        "followUp": "In what exact order must you issue cache-clean and DSB instructions before ringing a non-coherent DMA TX doorbell?"
       },
       {
-        topic: 'Embedded C & Memory',
-        difficulty: 'Medium-Hard',
-        title: 'Pointer-to-Array vs Array-of-Pointers, Function Pointer Callbacks, and Const Placement',
-        prompt:
-          'Contrast int (*p)[10] vs int *p[10], and explain what sizeof(*p) and p + 1 evaluate to for each. Then implement an interrupt-dispatcher callback table using typedef’d function pointers and differentiate const int *p vs int * const p.',
-        whyAsked:
-          'Tests core C declaration fluency (clockwise/spiral rule) heavily probed in Qualcomm embedded screening.',
-        answerHtml: `<p><strong>1. Array Pointer vs Pointer Array:</strong></p>
-<ul>
-  <li><code>int (*p)[10]</code>: <code>p</code> is a <strong>single pointer</strong> to an array of 10 ints. <code>sizeof(p)</code> is 4 or 8 bytes; <code>sizeof(*p)</code> is <code>10 * sizeof(int)</code> (40 bytes); <code>p + 1</code> advances the address by <strong>40 bytes</strong> (crucial when passing 2D matrices <code>int mat[][10]</code>!).</li>
-  <li><code>int *p[10]</code>: <code>[]</code> binds tighter than <code>*</code>, so <code>p</code> is an <strong>array of 10 <code>int*</code> pointers</strong>. <code>sizeof(p)</code> is <code>10 * sizeof(int*)</code> (80 bytes on 64-bit); <code>p + 1</code> (after array-to-pointer decay) advances by <code>sizeof(int*)</code> (8 bytes).</li>
-</ul>
-<p><strong>2. Callback Table &amp; <code>const</code> Rules:</strong> Read declarations right-to-left around <code>*</code>: <code>const int *p</code> (pointer to immutable int data), <code>int * const p</code> (immutable pointer to mutable int, e.g., fixed MMIO register address).</p>
-<pre><code>typedef void (*irq_handler_t)(uint32_t irq_num, void *ctx);
-
-static irq_handler_t irq_table[32];
-void register_irq(uint8_t id, irq_handler_t cb) {
-  if (id &lt; 32) irq_table[id] = cb;
-}</code></pre>`,
-        followUp:
-          'Why is casting a function pointer void (*)(int) to void* technically non-portable in ISO C (yet required by POSIX dlsym)?'
+        "topic": "RTOS & Interrupt Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "Interrupt vs Polling Tradeoffs, Top-Half/Bottom-Half Split & Interrupt Coalescing",
+        "prompt": "A Qualcomm Wi-Fi/5G NIC handles 150,000 packets/sec on an embedded ARM subsystem. Pure per-packet interrupts saturate the CPU at 100% IRQ overhead (\"receive livelock\"), while pure polling burns battery at idle. Design the optimal hybrid architecture.",
+        "whyAsked": "Tests real-time firmware I/O scaling and power-vs-latency tradeoffs central to Qualcomm modem/WLAN teams.",
+        "answerHtml": "<p>Interrupts excel at low-rate sporadic events (zero idle CPU wakeups, saving SoC battery); polling excels at high sustained packet rates (zero IRQ context-save/restore overhead).</p>\n<ul>\n  <li><strong>Top-Half / Bottom-Half Split:</strong> Keep the hard ISR (Top-Half) tiny and non-blocking: acknowledge/mask the hardware IRQ line, capture minimal timestamp/status, and wake a deferred handler (Linux SoftIRQ/NAPI or RTOS deferred worker task) as the Bottom-Half.</li>\n  <li><strong>NAPI / Hybrid Interrupt-to-Polling Switch:</strong> On idle, device IRQs are enabled. When the first packet triggers an IRQ, the Top-Half <strong>disables further RX interrupts</strong> for that queue and schedules the Bottom-Half poll loop with a bounded budget (e.g., 64 packets). While packets keep arriving, the driver polls batches lock-free; once the RX ring empties, it re-enables hardware interrupts and sleeps.</li>\n  <li><strong>Hardware Interrupt Coalescing:</strong> Program NIC timers/counters (<code>rx-usecs</code>, <code>rx-frames</code>) to fire one IRQ per N frames or T microseconds, cutting IRQ frequency by 10x–30x.</li>\n</ul>",
+        "followUp": "Why must a hard ISR NEVER call malloc(), printf(), or sleep on a mutex, and how does it pass data safely to an RTOS task?"
       },
       {
-        topic: 'Embedded C & Memory',
-        difficulty: 'Hard',
-        title: 'Overlap-Safe memmove() vs Word-Aligned memcpy() Without Pointer Comparison UB',
-        prompt:
-          'Implement memmove(void *dst, const void *src, size_t n) in C handling overlapping source and destination regions safely. Why does comparing dst > src directly invoke Undefined Behavior in ISO C if they point to separate objects, and how do you optimize non-overlapping transfers to word-width copies?',
-        whyAsked:
-          'Classic Qualcomm whiteboard implementation testing overlap direction logic, byte-vs-word alignment optimization, and C standard compliance.',
-        answerHtml: `<p>When regions overlap and <code>dst &gt; src</code> (specifically <code>dst &gt; src &amp;&amp; dst &lt; src + n</code>), forward byte copying overwrites unread tail bytes of <code>src</code>! You must copy <strong>backward from <code>n - 1</code> down to <code>0</code></strong> in that case, and forward otherwise.</p>
-<ul>
-  <li><strong>ISO C Pointer Comparison Guard:</strong> Relational operators (<code>&lt;, &gt;</code>) on pointers to distinct allocations are UB in strict ISO C; casting to <code>uintptr_t</code> makes address comparison well-defined on flat-address architectures (or using <code>std::less&lt;&gt;</code> in C++).</li>
-  <li><strong>Word-Aligned Fast Path:</strong> For large non-overlapping buffers, copy leading unaligned bytes until <code>dst</code> aligns to <code>sizeof(size_t)</code> (or check both <code>dst</code> and <code>src</code> alignment), blast 8-byte <code>uintptr_t</code> / SIMD words in the middle loop, and finish trailing <code>&lt; 8</code> bytes.</li>
-</ul>
-<pre><code>void *my_memmove(void *dst, const void *src, size_t n) {
-  uint8_t *d = (uint8_t *)dst;
-  const uint8_t *s = (const uint8_t *)src;
-  if (d == s || n == 0) return dst;
-  uintptr_t da = (uintptr_t)d, sa = (uintptr_t)s;
-  if (da &gt; sa &amp;&amp; da &lt; sa + n) {
-    // Copy backwards to protect overlapping tail
-    for (size_t i = n; i &gt; 0; --i) d[i - 1] = s[i - 1];
-  } else {
-    for (size_t i = 0; i &lt; n; ++i) d[i] = s[i];
-  }
-  return dst;
-}</code></pre>`,
-        followUp:
-          'Why should you also mark pointers restrict in memcpy(void *restrict dst, const void *restrict src, size_t n), and what compiler optimization does restrict unlock?'
+        "topic": "RTOS & Interrupt Architecture",
+        "difficulty": "Hard",
+        "title": "RTOS Priority Inversion, Binary Semaphores vs Mutexes & Priority Inheritance",
+        "prompt": "Contrast a binary semaphore with a mutex in an RTOS (FreeRTOS/Zephyr/QURT). Explain why a binary semaphore works for ISR-to-Task signaling while a mutex must protect shared resources, and trace how Priority Inheritance breaks if you misuse a semaphore as a lock.",
+        "whyAsked": "Classic Qualcomm RTOS round differentiating synchronization (signaling) from mutual exclusion (ownership).",
+        "answerHtml": "<p>Though both have states <code>0/1</code>, a <strong>Mutex implies strict thread ownership</strong> whereas a <strong>Binary Semaphore is an unowned event signal</strong>.</p>\n<ul>\n  <li><strong>Why Semaphores Cannot Do Priority Inheritance:</strong> Anyone—including an ISR or a third thread—can call <code>sem_give()</code>. Because the RTOS kernel does not track which task \"owns\" a semaphore, when a high-priority task blocks on it, the kernel does not know <em>which</em> lower-priority task to boost—causing unbounded Priority Inversion if medium-priority tasks preempt the lock holder!</li>\n  <li><strong>Why Mutexes Cannot Be Taken/Given in ISRs:</strong> Mutexes track an owner task pointer to support recursive locking and <strong>Priority Inheritance (PIP)</strong> (boosting the holder's priority to the highest waiter). An ISR has no task context to block or inherit priority.</li>\n  <li><strong>Correct Pattern:</strong> Use a <em>Binary/Counting Semaphore</em> or <em>Task Notification</em> exclusively for <code>ISR -&gt; Task</code> wakeup signaling, and use a <em>PIP-enabled Mutex</em> exclusively between tasks protecting shared state.</li>\n</ul>",
+        "followUp": "If Task Low holds Mutex A then Mutex B, and Task High waits on A, how does transitive priority inheritance propagate if Task Medium holds B?"
       },
       {
-        topic: 'Embedded C & Memory',
-        difficulty: 'Medium-Hard',
-        title: 'Dangling Pointers, Use-After-Free, and Returning Stack Addresses in Firmware',
-        prompt:
-          'Identify three distinct ways dangling pointers arise in embedded C firmware (returning local stack pointers, premature free across modules, and stale DMA descriptors). How do static analyzers, AddressSanitizer, and defensive ownership wrappers catch them early?',
-        whyAsked:
-          'Firmware crashes in modem/Wi-Fi drivers frequently stem from stale pointers across async callbacks.',
-        answerHtml: `<p>A <strong>dangling pointer</strong> references memory whose lifetime has ended (stack frame popped or heap chunk freed), leading to silent corruption or Use-After-Free (UAF) security exploits.</p>
-<ul>
-  <li><strong>Common Firmware Sources:</strong> (1) Returning <code>&amp;local_buf[0]</code> from a helper function (overwritten on the very next function call or interrupt!); (2) Async callback holding a pointer to a request struct freed when a timeout fires; (3) Double-freeing or reusing a freed pool slot.</li>
-  <li><strong>Defensive Mitigations:</strong>
-    <ul>
-      <li>Always pass caller-owned destination buffers (<code>size_t buf_len</code>) instead of returning stack pointers.</li>
-      <li>Set <code>ptr = NULL;</code> immediately after <code>free(ptr)</code> via macro/inline helper—not as a cure-all (aliases still dangle!), but to turn double-frees into benign no-ops.</li>
-      <li>Enable compiler warnings (<code>-Wreturn-local-addr -Wall -Werror</code>), run host-side unit tests under <strong>ASan (<code>-fsanitize=address,undefined</code>)</strong> using quarantine zones to trap UAF deterministically, and use reference-counted descriptors for async DMA callbacks.</li>
-    </ul>
-  </li>
-</ul>`,
-        followUp:
-          'How does AddressSanitizer shadow memory detect a Use-After-Free or 1-byte heap buffer overflow at runtime?'
+        "topic": "Embedded C & Memory Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "Safe Overlapping memmove() With Machine-Word Transfer & Alignment Handling",
+        "prompt": "Implement memmove(void* dst, const void* src, size_t n) in C handling arbitrary overlapping regions cleanly. Optimize bulk movement to machine-word width (uint32_t/uint64_t) without triggering unaligned access faults or strict-aliasing Undefined Behavior.",
+        "whyAsked": "Standard Qualcomm firmware coding test checking overlap direction logic and low-level C memory safety.",
+        "answerHtml": "<p><code>memcpy</code> produces garbage when <code>dst</code> overlaps <code>src</code> on the right (<code>dst &gt; src &amp;&amp; dst &lt; src + n</code>), because forward writes overwrite unread tail bytes of <code>src</code>.</p>\n<ul>\n  <li><strong>Direction Rule:</strong> Compare addresses via <code>uintptr_t</code> (never relational <code>&lt;</code> on unrelated pointers). If <code>dst &lt; src</code> or non-overlapping, copy <strong>forward</strong>; if <code>dst &gt; src &amp;&amp; dst &lt; src + n</code>, copy <strong>backward</strong> from <code>n-1</code> down to <code>0</code>.</li>\n  <li><strong>Word-Wide Optimization Safely:</strong> First copy leading unaligned bytes via <code>uint8_t*</code> until <code>dst</code> (and ideally <code>src</code>, when mutually aligned) reaches a <code>sizeof(uintptr_t)</code> boundary. Copy bulk words using <code>memcpy</code> into local <code>uintptr_t</code> or char-aligned blocks (note: casting <code>uint8_t*</code> directly to <code>uint64_t*</code> violates strict aliasing and crashes strict-alignment ARM Cortex-M0/R cores if <code>src</code> isn't mutually aligned!).</li>\n</ul>\n<pre><code>void* my_memmove(void* dst, const void* src, size_t n) {\n  uint8_t* d = (uint8_t*)dst;\n  const uint8_t* s = (const uint8_t*)src;\n  if (d == s || n == 0) return dst;\n  if ((uintptr_t)d &lt; (uintptr_t)s || (uintptr_t)d &gt;= (uintptr_t)s + n) {\n    while (n &amp;&amp; ((uintptr_t)d &amp; (sizeof(uintptr_t) - 1))) { *d++ = *s++; --n; }\n    if (((uintptr_t)s &amp; (sizeof(uintptr_t) - 1)) == 0) {\n      while (n &gt;= sizeof(uintptr_t)) {\n        uintptr_t tmp;\n        __builtin_memcpy(&amp;tmp, s, sizeof(tmp));\n        __builtin_memcpy(d, &amp;tmp, sizeof(tmp));\n        d += sizeof(uintptr_t); s += sizeof(uintptr_t); n -= sizeof(uintptr_t);\n      }\n    }\n    while (n--) *d++ = *s++;\n  } else {\n    d += n; s += n;\n    while (n--) *--d = *--s;\n  }\n  return dst;\n}</code></pre>",
+        "followUp": "Why does __builtin_memcpy(&tmp, s, sizeof(uintptr_t)) avoid C strict-aliasing UB while still compiling to a single LDR/STR instruction on GCC/Clang?"
       },
       {
-        topic: 'Bit Manipulation',
-        difficulty: 'Medium',
-        title: 'Checking Power of 2, Power of 4, and Counting Bit Flips From A to B',
-        prompt:
-          'Write branchless O(1) bitwise predicates to verify whether a 32-bit unsigned integer N is (a) a power of 2, and (b) a power of 4—carefully guarding N = 0 and signed negative inputs. Also compute the minimum bit flips required to convert integer A into B.',
-        whyAsked:
-          'Guaranteed Qualcomm bit-twiddling warmup; interviewers test N = 0 edge cases and why 0x55555555 works for power of 4.',
-        answerHtml: `<p><strong>1. Power of 2:</strong> A non-zero unsigned integer <code>n</code> has exactly one set bit iff <code>n != 0 &amp;&amp; (n &amp; (n - 1)) == 0</code>. (Forgetting <code>n != 0</code> wrongly returns true for 0; passing signed <code>INT_MIN</code> triggers UB on <code>n - 1</code>, so cast to <code>uint32_t</code> first!).</p>
-<ul>
-  <li><strong>2. Power of 4:</strong> Powers of 4 (<code>1, 4, 16, 64...</code>) are powers of 2 whose single set bit lies exclusively at an <strong>even bit position</strong> (0, 2, 4, ..., 30). Masking against <code>0x55555555U</code> (binary <code>0101...0101</code>) filters out odd-bit powers of 2 (<code>2, 8, 32...</code>):
-    <br><code>bool isPowerOf4(uint32_t n) { return n != 0 &amp;&amp; (n &amp; (n - 1)) == 0 &amp;&amp; (n &amp; 0x55555555U) != 0; }</code></li>
-  <li><strong>3. Bit Flips A -&gt; B:</strong> Compute <code>uint32_t diff = (uint32_t)A ^ (uint32_t)B;</code> and count its set bits using Brian Kernighan's loop (<code>while (diff) { diff &amp;= (diff - 1); ++flips; }</code>) in <strong>O(popcount)</strong> time.</li>
-</ul>`,
-        followUp:
-          'Extend the mask trick to check whether an unsigned 32-bit integer is a power of 8 in O(1) without loops.'
+        "topic": "Embedded C & Memory Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "Struct Padding, #pragma pack(1) Alignment Faults & Complex Pointer Declarations",
+        "prompt": "Compute sizeof() for a mixed-field C struct on 64-bit ARM, explain why #pragma pack(1) crashes Cortex-A/M firmware when passing packed member addresses to helper functions, and distinguish int (*p)[10] from int *p[10].",
+        "whyAsked": "Classic Qualcomm C screening probe linking ABI alignment rules to real hardware UsageFault/BusFault exceptions.",
+        "answerHtml": "<p>Compilers pad struct members to natural alignment (<code>alignof(T)</code>) and pad trailing bytes to a multiple of the largest member alignment so arrays of structs stay aligned.</p>\n<ul>\n  <li><strong>Example Layout (64-bit LP64):</strong> <code>struct S { char a; int b; char c; double d; };</code> -&gt; <code>a</code>(0) + 3 pad + <code>b</code>(4..7) + <code>c</code>(8) + 7 pad + <code>d</code>(16..23) = <strong>24 bytes</strong>. Reordering largest-to-smallest (<code>double, int, char, char</code>) shrinks it to <strong>16 bytes</strong> (saving 33% SRAM!).</li>\n  <li><strong><code>#pragma pack(1)</code> Hazard:</strong> Packing eliminates padding for wire-protocol structs, but taking the address of a misaligned field (e.g., <code>&amp;pkt-&gt;seq32</code>) and passing an <code>uint32_t*</code> to a function that assumes 4-byte alignment triggers an ARM <strong>Alignment Fault</strong> (e.g., <code>LDRD</code>/<code>LDM</code>/NEON instructions cannot tolerate unaligned addresses even when single <code>LDR</code> can!). Always deserialize network buffers byte-by-byte via shifts or <code>memcpy</code> into aligned stack variables.</li>\n  <li><strong>Pointer Declarations:</strong> <code>int (*p)[10]</code> is a <strong>single pointer</strong> to an array of 10 ints (<code>p + 1</code> advances 40 bytes); <code>int *p[10]</code> is an <strong>array of 10 pointers</strong> to ints (<code>sizeof == 80</code> on 64-bit).</li>\n</ul>",
+        "followUp": "How does static_assert(offsetof(Packet, payload) == 12) protect wireless protocol headers across compiler upgrades?"
       },
       {
-        topic: 'Bit Manipulation',
-        difficulty: 'Medium-Hard',
-        title: 'Brian Kernighan Popcount, Odd/Even Bit Swap, and Divide-and-Conquer 32-Bit Reverse',
-        prompt:
-          'Implement three classic bit routines without lookup tables: (1) count set bits in O(k) iterations, (2) swap every pair of adjacent odd and even bits of a 32-bit unsigned integer in O(1), and (3) reverse all 32 bits in O(log 32) = 5 steps.',
-        whyAsked:
-          'Core Qualcomm Round 1 bit manipulation triad testing bitmask symmetry and arithmetic vs logical right-shift safety.',
-        answerHtml: `<p><strong>1. Swap Adjacent Odd &amp; Even Bits (O(1)):</strong> Extract even bits (bits 0,2,4...) with <code>0x55555555U</code> and shift left by 1; extract odd bits (bits 1,3,5...) with <code>0xAAAAAAAAU</code> and shift right logically by 1 (using <code>uint32_t</code> so MSB never sign-extends!).</p>
-<pre><code>uint32_t swap_odd_even(uint32_t x) {
-  return ((x &amp; 0xAAAAAAAAU) &gt;&gt; 1) | ((x &amp; 0x55555555U) &lt;&lt; 1);
-}
-
-uint32_t reverse_bits_32(uint32_t x) {
-  x = ((x &amp; 0xFFFF0000U) &gt;&gt; 16) | ((x &amp; 0x0000FFFFU) &lt;&lt; 16); // swap 16-bit halves
-  x = ((x &amp; 0xFF00FF00U) &gt;&gt; 8)  | ((x &amp; 0x00FF00FFU) &lt;&lt; 8);  // swap bytes
-  x = ((x &amp; 0xF0F0F0F0U) &gt;&gt; 4)  | ((x &amp; 0x0F0F0F0FU) &lt;&lt; 4);  // swap nibbles
-  x = ((x &amp; 0xCCCCCCCCU) &gt;&gt; 2)  | ((x &amp; 0x33333333U) &lt;&lt; 2);  // swap 2-bit pairs
-  x = ((x &amp; 0xAAAAAAAAU) &gt;&gt; 1)  | ((x &amp; 0x55555555U) &lt;&lt; 1);  // swap single bits
-  return x;
-}</code></pre>
-<p><strong>2. Why Divide-and-Conquer Beats a 32-Iteration Loop:</strong> 10 operations with zero branches execute deterministically in ~5 CPU cycles (ideal for CRC/FFT bit-reversal indexing in DSPs).</p>`,
-        followUp:
-          'How do you isolate only the lowest set bit of x in O(1), and how do you compute parity (odd/even count of 1s) in 5 XOR-shift steps?'
+        "topic": "Kernel & Computer Architecture",
+        "difficulty": "Hard",
+        "title": "Kernel Page Fault Resolution Path & VIPT L1 Cache Aliasing",
+        "prompt": "Walk step-by-step through the Linux kernel execution path when user code dereferences an unmapped address, distinguishing minor faults, major faults, Copy-on-Write, and SIGSEGV. Then explain how VIPT L1 caches avoid virtual aliasing.",
+        "whyAsked": "Specifically targeted in Qualcomm OS & Computer Architecture deep-dive interviews.",
+        "answerHtml": "<p>When the MMU fails to translate a virtual address (or permissions fail), the CPU raises a synchronous hardware Data Abort / Page Fault exception into kernel mode, saving the faulting address in <code>CR2</code> (x86) or <code>FAR_EL1</code> (ARM64).</p>\n<ul>\n  <li><strong>Kernel Page-Fault Handler Path:</strong>\n    <ol>\n      <li>Verify fault wasn't in kernel atomic/interrupt context; look up the process's <code>mm_struct</code> VMA tree (<code>find_vma(mm, addr)</code>).</li>\n      <li>If no VMA covers <code>addr</code> (or permission bit like write-to-rodata violates <code>vm_flags</code>), deliver <strong><code>SIGSEGV</code></strong>.</li>\n      <li>If VMA permits access: allocate zeroed frame (<em>Minor Demand-Zero</em>), duplicate shared frame if <code>VM_WRITE</code> + CoW PTE read-only (<em>Minor CoW</em>), or issue block I/O from disk/swap and sleep (<em>Major Fault</em>).</li>\n      <li>Install PTE, execute <code>update_mmu_cache</code> / TLB invalidation, and return from exception to retry the exact faulting instruction.</li>\n    </ol>\n  </li>\n  <li><strong>VIPT L1 Cache Aliasing:</strong> Virtually Indexed, Physically Tagged L1 caches start index lookup concurrently with TLB translation. If <code>(CacheSize / Associativity) &gt; PageSize</code> (4 KB), index bits spill above bit 11 into virtual page-number bits! Two virtual pages mapping to one physical frame could land in different cache sets (homonym/synonym aliasing). Fix by keeping <code>WaySize &lt;= 4 KB</code> (e.g., 32 KB 8-way L1) or OS page coloring.</li>\n</ul>",
+        "followUp": "Why do instruction caches (I-cache) on ARM often require explicit software invalidation (__builtin___clear_cache) after JIT code generation, unlike data caches?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Medium-Hard',
-        title: 'POSIX Threads (pthreads): Shared Address Space vs Per-Thread Context & Stack Safety',
-        prompt:
-          'When a process spawns 4 POSIX threads via pthread_create(), list exactly which kernel/memory resources are shared across all 4 threads vs private per thread. Why can Thread A dereference a pointer to a variable on Thread B’s stack—and why is doing so usually a fatal bug?',
-        whyAsked:
-          'Qualcomm OS interviews verify whether candidates truly understand thread isolation boundaries and stack-overflow debugging in multithreaded firmware.',
-        answerHtml: `<p><strong>Shared Across All Threads in a Process:</strong> Text (code), Data/BSS (globals/statics), Heap, open File Descriptors (FD table), signal handlers/dispositions, and virtual memory mappings.</p>
-<ul>
-  <li><strong>Private Per Thread:</strong> Thread ID (TID), CPU register set (PC, SP, general registers), <strong>private call stack</strong>, Thread-Local Storage (<code>__thread</code> / <code>_Thread_local</code>), signal mask (<code>pthread_sigmask</code>), and <code>errno</code>.</li>
-  <li><strong>Cross-Thread Stack Pointer Hazard:</strong> Because all threads share a single virtual address space (no hardware page-table isolation between thread stacks!), Thread A <em>can</em> legally read/write an address inside Thread B's stack if B passes <code>&amp;local_var</code>. However, the moment Thread B returns from that function—or exits—its stack frame is reused or unmapped, leaving Thread A with silent corruption or <code>SIGSEGV</code>. Always allocate shared cross-thread payloads on the heap or message queues with explicit lifetime ownership!</li>
-</ul>`,
-        followUp:
-          'What happens if a thread calls fork() inside a multi-threaded C program while another thread holds malloc’s internal lock?'
+        "topic": "Kernel & Computer Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "Embedded Build Pipeline: Preprocessing, ELF Relocations, .bss Zeroing & VMA/LMA",
+        "prompt": "Trace a C firmware binary from preprocessor to reset execution on an embedded SoC. Distinguish VMA from LMA in linker scripts, explain why .data needs copying from Flash to SRAM while .bss is zero-filled, and describe ELF relocation entries.",
+        "whyAsked": "Probes embedded build/linker mastery routinely tested at Qualcomm.",
+        "answerHtml": "<p>Running bare-metal/RTOS firmware without an OS loader requires the linker script and startup assembly to bootstrap RAM state manually.</p>\n<ul>\n  <li><strong>4 Compilation Stages:</strong> Preprocessing (macros/<code>#include</code> -&gt; <code>.i</code>) -&gt; Compilation (C to assembly <code>.s</code>) -&gt; Assembly (relocatable object <code>.o</code> with unresolved symbol tables &amp; <code>.rela.text</code> relocation records) -&gt; Linking (resolves symbols across objects/archives, assigns final addresses per linker script <code>.ld</code>).</li>\n  <li><strong>LMA vs VMA for <code>.data</code>:</strong> Global initialized variables (<code>int x = 42;</code>) must be writable at runtime (VMA in volatile <strong>SRAM</strong>), yet survive power loss (LMA stored in non-volatile <strong>Flash/ROM</strong>). Startup code copies <code>[_sdata.._edata]</code> from Flash LMA to SRAM VMA before calling <code>main()</code>.</li>\n  <li><strong><code>.bss</code> Zero-Fill:</strong> Zero-initialized/uninitialized globals consume <em>zero</em> Flash bytes (no LMA payload); startup simply writes zeros across <code>[_sbss.._ebss]</code> in SRAM.</li>\n</ul>",
+        "followUp": "What is Position-Independent Code (PIC) GOT/PLT indirection, and why do shared libraries (.so) on Linux Android need it while static bare-metal images usually do not?"
       },
       {
-        topic: 'System Design / Concurrency',
-        difficulty: 'Hard',
-        title: 'Mutex Ownership vs Binary Semaphore and ISR-to-Task Signaling in RTOS',
-        prompt:
-          'If both a Mutex and a Binary Semaphore allow only one task inside a critical section at a time, why are they NOT interchangeable? Explain ownership, priority inheritance, recursive locking, and why an Interrupt Service Routine (ISR) may post a binary semaphore but MUST NEVER lock a mutex.',
-        whyAsked:
-          'One of Qualcomm’s highest-frequency embedded OS interview questions separating textbook answers from real RTOS engineering.',
-        answerHtml: `<p>Although both have binary state (0/1), their semantics are fundamentally different:</p>
-<ul>
-  <li><strong>Ownership &amp; Locking vs Signaling:</strong> A <strong>Mutex</strong> enforces strict <em>ownership</em>—only the thread that acquired it can release it. A <strong>Binary Semaphore</strong> has <em>no ownership</em>—Task A (or an ISR) can <code>sem_post()</code> to unblock Task B waiting on <code>sem_wait()</code> (producer-consumer signaling!).</li>
-  <li><strong>Priority Inheritance:</strong> Because a mutex knows its current owner thread, the RTOS can boost the owner's priority when a higher-priority task blocks on it (preventing Priority Inversion). A binary semaphore has no owner concept, so Priority Inheritance is impossible!</li>
-  <li><strong>Why ISRs Never Lock Mutexes:</strong> An ISR has no thread context/TCB and cannot block/sleep! Trying to acquire a contended mutex inside an ISR either panics the kernel or deadlocks the CPU forever. Instead, an ISR clears the hardware flag, copies minimal data, and calls <code>xSemaphoreGiveFromISR()</code> (non-blocking signal) to wake a deferred worker thread.</li>
-</ul>`,
-        followUp:
-          'What is a spinlock, and when is spin_lock_irqsave() required in Linux kernel drivers instead of a mutex?'
+        "topic": "Hard Embedded & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "SWAR Parallel Popcount, O(1) Bit Reversal & Branchless Register Packing",
+        "prompt": "Without lookup tables or loops, implement O(1) 32-bit population count (set bits), O(1) full 32-bit reversal, and odd/even bit swapping in C. Explain why SWAR outperforms Brian Kernighan’s loop on dense bitmasks.",
+        "whyAsked": "Upgrades Qualcomm’s classic bitwise interview questions (popcount, reverse bits, swap odd/even) to O(1) SIMD-Within-A-Register (SWAR) algorithms.",
+        "answerHtml": "<p>Brian Kernighan's <code>n &amp;= (n - 1)</code> runs in <code>O(set_bits)</code> (32 iterations worst-case with branch mispredictions). Divide-and-conquer <strong>SWAR</strong> finishes in a deterministic <strong>O(log W) = 5 steps</strong> with zero branches.</p>\n<ul>\n  <li><strong>O(1) 32-bit Bit Reversal (5 mask-shift swaps):</strong> Swap adjacent 1-bit pairs, 2-bit pairs, 4-bit nibbles, 8-bit bytes, and 16-bit halves using masks <code>0x55555555</code>, <code>0x33333333</code>, <code>0x0F0F0F0F</code>, <code>0x00FF00FF</code>.</li>\n  <li><strong>SWAR Popcount:</strong> Sum adjacent 1-bit pairs into 2-bit counters (<code>x = x - ((x &gt;&gt; 1) &amp; 0x55555555)</code>), merge into 4-bit nibbles (<code>0x33333333</code>), merge into 8-bit bytes (<code>0x0F0F0F0F</code>), then multiply by <code>0x01010101</code> and shift right 24 bits!</li>\n  <li><strong>Odd/Even Bit Swap:</strong> Single expression <code>((x &amp; 0xAAAAAAAAu) &gt;&gt; 1) | ((x &amp; 0x55555555u) &lt;&lt; 1)</code>.</li>\n</ul>\n<pre><code>uint32_t reverseBits32(uint32_t x) {\n  x = ((x &amp; 0xAAAAAAAAu) &gt;&gt; 1) | ((x &amp; 0x55555555u) &lt;&lt; 1);\n  x = ((x &amp; 0xCCCCCCCCu) &gt;&gt; 2) | ((x &amp; 0x33333333u) &lt;&lt; 2);\n  x = ((x &amp; 0xF0F0F0F0u) &gt;&gt; 4) | ((x &amp; 0x0F0F0F0Fu) &lt;&lt; 4);\n  x = ((x &amp; 0xFF00FF00u) &gt;&gt; 8) | ((x &amp; 0x00FF00FFu) &lt;&lt; 8);\n  return (x &gt;&gt; 16) | (x &lt;&lt; 16);\n}</code></pre>",
+        "followUp": "When computing parity or popcount on modern ARMv8/x86_64 SoCs, what single hardware instruction replaces SWAR, and why must you still watch -march compiler flags?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Hard',
-        title: 'Exact Hardware-to-Kernel Sequence During a Virtual Memory Page Fault',
-        prompt:
-          'Trace every step from the moment a CPU instruction executes a load on an unmapped virtual address until the instruction retries and succeeds. Distinguish Minor (soft) faults, Major (hard) faults, Copy-on-Write faults, and Segmentation Faults (SIGSEGV).',
-        whyAsked:
-          'Tests end-to-end MMU + OS kernel trap mastery essential for Linux BSP/kernel engineers at Qualcomm.',
-        answerHtml: `<ol>
-  <li><strong>MMU Detection:</strong> CPU issues virtual address <code>VA</code>; TLB misses; hardware page-table walker finds the Page Table Entry (PTE) has <code>Present = 0</code> (or permission mismatch).</li>
-  <li><strong>Hardware Trap:</strong> MMU raises Page Fault exception (vector 14 on x86, Data/Instruction Abort on ARM), switches CPU to kernel mode, saves faulting PC/registers on the kernel stack, and latches faulting <code>VA</code> into <code>CR2</code> (x86) or <code>FAR_EL1</code> (ARM64).</li>
-  <li><strong>Kernel VMA Check:</strong> Kernel <code>do_page_fault()</code> searches the process's Virtual Memory Areas (<code>vm_area_struct</code> / Maple Tree). If <code>VA</code> lies outside any valid VMA (or violates read/write/exec permissions without CoW), the kernel sends <code>SIGSEGV</code>.</li>
-  <li><strong>Fault Resolution:</strong>
-    <ul>
-      <li><em>Minor Fault:</em> Page is already in page cache or anonymous zero-fill demand allocation—allocate a free physical frame, zero/map it, update PTE (<code>Present = 1</code>), flush/update TLB, zero disk I/O!</li>
-      <li><em>Major Fault:</em> Page lives on swap/file disk—schedule block I/O, mark task <code>TASK_UNINTERRUPTIBLE</code> and context-switch away until DMA finishes, then map PTE.</li>
-    </ul>
-  </li>
-  <li><strong>Instruction Restart:</strong> Return from exception (<code>iretq</code>/<code>eret</code>); hardware re-executes the exact faulting instruction transparently!</li>
-</ol>`,
-        followUp:
-          'Why can a page fault handler NEVER itself take a major page fault while holding a spinlock?'
+        "topic": "Hard Embedded & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Zero-Allocation Ring-Buffer Packet Defragmenter With Timeout Eviction",
+        "prompt": "Design an embedded IP/PDCP packet reassembly engine handling up to 64 concurrent fragmented datagrams arriving out of order, with zero dynamic malloc/free calls and O(1) completion or stale-fragment timeout eviction.",
+        "whyAsked": "Tests algorithmic data-structure composition under strict embedded SRAM budgets.",
+        "answerHtml": "<p>Dynamic hash maps and linked lists leak or fragment SRAM over months of modem uptime. Combine a <strong>static slot table</strong> with an <strong>intrusive timer wheel</strong>.</p>\n<ul>\n  <li><strong>Fixed Reassembly Arena:</strong> Pre-allocate 64 <code>ReassemblyCtx</code> slots, each holding a fixed byte buffer (or scatter-gather indices into a pre-allocated RX buffer pool) plus a <strong>bitmask/interval bitmap</strong> tracking received fragment offsets.</li>\n  <li><strong>O(1) Lookup &amp; Completion:</strong> Index active packet IDs via a small open-addressed static hash table (capacity 128). Track <code>receivedBytes</code> and <code>expectedTotalLen</code> (set once the final <code>MF=0</code> fragment arrives); when <code>receivedBytes == expectedTotalLen</code> with contiguous mask bits set, emit the assembled packet in <strong>O(1)</strong>.</li>\n  <li><strong>O(1) Stale Eviction:</strong> Link active contexts into a doubly-linked FIFO/timing-wheel by arrival tick so an adversarial flood of incomplete fragments cannot exhaust all 64 slots—evict the oldest stale slot deterministically after TTL expiry.</li>\n</ul>",
+        "followUp": "How do you guard against overlapping malicious IP fragments attempting to corrupt previously validated header bytes inside the reassembly buffer?"
       },
       {
-        topic: 'Computer Architecture & GPU',
-        difficulty: 'Medium-Hard',
-        title: 'L1/L2/L3 Cache Hierarchy, Write Policies, and DMA Cache Coherency Bugs',
-        prompt:
-          'Compare L1/L2/L3 cache latency, size, and associativity tradeoffs. Contrast Write-Through vs Write-Back + Write-Allocate policies, and diagnose why a peripheral DMA transfer into RAM can appear "corrupted" to a CPU driver if cache maintenance is skipped.',
-        whyAsked:
-          'Qualcomm SoCs integrate non-coherent/partially-coherent DSPs, modems, and DMA engines where missing cache flush/invalidate calls cause subtle production bugs.',
-        answerHtml: `<p><strong>Hierarchy:</strong> L1 (32–64 KB split I/D, ~4 cycles, 8-way) optimizes speed; L2 (256 KB–2 MB per core/cluster, ~12 cycles) absorbs L1 capacity misses; L3/LLC (multi-MB shared, ~40+ cycles, 16-way) filters expensive DRAM (~200+ cycles) traffic.</p>
-<ul>
-  <li><strong>Write-Through vs Write-Back:</strong> <em>Write-Through</em> updates cache and next memory level on every write (simpler coherency, higher bus traffic). <em>Write-Back</em> updates only the cache line (marking it <code>Dirty</code>) and writes back upon eviction (dramatically saves bus bandwidth and power on mobile SoCs).</li>
-  <li><strong>DMA Cache Coherency Bug:</strong> On non-cache-coherent SoC interconnects, DMA writes directly to DRAM bypassing CPU L1/L2 caches:
-    <ul>
-      <li><em>TX (CPU -&gt; DMA):</em> CPU writes TX packet into Write-Back L1 cache, then kicks DMA. Without a <strong>Cache Clean (Flush)</strong>, DMA reads stale bytes from DRAM!</li>
-      <li><em>RX (DMA -&gt; CPU):</em> DMA writes new packet into DRAM, but CPU reads stale cached bytes already sitting in L1/L2! Fix: call <strong>Cache Invalidate</strong> on the RX buffer before CPU reads it (and ensure buffers are aligned to cache-line multiples so invalidating doesn't wipe adjacent dirty variables!).</li>
-    </ul>
-  </li>
-</ul>`,
-        followUp:
-          'Why is cache-line alignment of DMA buffers mandatory even for small 10-byte RX descriptors when calling dma_invalidate_range()?'
+        "topic": "Hard Embedded & Algorithmic Approach",
+        "difficulty": "Medium-Hard",
+        "title": "Fixed-Point Q15/Q31 DSP Arithmetic, Saturation & Two’s Complement Overflow Traps",
+        "prompt": "On a low-power DSP/Cortex-M without an FPU, implement Q15 signed fixed-point multiply-accumulate (MAC) safely without precision loss or wrap-around distortion, and explain why abs(INT32_MIN) is Undefined Behavior in C.",
+        "whyAsked": "Links Qualcomm COA 2’s complement arithmetic questions directly to wireless baseband/audio DSP firmware.",
+        "answerHtml": "<p>In Q15 format (1 sign bit + 15 fractional bits representing <code>[-1.0, +0.99997]</code>), multiplying two 16-bit Q15 values produces a 32-bit <strong>Q30</strong> result (with two sign bits).</p>\n<ul>\n  <li><strong>Q15 Multiply-Accumulate Pipeline:</strong> Cast inputs to <code>int32_t</code> (or <code>int64_t</code> accumulator for long FIR filters) before multiplying so 16×16 never overflows. Add rounding bias <code>(1 &lt;&lt; 14)</code> before right-shifting by 15 to avoid negative truncation bias, then <strong>saturate (clamp)</strong> to <code>[-32768, 32767]</code> rather than wrapping!</li>\n  <li><strong>Special Case <code>(-1.0) * (-1.0)</code>:</strong> <code>(-32768) * (-32768) = +2^30</code>, which shifts to <code>+32768</code>—exceeding max Q15 <code>+32767</code>! Clamping prevents catastrophic audio/control sign flip.</li>\n  <li><strong><code>INT32_MIN</code> Asymmetric Trap:</strong> In two's complement, range is <code>[-2^31, 2^31 - 1]</code>. Negating <code>INT32_MIN</code> (<code>-x</code>, <code>abs(INT32_MIN)</code>, or <code>INT32_MIN / -1</code>) overflows signed range, causing Undefined Behavior (or hardware <code>SIGFPE</code> trap on x86 <code>idiv</code>!).</li>\n</ul>",
+        "followUp": "Why does right-shifting a negative Q30 number in C behave subtly differently from symmetric division toward zero, and how does convergent rounding eliminate DC offset drift?"
       },
       {
-        topic: 'Language / Runtime Internals',
-        difficulty: 'Medium-Hard',
-        title: 'C Build Pipeline Stages and Two’s Complement Signed Overflow Behavior',
-        prompt:
-          'Walk through the 4 stages turning main.c into an ELF binary (Preprocessing, Compilation, Assembly, Linking) and explain what static vs dynamic linking trade off in embedded firmware. Also explain why signed integer overflow (INT_MAX + 1) is Undefined Behavior in C whereas unsigned overflow wraps modulo 2^32.',
-        whyAsked:
-          'Combines toolchain fundamentals with compiler-optimization UB surprises common in Qualcomm embedded C assessments.',
-        answerHtml: `<p><strong>4 Build Stages:</strong> (1) <code>cpp</code> expands <code>#include/#define/#ifdef</code> into <code>.i</code>; (2) <code>cc1</code> compiles to target assembly <code>.s</code>; (3) <code>as</code> assembles into relocatable machine code object <code>.o</code>; (4) <code>ld</code> resolves symbol references across <code>.o</code> and libraries, assigns virtual section addresses via linker script (<code>.ld</code>), and outputs the executable ELF.</p>
-<ul>
-  <li><strong>Static vs Dynamic Linking:</strong> Firmware/RTOS images typically link statically (self-contained Flash XIP image, zero runtime loader overhead, smaller attack surface), while Linux user-space daemons link <code>.so</code> dynamically to share read-only text pages across processes and patch security libraries without rebuilding every app.</li>
-  <li><strong>Signed Overflow UB Trap:</strong> Because C leaves signed overflow undefined (historically to support non-two's-complement hardware and let compilers optimize loop bounds like <code>for (int i = 0; i &gt;= 0; ++i)</code> as infinite or algebraic <code>x + 1 &gt; x</code> as always true!), writing <code>if (a + 100 &lt; a)</code> to detect signed overflow gets <strong>deleted by GCC/Clang at <code>-O2</code></strong>! Always check overflow <em>before</em> adding (<code>a &gt; INT_MAX - 100</code>) or use unsigned arithmetic / <code>__builtin_add_overflow</code>.</li>
-</ul>`,
-        followUp:
-          'What is a Linker Script (.ld) in bare-metal firmware, and what do LMA (Load Memory Address) vs VMA (Virtual Memory Address) control for the .data section?'
+        "topic": "Firmware Reliability & Incident Judgment",
+        "difficulty": "Hard",
+        "title": "Post-Mortem: Field Watchdog Resets Caused by DMA Cache Drift & Dangling Callback",
+        "prompt": "Devices in the field suffer sporadic watchdog resets every 48 hours under heavy Wi-Fi + Bluetooth traffic. Crash dumps show corrupted RX packet headers (stale bytes from 3 packets ago) and occasional wild PC jumps during teardown. Diagnose both root causes.",
+        "whyAsked": "Mirrors Qualcomm firmware reliability post-mortems combining cache coherency bugs with callback lifetime races.",
+        "answerHtml": "<p>Stale bytes appearing inside freshly DMA'd RX buffers point directly to <strong>CPU D-cache eviction clobbering DMA memory</strong>, while wild PC jumps during teardown point to a <strong>dangling function-pointer callback race</strong>.</p>\n<ul>\n  <li><strong>1. DMA Cache-Line Coherency Bug:</strong> If the CPU touched/prefetched a cache line sharing the RX DMA buffer (dirty line in L1/L2) and later only invalidated—or forgot to invalidate <em>after</em> DMA completion before reading—an older dirty cache line evicts onto RAM, overwriting new NIC DMA data (or the CPU reads stale cached bytes).\n    <br/><em>Fix:</em> Align all DMA buffers to full cache-line multiples (64B) so no adjacent CPU variables share a cache line (\"cache-line bounce\" hazard), call <code>dma_sync_single_for_device</code> before arming RX and <code>dma_sync_single_for_cpu</code> (invalidate) after IRQ before reading.</li>\n  <li><strong>2. Teardown Dangling Callback:</strong> Unregistering a callback pointer while an ISR/bottom-half is already reading it triggers a jump to freed memory.\n    <br/><em>Fix:</em> Guard callback teardown with <code>synchronize_irq()</code> / RCU grace-period wait or atomic reference counting before freeing the client context.</li>\n</ul>",
+        "followUp": "Why is \"cache-line sharing\" between a DMA RX buffer and an adjacent driver state variable fatal even if you call dma_sync_single_for_cpu correctly?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Associate Engineer (Modem & SoC Firmware)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Classic Qualcomm campus hardware/firmware software loop: heavily weighted toward Embedded C pointers, bitwise manipulation, RTOS synchronization, and ARM/SoC memory architecture.',
-        rounds: [
+        "trackLabel": "On-Campus Associate Engineer (Modem & SoC Firmware)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Hard",
+        "verdict": "Offer Extended",
+        "overview": "Classic Qualcomm campus hardware/firmware software loop: heavily weighted toward Embedded C pointers, bitwise manipulation, RTOS synchronization, and ARM/SoC memory architecture.",
+        "rounds": [
           {
-            name: 'Round 1: Qualcomm Online Assessment',
-            duration: '90 mins',
-            summary:
-              'Three sections: Aptitude & Logic, Core Programming (C output prediction, pointer arithmetic, bitwise), and OS/COA/Computer Networks MCQs.',
-            actualQuestions: [
-              'Predict sizeof() of packed vs unpacked nested C structs.',
-              'Trace pointer increments on int (*p)[10] vs int *p[10].',
-              'OS paging TLB hit-rate calculation and 2’s complement signed overflow MCQs.'
+            "name": "Round 1: Qualcomm Online Assessment",
+            "duration": "90 mins",
+            "summary": "Three sections: Aptitude & Logic, Core Programming (C output prediction, pointer arithmetic, bitwise), and OS/COA/Computer Networks MCQs.",
+            "actualQuestions": [
+              "Predict sizeof() of packed vs unpacked nested C structs.",
+              "Trace pointer increments on int (*p)[10] vs int *p[10].",
+              "OS paging TLB hit-rate calculation and 2’s complement signed overflow MCQs."
             ]
           },
           {
-            name: 'Round 2: Embedded C & Bitwise Technical Interview',
-            duration: '60 mins',
-            summary:
-              'Non-stop live C coding on paper/shared editor covering heap allocator internals and bit-twiddling without extra memory.',
-            actualQuestions: [
-              'Implement overlap-safe memmove() and explain why memcpy() breaks on overlapping dst > src.',
-              'Explain how free(ptr) knows the block size and why realloc(ptr, sz) directly assigned to ptr leaks.',
-              'Reverse 32 bits in O(log 32) and check power of 4 without loops.'
+            "name": "Round 2: Embedded C & Bitwise Technical Interview",
+            "duration": "60 mins",
+            "summary": "Non-stop live C coding on paper/shared editor covering heap allocator internals and bit-twiddling without extra memory.",
+            "actualQuestions": [
+              "Implement overlap-safe memmove() and explain why memcpy() breaks on overlapping dst > src.",
+              "Explain how free(ptr) knows the block size and why realloc(ptr, sz) directly assigned to ptr leaks.",
+              "Reverse 32 bits in O(log 32) and check power of 4 without loops."
             ]
           },
           {
-            name: 'Round 3: OS, Cache & SoC Architecture Round',
-            duration: '60 mins',
-            summary:
-              'Drilled pthread memory sharing, mutex vs binary semaphore in ISRs, and non-coherent DMA cache bugs.',
-            actualQuestions: [
-              'Trace exact hardware-to-kernel steps on a Page Fault.',
-              'Why can an ISR post a binary semaphore but never lock a mutex?',
-              'Diagnose stale data during RX DMA transfer on a Write-Back cached ARM core.'
+            "name": "Round 3: OS, Cache & SoC Architecture Round",
+            "duration": "60 mins",
+            "summary": "Drilled pthread memory sharing, mutex vs binary semaphore in ISRs, and non-coherent DMA cache bugs.",
+            "actualQuestions": [
+              "Trace exact hardware-to-kernel steps on a Page Fault.",
+              "Why can an ISR post a binary semaphore but never lock a mutex?",
+              "Diagnose stale data during RX DMA transfer on a Write-Back cached ARM core."
             ]
           },
           {
-            name: 'Round 4: HR & Engineering Fit',
-            duration: '25 mins',
-            summary:
-              'Discussed location preference (Hyderabad/Bengaluru/Chennai), embedded team interests, and project ownership.',
-            actualQuestions: [
-              'What attracted you to low-level modem/firmware engineering over web/cloud roles?'
+            "name": "Round 4: HR & Engineering Fit",
+            "duration": "25 mins",
+            "summary": "Discussed location preference (Hyderabad/Bengaluru/Chennai), embedded team interests, and project ownership.",
+            "actualQuestions": [
+              "What attracted you to low-level modem/firmware engineering over web/cloud roles?"
             ]
           }
         ],
-        takeaways: [
-          'Master C pointer declarations, struct alignment, `memmove`, and bit manipulation until you can write them bug-free on a blank editor.',
-          'Understand RTOS synchronization deeply—know *why* mutexes own priority inheritance while semaphores handle ISR-to-task signaling.',
-          'Review DMA cache coherency (Clean vs Invalidate) and linker/ELF pipeline details; they come up consistently in Round 2/3.'
+        "takeaways": [
+          "Master C pointer declarations, struct alignment, `memmove`, and bit manipulation until you can write them bug-free on a blank editor.",
+          "Understand RTOS synchronization deeply—know *why* mutexes own priority inheritance while semaphores handle ISR-to-task signaling.",
+          "Review DMA cache coherency (Clean vs Invalidate) and linker/ELF pipeline details; they come up consistently in Round 2/3."
         ]
       },
       {
-        trackLabel: 'Off-Campus Embedded Software Engineer (Linux Kernel & BSP)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Targeted off-campus hiring loop for Linux BSP and kernel bring-up teams. Emphasized kernel memory faults, spinlocks vs mutexes, and debugging race/dangling-pointer issues.',
-        rounds: [
+        "trackLabel": "Off-Campus Embedded Software Engineer (Linux Kernel & BSP)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Targeted off-campus hiring loop for Linux BSP and kernel bring-up teams. Emphasized kernel memory faults, spinlocks vs mutexes, and debugging race/dangling-pointer issues.",
+        "rounds": [
           {
-            name: 'Round 1: Technical Screen (C + Linux OS)',
-            duration: '50 mins',
-            summary:
-              'Covered C storage classes, volatile/const qualifiers, and linked-list/bit problems.',
-            actualQuestions: [
-              'Swap odd and even bits of a 32-bit word and count A->B bit flips.',
-              'Identify dangling pointer bugs in an async callback registration snippet.'
+            "name": "Round 1: Technical Screen (C + Linux OS)",
+            "duration": "50 mins",
+            "summary": "Covered C storage classes, volatile/const qualifiers, and linked-list/bit problems.",
+            "actualQuestions": [
+              "Swap odd and even bits of a 32-bit word and count A->B bit flips.",
+              "Identify dangling pointer bugs in an async callback registration snippet."
             ]
           },
           {
-            name: 'Round 2: Kernel & Architecture Deep Dive',
-            duration: '60 mins',
-            summary:
-              'Focused on virtual memory page faults, cache write policies, and interrupt context constraints.',
-            actualQuestions: [
-              'Compare Minor vs Major page faults and why page fault handlers avoid sleeping locks inside atomic context.',
-              'Explain #pragma pack(1) unaligned access hazards on ARM cores.'
+            "name": "Round 2: Kernel & Architecture Deep Dive",
+            "duration": "60 mins",
+            "summary": "Focused on virtual memory page faults, cache write policies, and interrupt context constraints.",
+            "actualQuestions": [
+              "Compare Minor vs Major page faults and why page fault handlers avoid sleeping locks inside atomic context.",
+              "Explain #pragma pack(1) unaligned access hazards on ARM cores."
             ]
           },
           {
-            name: 'Round 3: Hiring Manager & Systems Debugging',
-            duration: '45 mins',
-            summary:
-              'Walked through debugging methodology for kernel panics, ASan/Valgrind usage, and cross-team communication.',
-            actualQuestions: [
-              'Walk through how you tracked down a memory corruption or race bug in your embedded/OS project.'
+            "name": "Round 3: Hiring Manager & Systems Debugging",
+            "duration": "45 mins",
+            "summary": "Walked through debugging methodology for kernel panics, ASan/Valgrind usage, and cross-team communication.",
+            "actualQuestions": [
+              "Walk through how you tracked down a memory corruption or race bug in your embedded/OS project."
             ]
           }
         ],
-        takeaways: [
-          'For BSP/Kernel tracks, clearly distinguish process context (can sleep/mutex) from interrupt/atomic context (spinlock/non-blocking).',
-          'Prepare one strong debugging war story showing systematic isolation (oscilloscope/logic analyzer/JTAG/ftrace/ASan).',
-          'Never skip `volatile` vs `const` register semantics when reading hardware registers.'
+        "takeaways": [
+          "For BSP/Kernel tracks, clearly distinguish process context (can sleep/mutex) from interrupt/atomic context (spinlock/non-blocking).",
+          "Prepare one strong debugging war story showing systematic isolation (oscilloscope/logic analyzer/JTAG/ftrace/ASan).",
+          "Never skip `volatile` vs `const` register semantics when reading hardware registers."
         ]
       },
       {
-        trackLabel: 'On-Campus Associate Engineer (Multimedia / DSP Firmware)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared OA and Round 1 C/bitwise coding smoothly, then tripped in Round 2 on allocator metadata internals, signed integer overflow UB, and cache-line alignment during DMA invalidation.',
-        rounds: [
+        "trackLabel": "On-Campus Associate Engineer (Multimedia / DSP Firmware)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared OA and Round 1 C/bitwise coding smoothly, then tripped in Round 2 on allocator metadata internals, signed integer overflow UB, and cache-line alignment during DMA invalidation.",
+        "rounds": [
           {
-            name: 'Stage 1: Qualcomm Campus Online Assessment',
-            duration: '90 mins',
-            summary:
-              'Cleared Aptitude, C/Pointers, and OS/COA MCQ sections cleanly.',
-            actualQuestions: [
-              'Trace array-of-pointers vs pointer-to-array increments.',
-              'Calculate effective memory access time from L1/L2 cache hit rates.'
+            "name": "Stage 1: Qualcomm Campus Online Assessment",
+            "duration": "90 mins",
+            "summary": "Cleared Aptitude, C/Pointers, and OS/COA MCQ sections cleanly.",
+            "actualQuestions": [
+              "Trace array-of-pointers vs pointer-to-array increments.",
+              "Calculate effective memory access time from L1/L2 cache hit rates."
             ]
           },
           {
-            name: 'Stage 2: C & Bitwise Technical Screen',
-            duration: '45 mins',
-            summary:
-              'Implemented Brian Kernighan popcount and linked list cycle removal cleanly.',
-            actualQuestions: [
-              'Count set bits in O(k) and reverse a singly linked list.',
-              'Write custom atoi() handling whitespace and INT_MIN.'
+            "name": "Stage 2: C & Bitwise Technical Screen",
+            "duration": "45 mins",
+            "summary": "Implemented Brian Kernighan popcount and linked list cycle removal cleanly.",
+            "actualQuestions": [
+              "Count set bits in O(k) and reverse a singly linked list.",
+              "Write custom atoi() handling whitespace and INT_MIN."
             ]
           },
           {
-            name: 'Stage 3: Firmware Architecture & Memory Internals',
-            duration: '55 mins',
-            summary:
-              'Could not explain how free() tracks allocation size, wrongly assumed signed overflow wraps safely in C, and missed why non-cache-aligned DMA buffers corrupt neighbor variables.',
-            actualQuestions: [
-              'How does free(ptr) know how many bytes to free?',
-              'Why can GCC optimize away `if (x + 1 < x)` for signed int x?',
-              'What goes wrong if an RX DMA buffer shares a cache line with another variable?'
+            "name": "Stage 3: Firmware Architecture & Memory Internals",
+            "duration": "55 mins",
+            "summary": "Could not explain how free() tracks allocation size, wrongly assumed signed overflow wraps safely in C, and missed why non-cache-aligned DMA buffers corrupt neighbor variables.",
+            "actualQuestions": [
+              "How does free(ptr) know how many bytes to free?",
+              "Why can GCC optimize away `if (x + 1 < x)` for signed int x?",
+              "What goes wrong if an RX DMA buffer shares a cache line with another variable?"
             ]
           }
         ],
-        takeaways: [
-          'Do not memorize only bit-manipulation tricks—Qualcomm Round 2 tests *why* C allocators, caches, and compilers behave the way they do.',
-          'Always verify signed vs unsigned arithmetic rules in ISO C before writing bit-shifts or overflow checks.',
-          'Practice explaining cache-line granularity (64 bytes) when reasoning about DMA Clean vs Invalidate.'
+        "takeaways": [
+          "Do not memorize only bit-manipulation tricks—Qualcomm Round 2 tests *why* C allocators, caches, and compilers behave the way they do.",
+          "Always verify signed vs unsigned arithmetic rules in ISO C before writing bit-shifts or overflow checks.",
+          "Practice explaining cache-line granularity (64 bytes) when reasoning about DMA Clean vs Invalidate."
         ]
       }
     ]
   },
-
-  'texas-instruments': {
-    qa: [
+  "texas-instruments": {
+    "qa": [
       {
-        topic: 'Embedded Systems & Protocols',
-        difficulty: 'Medium-Hard',
-        title: 'Protocol Selection Tradeoffs: I2C vs SPI vs UART Under Pin, Speed, and Power Budgets',
-        prompt:
-          'You are architecting a battery-powered MCU board talking to (1) a high-speed 24-bit ADC at 5 MSPS, (2) three low-speed temperature/IMU sensors on the same PCB, and (3) an external BLE debug module. Assign I2C, SPI, or UART to each, justifying wire count, pull-up power loss, clock stretching, and framing overhead.',
-        whyAsked:
-          'TI Embedded interviews almost always open with real hardware protocol tradeoff scenarios rather than textbook pin counts.',
-        answerHtml: `<p>Match each peripheral to bus physics:</p>
-<ul>
-  <li><strong>High-Speed 5 MSPS ADC -&gt; SPI:</strong> Synchronous full-duplex push-pull drivers easily reach 20–80 MHz without I2C open-drain RC rise-time limits or start/ACK byte overhead. Requires 4 wires (<code>MOSI, MISO, SCLK, CS</code>).</li>
-  <li><strong>Three On-Board Slow Sensors -&gt; Shared I2C Bus:</strong> Needs only 2 wires (<code>SDA, SCL</code>) + external pull-ups using 7-bit/10-bit addressing across all 3 slaves (saving GPIO pins!). <em>Tradeoffs:</em> Half-duplex, max ~400 kHz–3.4 MHz, slower slaves can hold <code>SCL</code> low via <strong>clock stretching</strong> stalling the bus, and low pull-up resistors burn static current whenever lines pull low!</li>
-  <li><strong>External Debug / BLE Module -&gt; UART:</strong> Asynchronous 2-wire (<code>TX, RX</code>, optionally RTS/CTS hardware flow control) with zero shared clock trace over long cables/connectors; requires matching baud rates (&lt; ~2–3% clock tolerance) and start/stop framing overhead (20% bit overhead for 8N1).</li>
-</ul>`,
-        followUp:
-          'Why do I2C devices use open-drain outputs with pull-up resistors instead of push-pull drivers, and what happens if two I2C masters start transmitting simultaneously (arbitration)?'
+        "topic": "Digital Design & Timing Analysis",
+        "difficulty": "Hard",
+        "title": "Static Timing Analysis (STA): Fixing Setup & Hold Violations Under Clock Skew",
+        "prompt": "A synchronous register-to-register path fails Hold Timing by -120 ps and Setup Timing on a separate path by -250 ps. Write both exact inequalities including clock skew (T_skew) and jitter, explain why slowing the clock fixes Setup ONLY, and describe silicon fixes for Hold.",
+        "whyAsked": "The #1 Digital Design interview question at Texas Instruments across RTL, ASIC, and SoC verification roles.",
+        "answerHtml": "<p>Between Launch Flip-Flop FF1 and Capture Flip-Flop FF2, let <code>T_skew = T_clk_capture - T_clk_launch</code> (positive skew delays capture clock).</p>\n<ul>\n  <li><strong>Setup Constraint (Max-Delay, Slow-Slow PVT corner):</strong> Data launched at <code>t=0</code> must settle at FF2's D-pin <code>T_su</code> before the <em>next</em> clock edge:\n    <br/><code>T_clk + T_skew - T_jitter &gt;= T_cq(max) + T_comb(max) + T_su</code>.\n    <br/><em>Fixes:</em> Reduce <code>T_comb</code> (pipeline register insertion, logic restructuring, higher-drive Vt cells), lower clock frequency (increase <code>T_clk</code>), or add useful positive skew.</li>\n  <li><strong>Hold Constraint (Min-Delay, Fast-Fast PVT corner):</strong> New data launched at <code>t=0</code> must NOT race through fast logic and corrupt the <em>previous</em> cycle's data before <code>T_hold</code> after FF2's edge:\n    <br/><code>T_cq(min) + T_comb(min) &gt;= T_hold + T_skew + T_jitter</code>.\n    <br/><em>Why Slowing Clock Fails:</em> <code>T_clk</code> does not even appear in the Hold equation! Both launch and capture happen on the <em>same</em> clock edge.</li>\n  <li><strong>Hold Fixes:</strong> Insert delay buffers in the data path (increasing <code>T_comb(min)</code>), swap to slower high-Vt cells, or tighten clock-tree synthesis (CTS) to reduce positive <code>T_skew</code>.</li>\n</ul>",
+        "followUp": "Why is Setup checked at the Slow-Slow / High-Temperature / Low-Voltage corner whereas Hold is checked at Fast-Fast / Low-Temperature / High-Voltage?"
       },
       {
-        topic: 'Embedded C & Memory',
-        difficulty: 'Hard',
-        title: 'Implementing Cache-Line / DMA Aligned Allocator aligned_malloc and aligned_free in C',
-        prompt:
-          'Write aligned_malloc(size_t bytes, size_t alignment) and aligned_free(void *ptr) in standard C using only standard malloc() and free(), where alignment is any power of 2 (e.g., 16, 64, 4096 for DMA/SIMD). Guard against pointer arithmetic truncation and integer overflow.',
-        whyAsked:
-          'Classic TI Embedded C whiteboard problem testing bitwise alignment rounding, storing the original base pointer safely, and avoiding leaks.',
-        answerHtml: `<p>Since standard <code>malloc()</code> only guarantees <code>max_align_t</code> (~8 or 16 bytes), over-allocate by <code>(alignment - 1) + sizeof(void*)</code> bytes so you can both round the returned user pointer up to an exact <code>alignment</code> boundary AND stash the original raw <code>malloc</code> pointer immediately behind it!</p>
-<ul>
-  <li><strong>Alignment Formula:</strong> Round address <code>addr</code> up to multiple of power-of-2 <code>A</code> via <code>(addr + (A - 1)) &amp; ~(A - 1)</code>.</li>
-  <li><strong>Pointer Stashing:</strong> Store <code>((void**)aligned_ptr)[-1] = raw_ptr;</code> so <code>aligned_free(aligned_ptr)</code> recovers <code>raw_ptr</code> in O(1) and calls <code>free(raw_ptr)</code>.</li>
-</ul>
-<pre><code>void *aligned_malloc(size_t bytes, size_t align) {
-  if (align == 0 || (align &amp; (align - 1)) != 0) return NULL;
-  if (align &lt; sizeof(void*)) align = sizeof(void*);
-  size_t offset = align - 1 + sizeof(void*);
-  if (bytes &gt; SIZE_MAX - offset) return NULL; // overflow guard
-  void *raw = malloc(bytes + offset);
-  if (!raw) return NULL;
-  uintptr_t base = (uintptr_t)raw + sizeof(void*);
-  uintptr_t aligned = (base + (align - 1)) &amp; ~(uintptr_t)(align - 1);
-  ((void**)aligned)[-1] = raw;
-  return (void*)aligned;
-}
-
-void aligned_free(void *ptr) {
-  if (ptr) free(((void**)ptr)[-1]);
-}</code></pre>`,
-        followUp:
-          'How do you compute the worst-case memory overhead of this wrapper, and what happens if alignment = 4 on a 64-bit machine if you skip clamping align >= sizeof(void*)?'
+        "topic": "Analog & Signal Integrity",
+        "difficulty": "Hard",
+        "title": "Op-Amp Stability, Phase Margin Degradation Under Capacitive Load & Compensation",
+        "prompt": "A unity-gain Op-Amp buffer driving a long PCB trace / ADC sample-and-hold capacitor (C_load = 1 nF) breaks into sustained 2 MHz oscillation. Sketch the open-loop Bode cause in terms of poles/zeros, define Phase Margin, and give two circuit compensation fixes.",
+        "whyAsked": "Core Texas Instruments Analog/Mixed-Signal interview question testing Bode intuition and real PCB stability fixes.",
+        "answerHtml": "<p>Every dominant-pole compensated Op-Amp starts with -20 dB/decade roll-off and ~90° phase lag up to its second internal pole. Driving a capacitive load creates an extra pole with the Op-Amp's open-loop output resistance <code>R_out</code> at <code>f_p2 = 1 / (2 * pi * R_out * C_load)</code>.</p>\n<ul>\n  <li><strong>Why Oscillation Happens:</strong> Once <code>f_p2</code> drops below the unity-gain crossover frequency (0 dB), the loop suffers -40 dB/decade roll-off and approaches 180° total phase shift (negative feedback turns into positive feedback!). <strong>Phase Margin (PM)</strong> is <code>180° - |phase at 0 dB gain|</code>; below ~45° causes heavy ringing, and &lt;= 0° oscillates.</li>\n  <li><strong>Fix 1 — Out-of-Loop Isolation Resistor (<code>R_iso</code>):</strong> Place a small series resistor (e.g., 10–50 Ω) between V_out and <code>C_load</code>. This introduces a zero <code>f_z = 1 / (2 * pi * R_iso * C_load)</code> canceling the phase lag—though DC voltage drops across <code>R_iso</code> if load draws DC current.</li>\n  <li><strong>Fix 2 — Dual-Feedback (In-Loop) Compensation:</strong> Place <code>R_iso</code> inside the DC feedback loop (sensing DC accuracy right at <code>C_load</code> via <code>R_f</code>) while adding a small feedback capacitor <code>C_f</code> directly from Op-Amp output pin to inverting input to provide high-frequency lead phase margin.</li>\n</ul>",
+        "followUp": "Why is a unity-gain voltage follower (Gain = 1) the worst-case configuration for Op-Amp stability compared to Gain = 10?"
       },
       {
-        topic: 'Embedded C & Memory',
-        difficulty: 'Medium-Hard',
-        title: 'Interpreting 32-Bit Hex Memory Dumps Across Little vs Big Endian Microcontrollers',
-        prompt:
-          'A 32-bit peripheral register at address 0x40001000 holds value 0x12345678. What exact byte sits at 0x40001001 on a Little-Endian ARM Cortex-M vs a Big-Endian DSP? Now predict the exact output if a C struct with bitfields struct { uint32_t mode:4; uint32_t en:1; } is cast over raw network bytes.',
-        whyAsked:
-          'TI chips span Little-Endian ARM/MSP430 and configurable-endian C6000/TMS570 MCUs; bitfield portability traps catch firmware engineers off guard.',
-        answerHtml: `<p><strong>Byte Layout of <code>0x12345678</code>:</strong></p>
-<ul>
-  <li><strong>Little-Endian (LSB at lowest address):</strong> <code>0x40001000: 0x78</code>, <strong><code>0x40001001: 0x56</code></strong>, <code>0x40001002: 0x34</code>, <code>0x40001003: 0x12</code>.</li>
-  <li><strong>Big-Endian (MSB at lowest address):</strong> <code>0x40001000: 0x12</code>, <strong><code>0x40001001: 0x34</code></strong>, <code>0x40001002: 0x56</code>, <code>0x40001003: 0x78</code>.</li>
-</ul>
-<p><strong>Bitfield Portability Trap:</strong> The C standard leaves <strong>bitfield packing direction</strong> (LSB-first vs MSB-first), cross-word straddling, and alignment padding <em>implementation-defined</em>! Casting C bitfields over wire packets or hardware registers breaks across compilers/endianness. Always use explicit bitmasks and shifts on fixed-width <code>uint32_t</code> registers (e.g., <code>reg = (reg &amp; ~MODE_MASK) | ((mode &lt;&lt; MODE_POS) &amp; MODE_MASK)</code>).</p>`,
-        followUp:
-          'If a 16-bit peripheral bus only supports 16-bit aligned transfers and you write a single byte *(uint8_t*)0x40001001 = 0xAA, what hardware bus hazard can occur?'
+        "topic": "Embedded Buses & Protocols",
+        "difficulty": "Medium-Hard",
+        "title": "I2C vs SPI vs UART Protocol Tradeoffs, Open-Drain Contention & Bus Hang Recovery",
+        "prompt": "Compare I2C, SPI, and UART across pin count, clock synchronization, max throughput, and power. Explain how I2C multi-master arbitration works without corrupting data, and how to recover when a slave holds SDA permanently LOW after a master MCU reset.",
+        "whyAsked": "Directly tested in TI Embedded Firmware interviews (explicitly highlighted in TI prep patterns).",
+        "answerHtml": "<p>Protocol choice balances pin/routing budget, speed, and addressing topology.</p>\n<ul>\n  <li><strong>Tradeoffs:</strong>\n    <ul>\n      <li><code>SPI (4+ wires: SCLK, MOSI, MISO, CS):</code> Push-pull drivers enable 20–80+ MHz full-duplex transfers, zero protocol overhead, but requires 1 Chip Select pin per slave.</li>\n      <li><code>I2C (2 wires: SDA, SCL):</code> Open-drain with external pull-ups (RC rise-time caps speed at 100k/400k/3.4MHz); supports 7/10-bit addressing, ACK/NACK, and slave <em>clock stretching</em> (slave holds SCL low until ready).</li>\n      <li><code>UART (2 wires: TX, RX):</code> Asynchronous (requires matched baud rate within ~2–3% clock tolerance across PVT), point-to-point only.</li>\n    </ul>\n  </li>\n  <li><strong>I2C Arbitration:</strong> Open-drain creates wired-AND logic. If Master A outputs <code>1</code> (releases SDA) while Master B pulls SDA <code>0</code>, Master A reads SDA back as <code>0 != 1</code>, immediately detects arbitration loss, and backs off without corrupting Master B's frame!</li>\n  <li><strong>Stuck-SDA Recovery:</strong> If the MCU resets mid-read while a slave is outputting bit <code>0</code>, the slave waits forever for the next clock pulse. Startup firmware must temporarily mux SCL as GPIO and bit-bang <strong>up to 9 clock pulses</strong> until SDA releases HIGH, then issue a STOP condition before enabling the I2C peripheral.</li>\n</ul>",
+        "followUp": "Why does halving I2C pull-up resistor value R_p increase maximum bus frequency while simultaneously increasing standby/active power consumption?"
       },
       {
-        topic: 'Embedded C & Memory',
-        difficulty: 'Hard',
-        title: 'Memory-Mapped I/O: volatile, const volatile, and Why volatile Is Not Thread-Safe',
-        prompt:
-          'Why does polling while ((*STATUS_REG & 0x01) == 0); hang forever under -O2 optimization without volatile? Explain what const volatile uint32_t * const reg means physically on an MCU—and explain two distinct reasons why volatile NEVER guarantees thread safety across threads or multi-core CPUs.',
-        whyAsked:
-          'Absolute core TI embedded C litmus test; distinguishes hardware register semantics from atomic/memory-barrier concurrency.',
-        answerHtml: `<p>Without <code>volatile</code>, the compiler assumes normal RAM does not change spontaneously outside program flow. Under <code>-O2</code>, it hoists <code>*STATUS_REG</code> into a CPU register once before the loop, turning polling into an infinite loop (<code>while (cached == 0);</code>) and eliminating consecutive writes to a FIFO TX register as "dead stores."</p>
-<ul>
-  <li><strong><code>const volatile uint32_t * const REG</code>:</strong> A fixed (<code>* const</code>) pointer to a hardware register that <strong>software cannot write</strong> (<code>const</code> — compiler rejects writes, e.g., Read-Only ADC Result/Status register) yet <strong>hardware can update asynchronously</strong> (<code>volatile</code> — compiler must re-read from bus every access!).</li>
-  <li><strong>Why <code>volatile</code> Is NOT Thread-Safe:</strong>
-    <ol>
-      <li><em>Non-Atomicity:</em> Read-modify-write operations like <code>(*REG)++</code> or <code>flag |= BIT0</code> compile into separate load, modify, and store instructions—an ISR or second core can preempt in between and corrupt updates.</li>
-      <li><em>No Cross-Core Memory Ordering / Cache Coherency Guarantees:</em> On multi-core CPUs, <code>volatile</code> emits no hardware memory fences (<code>DMB/DSB</code>) and does not prevent CPU store-buffer reordering with non-volatile payload writes!</li>
-    </ol>
-  </li>
-</ul>`,
-        followUp:
-          'In an ARM Cortex-M driver, why might you need a __DSB() (Data Synchronization Barrier) right after writing to an NVIC interrupt-disable register even though the pointer is volatile?'
+        "topic": "Embedded Boot & Firmware Architecture",
+        "difficulty": "Hard",
+        "title": "Cortex-M Reset Vector to main() Bootloader Sequence, VTOR & CRC Dual-Bank Failover",
+        "prompt": "Trace every hardware and software step from power-on reset (POR) to the first line of main() on an ARM Cortex-M MCU, and design a fail-safe custom bootloader jumping cleanly to an application image with Vector Table relocation.",
+        "whyAsked": "Core TI microcontroller/boot-ROM firmware interview deep dive.",
+        "answerHtml": "<p>Unlike x86 BIOS resets starting at hardcoded jump instructions, ARM Cortex-M begins by fetching two 32-bit words from address <code>0x0000_0000</code> (or boot-pin aliased Flash base).</p>\n<ul>\n  <li><strong>Hardware Reset Sequence:</strong> (1) Load Main Stack Pointer (<code>MSP</code>) from word <code>0x0000_0000</code>; (2) Load <code>PC</code> from Reset Vector <code>0x0000_0004</code> (LSB=1 for Thumb mode) and branch to <code>Reset_Handler</code>.</li>\n  <li><strong>C Runtime Startup (<code>Reset_Handler</code>):</strong> (1) Disable interrupts or configure minimal clocks/watchdog; (2) Copy <code>.data</code> initializers from Flash LMA to SRAM VMA; (3) Zero-fill <code>.bss</code> in SRAM; (4) Call C++ static constructors (<code>__libc_init_array</code>); (5) Branch to <code>main()</code>.</li>\n  <li><strong>Bootloader-to-App Handoff:</strong> Verify application image CRC-32/ECDSA signature in Flash bank B. Before jumping: disable all peripheral interrupts + SysTick, clear pending NVIC IRQs, relocate Vector Table Offset Register (<code>SCB-&gt;VTOR = APP_BASE</code>), execute <code>DSB</code> + <code>ISB</code>, set <code>__set_MSP(appStackPtr)</code>, and call the app's reset vector. Keep a boot-attempt counter in backup SRAM/EEPROM to roll back to Bank A if watchdog trips before app confirms health.</li>\n</ul>",
+        "followUp": "Why is failing to disable SysTick or relocating SCB->VTOR before enabling interrupts in the application guaranteed to crash on the very first tick?"
       },
       {
-        topic: 'Embedded C & Memory',
-        difficulty: 'Medium-Hard',
-        title: 'Complex C Function Pointer Declarations and Jump-Table State Machines',
-        prompt:
-          'Decode void (*signal(int sig, void (*func)(int)))(int); using the right-left / spiral rule, rewrite it cleanly with typedefs, and design a table-driven Finite State Machine (FSM) in C using an array of state-handler function pointers.',
-        whyAsked:
-          'TI’s HirePro OA and Round 1 technicals test complex function pointer syntax and clean embedded state-machine architecture.',
-        answerHtml: `<p><strong>Spiral Rule Decoding:</strong> Start at <code>signal</code>: <code>signal(int sig, void (*func)(int))</code> is a function taking an <code>int</code> and a function pointer <code>func</code> (taking <code>int</code>, returning <code>void</code>), and returning a <strong>pointer to a function taking <code>int</code> and returning <code>void</code></strong> (returning the previous signal handler!).</p>
-<pre><code>typedef void (*sighandler_t)(int);
-sighandler_t signal(int sig, sighandler_t func);
-
-// Table-driven Embedded FSM (O(1) dispatch, zero giant switch-case sprawl)
-typedef enum { ST_IDLE, ST_SAMPLING, ST_TX, ST_COUNT } state_t;
-typedef enum { EV_START, EV_ADC_DONE, EV_ERR, EV_COUNT } event_t;
-typedef state_t (*fsm_handler_t)(void);
-
-static fsm_handler_t fsm_table[ST_COUNT][EV_COUNT];</code></pre>
-<p><strong>Why Jump Tables Shine in Firmware:</strong> Constant <strong>O(1)</strong> deterministic dispatch latency regardless of state count, clean separation of transition logic from dispatcher boilerplate, and easy Flash placement via <code>static const</code>.</p>`,
-        followUp:
-          'How do you avoid NULL-pointer jumps in a sparse fsm_table[ST][EV] while keeping Flash footprint small when 90% of (state, event) pairs are no-ops?'
+        "topic": "Embedded C & Concurrency",
+        "difficulty": "Hard",
+        "title": "ISR-to-Main Race Prevention Without an RTOS: PRIMASK vs LDREX/STREX Atomics",
+        "prompt": "In bare-metal C firmware (no RTOS), an ISR pushes bytes into a ring buffer or increments a 64-bit counter while the main loop consumes it. Explain how read-modify-write tears occur, and compare disabling PRIMASK interrupts vs ARM LDREX/STREX exclusive monitors.",
+        "whyAsked": "Directly probes TI’s \"race condition prevention without heavy RTOS locks\" requirement.",
+        "answerHtml": "<p>Even on a single-core MCU, an ISR preempting mid-instruction breaks non-atomic read-modify-write sequences (e.g., <code>counter++</code> or 64-bit loads across two 32-bit registers).</p>\n<ul>\n  <li><strong>Lock-Free Single-Producer SPSC Ring Buffer:</strong> If only the ISR writes <code>head</code> and only <code>main()</code> writes <code>tail</code>, you need <strong>zero interrupt masking</strong>—just a compiler/hardware barrier (<code>__DMB()</code>) between writing the data byte and updating <code>head</code> (plus <code>volatile</code> on indices).</li>\n  <li><strong><code>PRIMASK</code> Critical Sections:</strong> Wrapping multi-variable updates in <code>__disable_irq() / __enable_irq()</code> (saving prior <code>PRIMASK</code> state so nested critical sections don't re-enable interrupts early!) is fast and deterministic, but delays <em>all</em> hard-real-time ISRs. Prefer <code>BASEPRI</code> on Cortex-M3/M4/M7 to mask only lower-priority interrupts while keeping motor-control/PWM ISRs unblocked.</li>\n  <li><strong><code>LDREX</code> / <code>STREX</code> Exclusive Monitor:</strong> Hardware loads value and tags address as exclusive; if an ISR preempts and writes or executes <code>CLREX</code>, <code>STREX</code> returns failure status <code>1</code> and retries cleanly without ever blocking interrupts!</li>\n</ul>",
+        "followUp": "Why must a bare-metal critical section save and restore the previous PRIMASK value instead of blindly calling __enable_irq() on exit?"
       },
       {
-        topic: 'Embedded Systems & Protocols',
-        difficulty: 'Hard',
-        title: 'ISR Execution Context vs Normal Call, Latency Factors, and Nested Preemption',
-        prompt:
-          'Trace exact CPU hardware vs compiler actions when an external GPIO interrupt fires on an ARM Cortex-M MCU compared to a normal C function call. What components sum up Interrupt Latency, and how does NVIC tail-chaining eliminate redundant stack pushes?',
-        whyAsked:
-          'Tests deep microcontroller architecture knowledge specific to TI Arm Cortex-M/R and C2000 DSP devices.',
-        answerHtml: `<p><strong>Normal Call vs Hardware ISR:</strong> In a normal C call (AAPCS), the <em>caller</em> saves scratch registers (<code>R0–R3, R12</code>) if needed and executes <code>BL</code> (branch-with-link into <code>LR</code>). An <strong>ISR</strong> can strike between <em>any</em> two instructions asynchronously:</p>
-<ul>
-  <li><strong>Hardware Auto-Stacking (Cortex-M):</strong> Hardware automatically pushes 8 registers (<code>xPSR, PC, LR, R12, R3–R0</code>) onto the active stack (MSP/PSP) while simultaneously fetching the ISR vector from the Vector Table—allowing standard C functions to serve as ISRs without assembly prologues!</li>
-  <li><strong>Interrupt Latency Components:</strong> Instruction pipeline completion + Flash/bus wait states + hardware stacking (~12 cycles on Cortex-M3/M4) + any disabled-IRQ window (<code>PRIMASK</code> critical sections!).</li>
-  <li><strong>Tail-Chaining:</strong> If a pending lower/equal-priority interrupt is waiting when ISR1 finishes, hardware skips popping and immediately re-pushing the 8-register frame—jumping directly to ISR2 in ~6 cycles instead of 24!</li>
-</ul>`,
-        followUp:
-          'Why must you NEVER call printf(), malloc(), or floating-point operations blindly inside a bare-metal ISR?'
+        "topic": "Embedded C & Memory Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "Deterministic O(1) Static Fixed-Block Memory Pool & Stack-Overflow Guards",
+        "prompt": "Safety-critical automotive/industrial TI firmware forbids malloc()/free() after startup (MISRA-C). Design a deterministic O(1) static block allocator supporting ISR-safe allocation with zero fragmentation and stack watermark monitoring.",
+        "whyAsked": "Shows firmware reliability discipline over desktop C heap assumptions.",
+        "answerHtml": "<p>Dynamic <code>malloc</code> suffers unbounded worst-case search time and external fragmentation that can fail unexpectedly after weeks of operation.</p>\n<ul>\n  <li><strong>Static Fixed-Block Pool:</strong> Pre-allocate a static aligned array <code>uint8_t pool[NUM_BLOCKS][BLOCK_SIZE]</code> in <code>.bss</code>. Maintain an integer index freelist (or embedded intrusive <code>nextIdx</code> inside free blocks, initialized at boot in <code>O(N)</code>).</li>\n  <li><strong>O(1) Alloc / Free:</strong> Popping/pushing the freelist head index takes ~5 CPU instructions deterministically—safe inside a brief <code>BASEPRI</code> critical section or <code>LDREX/STREX</code> loop even from ISRs.</li>\n  <li><strong>Bounds &amp; Stack Watermark Guards:</strong> Paint the entire task/ISR stack with a sentinel pattern (<code>0xA5A5A5A5</code>) during startup; periodically scan from the stack limit upward to measure true high-water mark usage, and arm the ARM <strong>MPU</strong> with a 32-byte No-Access guard region at the bottom of the stack to trap stack overflows immediately via MemManage fault instead of silent <code>.bss</code> corruption!</li>\n</ul>",
+        "followUp": "If your firmware needs 3 distinct message sizes (32B, 128B, 512B), how do segregated static pools prevent internal waste while remaining O(1)?"
       },
       {
-        topic: 'Embedded Systems & Protocols',
-        difficulty: 'Hard',
-        title: 'Bare-Metal Boot Sequence: From Reset Vector to main() Startup Code',
-        prompt:
-          'When power rises on a bare-metal microcontroller (no OS), walk step-by-step from the Reset Vector through startup assembly (Reset_Handler) to the first line of main(). Specifically explain why .data must be copied from Flash to RAM while .bss is simply zeroed.',
-        whyAsked:
-          'Mandatory embedded firmware knowledge for TI MCU teams—candidates often have no idea how initialized globals get their values before main().',
-        answerHtml: `<ol>
-  <li><strong>Power-On &amp; Vector Fetch:</strong> CPU releases reset, reads initial Stack Pointer (<code>MSP</code>) from address <code>0x0000_0000</code> (or mapped Flash base) and loads <code>PC</code> with the <code>Reset_Handler</code> address from offset <code>0x04</code>.</li>
-  <li><strong>Watchdog &amp; Clock Init (Optional Early):</strong> Disable/configure watchdog if needed and initialize minimal SRAM wait states / PLL clocks so memory copies run fast.</li>
-  <li><strong>Copy <code>.data</code> (Flash LMA -&gt; SRAM VMA):</strong> Initialized non-zero globals (<code>int gain = 5;</code>) are mutable at runtime (must live in RAM) yet retain initial values across power cycles (must be stored in non-volatile Flash!). Startup code loops from <code>_sidata</code> (Flash) copying bytes into <code>_sdata .. _edata</code> (SRAM).</li>
-  <li><strong>Zero <code>.bss</code>:</strong> Uninitialized / zero-initialized globals (<code>static uint8_t rx_buf[1024];</code>) consume zero Flash space; startup zeroes <code>_sbss .. _ebss</code> in SRAM.</li>
-  <li><strong>C++ Constructors &amp; <code>main()</code>:</strong> Call <code>__libc_init_array()</code> (runs C++ global constructors) and branch to <code>main()</code>!</li>
-</ol>`,
-        followUp:
-          'What happens to variables marked const int LUT[256] = {...};—why are they placed in .rodata (Flash) instead of .data (RAM)?'
+        "topic": "Embedded Systems & Interrupts",
+        "difficulty": "Medium-Hard",
+        "title": "Hardware ISR Context Stacking, AAPCS Rules & NVIC Tail-Chaining",
+        "prompt": "Contrast how an ARM Cortex-M processor enters an Interrupt Service Routine compared to calling a normal C function. Explain hardware auto-stacking, why a standard C function can serve directly as an ISR on Cortex-M, and how NVIC tail-chaining cuts latency.",
+        "whyAsked": "Explicitly cited in TI Embedded Systems interview patterns.",
+        "answerHtml": "<p>On older architectures (ARM7/AVR), ISRs required special <code>__attribute__((interrupt))</code> prologues to save all scratch registers. Cortex-M automates this in silicon to match the C ABI (AAPCS).</p>\n<ul>\n  <li><strong>Hardware Auto-Stacking (8 Words):</strong> Upon IRQ assertion, hardware automatically pushes <code>{R0, R1, R2, R3, R12, LR, PC, xPSR}</code> onto the active stack (<code>MSP</code> or <code>PSP</code>), sets <code>LR</code> to a magic <code>EXC_RETURN</code> value (e.g., <code>0xFFFFFFF9</code>), and fetches the ISR vector in ~12 cycles. Because AAPCS expects callers to save <code>{R0-R3, R12, LR}</code> and callees to preserve <code>{R4-R11}</code>, any normal C function works directly as an ISR!</li>\n  <li><strong>FPU Lazy Stacking:</strong> Pushing 16+ FPU registers on every ISR wastes cycles if the ISR doesn't touch floats; Cortex-M reserves stack space but defers saving FPU registers until the ISR actually executes an FP instruction.</li>\n  <li><strong>NVIC Tail-Chaining:</strong> If a second pending interrupt arrives while an ISR runs, the NVIC skips unstacking and re-stacking those 8 registers—transitioning directly from ISR-1 to ISR-2 in ~6 cycles instead of 24+.</li>\n</ul>",
+        "followUp": "What happens in hardware if a higher-priority interrupt preempts an ongoing stacking sequence (Late Arrival optimization)?"
       },
       {
-        topic: 'System Design / Concurrency',
-        difficulty: 'Hard',
-        title: 'Bare-Metal Race Condition Prevention Without Heavy RTOS Mutexes',
-        prompt:
-          'An ADC ISR produces 16-bit sensor samples at 100 kHz into a shared buffer read by your main super-loop without an RTOS. Identify the subtle race conditions (torn 32-bit/struct reads, missed flags, buffer overwrite) and design three RTOS-free synchronization mechanisms.',
-        whyAsked:
-          'Tests practical bare-metal concurrency patterns used every day on TI MSP430 / C2000 / Cortex-M controllers.',
-        answerHtml: `<p>Even on a single-core MCU, preemptive interrupts create genuine concurrency races (e.g., main loop reads <code>flag = 1</code>, clears <code>flag = 0</code> AFTER checking, and wipes a new flag set by an ISR mid-check; or reads half of a multi-word timestamp struct before the ISR updates it).</p>
-<ul>
-  <li><strong>1. Short Critical Sections (Interrupt Masking):</strong> Save and disable interrupts (<code>uint32_t primask = __get_PRIMASK(); __disable_irq();</code>), copy shared snapshot into locals in 3–5 cycles, then restore <code>__set_PRIMASK(primask);</code> (preserving prior IRQ state!). Keep masked windows &lt; 1–2 microseconds.</li>
-  <li><strong>2. Lock-Free SPSC Ring Buffer / Ping-Pong Double Buffering:</strong> Use single-writer <code>head</code> (ISR-only) and <code>tail</code> (main-only) indices with compiler/memory barriers (<code>__DMB()</code>), or DMA Ping-Pong buffers where DMA fills Buffer A while main processes Buffer B.</li>
-  <li><strong>3. Atomic Read-Modify-Write Hardware Instructions:</strong> On ARM Cortex-M3+, use <code>LDREX/STREX</code> exclusive monitors (C11 <code>&lt;stdatomic.h&gt;</code>) for lock-free counters/flags without blocking high-priority interrupts!</li>
-</ul>`,
-        followUp:
-          'Why is blindly calling __enable_irq() at the end of a helper function dangerous compared to saving/restoring PRIMASK?'
+        "topic": "Embedded C & Portability",
+        "difficulty": "Medium-Hard",
+        "title": "Endianness Byte-Layout, Bitfield Portability Hazards & Function-Pointer Jump Tables",
+        "prompt": "Given uint32_t val = 0x12345678 at address 0x2000_0000 on Little-Endian vs Big-Endian MCUs, map each byte. Explain why C struct bitfields fail across compilers for hardware protocols, and write a clean function-pointer FSM dispatch table in Flash.",
+        "whyAsked": "Covers TI Embedded C staples: endian byte layout, bitfields, and complex function pointers.",
+        "answerHtml": "<p>Little-Endian stores the Least Significant Byte (<code>0x78</code>) at the lowest address (<code>0x2000_0000</code>), followed by <code>0x56, 0x34, 0x12</code>; Big-Endian stores <code>0x12</code> at <code>0x2000_0000</code>.</p>\n<ul>\n  <li><strong>Why C Bitfields Break Across Targets:</strong> The C standard leaves bitfield allocation direction (LSB-first vs MSB-first), cross-word straddling, and underlying read width (<code>LDRB</code> vs <code>LDR</code> on 32-bit-only MMIO registers!) <em>implementation-defined</em>. Always parse wire frames and MMIO registers using explicit unsigned bitmasks and shifts (<code>(reg &gt;&gt; 8) &amp; 0xFFu</code>).</li>\n  <li><strong>Flash-Resident Jump Table:</strong> Declare <code>const</code> array of function pointers so the linker places it in Flash (<code>.rodata</code>) instead of precious SRAM.</li>\n</ul>\n<pre><code>typedef enum { ST_IDLE, ST_RX, ST_ERR, ST_COUNT } State_t;\ntypedef State_t (*StateHandler_t)(uint8_t event);\n\nstatic State_t handleIdle(uint8_t ev) { return ev ? ST_RX : ST_IDLE; }\nstatic State_t handleRx(uint8_t ev)   { return ev == 0xFF ? ST_ERR : ST_RX; }\nstatic State_t handleErr(uint8_t ev)  { (void)ev; return ST_IDLE; }\n\nstatic const StateHandler_t kFsmTable[ST_COUNT] = {\n  [ST_IDLE] = handleIdle, [ST_RX] = handleRx, [ST_ERR] = handleErr\n};</code></pre>",
+        "followUp": "Parse the declaration void (*(*fp)(int, void (*)(int)))(int); in plain English, and explain how typedef simplifies signal-handler signatures."
       },
       {
-        topic: 'Digital / Analog & Signals',
-        difficulty: 'Hard',
-        title: 'Static Timing Analysis: Setup vs Hold Violations, Clock Skew, and Silicon Fixes',
-        prompt:
-          'Write the exact timing inequalities for Setup Time and Hold Time between two positive-edge flip-flops with combinational logic delay T_comb and clock skew T_skew = T_clk2 - T_clk1. Show how positive vs negative clock skew helps one check while hurting the other—and why a Hold violation kills silicon unconditionally regardless of clock frequency!',
-        whyAsked:
-          'Top TI Digital Design interview question; mixing up skew sign or thinking lowering clock frequency fixes hold violations is an immediate red flag.',
-        answerHtml: `<p>Let <code>T_c2q</code> be launch FF clock-to-Q delay, <code>T_comb</code> be combinational delay, and <code>T_skew = T_clk2 - T_clk1</code> (positive when capture clock arrives later than launch clock).</p>
-<ul>
-  <li><strong>Setup Check (Next Cycle, depends on Clock Period <code>T_clk</code>):</strong><br>
-    <code>T_c2q + T_comb_max + T_setup &lt;= T_clk + T_skew</code>.<br>
-    <em>Positive skew helps Setup</em> (gives data extra time to arrive before delayed capture edge).</li>
-  <li><strong>Hold Check (Same Cycle, independent of <code>T_clk</code>!):</strong><br>
-    <code>T_c2q_min + T_comb_min &gt;= T_hold + T_skew</code>.<br>
-    <em>Positive skew HURTS Hold</em> (if capture clock arrives too late, fast new data from the launch FF races through and corrupts the capture FF's current hold window!).</li>
-  <li><strong>Why Hold Violations Are Fatal Post-Tapeout:</strong> Because <code>T_clk</code> cancels out of the hold inequality, slowing down the chip's clock frequency in the lab <strong>cannot fix a Hold violation</strong>—whereas Setup violations can be debugged by lowering frequency! Fix Hold pre-tapeout by inserting delay buffers on fast data paths or fixing clock-tree skew.</li>
-</ul>`,
-        followUp:
-          'What is Useful Skew in synthesis/CTS, and how does Multi-Cycle Path (MCP) constraint modify the Setup vs Hold edge checks?'
+        "topic": "Hard Digital & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Mealy vs Moore Synchronous FSM & Two-Flip-Flop CDC Metastability MTBF",
+        "prompt": "Design an overlapping \"1011\" sequence detector comparing Moore vs Mealy state counts and output timing. Then explain how Clock Domain Crossing (CDC) causes metastability, how a 2-FF synchronizer boosts MTBF, and why multi-bit buses still break.",
+        "whyAsked": "Standard TI Digital Design & RTL verification synthesis/CDC question.",
+        "answerHtml": "<p>A <strong>Moore</strong> machine's output depends solely on current state (glitch-free, 1-cycle delayed output, requires 5 states for overlapping <code>1011</code>); a <strong>Mealy</strong> machine's output depends on current state + input (only 4 states, responds immediately in the same cycle, but combinational input glitches propagate directly to output).</p>\n<ul>\n  <li><strong>Metastability &amp; MTBF:</strong> When an asynchronous input violates Setup/Hold around a flip-flop's clock edge, the internal latch settles to an indeterminate voltage between 0 and 1 for a random resolution time. Mean Time Between Failures grows <em>exponentially</em> with available settling time <code>T_res</code>: <code>MTBF = exp(T_res / tau) / (T_w * f_clk * f_data)</code>.</li>\n  <li><strong>Two-FF Synchronizer:</strong> Gives FF1 a full clock period <code>T_clk</code> to resolve before FF2 samples it—preventing metastable states from fanning out downstream.</li>\n  <li><strong>Why 2-FF Fails on Multi-Bit Buses:</strong> Slight routing skew across bits <code>[7:0]</code> means some bits get captured on cycle N and others on cycle N+1 (incoherent values like <code>0111 -&gt; 1000</code> reading as <code>1111</code>!). Fix via <strong>Gray coding</strong> (only 1 bit flips per count step) inside an Asynchronous FIFO or a toggle-handshake mux synchronizer.</li>\n</ul>",
+        "followUp": "How do you size the minimum depth of an Asynchronous CDC FIFO when the write clock bursts 80 words at 100 MHz and the read clock drains continuously at 80 MHz?"
       },
       {
-        topic: 'Digital / Analog & Signals',
-        difficulty: 'Medium-Hard',
-        title: 'Glitch-Free Sequence Detector FSM and 2-FF Metastability Synchronizers',
-        prompt:
-          'Design a Moore FSM detecting overlapping sequence "1011" on serial input X, contrasting state-count vs Mealy output glitch risk. Then explain why crossing an asynchronous signal into a fast clock domain requires a 2-Flip-Flop synchronizer and calculate MTBF intuition.',
-        whyAsked:
-          'Tests RTL digital design fundamentals (Moore vs Mealy timing paths, CDC metastability) heavily probed for TI Digital/Embedded roles.',
-        answerHtml: `<p><strong>1. Overlapping "1011" Moore FSM (5 States):</strong></p>
-<ul>
-  <li><code>S0</code> (reset/idle, out=0): on <code>1-&gt;S1</code>, <code>0-&gt;S0</code>.</li>
-  <li><code>S1</code> (seen "1", out=0): on <code>0-&gt;S2</code>, <code>1-&gt;S1</code>.</li>
-  <li><code>S2</code> (seen "10", out=0): on <code>1-&gt;S3</code>, <code>0-&gt;S0</code>.</li>
-  <li><code>S3</code> (seen "101", out=0): on <code>1-&gt;S4</code>, <code>0-&gt;S2</code> (last "10" overlaps!).</li>
-  <li><code>S4</code> (seen "1011", <strong>out=1</strong>): on <code>1-&gt;S1</code>, <code>0-&gt;S2</code> (trailing "1" overlaps into "1" or "10"!).</li>
-  <li><strong>Moore vs Mealy:</strong> Mealy saves 1 state (4 states) and responds 1 cycle earlier, but its output depends combinationally on input <code>X</code>—propagating input glitches directly downstream. Moore outputs depend solely on registered state, guaranteeing glitch-free synchronous outputs.</li>
-</ul>
-<p><strong>2. 2-FF CDC Synchronizer:</strong> If async input toggles inside FF1's setup/hold window, FF1 enters <em>metastability</em> (output hovers between 0 and 1 for an unpredictable settling time). Giving FF1 a full clock period before FF2 samples exponentially boosts Mean Time Between Failures (<code>MTBF ∝ exp(T_settle / tau)</code>)—note 2-FF works ONLY for single-bit slow control signals, never multi-bit buses (use Gray code / async FIFO)!</p>`,
-        followUp:
-          'Why does a 2-FF synchronizer fail catastrophically if you put one on each bit of a 4-bit binary counter crossing clock domains?'
+        "topic": "Hard Embedded & Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "DMA Double-Buffered Ping-Pong ADC Pipeline With Fixed-Point IIR Filtering",
+        "prompt": "Sample a 12-bit ADC at 500 kSPS via DMA into SRAM and run a real-time 2nd-order IIR notch filter without missing samples or spending excessive CPU cycles inside ISRs.",
+        "whyAsked": "Tests real-time DSP + hardware DMA scheduling coordination typical of TI C2000/MSP/Sitara roles.",
+        "answerHtml": "<p>Triggering an interrupt per ADC sample at 500 kHz leaves only 2 microseconds per sample—swamping the CPU. Use <strong>Circular DMA Ping-Pong (Double Buffering)</strong>.</p>\n<ul>\n  <li><strong>Ping-Pong Mechanics:</strong> Configure a circular DMA buffer of <code>2 * N</code> samples (e.g., <code>N = 128</code>). Hardware fires a <strong>Half-Transfer (HT)</strong> interrupt when samples <code>0..N-1</code> finish, and a <strong>Transfer-Complete (TC)</strong> interrupt when <code>N..2N-1</code> finish.</li>\n  <li><strong>Zero-Drop Processing Split:</strong> While the DMA engine fills the Pong half in the background, the CPU runs a SIMD/unrolled fixed-point Q15/Q31 IIR filter over the Ping half at task level (woken by an RTOS task notification from the minimal HT/TC ISR).</li>\n  <li><strong>Numeric Precision Guard:</strong> 2nd-order IIR poles near the unit circle suffer limit-cycle oscillation and overflow in Q15; keep feedback state accumulators in <strong>Q31 / 64-bit</strong> (Direct Form I) and saturate cleanly before DAC/telemetry output.</li>\n</ul>",
+        "followUp": "How do you verify mathematically via worst-case execution time (WCET) that the DSP filter task never gets lapped by the next half-buffer DMA completion?"
       },
       {
-        topic: 'Digital / Analog & Signals',
-        difficulty: 'Medium-Hard',
-        title: 'RC Transient Step Response and Time Constant by Inspection (Thevenin Resistance)',
-        prompt:
-          'Given an RC network with multiple resistors (R1, R2, R3) and a capacitor C initially charged to V_0, switched to a DC source V_s at t = 0: explain how to write the exact capacitor voltage V_c(t) in 30 seconds by inspection without writing differential equations.',
-        whyAsked:
-          'Classic TI Analog & Applications Engineer screening test—checks circuit intuition (initial, final, and Thevenin tau) vs slow Laplace algebra.',
-        answerHtml: `<p>Every first-order single-capacitor (or single-inductor) circuit switched with DC sources follows one universal closed-form template:</p>
-<p><strong><code>V_c(t) = V_final + (V_initial - V_final) · e^(-t / tau)</code></strong> for <code>t &gt;= 0</code>.</p>
-<ul>
-  <li><strong>Step 1 — <code>V_initial = V_c(0+)</code>:</strong> Because capacitor voltage cannot jump instantaneously (without infinite impulse current), <code>V_c(0+) = V_c(0-) = V_0</code>.</li>
-  <li><strong>Step 2 — <code>V_final = V_c(infinity)</code>:</strong> At DC steady state (<code>t -&gt; infinity</code>), replace the capacitor with an <strong>open circuit</strong> and find the steady-state node voltage across its terminals via simple voltage division.</li>
-  <li><strong>Step 3 — Time Constant <code>tau = R_th · C</code>:</strong> Zero out all independent sources for <code>t &gt; 0</code> (short voltage sources, open current sources) and find the <strong>Thevenin equivalent resistance <code>R_th</code></strong> looking directly into the capacitor's two terminals!</li>
-</ul>
-<p><strong>Dual Check:</strong> Verify <code>t = 0</code> gives <code>V_0</code> and <code>t -&gt; infinity</code> gives <code>V_final</code>—takes under 30 seconds on any network topology!</p>`,
-        followUp:
-          'What changes in Step 1 if a switch suddenly connects an uncharged capacitor C2 directly in parallel with a charged capacitor C1 through zero resistance (charge conservation paradox)?'
+        "topic": "Analog & Signal Integrity",
+        "difficulty": "Medium-Hard",
+        "title": "RC Transient Step Response by Inspection & Transmission-Line Termination",
+        "prompt": "Given a multi-resistor RC network driven by a step input V_in, show how to write the exact transient V_out(t) purely by inspection (initial, final, and Thevenin time constant). Then explain when a PCB SPI/clock trace requires series source termination.",
+        "whyAsked": "Directly echoes TI’s Analog/Mixed-Signal \"RC transient by inspection\" and high-speed PCB signal integrity probes.",
+        "answerHtml": "<p>First-order RC circuits obey the universal step equation <code>V(t) = V(inf) + [V(0+) - V(inf)] * exp(-t / tau)</code>, computable in 30 seconds without Laplace transforms.</p>\n<ul>\n  <li><strong>By-Inspection Steps:</strong> (1) Find <code>V(0+)</code> remembering capacitor voltage cannot jump instantaneously (replace C with a voltage source of <code>V(0-)</code>); (2) Find <code>V(inf)</code> in DC steady state (open-circuit C); (3) Zero all independent sources and compute Thevenin resistance <code>R_th</code> seen across C's terminals =&gt; <code>tau = R_th * C</code>.</li>\n  <li><strong>Transmission-Line Reflections:</strong> When signal rise time <code>t_r</code> satisfies <code>2 * t_prop &gt; t_r / 3</code> (roughly PCB trace &gt; ~2–3 inches for 1ns edges), the trace behaves as a transmission line of impedance <code>Z_0</code> (~50 Ω). An unmatched high-Z CMOS receiver reflects +100% voltage, causing ringing and false clock edges!</li>\n  <li><strong>Series Source Termination:</strong> Place <code>R_s = Z_0 - R_drv</code> (~33 Ω) right at the driver pin. The driver launches a half-amplitude wave, which doubles cleanly to full <code>V_DD</code> at the open receiver end, and the reflection gets completely absorbed back at <code>R_s</code>—zero steady-state DC power waste!</li>\n</ul>",
+        "followUp": "Why does series source termination fail for a multi-drop bus with receivers tapped along the middle of the trace, whereas parallel end-termination works?"
       },
       {
-        topic: 'Digital / Analog & Signals',
-        difficulty: 'Hard',
-        title: 'Op-Amp Gain-Bandwidth Product, Phase Margin, and Dominant-Pole Compensation',
-        prompt:
-          'An op-amp has DC open-loop gain A_0 = 100 dB and two poles at f_p1 = 10 Hz and f_p2 = 1 MHz. Compute its Unity-Gain Bandwidth (GBW), evaluate its Phase Margin as a voltage follower (beta = 1), and explain why placing a non-inverting gain of 10 makes it more stable—or how Miller compensation stabilizes an unstable stage.',
-        whyAsked:
-          'Standard TI Analog/Mixed-Signal technical round benchmark testing Bode plot stability intuition.',
-        answerHtml: `<p><code>A_0 = 100 dB = 10^5 V/V</code>. Gain drops at <code>-20 dB/decade</code> starting at <code>f_p1 = 10 Hz</code>, reaching <code>0 dB</code> (unity gain) 5 decades later at <code>10 Hz × 10^5 = 1 MHz</code>—so <strong><code>GBW = 1 MHz</code></strong>.</p>
-<ul>
-  <li><strong>Phase Margin at Unity Gain (<code>beta = 1</code>):</strong> Loop gain <code>T(f) = A(f) · beta</code> crosses <code>0 dB</code> right at <code>f_u = 1 MHz = f_p2</code>! Phase lag at <code>f_u</code> is <code>-90°</code> (from <code>f_p1</code>, 5 decades below) plus <code>-45°</code> (right at <code>f_p2</code>) = <code>-135°</code>. Thus <strong>Phase Margin = <code>180° - 135° = 45°</code></strong> (underdamped ringing; target >= 60°!).</li>
-  <li><strong>Why Gain = 10 (<code>beta = 0.1</code>) Improves Stability:</strong> Loop gain shifts down by 20 dB, so crossover drops a decade earlier to <code>100 kHz</code> (10x below <code>f_p2</code>), reducing <code>f_p2</code> phase contribution from <code>45°</code> to <code>atan(0.1) ≈ 5.7°</code> -&gt; Phase Margin jumps to <strong>~84°</strong>!</li>
-  <li><strong>Miller Compensation:</strong> Connecting a small capacitor <code>C_c</code> across the second gain stage splits the poles: <code>f_p1</code> moves lower (Miller multiplication) while <code>f_p2</code> moves higher—pushing <code>f_u</code> safely below <code>f_p2</code> at the cost of reduced slew rate and bandwidth.</li>
-</ul>`,
-        followUp:
-          'Why does Miller compensation introduce a Right-Half-Plane (RHP) zero, and how does adding a nulling resistor R_z eliminate or flip it into the LHP?'
+        "topic": "Silicon Bring-Up & Incident Judgment",
+        "difficulty": "Hard",
+        "title": "Post-Mortem: Intermittent SPI Flash Corruption Only at +105°C Ambient Corner",
+        "prompt": "During industrial thermal chamber qualification (-40°C to +105°C), an MCU board passes 100% at 25°C but suffers intermittent bit flips reading external QSPI Flash at +105°C. Hardware probes show clean power rails. How do you isolate and fix it?",
+        "whyAsked": "Tests real-world TI hardware/firmware silicon bring-up judgment across PVT (Process-Voltage-Temperature) corners.",
+        "answerHtml": "<p>Failures appearing exclusively at high temperature (+105°C) indicate <strong>propagation-delay expansion eroding Setup/Hold timing margins</strong> (transistor mobility drops as temperature rises, slowing drivers and shifting clock-to-data skew).</p>\n<ul>\n  <li><strong>Systematic Isolation:</strong>\n    <ul>\n      <li>Drop QSPI clock from 80 MHz to 20 MHz inside the +105°C chamber: if bit errors vanish immediately, you proved a <strong>timing margin violation</strong> rather than Flash cell retention damage.</li>\n      <li>Inspect oscilloscope waveforms right at the MCU pins (high-bandwidth active probe): check whether Flash <code>t_v</code> (clock-to-output delay) + PCB trace flight time pushed MISO arrival past the MCU's sampling setup window, OR whether fast MCU clock edge vs slow MISO capacitive loading shifted phase.</li>\n    </ul>\n  </li>\n  <li><strong>Firmware &amp; Hardware Fixes:</strong> Enable the MCU's programmable RX sample-point delay / half-cycle delayed sampling mode (or shift SPI clock phase), increase driver strength slightly if slew rate degraded, and add CRC verification + read-retry telemetry in bootloader validation across all PVT corners.</li>\n</ul>",
+        "followUp": "Why might increasing driver slew rate help setup margin while simultaneously worsening crosstalk or ground bounce on neighboring analog ADC pins?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Embedded Software Engineer (MCU Firmware & Drivers)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Cleared the negative-marked HirePro online test followed by two deeply technical interviews where nearly 30 minutes were spent defending my hardware/firmware resume project block diagram down to clock sources and race conditions.',
-        rounds: [
+        "trackLabel": "On-Campus Embedded Software Engineer (MCU Firmware & Drivers)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Hard",
+        "verdict": "Offer Extended",
+        "overview": "Cleared the negative-marked HirePro online test followed by two deeply technical interviews where nearly 30 minutes were spent defending my hardware/firmware resume project block diagram down to clock sources and race conditions.",
+        "rounds": [
           {
-            name: 'Round 1: HirePro Online Assessment (Negative Marking)',
-            duration: '90 mins',
-            summary:
-              'Aptitude section + Embedded Software core section (C pointers, bitwise, microcontrollers, RTOS, I2C/SPI, basic analog RC). Unanswered questions scored 0 while wrong answers deducted 0.25 marks.',
-            actualQuestions: [
-              'Decode complex C function pointer declaration and trace 32-bit endian byte dump.',
-              'Calculate RC transient voltage at t = tau and identify SPI vs I2C pull-up power loss.',
-              'Identify why missing volatile broke an optimization loop.'
+            "name": "Round 1: HirePro Online Assessment (Negative Marking)",
+            "duration": "90 mins",
+            "summary": "Aptitude section + Embedded Software core section (C pointers, bitwise, microcontrollers, RTOS, I2C/SPI, basic analog RC). Unanswered questions scored 0 while wrong answers deducted 0.25 marks.",
+            "actualQuestions": [
+              "Decode complex C function pointer declaration and trace 32-bit endian byte dump.",
+              "Calculate RC transient voltage at t = tau and identify SPI vs I2C pull-up power loss.",
+              "Identify why missing volatile broke an optimization loop."
             ]
           },
           {
-            name: 'Round 2: Project Block-Diagram Defense & Embedded C',
-            duration: '60 mins',
-            summary:
-              'Interviewers drew my STM32/ESP32 project architecture on the whiteboard and challenged every bus choice, ISR design, and memory allocation.',
-            actualQuestions: [
-              'Why did you choose SPI over I2C for your IMU/ADC interface, and how did you prevent main-loop/ISR race conditions?',
-              'Implement aligned_malloc(size, alignment) and aligned_free(ptr) on paper handling power-of-2 alignment.',
-              'Trace bare-metal startup from Reset Vector to main() explaining .data vs .bss.'
+            "name": "Round 2: Project Block-Diagram Defense & Embedded C",
+            "duration": "60 mins",
+            "summary": "Interviewers drew my STM32/ESP32 project architecture on the whiteboard and challenged every bus choice, ISR design, and memory allocation.",
+            "actualQuestions": [
+              "Why did you choose SPI over I2C for your IMU/ADC interface, and how did you prevent main-loop/ISR race conditions?",
+              "Implement aligned_malloc(size, alignment) and aligned_free(ptr) on paper handling power-of-2 alignment.",
+              "Trace bare-metal startup from Reset Vector to main() explaining .data vs .bss."
             ]
           },
           {
-            name: 'Round 3: Systems / Concurrency & HR Fit',
-            duration: '45 mins',
-            summary:
-              'Probed ARM Cortex-M interrupt stacking, lock-free ping-pong DMA buffers, and long-term career motivation in semiconductor firmware.',
-            actualQuestions: [
-              'Explain const volatile uint32_t * const reg and why volatile alone is not atomic.',
-              'Compare NVIC tail-chaining latency vs normal C function call overhead.'
+            "name": "Round 3: Systems / Concurrency & HR Fit",
+            "duration": "45 mins",
+            "summary": "Probed ARM Cortex-M interrupt stacking, lock-free ping-pong DMA buffers, and long-term career motivation in semiconductor firmware.",
+            "actualQuestions": [
+              "Explain const volatile uint32_t * const reg and why volatile alone is not atomic.",
+              "Compare NVIC tail-chaining latency vs normal C function call overhead."
             ]
           }
         ],
-        takeaways: [
-          'Respect the negative marking in TI’s HirePro OA—skip pure guesses and bank high-confidence answers in Aptitude and Embedded C.',
-          'Know every millimeter of your resume hardware/firmware projects: draw clean block diagrams, pin protocols, power/clock choices, and ISR timing.',
-          'Practice writing `aligned_malloc`, `memmove`, and bit-manipulation routines completely bug-free on paper.'
+        "takeaways": [
+          "Respect the negative marking in TI’s HirePro OA—skip pure guesses and bank high-confidence answers in Aptitude and Embedded C.",
+          "Know every millimeter of your resume hardware/firmware projects: draw clean block diagrams, pin protocols, power/clock choices, and ISR timing.",
+          "Practice writing `aligned_malloc`, `memmove`, and bit-manipulation routines completely bug-free on paper."
         ]
       },
       {
-        trackLabel: 'On-Campus Digital Design Engineer (RTL & Static Timing)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Digital profile track focusing on Verilog/FSM synthesis, Setup/Hold static timing equations, Clock Domain Crossing (CDC), and CMOS gate-level RC intuition.',
-        rounds: [
+        "trackLabel": "On-Campus Digital Design Engineer (RTL & Static Timing)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Hard",
+        "verdict": "Offer Extended",
+        "overview": "Digital profile track focusing on Verilog/FSM synthesis, Setup/Hold static timing equations, Clock Domain Crossing (CDC), and CMOS gate-level RC intuition.",
+        "rounds": [
           {
-            name: 'Round 1: HirePro Digital Profile OA',
-            duration: '90 mins',
-            summary:
-              'Aptitude + Digital Logic (K-maps, counters, setup/hold slack math, FSM state minimization, Verilog blocking vs non-blocking).',
-            actualQuestions: [
-              'Compute maximum operating frequency given T_c2q, T_comb, T_setup, and clock skew.',
-              'Predict race behavior between Verilog blocking (=) and non-blocking (<=) assignments.'
+            "name": "Round 1: HirePro Digital Profile OA",
+            "duration": "90 mins",
+            "summary": "Aptitude + Digital Logic (K-maps, counters, setup/hold slack math, FSM state minimization, Verilog blocking vs non-blocking).",
+            "actualQuestions": [
+              "Compute maximum operating frequency given T_c2q, T_comb, T_setup, and clock skew.",
+              "Predict race behavior between Verilog blocking (=) and non-blocking (<=) assignments."
             ]
           },
           {
-            name: 'Round 2: RTL, Timing & CDC Deep Dive',
-            duration: '65 mins',
-            summary:
-              'Pure whiteboard digital design grilling on sequence detectors, metastability, and hold-violation physics.',
-            actualQuestions: [
-              'Design an overlapping "1011" Moore FSM and explain why Mealy glitches downstream.',
-              'Prove why Hold violations cannot be fixed by lowering clock frequency post-silicon.',
-              'Explain 2-FF CDC synchronizer MTBF and why multi-bit binary buses fail across it.'
+            "name": "Round 2: RTL, Timing & CDC Deep Dive",
+            "duration": "65 mins",
+            "summary": "Pure whiteboard digital design grilling on sequence detectors, metastability, and hold-violation physics.",
+            "actualQuestions": [
+              "Design an overlapping \"1011\" Moore FSM and explain why Mealy glitches downstream.",
+              "Prove why Hold violations cannot be fixed by lowering clock frequency post-silicon.",
+              "Explain 2-FF CDC synchronizer MTBF and why multi-bit binary buses fail across it."
             ]
           },
           {
-            name: 'Round 3: Synthesis Tradeoffs & HR',
-            duration: '40 mins',
-            summary:
-              'Discussed Verilog project verification testbenches, pipelining vs area tradeoffs, and Bengaluru R&D role fit.',
-            actualQuestions: [
-              'Walk through your RTL project testbench—how did you verify corner-case backpressure and reset recovery?'
+            "name": "Round 3: Synthesis Tradeoffs & HR",
+            "duration": "40 mins",
+            "summary": "Discussed Verilog project verification testbenches, pipelining vs area tradeoffs, and Bengaluru R&D role fit.",
+            "actualQuestions": [
+              "Walk through your RTL project testbench—how did you verify corner-case backpressure and reset recovery?"
             ]
           }
         ],
-        takeaways: [
-          'Master Setup vs Hold equations with both positive and negative clock skew signs—never confuse which check depends on T_clk.',
-          'Be ready to sketch state diagrams cleanly (Moore vs Mealy) and trace every reset/overlap transition.',
-          'Understand CDC synchronization rules (1-bit 2-FF vs Gray-coded async FIFO) deeply.'
+        "takeaways": [
+          "Master Setup vs Hold equations with both positive and negative clock skew signs—never confuse which check depends on T_clk.",
+          "Be ready to sketch state diagrams cleanly (Moore vs Mealy) and trace every reset/overlap transition.",
+          "Understand CDC synchronization rules (1-bit 2-FF vs Gray-coded async FIFO) deeply."
         ]
       },
       {
-        trackLabel: 'On-Campus Analog / Embedded Hybrid Loop',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Barely cleared the negative-marked OA by guessing too aggressively in Analog, then fell short in Technical Round 1 when unable to derive RC time constants by inspection or defend op-amp phase margin.',
-        rounds: [
+        "trackLabel": "On-Campus Analog / Embedded Hybrid Loop",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Barely cleared the negative-marked OA by guessing too aggressively in Analog, then fell short in Technical Round 1 when unable to derive RC time constants by inspection or defend op-amp phase margin.",
+        "rounds": [
           {
-            name: 'Round 1: HirePro OA',
-            duration: '90 mins',
-            summary:
-              'Strong score in Embedded C/Aptitude, weak net score in Analog section due to -0.25 negative deductions.',
-            actualQuestions: [
-              'Op-amp Bode pole-zero stability and MOSFET small-signal output impedance.'
+            "name": "Round 1: HirePro OA",
+            "duration": "90 mins",
+            "summary": "Strong score in Embedded C/Aptitude, weak net score in Analog section due to -0.25 negative deductions.",
+            "actualQuestions": [
+              "Op-amp Bode pole-zero stability and MOSFET small-signal output impedance."
             ]
           },
           {
-            name: 'Round 2: Project Walkthrough & Embedded C Screen',
-            duration: '35 mins',
-            summary:
-              'Defended microcontroller sensor-node block diagram and solved volatile + I2C/SPI comparison cleanly.',
-            actualQuestions: [
-              'Why is volatile needed for MMIO status polling yet insufficient for ISR-to-main atomicity?',
-              'Compare I2C pull-up power draw against SPI push-pull signaling.'
+            "name": "Round 2: Project Walkthrough & Embedded C Screen",
+            "duration": "35 mins",
+            "summary": "Defended microcontroller sensor-node block diagram and solved volatile + I2C/SPI comparison cleanly.",
+            "actualQuestions": [
+              "Why is volatile needed for MMIO status polling yet insufficient for ISR-to-main atomicity?",
+              "Compare I2C pull-up power draw against SPI push-pull signaling."
             ]
           },
           {
-            name: 'Round 3: Analog & Startup Architecture Deep Dive',
-            duration: '50 mins',
-            summary:
-              'Took too long writing Laplace transforms for a simple multi-resistor RC step circuit and miscalculated op-amp phase margin at unity gain.',
-            actualQuestions: [
-              'Find V_c(t) by inspection for a switched RC ladder without writing KCL differential equations.',
-              'Compute phase margin of a 2-pole op-amp (10 Hz, 1 MHz) configured as a voltage follower.',
-              'Explain how .data gets initialized before main() runs.'
+            "name": "Round 3: Analog & Startup Architecture Deep Dive",
+            "duration": "50 mins",
+            "summary": "Took too long writing Laplace transforms for a simple multi-resistor RC step circuit and miscalculated op-amp phase margin at unity gain.",
+            "actualQuestions": [
+              "Find V_c(t) by inspection for a switched RC ladder without writing KCL differential equations.",
+              "Compute phase margin of a 2-pole op-amp (10 Hz, 1 MHz) configured as a voltage follower.",
+              "Explain how .data gets initialized before main() runs."
             ]
           }
         ],
-        takeaways: [
-          'For TI Analog/Hybrid profiles, master RC inspection (V_initial, V_final, R_th * C) and Bode Phase Margin—slow Laplace algebra eats your entire round.',
-          'Choose ONLY the OA profile track (Embedded vs Digital vs Analog) where your core fundamentals are genuinely strongest.',
-          'Never leave project debugging/timing questions vague; TI interviewers probe physical hardware behavior relentlessly.'
+        "takeaways": [
+          "For TI Analog/Hybrid profiles, master RC inspection (V_initial, V_final, R_th * C) and Bode Phase Margin—slow Laplace algebra eats your entire round.",
+          "Choose ONLY the OA profile track (Embedded vs Digital vs Analog) where your core fundamentals are genuinely strongest.",
+          "Never leave project debugging/timing questions vague; TI interviewers probe physical hardware behavior relentlessly."
         ]
       }
     ]
   },
-
-  'cisco': {
-    qa: [
+  "cisco": {
+    "qa": [
       {
-        topic: 'Computer Networks',
-        difficulty: 'Medium',
-        title: 'OSI Layer 2 Switch vs Layer 3 Router Forwarding Mechanics and ARP/TTL Behavior',
-        prompt:
-          'Trace an IP packet traveling from Host A (192.168.1.10/24) through a Layer 2 Ethernet Switch and a Layer 3 Router to Host B (10.0.5.20/24). Precisely compare how the Switch vs the Router mutates (or preserves) Ethernet MAC headers, IP headers, TTL, and ARP tables.',
-        whyAsked:
-          'Cisco’s #1 networking sanity check: candidates who claim switches rewrite MAC headers or routers change destination IP addresses fail immediately.',
-        answerHtml: `<p>Host A computes <code>(10.0.5.20 &amp; /24) != (192.168.1.10 &amp; /24)</code>, realizes Host B is off-subnet, ARPs for its <strong>Default Gateway Router's MAC</strong> (not Host B's MAC!), and sends the Ethernet frame.</p>
-<ul>
-  <li><strong>Layer 2 Switch (Data Link):</strong> Inspects <em>Destination MAC</em>, looks up its MAC/CAM table (learning Source MAC -&gt; ingress port dynamically, flooding unknown unicast/broadcasts within the VLAN), and forwards the frame untouched—<strong>zero modification to L2 MACs, L3 IPs, or TTL</strong>. Separate collision domain per port; shared broadcast domain per VLAN.</li>
-  <li><strong>Layer 3 Router (Network):</strong> Strips the L2 Ethernet header, checks IPv4 header checksum, decrements <strong><code>TTL</code> by 1</strong> (dropping with ICMP Time Exceeded if 0!), recomputes IP checksum, performs Longest Prefix Match on Destination IP <code>10.0.5.20</code>, wraps the packet in a <strong>brand-new L2 Ethernet header</strong> (<code>Src MAC = Router egress interface</code>, <code>Dst MAC = Next-hop/Host B MAC</code>), and preserves Source/Destination IP addresses end-to-end (absent NAT).</li>
-</ul>`,
-        followUp:
-          'What happens if a switch receives a frame whose Destination MAC is already known on the SAME port it arrived on, and how does STP (Spanning Tree) prevent broadcast storms in redundant L2 rings?'
+        "topic": "Networking & Routing Architecture",
+        "difficulty": "Hard",
+        "title": "BGP Path Selection, iBGP Split-Horizon & Route-Reflector Convergence Loops",
+        "prompt": "Compare OSPF intra-domain link-state flooding with eBGP/iBGP inter-domain path-vector routing across an ISP backbone of 400 routers. Explain why iBGP prohibits re-advertising routes learned from one iBGP peer to another and how Route Reflectors avoid forwarding loops.",
+        "whyAsked": "Core Cisco routing interview benchmark separating surface OSI memorization from real autonomous-system control-plane engineering.",
+        "answerHtml": "<p>OSPF uses Dijkstra SPF over an identical link-state database (LSDB) inside one Autonomous System (fast sub-second convergence within areas, scales via O(E log V)), whereas BGP carries inter-AS policy prefixes (hundreds of thousands of internet routes) across trust boundaries using AS_PATH loop prevention.</p>\n<ul>\n  <li><strong>Why iBGP Has No Intra-AS AS_PATH Protection:</strong> Because all iBGP speakers share the <em>same</em> AS number, AS_PATH does not change internally. Forwarding iBGP-learned routes onward to another iBGP peer could form silent routing loops inside the AS—so standard iBGP requires an <code>N*(N-1)/2</code> full mesh and blocks relaying iBGP updates.</li>\n  <li><strong>Route Reflectors (RR):</strong> Break the quadratic mesh into hub-and-spoke clusters while preserving loop-freedom via two optional non-transitive attributes: <code>ORIGINATOR_ID</code> (creator's BGP Router ID—router drops if it sees its own ID) and <code>CLUSTER_LIST</code> (cluster IDs traversed—RR drops if its own <code>CLUSTER_ID</code> already appears).</li>\n  <li><strong>BGP Best-Path Tie-Breaking Order:</strong> Highest Weight (Cisco proprietary) &rarr; Highest <code>LOCAL_PREF</code> (outbound AS policy) &rarr; Locally originated &rarr; Shortest <code>AS_PATH</code> &rarr; Lowest Origin (<code>IGP &lt; EGP &lt; ?</code>) &rarr; Lowest <code>MED</code> (inbound hint) &rarr; eBGP over iBGP &rarr; Lowest IGP cost to <code>NEXT_HOP</code> &rarr; Router ID.</li>\n</ul>",
+        "followUp": "If a BGP Prefix Flap occurs continuously across an unstable fiber link, how do Route Flap Dampening vs BGP Graceful Restart trade off convergence stability against reachability blackholes?"
       },
       {
-        topic: 'Computer Networks',
-        difficulty: 'Medium-Hard',
-        title: 'TCP 3-Way Handshake, SYN-Flood Queues, and 4-Way FIN TIME_WAIT Rationale',
-        prompt:
-          'Walk through TCP’s 3-way handshake (SYN, SYN-ACK, ACK) and 4-way connection teardown (FIN/ACK), including sequence/acknowledgment number math. Explain why the active closer enters TIME_WAIT for 2×MSL instead of closing immediately, and how SYN cookies defend against SYN floods.',
-        whyAsked:
-          'Core Cisco Transport-layer interview question probing state-machine precision (`SYN_RCVD`, `FIN_WAIT_2`, `TIME_WAIT`) and DDoS mitigation.',
-        answerHtml: `<p><strong>3-Way Handshake (Full-Duplex ISN Sync):</strong> Client sends <code>SYN(seq=x)</code> -&gt; Server replies <code>SYN-ACK(seq=y, ack=x+1)</code> (entering <code>SYN_RCVD</code>) -&gt; Client sends <code>ACK(ack=y+1)</code> (both reach <code>ESTABLISHED</code>; SYN consumes 1 virtual sequence number).</p>
-<ul>
-  <li><strong>Why 4-Way Teardown:</strong> TCP is full-duplex; each direction closes independently via <code>FIN</code> + <code>ACK</code> (half-close allows server to flush remaining data after client sends <code>FIN</code>).</li>
-  <li><strong>Why <code>TIME_WAIT</code> (2 × Maximum Segment Lifetime) Matters:</strong>
-    <ol>
-      <li><em>Reliable Final ACK:</em> If the active closer's final <code>ACK</code> to the peer's <code>FIN</code> is lost, the peer retransmits <code>FIN</code>—staying in <code>TIME_WAIT</code> lets the closer re-ACK cleanly instead of replying with <code>RST</code>.</li>
-      <li><em>Draining Delayed Duplicates:</em> Prevents stale in-flight packets from the old 4-tuple from corrupting a new connection immediately reusing the exact same <code>(srcIP, srcPort, dstIP, dstPort)</code>!</li>
-    </ol>
-  </li>
-  <li><strong>SYN Flood Defense (SYN Cookies):</strong> Attackers send spoofed <code>SYN</code>s exhausting the server's <code>SYN_RCVD</code> backlog. SYN cookies avoid allocating kernel TCB state until the final <code>ACK</code> returns by encoding an HMAC-hashed MSS/timestamp directly into the server's Initial Sequence Number <code>y</code>!</li>
-</ul>`,
-        followUp:
-          'Why can millions of short-lived outbound HTTP connections exhaust ephemeral ports via TIME_WAIT, and why is SO_REUSEADDR safer than blind tcp_tw_recycle?'
+        "topic": "Networking & Transport Protocols",
+        "difficulty": "Hard",
+        "title": "ECMP 5-Tuple Flow Hashing, Polarization Traps & Out-of-Order TCP Recovery",
+        "prompt": "A data-center leaf-spine fabric routes packets over 8 equal-cost 100GbE spine paths using ECMP. Explain why per-packet round-robin destroys TCP throughput, how hardware ASICs hash packets without flow-table explosion, and what happens under ECMP hash polarization.",
+        "whyAsked": "Tests deep hardware forwarding-plane awareness (L3/L4 header hashing, TCP SACK/dup-ACK spurious retransmit) demanded across Cisco Nexus/IOS-XR teams.",
+        "answerHtml": "<p>TCP infers packet loss whenever 3 duplicate ACKs arrive (Fast Retransmit) or SACK gaps persist. Sending packets of one TCP flow round-robin across physical links with even 50us latency skew delivers segments out of order—triggering false Fast Retransmits and halving congestion windows (cwnd) repeatedly.</p>\n<ul>\n  <li><strong>Stateless 5-Tuple Hash Forwarding:</strong> Switch ASICs extract <code>(SrcIP, DstIP, Protocol, SrcPort, DstPort)</code> and compute <code>CRC32(tuple) mod N_links</code> purely in hardware SRAM pipelines, pinpointing every packet of a micro-flow to one deterministic link.</li>\n  <li><strong>Resilient Hashing &amp; Elephant Collision:</strong> Standard modulo remaps <em>all</em> flows when 1 of 8 links flaps (breaking existing stateful firewalls/NAT). Consistent/resilient hashing minimizes remap churn. Large \"elephant\" storage/RDMA flows still collide statically onto one link (solvable via Flowlet Switching using idle gaps &gt; link skew delta).</li>\n  <li><strong>ECMP Polarization:</strong> Using identical hash seeds across leaf and spine switches causes only a subset of spine-downlink buckets to receive traffic. Fix via per-tier unique <strong>hash seeds + symmetric flow-label rotation</strong> in IPv6/VXLAN outer UDP source ports.</li>\n</ul>",
+        "followUp": "When VXLAN encapsulates original L2 frames inside UDP over the spine, where does the inner entropy come from so routers in the underlay can still spread elephant VTEPs evenly?"
       },
       {
-        topic: 'Computer Networks',
-        difficulty: 'Medium-Hard',
-        title: 'TCP vs UDP Real-Time Telemetry Tradeoffs, Head-of-Line Blocking, and QUIC',
-        prompt:
-          'When building a Cisco Webex real-time voice/video conferencing stream vs a BGP routing control plane, contrast TCP and UDP across Head-of-Line (HoL) blocking, congestion control, NAT traversal, and packet overhead. How does QUIC combine the best of both over UDP?',
-        whyAsked:
-          'Evaluates protocol-design judgment for Cisco’s real-time collaboration (Webex) and routing infrastructure teams.',
-        answerHtml: `<p><strong>Why Real-Time Audio/Video Uses UDP (RTP/WebRTC):</strong> Under TCP, losing a single packet forces the receiver kernel to buffer all subsequent arrived packets until the lost segment is retransmitted (<strong>TCP Head-of-Line Blocking</strong>) and triggers multiplicative-decrease congestion backoff—causing multi-hundred-millisecond audio freezes! Real-time media prefers <em>timeliness over 100% reliability</em>: drop late frames and adapt codec bitrate via RTCP/GCC.</p>
-<ul>
-  <li><strong>Why BGP / Control Planes Use TCP:</strong> Routing table updates require strict reliable, ordered, congestion-controlled byte streams where losing an update causes routing loops/blackholes.</li>
-  <li><strong>Header &amp; State Overhead:</strong> UDP uses an 8-byte stateless header vs TCP's 20–60 byte connection-tracked header.</li>
-  <li><strong>QUIC (HTTP/3 over UDP):</strong> Runs in user-space atop UDP with built-in TLS 1.3 (1-RTT/0-RTT handshake), per-stream multiplexing (eliminating cross-stream HoL blocking on packet loss!), and Connection IDs surviving Wi-Fi-to-5G IP roaming.</li>
-</ul>`,
-        followUp:
-          'Does HTTP/2 over TCP completely eliminate Head-of-Line blocking, or does HoL blocking still occur at the transport layer?'
+        "topic": "Networking & Kernel Transport",
+        "difficulty": "Hard",
+        "title": "TCP Congestion Control (CUBIC vs BBR) & Zero-Copy Socket Splicing in Linux",
+        "prompt": "Contrast loss-based TCP CUBIC with bottleneck-bandwidth/RTT model-based TCP BBR over a lossy wireless-to-cloud WAN link. Then trace why a high-throughput telemetry proxy switching from read()/write() to epoll + sendfile()/splice() slashes CPU usage.",
+        "whyAsked": "Evaluates end-to-end transport mechanics from congestion window dynamics down to Linux page-cache/DMA zero-copy.",
+        "answerHtml": "<p>Loss-based CUBIC treats <em>every</em> packet drop as router buffer exhaustion (cubic window growth + multiplicative 0.7x backoff). Over long-fat WANs or cellular links with 0.5% non-congestion random RF loss, CUBIC starves bandwidth, while against bloated ISP buffers (\"Bufferbloat\") CUBIC fills queues until latency explodes to seconds.</p>\n<ul>\n  <li><strong>BBR Model-Based Pacing:</strong> Estimates max delivery bandwidth <code>BtlBw</code> (windowed max) and minimum propagation delay <code>RTprop</code> independently, keeping inflight data near the true <strong>BDP = BtlBw * RTprop</strong> without filling bottleneck queues—maintaining high throughput even under 1% random packet loss.</li>\n  <li><strong>Zero-Copy Transfer Path:</strong> Standard <code>read(sock_fd, user_buf)</code> + <code>write(out_fd, user_buf)</code> causes <strong>4 context switches + 4 copies</strong> (NIC DMA &rarr; Kernel Socket Buffer &rarr; User Space &rarr; Kernel Socket Buffer &rarr; NIC DMA).</li>\n  <li><strong>sendfile() / splice():</strong> Keeps payload purely inside kernel space via page-cache descriptors/pipes and scatter-gather DMA directly from kernel page frames to the NIC TX ring—eliminating redundant userspace copies and L1/L2 cache pollution.</li>\n</ul>",
+        "followUp": "If TLS encryption runs in userspace OpenSSL, why does naive sendfile() break unless kTLS (Kernel TLS) offload is enabled?"
       },
       {
-        topic: 'Computer Networks',
-        difficulty: 'Medium-Hard',
-        title: 'End-to-End HTTPS Request Flow, TLS 1.3 Handshake, and Default Ports',
-        prompt:
-          'Trace everything that happens from typing api.internal-bank.example (HTTPS) into a browser until encrypted application data arrives—covering well-known ports (HTTP 80, HTTPS 443, DNS 53, SSH 22, BGP 179), TLS 1.3 1-RTT key exchange, and X.509 certificate verification.',
-        whyAsked:
-          'Cisco security and cloud networking loops verify both standard port recall and modern TLS 1.3 asymmetric-to-symmetric handoff.',
-        answerHtml: `<p><strong>Key Well-Known Ports:</strong> DNS <code>53</code> (UDP/TCP), HTTP <code>80</code>, HTTPS <code>443</code>, SSH <code>22</code>, Telnet <code>23</code>, SMTP <code>25</code>, DHCP <code>67/68</code>, BGP <code>179</code>, SNMP <code>161/162</code>.</p>
-<ul>
-  <li><strong>Connection &amp; TLS 1.3 Handshake (1-RTT):</strong>
-    <ol>
-      <li>DNS resolves hostname to IP -&gt; TCP 3-way handshake connects on port <code>443</code>.</li>
-      <li><em>TLS ClientHello:</em> Client sends supported cipher suites, SNI hostname, and its ephemeral <strong>ECDHE key share</strong> upfront (saving a full RTT vs TLS 1.2!).</li>
-      <li><em>TLS ServerHello:</em> Server selects cipher, sends its ECDHE key share, switches immediately to derived symmetric AEAD session keys (AES-GCM / ChaCha20-Poly1305) to encrypt its X.509 certificate chain, <code>CertificateVerify</code> signature (proving private-key possession), and <code>Finished</code> MAC.</li>
-      <li>Client validates certificate signature up to a trusted Root CA, checks expiration/SAN/OCSP revocation, sends <code>Finished</code>, and begins pipelining HTTP data immediately!</li>
-    </ol>
-  </li>
-</ul>
-<p><strong>Forward Secrecy (PFS):</strong> Because ECDHE keys are ephemeral per session, compromising the server's RSA/ECDSA long-term private key later cannot decrypt past captured traffic.</p>`,
-        followUp:
-          'Why does TLS use asymmetric cryptography only during the handshake and switch to symmetric AES-GCM for bulk payload encryption?'
+        "topic": "Networking & Overlay Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "VXLAN Control Plane with MP-BGP EVPN vs Flood-and-Learn ARP Storms",
+        "prompt": "Why did legacy 4096-VLAN Spanning Tree fabrics hit scaling walls in multi-tenant cloud data centers, and how does VXLAN + MP-BGP EVPN solve MAC learning, BUM traffic suppression, and asymmetric vs symmetric IRB routing?",
+        "whyAsked": "Tests modern data-center fabric architecture used across Cisco ACI/Nexus cloud deployments.",
+        "answerHtml": "<p>Legacy L2 STP blocks redundant links (wasting 50% bandwidth), caps isolation at 12-bit VLAN IDs (4096 tenants), and broadcasts ARP/unknown-unicast across huge failure domains.</p>\n<ul>\n  <li><strong>VXLAN Data Plane:</strong> Encapsulates Ethernet frames inside UDP/IP using a 24-bit <code>VNI</code> (~16.7M isolated segments) over an all-active L3 ECMP underlay.</li>\n  <li><strong>EVPN Control Plane vs Flood-and-Learn:</strong> Instead of discovering remote VM MACs via multicast data-plane flooding, leaf VTEPs redistribute MAC/IP bindings via <strong>MP-BGP EVPN Type-2 routes</strong>. Leaf switches perform <strong>ARP Suppression</strong> locally in hardware without crossing the spine.</li>\n  <li><strong>Anycast Gateway &amp; Symmetric IRB:</strong> Every leaf shares identical virtual gateway IP/MAC. Symmetric IRB routes packet via a dedicated Layer-3 VNI between leaves so ingress leaf doesn't need remote subnet routes for every tenant VLAN.</li>\n</ul>",
+        "followUp": "How does BGP EVPN detect silent VM live-migration (vMotion) across leaves without leaving stale forwarding entries on old switches?"
       },
       {
-        topic: 'Computer Networks',
-        difficulty: 'Medium',
-        title: 'Full Recursive vs Iterative DNS Resolution, Caching TTL, and Anycast Root Servers',
-        prompt:
-          'Walk through how a stub resolver resolves portal.enterprise.com when all local caches are cold. Contrast recursive vs iterative queries, explain how Root Servers handle global scale via Anycast, and describe what breaks if DNS TTL is set to 5 seconds vs 24 hours.',
-        whyAsked:
-          'Frequently paired with HTTP/HTTPS questions in Cisco Webex Round 1 & 2.',
-        answerHtml: `<ol>
-  <li><strong>Local Cache &amp; Hosts Check:</strong> Browser DNS cache -&gt; OS stub resolver cache -&gt; <code>/etc/hosts</code>. On miss, OS sends a <strong>recursive query</strong> (over UDP port 53, falling back to TCP 53 if payload &gt; 512B/EDNS0 or zone transfer) to the configured Recursive Resolver (ISP / <code>8.8.8.8</code> / enterprise DNS).</li>
-  <li><strong>Iterative Walk by Recursive Resolver:</strong>
-    <ul>
-      <li>Queries one of 13 logical <strong>Root Servers</strong> (<code>.</code>) -&gt; returns NS referral for <code>.com</code> TLD.</li>
-      <li>Queries <code>.com</code> <strong>TLD Server</strong> -&gt; returns NS referral for <code>cisco.com</code>'s authoritative nameservers.</li>
-      <li>Queries <strong>Authoritative Nameserver</strong> -&gt; follows any <code>CNAME</code> (e.g., CDN alias) and returns the final <code>A/AAAA</code> IP + TTL.</li>
-    </ul>
-  </li>
-  <li><strong>Anycast &amp; TTL Tradeoff:</strong> The 13 root server IPs are replicated across hundreds of global PoPs using BGP <strong>Anycast</strong> so traffic routes to the nearest healthy node. Short TTLs (30–60s) allow fast DNS failover during outages at the cost of higher DNS query latency/load; 24-hour TTLs maximize caching but strand users on dead IPs during migrations.</li>
-</ol>`,
-        followUp:
-          'What is DNS over HTTPS (DoH) / DNS over TLS (DoT), and why do enterprise security firewalls sometimes inspect or block DoH?'
+        "topic": "Networking & Distributed Services",
+        "difficulty": "Medium-Hard",
+        "title": "DNS Anycast Failover, NAT Traversal (STUN/TURN) & Asymmetric Path Debugging",
+        "prompt": "Trace how BGP Anycast routes global DNS queries to the nearest healthy PoP without breaking TCP DNS/DoT sessions on route flaps, and explain how two endpoints behind Symmetric NAT establish a WebRTC/VoIP stream.",
+        "whyAsked": "Bridges WAN control-plane resilience, stateful NAT binding semantics, and protocol debugging.",
+        "answerHtml": "<p>Anycast advertises the same <code>/24</code> (IPv4) or <code>/48</code> (IPv6) prefix from dozens of distributed PoPs; BGP best-path naturally attracts packets to the topologically closest active PoP. Health probes withdraw BGP announcements on daemon crash.</p>\n<ul>\n  <li><strong>Stateful TCP Anycast Hazard:</strong> While UDP DNS fits stateless Anycast cleanly, TCP/TLS sessions break if BGP route shifts mid-flow to another PoP lacking connection state. Production mitigation uses <strong>conntrack synchronization or consistent ECMP proxy rings</strong> inside local regions alongside graceful connection draining before BGP withdrawal.</li>\n  <li><strong>Symmetric NAT &amp; STUN vs TURN:</strong> Under Full/Restricted Cone NAT, STUN tells Peer A its stable external <code>(IP:Port)</code> so Peer B can punch a UDP hole directly. Under <strong>Symmetric NAT</strong>, the external port changes per destination IP/port—making peer-to-peer prediction fail. ICE must fall back to <strong>TURN relay</strong> forwarding packets through an edge media server.</li>\n</ul>",
+        "followUp": "During an active incident, tcpdump on a server shows incoming SYN packets from a client, ss shows SYN-RECV, yet the client never sees SYN-ACK. List 3 distinct L2/L3/Firewall causes."
       },
       {
-        topic: 'Computer Networks',
-        difficulty: 'Hard',
-        title: 'IPv4 CIDR Subnetting, Longest Prefix Match, and IPv6 Structural Differences',
-        prompt:
-          'Given block 192.168.40.0/22, calculate (1) the subnet mask, (2) total usable host addresses, (3) broadcast address, and (4) how to split it cleanly into 4 equal subnets. Then explain how a router resolves overlapping routes 10.1.0.0/16 vs 10.1.4.0/24 and list three structural changes in IPv6.',
-        whyAsked:
-          'Hands-on subnetting math separates networking-literate Cisco candidates from pure DSA coders.',
-        answerHtml: `<p><strong>Subnet Math for <code>192.168.40.0/22</code>:</strong></p>
-<ul>
-  <li><strong>Subnet Mask:</strong> 22 leading 1-bits = <code>255.255.252.0</code> (block size in 3rd octet = <code>2^(24-22) = 4</code>).</li>
-  <li><strong>Address Range:</strong> Network ID <code>192.168.40.0</code> through Broadcast <strong><code>192.168.43.255</code></strong>.</li>
-  <li><strong>Usable Hosts:</strong> <code>2^(32-22) - 2 = 1024 - 2 = 1022</code> usable host IPs (<code>.40.1</code> to <code>.43.254</code>).</li>
-  <li><strong>Split Into 4 Equal Subnets (<code>/24</code> each):</strong> <code>192.168.40.0/24</code>, <code>192.168.41.0/24</code>, <code>192.168.42.0/24</code>, <code>192.168.43.0/24</code> (254 usable hosts each).</li>
-</ul>
-<p><strong>Longest Prefix Match (LPM):</strong> For packet destination <code>10.1.4.55</code>, both <code>/16</code> and <code>/24</code> match, so the router always selects the <strong>longest (most specific) mask <code>/24</code></strong>.</p>
-<p><strong>IPv6 Structural Shifts:</strong> (1) 128-bit addresses eliminating NAT necessity; (2) Fixed 40-byte base header with no header checksum (offloaded to L2/L4) and no router-level fragmentation (Path MTU Discovery instead); (3) Neighbor Discovery Protocol (ICMPv6 NDP) replacing ARP broadcasts.</p>`,
-        followUp:
-          'Why is a /31 subnet (RFC 3021) valid on router point-to-point links despite having 2^1 - 2 = 0 usable hosts under classic broadcast rules?'
+        "topic": "Networking & Systems C Internals",
+        "difficulty": "Medium-Hard",
+        "title": "Network-Order Endianness, Struct Wire Packing & Cache-Aligned Packet Ring Buffers",
+        "prompt": "Inspect a raw C struct representing a custom L4 telemetry header parsed directly off a zero-copy DPDK mbuf pointer. Explain why casting raw network bytes straight to an unaligned struct triggers UB/misreads and how false sharing kills multi-core RX queues.",
+        "whyAsked": "Tests low-level Systems C precision essential for Cisco IOS/NX-OS/ASA router firmware.",
+        "answerHtml": "<p>Casting a raw byte pointer <code>(struct hdr *)pkt</code> onto arbitrary offsets inside a packet buffer fails on three fronts: endianness, struct padding, and unaligned load faults.</p>\n<ul>\n  <li><strong>Byte Order &amp; Packing:</strong> Wire headers arrive Big-Endian (network order) while x86/ARM run Little-Endian—fields must convert via <code>ntohs()</code>/<code>ntohl()</code>. Compilers also inject invisible padding bytes between fields unless <code>__attribute__((packed))</code> or field-by-field <code>memcpy()</code> into aligned locals is used (avoiding unaligned-pointer UB).</li>\n  <li><strong>False Sharing Across Cores:</strong> If Worker Core 0 updates <code>rx_rings[0].tail</code> and Core 1 updates <code>rx_rings[1].head</code> within the same <strong>64-byte CPU cache line</strong>, MESI cache-coherence invalidations bounce that cache line across cores on every packet burst. Pad/align per-queue indices with <code>alignas(64)</code> so each core owns exclusive Modified lines.</li>\n</ul>",
+        "followUp": "What is the difference between a read acquire / write release barrier versus full sequential consistency when implementing a single-producer single-consumer (SPSC) DPDK RX ring?"
       },
       {
-        topic: 'Embedded C & Memory',
-        difficulty: 'Medium-Hard',
-        title: 'Bitwise 32-Bit Reversal Without Lookup Arrays, Struct Padding, and volatile Access',
-        prompt:
-          'Reverse all 32 bits of an unsigned integer in C without lookup arrays or 32-step loops (or compare O(1) mask-swap vs loop). Also predict sizeof() for a struct containing { char c; int i; short s; } and explain when volatile is mandatory in network driver ring descriptors.',
-        whyAsked:
-          'Cisco IOS-XE / ASIC driver teams probe low-level C fluency alongside networking.',
-        answerHtml: `<p><strong>1. Branchless 5-Step Bit Reverse (No Lookup Table):</strong> Swap 16-bit halves, bytes, nibbles, 2-bit pairs, and 1-bit pairs using unsigned masks:</p>
-<pre><code>uint32_t rev32(uint32_t x) {
-  x = (x &gt;&gt; 16) | (x &lt;&lt; 16);
-  x = ((x &amp; 0xFF00FF00U) &gt;&gt; 8) | ((x &amp; 0x00FF00FFU) &lt;&lt; 8);
-  x = ((x &amp; 0xF0F0F0F0U) &gt;&gt; 4) | ((x &amp; 0x0F0F0F0FU) &lt;&lt; 4);
-  x = ((x &amp; 0xCCCCCCCCU) &gt;&gt; 2) | ((x &amp; 0x33333333U) &lt;&lt; 2);
-  x = ((x &amp; 0xAAAAAAAAU) &gt;&gt; 1) | ((x &amp; 0x55555555U) &lt;&lt; 1);
-  return x;
-}</code></pre>
-<ul>
-  <li><strong>2. Struct Padding:</strong> <code>struct { char c; int i; short s; }</code> places <code>c</code> at 0 (1B + 3B pad), <code>i</code> at 4 (4B), <code>s</code> at 8 (2B + 2B tail pad to align to 4B) = <strong>12 bytes</strong>. Reordering <code>int, short, char</code> shrinks it to <strong>8 bytes</strong>!</li>
-  <li><strong>3. <code>volatile</code> in NIC Rings:</strong> NIC DMA engines flip ownership bits inside TX/RX descriptor status words asynchronously; marking descriptor status fields <code>volatile</code> (combined with <code>rmb()/wmb()</code> DMA barriers) forces the driver poll loop to read fresh memory instead of hoisting a cached register copy.</li>
-</ul>`,
-        followUp:
-          'How do you compute the number of trailing zero bits of a non-zero 32-bit integer in O(log 32) bitwise steps?'
+        "topic": "Systems & Concurrency Architecture",
+        "difficulty": "Medium-Hard",
+        "title": "Deadlock-Free Token-Bucket Policer & Multi-Interface Link Flap Debouncing",
+        "prompt": "Design a thread-safe per-flow QoS Token-Bucket policer handling 10M packets/sec across 1M active flows without holding global coarse mutexes or firing spurious BGP/OSPF adjacency drops during sub-second link micro-flaps.",
+        "whyAsked": "Combines high-throughput lock partitioning with real router control-plane dampening logic.",
+        "answerHtml": "<p>Storing 1M timers or taking a global table lock destroys 10Mpps forwarding budgets.</p>\n<ul>\n  <li><strong>Lazy Timestamp Refill (No Background Timer Thread):</strong> Compute refilled tokens strictly on packet arrival: <code>delta = now_ns - flow.last_ns; tokens = min(burst, tokens + delta * rate_ns);</code> and deduct packet size atomically inside a <strong>bucket-striped lock array</strong> (e.g., 4096 spinlocks or sharded per-core flow tables avoiding cross-core contention).</li>\n  <li><strong>Exponential Link-Flap Carrier Delay:</strong> Never drop BGP immediately on single 5ms PHY glitch; separate fast <code>carrier-delay down</code> from asymmetric slower <code>carrier-delay up</code> (exponential hold-down penalty up to 60s) so flapping fiber doesn't thrash global FIB reprogramming.</li>\n</ul>",
+        "followUp": "How do you size burst capacity vs committed information rate (CIR) so high-speed TCP flows do not suffer synchronized tail-drop starvation?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Medium-Hard',
-        title: 'OS Deadlocks, Banker’s Safety Algorithm, Semaphores, and Starvation Prevention',
-        prompt:
-          'Given Allocation, Max, and Available resource matrices for 5 processes and 3 resource types, trace how Banker’s Algorithm verifies a Safe State in O(P^2 · R) time—and explain why Banker’s is rarely used in general-purpose OS kernels. Also show how priority scheduling causes starvation and how aging prevents it.',
-        whyAsked:
-          'Tests core OS scheduling and deadlock-avoidance knowledge frequently asked in Cisco OA and Round 1.',
-        answerHtml: `<p><strong>Banker’s Safety Check:</strong> Compute <code>Need[i] = Max[i] - Allocation[i]</code> and initialize <code>Work = Available</code>, <code>Finish[i] = false</code>.</p>
-<ul>
-  <li>Repeatedly scan for a process <code>i</code> with <code>!Finish[i] &amp;&amp; Need[i] &lt;= Work</code> (element-wise). Pretend it finishes and reclaims its held resources: <code>Work += Allocation[i]</code>, <code>Finish[i] = true</code>.</li>
-  <li>If all <code>P</code> processes reach <code>Finish == true</code>, a safe execution sequence exists (granting a request safely); otherwise, the state is unsafe (potential deadlock).</li>
-  <li><strong>Why Real OSes Skip Banker’s:</strong> Processes rarely declare <code>Max</code> future resource bounds upfront, and dynamic resource counts + <strong>O(P^2·R)</strong> check overhead per allocation are impractical compared to lock-hierarchy ordering + timeouts.</li>
-</ul>
-<p><strong>Starvation &amp; Aging:</strong> Strict priority scheduling can starve low-priority tasks indefinitely during continuous high-priority bursts. <strong>Aging</strong> periodically boosts waiting tasks' effective priority proportional to queue wait duration, guaranteeing bounded wait time.</p>`,
-        followUp:
-          'In Linux CFS (Completely Fair Scheduler) / EEVDF, how does virtual runtime (vruntime) naturally prevent CPU starvation?'
+        "topic": "Core CS & C/OS Internals",
+        "difficulty": "Medium",
+        "title": "User-Kernel Syscall Cost, Interrupt Coalescing & epoll Edge vs Level Triggering",
+        "prompt": "Why does a router daemon reading 50,000 idle BGP/SSH sockets outperform select()/poll() with epoll_wait(), and when does Edge-Triggered (EPOLLET) mode silently hang sockets forever?",
+        "whyAsked": "Tests Linux event-loop mastery across Cisco control-plane daemons and cloud proxies.",
+        "answerHtml": "<p><code>select()</code> and <code>poll()</code> copy the entire <code>fd_set</code> between user/kernel space and linearly scan all 50,000 descriptors (<code>O(N)</code>) on every wakeup even if 2 sockets have data. <code>epoll</code> maintains a kernel red-black tree and returns only the active <code>O(k_ready)</code> events from an internal ready-list.</p>\n<ul>\n  <li><strong>EPOLLET Starvation Bug:</strong> Level-Triggered fires continuously whenever readable bytes remain. Edge-Triggered (<code>EPOLLET</code>) notifies <em>only once</em> on state transition. If your handler reads 4KB out of an 8KB socket buffer and stops, <code>epoll_wait()</code> will NEVER wake up for the leftover 4KB!</li>\n  <li><strong>Rule:</strong> <code>EPOLLET</code> MUST pair with <code>O_NONBLOCK</code> sockets looping <code>recv()</code> until <code>EAGAIN/EWOULDBLOCK</code>, and bound max bytes per tick to avoid starving peer sockets.</li>\n  <li><strong>Interrupt Coalescing:</strong> NIC NAPI drivers switch from hard IRQs to polling bursts at high packet rates so CPU spends cycles forwarding instead of servicing millions of interrupt prologues.</li>\n</ul>",
+        "followUp": "In multi-worker epoll servers accepting on one listening socket, what is the Thundering Herd problem and how does SO_REUSEPORT resolve it cleanly?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Longest Substring Without Repeating Characters With O(1) Index Jump Optimization',
-        prompt:
-          'Given a string S of length N (N <= 5×10^5), find the length and start index of the longest substring with all unique characters in a single strict O(N) pass without shrinking the left pointer step-by-step.',
-        whyAsked:
-          'Cisco’s highest-frequency sliding window problem; interviewers often ask for the single-jump lastSeen[c] improvement over Set-based while-loops.',
-        answerHtml: `<p>Maintain <code>lastSeen[256]</code> initialized to <code>-1</code> and window left boundary <code>L = 0</code>. At index <code>R</code> with character <code>c = S[R]</code>:</p>
-<ul>
-  <li>If <code>lastSeen[c] &gt;= L</code> (the previous occurrence sits <em>inside</em> the current active window!), jump <code>L = lastSeen[c] + 1</code> directly in O(1)—remembering the critical <code>max(L, lastSeen[c] + 1)</code> guard so <code>L</code> never moves backward!</li>
-  <li>Update <code>lastSeen[c] = R</code> and track <code>bestLen = max(bestLen, R - L + 1)</code>.</li>
-</ul>
-<pre><code>int longestUniqueSubstring(const string&amp; s) {
-  int last[256];
-  fill(begin(last), end(last), -1);
-  int l = 0, best = 0;
-  for (int r = 0; r &lt; (int)s.size(); ++r) {
-    unsigned char c = s[r];
-    if (last[c] &gt;= l) l = last[c] + 1;
-    last[c] = r;
-    best = max(best, r - l + 1);
-  }
-  return best;
-}</code></pre>
-<p><strong>Complexity:</strong> Strictly single-pass <strong>O(N)</strong> time, <strong>O(1)</strong> (256-int array) space.</p>`,
-        followUp:
-          'How does this adapt if at most K duplicate characters (or at most K distinct characters) are permitted inside the window?'
+        "topic": "Hard Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Longest-Prefix-Match IPv4/IPv6 Routing Lookup via Compressed Multibit/Radix Trie",
+        "prompt": "Router FIB tables store >900,000 BGP IPv4 prefixes (/8 to /32) and must execute Longest Prefix Match at >100M lookups/sec. Walk through why a naive binary trie or hash map fails, and derive a multibit stride-compressed / TCAM-friendly approach.",
+        "whyAsked": "Classic Cisco forwarding-plane algorithmic architecture problem bridging theory and ASIC lookup latency.",
+        "answerHtml": "<p>A hash map handles exact match cleanly, NOT Longest Prefix Match (scanning masks /32 down to /0 takes 33 hashes per packet—far too slow). A 1-bit binary trie needs up to 32 pointer hops in DRAM (32 * ~60ns = ~2us per packet, capping throughput under 1Mpps).</p>\n<ul>\n  <li><strong>Level- &amp; Path-Compressed Multibit Trie (e.g., 16-8-8 Strides):</strong> Look up the top 16 bits in a direct flat 65,536-entry L1 array in <strong>1 single SRAM access</strong>! Each entry stores either a final next-hop leaf (for <code>&lt;= /16</code> prefixes, pushed down by controlled prefix expansion) or a pointer to an 8-bit (256-entry) L2/L3 sub-table.</li>\n  <li><strong>Worst-Case Depth Bound:</strong> Every IPv4 LPM finishes in at most <strong>3 deterministic memory accesses</strong> with zero branching unpredictability!</li>\n  <li><strong>Prefix Update Correctness:</strong> When deleting a <code>/18</code> route covered by a broader <code>/16</code> fallback, retain parent next-hop markers during prefix expansion so removal restores the covering <code>/16</code> instead of dropping packets.</li>\n</ul>",
+        "followUp": "Why does controlled prefix expansion become memory-prohibitive for 128-bit IPv6 (/48 to /128) unless paired with binary search over prefix lengths (Waldvogel algorithm) or DIR-24-8?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Lowest Common Ancestor (LCA) With and Without Parent Pointers',
-        prompt:
-          'Find the Lowest Common Ancestor of two nodes p and q in a binary tree (not necessarily a BST): first when nodes have NO parent pointer, and second when nodes DO have a parent pointer—solving the second variant in O(H) time and strict O(1) auxiliary space without HashSets.',
-        whyAsked:
-          'Cisco interviewers love asking both LCA variants back-to-back to see if candidates recognize the two-pointer cycle/intersection trick when parent pointers exist.',
-        answerHtml: `<p><strong>Variant 1 (No Parent Pointers — Post-Order Recursion):</strong> Return <code>root</code> immediately if <code>root == nullptr || root == p || root == q</code>. Recurse <code>left = lca(root-&gt;left)</code> and <code>right = lca(root-&gt;right)</code>. If both non-null, <code>root</code> is the split LCA; otherwise return the non-null side. Runs in <strong>O(N)</strong> time, <strong>O(H)</strong> call stack (verify both <code>p</code> and <code>q</code> actually exist in the tree if presence isn't guaranteed!).</p>
-<ul>
-  <li><strong>Variant 2 (With Parent Pointers — O(1) Space):</strong> Reduce to linked-list intersection! Start pointers <code>a = p, b = q</code>. Advance <code>a = (a ? a-&gt;parent : q)</code> and <code>b = (b ? b-&gt;parent : p)</code> until <code>a == b</code>! Because both pointers traverse exact path lengths <code>depth(p) + depth(q) - depth(lca)</code>, they collide directly at the LCA in <strong>O(H)</strong> time and <strong>O(1)</strong> space—without even computing depths upfront!</li>
-</ul>`,
-        followUp:
-          'How do you answer Q = 10^5 static LCA queries on an N-node tree in O(log N) per query using Binary Lifting?'
+        "topic": "Hard Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Bidirectional Meeting-Point LCA & Parallel-Edge Bridge/Articulation Topology Audit",
+        "prompt": "Given an enterprise network graph with 200,000 routers and occasional parallel physical fiber trunks between identical pairs, design an algorithm to identify all single-point-of-failure nodes and fiber cuts that partition the control plane, plus LCA fast-reroute backups.",
+        "whyAsked": "Tests how you adapt textbook Tarjan Bridges/Articulation Points and Binary Lifting to real multi-graph edge cases.",
+        "answerHtml": "<p>Standard Tarjan DFS assumes simple graphs: if router A and router B share <strong>two</strong> parallel fibers, naive <code>parent_node</code> tracking skips only the reverse copy of the active tree edge and wrongly treats BOTH parallel fibers as bridges if you don't ignore by <code>edge_id</code>!</p>\n<ul>\n  <li><strong>Multi-Graph Tarjan Invariant:</strong> Store adjacent edges as <code>(neighbor, edge_id)</code> and skip ONLY <code>edge_id == incoming_edge_id</code>. Then <code>low[v] &gt; disc[u]</code> accurately flags true single-fiber bridges, while <code>low[v] &gt;= disc[u]</code> (plus root <code>&gt;= 2</code> DFS children check) flags articulation routers.</li>\n  <li><strong>LCA with &amp; without Parent Pointers:</strong> In spanning-tree fast-reroute trees, Binary Lifting precomputes <code>up[u][k]</code> in <code>O(N log N)</code> for <code>O(log N)</code> queries (or Euler-tour RMQ for <code>O(1)</code> queries). Without parent pointers, post-order recursive split checks converge in <code>O(N)</code> single traversal.</li>\n</ul>",
+        "followUp": "If dynamic links go up and down incrementally, how do you avoid re-running full O(V + E) Tarjan DFS on every link flap?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'Prefix Routing With Radix/Patricia Tries vs Binary Search Trees',
-        prompt:
-          'Why do high-speed IP forwarding tables prefer compressed Radix (Patricia) Tries over standard Binary Search Trees or Hash Maps for Longest Prefix Match? Design a bitwise Trie supporting insertPrefix(ip, maskLen) and lookupLPM(ip) in O(32) = O(1) time.',
-        whyAsked:
-          'Directly bridges DSA Trie theory with Cisco’s core business: packet forwarding tables (FIB) and longest-prefix lookup.',
-        answerHtml: `<p>Hash maps only support exact-key lookups (requiring 33 separate hash probes for masks <code>/32</code> down to <code>/0</code>), and standard BSTs compare whole integers rather than variable-length bit prefixes. A <strong>Binary Bitwise Trie</strong> branches MSB-to-LSB (bit 31 down to bit <code>32 - maskLen</code>):</p>
-<ul>
-  <li><strong>Insertion:</strong> Walk <code>maskLen</code> bits of <code>ip</code> from bit 31 downward, creating child 0/1 nodes as needed, and tag the ending node with <code>nextHop</code>.</li>
-  <li><strong>Longest Prefix Match Lookup:</strong> Walk bits <code>31..0</code> of incoming packet <code>dstIP</code>. Whenever passing a node tagged with a valid <code>nextHop</code>, overwrite <code>bestHop = node-&gt;nextHop</code>; stop when a child pointer is null. The final saved <code>bestHop</code> is guaranteed to be the longest matching prefix in <strong>O(32)</strong> worst-case steps!</li>
-  <li><strong>Patricia / Multi-bit Stride Compression:</strong> Compressing single-child chains (skip-count nodes) and using 4-bit/8-bit stride tables (e.g., DIR-24-8) collapses 32 pointer chases down to 2–4 L1/L2 cache-friendly lookups for 100+ Gbps line-rate forwarding.</li>
-</ul>`,
-        followUp:
-          'Explain how a ternary CAM (TCAM) performs Longest Prefix Match in hardware in a single clock cycle, and why its power/cost limits table size.'
+        "topic": "Hard Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Minimum-Weight Feedback-Edge Breakage vs Multi-Constraint QoS Dijkstra in Large Graphs",
+        "prompt": "Packets from source S to destination D require minimum total latency, subject to total jitter <= J_max and avoiding a set of high-loss links unless at most K MPLS bypass tunnels are used. Prove how you transform the state graph cleanly without exponential blowup.",
+        "whyAsked": "Tests layered state-space Dijkstra formulation and dominance pruning under multi-attribute routing constraints.",
+        "answerHtml": "<p>Standard 1D Dijkstra fails immediately because a locally faster subpath may burn bypass tunnels or jitter budget needed later along the optimal path—breaking optimal substructure over bare vertex IDs.</p>\n<ul>\n  <li><strong>Layered State-Space Transformation:</strong> Expand nodes into states <code>(vertex v, tunnels_used k)</code> across <code>K + 1</code> layers (<code>O(K * (V + E) log(K V))</code>). Edges violating loss use cross-layer transition <code>k &rarr; k + 1</code>.</li>\n  <li><strong>Bi-Criteria Pruning (Latency vs Jitter):</strong> If jitter takes integer values bounded reasonably or pareto-frontier tracking is needed, store a sorted Pareto list of non-dominated <code>(latency, jitter)</code> labels per <code>(v, k)</code>: any newly popped state with both higher latency AND higher jitter than an already-settled state at <code>(v, k)</code> is strictly dominated and pruned instantly!</li>\n</ul>",
+        "followUp": "How can bidirectional A* / ALT landmarks cut runtime by 10x on continent-scale graphs without breaking admissibility?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'Dijkstra vs Prim/Kruskal MST and Streaming Kth Largest via Min-Heap',
-        prompt:
-          'Compare Dijkstra’s shortest-path tree vs Prim’s Minimum Spanning Tree (only one line differs in their relaxation rule—show why Dijkstra fails on negative edges!). Also design a telemetry stream processor maintaining the Kth largest latency sample using a size-K Min-Heap.',
-        whyAsked:
-          'Classic Cisco graph + heap bundle testing subtle algorithm invariants.',
-        answerHtml: `<p><strong>Dijkstra vs Prim’s MST:</strong> Both greedily pop the minimum-key unvisited vertex from a Min-Heap in <strong>O((V + E) log V)</strong> time.</p>
-<ul>
-  <li><em>Dijkstra</em> minimizes total cumulative path distance from source: <code>if (dist[u] + w &lt; dist[v]) dist[v] = dist[u] + w</code>. It fails on negative edge weights because popping a vertex assumes its final distance can never be lowered later by an unpopped negative edge!</li>
-  <li><em>Prim</em> minimizes individual bridge edge weight to the growing MST: <code>if (w &lt; key[v]) key[v] = w</code> (and Kruskal sorts edges in <strong>O(E log E)</strong> + Disjoint Set Union—better for sparse graphs!).</li>
-</ul>
-<p><strong>Kth Largest in Stream (Size-K Min-Heap):</strong> Maintain a Min-Heap capped at size <code>K</code>. On each incoming latency <code>x</code>: if <code>heap.size() &lt; K</code>, push <code>x</code>; else if <code>x &gt; heap.top()</code>, pop root and push <code>x</code>. Because the heap retains the <code>K</code> largest elements seen so far, its root <code>heap.top()</code> is always the exact <strong>Kth largest</strong> in <strong>O(log K)</strong> per sample and <strong>O(K)</strong> space!</p>`,
-        followUp:
-          'If all edge weights in a network graph are small integers 1..5, how can you run Dijkstra in O(V + E) time without a heap (Dial’s algorithm)?'
+        "topic": "Network Incident & Engineering Judgment",
+        "difficulty": "Medium-Hard",
+        "title": "Root-Causing a Asymmetric MTU Blackhole Breaking Only Large TLS Payloads",
+        "prompt": "After deploying a GRE/IPsec tunnel between two customer sites, ping and small curl health checks return 200 OK, yet every large REST POST payload or TLS ServerHello with big certificate chains hangs silently. Walk through your layer-by-layer diagnosis and fix.",
+        "whyAsked": "Tests real-world L3 MTU / Path MTU Discovery / TCP MSS clamping intuition prized at Cisco TAC & Core Engineering.",
+        "answerHtml": "<p>Classic <strong>PMTUD Blackhole (Path MTU Discovery Failure)</strong> caused by outer encapsulation overhead combined with intermediate ICMP blocking.</p>\n<ul>\n  <li><strong>Why Small Packets Pass &amp; TLS Hangs:</strong> Ethernet L2 MTU is 1500B. Adding GRE/IPsec headers (+56–80B) shrinks inner payload capacity to ~1420B. Small ICMP pings (&lt;100B) and TCP SYN/ACK succeed, but once the server sends a full 1460B MSS TLS certificate packet with <code>DF=1</code> (Don't Fragment), the tunnel ingress drops it and sends back <code>ICMP Type 3 Code 4 (Fragmentation Needed)</code>—which an aggressive stateful firewall silently drops!</li>\n  <li><strong>Deterministic Proof &amp; Fix:</strong> Verify immediately via <code>ping -M do -s 1472 &lt;host&gt;</code> dropping down to <code>1380</code> until replies return. Permanent fixes: configure <strong>TCP MSS Clamping</strong> (<code>ip tcp adjust-mss 1360</code>) on tunnel interfaces so endpoints never negotiate segments larger than tunnel capacity, and permit ICMP Type 3 Code 4 across perimeter ACLs.</li>\n</ul>",
+        "followUp": "Why does TCP MSS clamping fix TCP connections across tunnels yet leave large QUIC / UDP DTLS handshakes broken unless QUIC PMTUD blackhole probing is enabled?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus Software Engineer (Networking & IOS-XE Platform)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Medium-Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Classic Cisco campus hiring pipeline: HackerRank OA blending C/CN/OS MCQs with coding, followed by three crisp Webex rounds (Technical, Managerial, and Cisco’s signature "People Deal" HR evaluation).',
-        rounds: [
+        "trackLabel": "On-Campus Software Engineer (Networking & IOS-XE Platform)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Medium-Hard",
+        "verdict": "Offer Extended",
+        "overview": "Classic Cisco campus hiring pipeline: HackerRank OA blending C/CN/OS MCQs with coding, followed by three crisp Webex rounds (Technical, Managerial, and Cisco’s signature \"People Deal\" HR evaluation).",
+        "rounds": [
           {
-            name: 'Round 1: HackerRank Online Assessment',
-            duration: '90 mins',
-            summary:
-              '25 MCQs on Computer Networks (subnetting, TCP, OSI), OS deadlocks, Digital/C pointers, plus 2 medium-hard coding questions.',
-            actualQuestions: [
-              'Longest Substring Without Repeating Characters.',
-              'Dijkstra shortest path with modified edge-weight constraints.',
-              'Compute broadcast address and usable hosts for 192.168.40.0/22.'
+            "name": "Round 1: HackerRank Online Assessment",
+            "duration": "90 mins",
+            "summary": "25 MCQs on Computer Networks (subnetting, TCP, OSI), OS deadlocks, Digital/C pointers, plus 2 medium-hard coding questions.",
+            "actualQuestions": [
+              "Longest Substring Without Repeating Characters.",
+              "Dijkstra shortest path with modified edge-weight constraints.",
+              "Compute broadcast address and usable hosts for 192.168.40.0/22."
             ]
           },
           {
-            name: 'Round 2: Core Technical Webex Interview',
-            duration: '60 mins',
-            summary:
-              'Balanced live C/DSA coding with deep Computer Networks and OS fundamentals.',
-            actualQuestions: [
-              'Trace packet forwarding across an L2 Switch vs L3 Router (MAC vs IP vs TTL changes).',
-              'Explain TCP 3-way handshake, 4-way teardown, and why TIME_WAIT lasts 2×MSL.',
-              'Find LCA in a binary tree both without and with parent pointers (O(1) space).',
-              'Reverse 32 bits in C without lookup arrays and predict struct padding size.'
+            "name": "Round 2: Core Technical Webex Interview",
+            "duration": "60 mins",
+            "summary": "Balanced live C/DSA coding with deep Computer Networks and OS fundamentals.",
+            "actualQuestions": [
+              "Trace packet forwarding across an L2 Switch vs L3 Router (MAC vs IP vs TTL changes).",
+              "Explain TCP 3-way handshake, 4-way teardown, and why TIME_WAIT lasts 2×MSL.",
+              "Find LCA in a binary tree both without and with parent pointers (O(1) space).",
+              "Reverse 32 bits in C without lookup arrays and predict struct padding size."
             ]
           },
           {
-            name: 'Round 3: Technical Managerial Round',
-            duration: '45 mins',
-            summary:
-              'Probed resume project scale, TCP vs UDP tradeoffs for telemetry, Trie prefix routing, and conflict resolution.',
-            actualQuestions: [
-              'Design an IPv4 Longest Prefix Match table using a Binary/Radix Trie.',
-              'Why does real-time voice/video prefer UDP over TCP?'
+            "name": "Round 3: Technical Managerial Round",
+            "duration": "45 mins",
+            "summary": "Probed resume project scale, TCP vs UDP tradeoffs for telemetry, Trie prefix routing, and conflict resolution.",
+            "actualQuestions": [
+              "Design an IPv4 Longest Prefix Match table using a Binary/Radix Trie.",
+              "Why does real-time voice/video prefer UDP over TCP?"
             ]
           },
           {
-            name: 'Round 4: HR ("People Deal") Alignment',
-            duration: '25 mins',
-            summary:
-              'Focused on teamwork, adaptability, learning agility, and alignment with Cisco’s engineering culture.',
-            actualQuestions: [
-              'Describe a situation where you took initiative outside your assigned scope to unblock your team.'
+            "name": "Round 4: HR (\"People Deal\") Alignment",
+            "duration": "25 mins",
+            "summary": "Focused on teamwork, adaptability, learning agility, and alignment with Cisco’s engineering culture.",
+            "actualQuestions": [
+              "Describe a situation where you took initiative outside your assigned scope to unblock your team."
             ]
           }
         ],
-        takeaways: [
-          'Do not neglect Computer Networks (subnetting, ARP, Switch vs Router, TCP states, DNS, HTTPS TLS)—Cisco weighs CN almost equally with DSA.',
-          'Practice both standard DSA and C bit-manipulation/struct alignment questions.',
-          'Prepare genuine, structured stories for the Managerial and HR ("People Deal") rounds emphasizing empathy and ownership.'
+        "takeaways": [
+          "Do not neglect Computer Networks (subnetting, ARP, Switch vs Router, TCP states, DNS, HTTPS TLS)—Cisco weighs CN almost equally with DSA.",
+          "Practice both standard DSA and C bit-manipulation/struct alignment questions.",
+          "Prepare genuine, structured stories for the Managerial and HR (\"People Deal\") rounds emphasizing empathy and ownership."
         ]
       },
       {
-        trackLabel: 'Cisco Ideathon / Internship to PPO Conversion (Cloud Security)',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'Hackathon / Challenge Fast-Track',
-        difficulty: 'Medium-Hard',
-        verdict: 'PPO Converted',
-        overview:
-          'Entered via Cisco’s national Ideathon / Campus Networking Academy challenge fast-track, bypassing the standard OA into technical interviews, followed by a 6-month internship converted to full-time SWE.',
-        rounds: [
+        "trackLabel": "Cisco Ideathon / Internship to PPO Conversion (Cloud Security)",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "Hackathon / Challenge Fast-Track",
+        "difficulty": "Medium-Hard",
+        "verdict": "PPO Converted",
+        "overview": "Entered via Cisco’s national Ideathon / Campus Networking Academy challenge fast-track, bypassing the standard OA into technical interviews, followed by a 6-month internship converted to full-time SWE.",
+        "rounds": [
           {
-            name: 'Stage 1: Ideathon Proposal + Technical Screening',
-            duration: '2 weeks + 45m',
-            summary:
-              'Built an encrypted zero-trust micro-segmentation prototype and defended TLS/HTTPS mechanics in screening.',
-            actualQuestions: [
-              'Walk through the TLS 1.3 handshake and explain forward secrecy.',
-              'Explain full recursive vs iterative DNS resolution and DoH tradeoffs.'
+            "name": "Stage 1: Ideathon Proposal + Technical Screening",
+            "duration": "2 weeks + 45m",
+            "summary": "Built an encrypted zero-trust micro-segmentation prototype and defended TLS/HTTPS mechanics in screening.",
+            "actualQuestions": [
+              "Walk through the TLS 1.3 handshake and explain forward secrecy.",
+              "Explain full recursive vs iterative DNS resolution and DoH tradeoffs."
             ]
           },
           {
-            name: 'Stage 2: Technical + Managerial Loop',
-            duration: '60 mins',
-            summary:
-              'Coded Kth largest element in a stream using a Min-Heap and discussed OS synchronization.',
-            actualQuestions: [
-              'Maintain Kth largest latency in a live telemetry stream.',
-              'Explain Banker’s deadlock safety check and semaphore starvation.'
+            "name": "Stage 2: Technical + Managerial Loop",
+            "duration": "60 mins",
+            "summary": "Coded Kth largest element in a stream using a Min-Heap and discussed OS synchronization.",
+            "actualQuestions": [
+              "Maintain Kth largest latency in a live telemetry stream.",
+              "Explain Banker’s deadlock safety check and semaphore starvation."
             ]
           },
           {
-            name: 'Stage 3: Internship Final PPO Evaluation',
-            duration: '45 mins',
-            summary:
-              'Presented production telemetry parser benchmarks, unit/integration test coverage, and security hardening fixes.',
-            actualQuestions: [
-              'How did your parser avoid buffer over-reads on malformed packet payloads?'
+            "name": "Stage 3: Internship Final PPO Evaluation",
+            "duration": "45 mins",
+            "summary": "Presented production telemetry parser benchmarks, unit/integration test coverage, and security hardening fixes.",
+            "actualQuestions": [
+              "How did your parser avoid buffer over-reads on malformed packet payloads?"
             ]
           }
         ],
-        takeaways: [
-          'Cisco Ideathon / NetAcad tracks offer high conversion rates if you back your prototype with solid TLS, DNS, and systems fundamentals.',
-          'During internship reviews, emphasize security hygiene (bounds checking, safe parsing) alongside feature delivery.',
-          'Always know default protocol ports and TLS/HTTP handshake timelines cleanly.'
+        "takeaways": [
+          "Cisco Ideathon / NetAcad tracks offer high conversion rates if you back your prototype with solid TLS, DNS, and systems fundamentals.",
+          "During internship reviews, emphasize security hygiene (bounds checking, safe parsing) alongside feature delivery.",
+          "Always know default protocol ports and TLS/HTTP handshake timelines cleanly."
         ]
       },
       {
-        trackLabel: 'Off-Campus Software Engineer Drive (Enterprise Routing)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Passed OA and Round 1 DSA cleanly, then missed the offer in Round 2 (Managerial/Architecture) due to weak subnetting speed and failing to explain longest-prefix-match data structures.',
-        rounds: [
+        "trackLabel": "Off-Campus Software Engineer Drive (Enterprise Routing)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Passed OA and Round 1 DSA cleanly, then missed the offer in Round 2 (Managerial/Architecture) due to weak subnetting speed and failing to explain longest-prefix-match data structures.",
+        "rounds": [
           {
-            name: 'Round 1: HackerRank Online Assessment',
-            duration: '90 mins',
-            summary:
-              'Cleared C/Networking/OS MCQs and both coding problems within 75 minutes.',
-            actualQuestions: [
-              'Kth largest element in an array stream.',
-              'OS Banker safety sequence and IPv4 subnet mask MCQs.'
+            "name": "Round 1: HackerRank Online Assessment",
+            "duration": "90 mins",
+            "summary": "Cleared C/Networking/OS MCQs and both coding problems within 75 minutes.",
+            "actualQuestions": [
+              "Kth largest element in an array stream.",
+              "OS Banker safety sequence and IPv4 subnet mask MCQs."
             ]
           },
           {
-            name: 'Round 2: DSA & Core C Screen',
-            duration: '50 mins',
-            summary:
-              'Solved Queue using Two Stacks and Longest Substring Without Repeating Characters cleanly.',
-            actualQuestions: [
-              'Queue using two stacks amortized analysis.',
-              'Longest substring without repeating characters in O(N).'
+            "name": "Round 2: DSA & Core C Screen",
+            "duration": "50 mins",
+            "summary": "Solved Queue using Two Stacks and Longest Substring Without Repeating Characters cleanly.",
+            "actualQuestions": [
+              "Queue using two stacks amortized analysis.",
+              "Longest substring without repeating characters in O(N)."
             ]
           },
           {
-            name: 'Round 3: Networking & Systems Architecture Round',
-            duration: '55 mins',
-            summary:
-              'Struggled to calculate /22 subnet splits quickly under pressure, confused Switch vs Router L2 header rewriting, and could not design a bitwise Trie for LPM.',
-            actualQuestions: [
-              'Split 192.168.40.0/22 into 4 equal subnets with broadcast addresses.',
-              'Trace L2 and L3 header changes across 2 routers and 1 switch.',
-              'Why do routers use Radix Tries instead of HashMaps for IP lookup?'
+            "name": "Round 3: Networking & Systems Architecture Round",
+            "duration": "55 mins",
+            "summary": "Struggled to calculate /22 subnet splits quickly under pressure, confused Switch vs Router L2 header rewriting, and could not design a bitwise Trie for LPM.",
+            "actualQuestions": [
+              "Split 192.168.40.0/22 into 4 equal subnets with broadcast addresses.",
+              "Trace L2 and L3 header changes across 2 routers and 1 switch.",
+              "Why do routers use Radix Tries instead of HashMaps for IP lookup?"
             ]
           }
         ],
-        takeaways: [
-          'Passing DSA alone rarely secures a Cisco Routing/Platform offer—master CIDR subnetting and L2/L3 packet forwarding cold.',
-          'Learn how Tries map directly to Longest Prefix Match in IP routing tables.',
-          'Keep mental binary power-of-2 subnet math sharp (`2^(32-mask)`) for rapid live whiteboard checks.'
+        "takeaways": [
+          "Passing DSA alone rarely secures a Cisco Routing/Platform offer—master CIDR subnetting and L2/L3 packet forwarding cold.",
+          "Learn how Tries map directly to Longest Prefix Match in IP routing tables.",
+          "Keep mental binary power-of-2 subnet math sharp (`2^(32-mask)`) for rapid live whiteboard checks."
         ]
       }
     ]
   },
-
-  'samsung': {
-    qa: [
+  "samsung": {
+    "qa": [
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'The Wormhole Problem: Weighted Teleport Shortest Path Without STL Containers',
-        prompt:
-          'You have a source (sx, sy), destination (dx, dy), and N <= 5 bidirectional wormholes, each connecting (x1, y1) <-> (x2, y2) with traversal cost W (normal grid travel between any two coordinates costs Manhattan distance |xa - xb| + |ya - yb|). Find the minimum travel cost from source to destination strictly WITHOUT C++ STL (no vector, priority_queue, or map)—and note why N <= 5 allows both graph Dijkstra and DFS+pruning.',
-        whyAsked:
-          'The single most iconic Samsung SWC (3-hour, 50-test-case, No-STL) exam problem testing custom graph modeling and zero-STL implementation.',
-        answerHtml: `<p>Model the problem as a complete weighted undirected graph on <code>V = 2N + 2</code> vertices: index <code>0</code> = source, index <code>1</code> = destination, and wormhole <code>i</code> endpoints at <code>2i + 2</code> and <code>2i + 3</code>.</p>
-<ul>
-  <li><strong>Edge Weights:</strong> Every pair <code>(u, v)</code> has edge weight <code>|x[u] - x[v]| + |y[u] - y[v]|</code>, except wormhole endpoint pairs <code>(2i+2, 2i+3)</code> which have weight <code>min(manhattan, W[i])</code>!</li>
-  <li><strong>Zero-STL Shortest Path (O(V^2) Dijkstra — Simpler &amp; Bug-Free!):</strong> Since <code>V &lt;= 12</code> (or even <code>V &lt;= 1000</code>), an array-backed O(V^2) Dijkstra requires NO heap at all—just static arrays <code>dist[20]</code> and <code>vis[20]</code>!</li>
-</ul>
-<pre><code>int dijkstra_no_stl(int V, int cost[20][20]) {
-  int dist[20], vis[20];
-  for (int i = 0; i &lt; V; ++i) { dist[i] = 1000000000; vis[i] = 0; }
-  dist[0] = 0;
-  for (int iter = 0; iter &lt; V; ++iter) {
-    int u = -1;
-    for (int i = 0; i &lt; V; ++i)
-      if (!vis[i] &amp;&amp; (u == -1 || dist[i] &lt; dist[u])) u = i;
-    if (u == -1 || dist[u] == 1000000000) break;
-    vis[u] = 1;
-    for (int v = 0; v &lt; V; ++v)
-      if (dist[u] + cost[u][v] &lt; dist[v]) dist[v] = dist[u] + cost[u][v];
-  }
-  return dist[1];
-}</code></pre>
-<p><strong>Corner Cases:</strong> <code>N = 0</code> (direct Manhattan distance), wormhole slower than walking (<code>min(manhattan, W)</code>!), and resetting all static arrays for every test case.</p>`,
-        followUp:
-          'What if N increases up to 500 wormholes (V = 1002)? Why does O(V^2) dense Dijkstra still outperform O((V^2) log V) heap Dijkstra on a complete graph?'
+        "topic": "Hard Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Samsung SWC Classic: Minimum-Cost Space Traversal with Bidirectional Wormholes (No STL)",
+        "prompt": "You are tested in Samsung SRIB’s 3-hour Software Competency (SWC) sandbox where STL/Collections (std::priority_queue, std::vector, ArrayList) are strictly BANNED. Given Start (sx, sy), Target (dx, dy), and N <= 10 bidirectional wormholes (x1, y1, x2, y2, cost), explain your modeling and exact no-STL data structures passing all 50 hidden cases.",
+        "whyAsked": "Tests Samsung SWC graph modeling optimization plus bug-free raw-array heap/graph construction from scratch.",
+        "answerHtml": "<p>Grid coordinates span up to thousands, making explicit grid-cell BFS instantly hit TLE/MLE. Only <strong>2N + 2 &lt;= 22 key endpoints</strong> actually matter (Start, Target, and both portals of each wormhole)!</p>\n<ul>\n  <li><strong>Critical Compression Insight:</strong> Build a compact complete graph over just <code>V = 2N + 2</code> nodes! Direct travel between any pair <code>(u, v)</code> costs Manhattan distance <code>|ux - vx| + |uy - vy|</code>, while each wormhole adds an undirected shortcut edge of weight <code>w_cost</code> connecting its two portal vertices.</li>\n  <li><strong>No-STL Execution:</strong> For <code>V &lt;= 22</code>, either <code>O(V^2)</code> array-backed Dijkstra (just a raw <code>dist[25]</code> and <code>vis[25]</code> array—zero heap needed!) or DFS/Floyd-Warshall runs in microseconds with zero recursion stack hazard!</li>\n  <li><strong>Watch Hidden Case Trap:</strong> Direct Manhattan path may still be cheaper than taking negative-efficiency wormholes, AND entry/exit portal order can flip (<code>B &rarr; A</code> as well as <code>A &rarr; B</code>).</li>\n</ul>",
+        "followUp": "If N grows to 2,000 wormholes instead of 10, how do you build a raw-array binary min-heap Dijkstra plus spatial pruning so N^2 construction does not exceed memory or time limits?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'Grid Frog Jump (Zero Horizontal Cost, Unit Vertical Cost) via No-STL 0-1 BFS',
-        prompt:
-          'Given an R×C binary grid (R, C <= 1000, 1 = platform, 0 = empty air), a frog starts at (sr, sc) and must reach (dr, dc). Moving horizontally along connected 1s costs 0, while jumping vertically up or down to the nearest 1 in the same column costs |r_new - r_old| (or 1 per vertical step in standard 0-1 variant). Solve strictly without std::deque.',
-        whyAsked:
-          'Tests 0-1 BFS using a custom static circular deque so horizontal 0-cost moves never incur Dijkstra log-factor overhead.',
-        answerHtml: `<p>When edge weights are strictly <code>{0, 1}</code>, <strong>0-1 BFS</strong> finds exact shortest paths in <strong>O(R·C)</strong> linear time by pushing <code>0</code>-weight neighbors to the <strong>front</strong> of a circular deque and <code>1</code>-weight neighbors to the <strong>back</strong>.</p>
-<ul>
-  <li><strong>Zero-STL Circular Deque:</strong> Allocate static arrays <code>int dq_r[MAXQ], dq_c[MAXQ];</code> of size <code>MAXQ = 2000005</code> with <code>head = MAXQ / 2, tail = MAXQ / 2</code> (or modulo wrap <code>(head - 1 + CAP) % CAP</code>).</li>
-  <li><strong>Push Front:</strong> <code>head = (head - 1 + CAP) % CAP; dq_r[head] = nr; dq_c[head] = nc;</code></li>
-  <li><strong>Push Back:</strong> <code>dq_r[tail] = nr; dq_c[tail] = nc; tail = (tail + 1) % CAP;</code></li>
-  <li><strong>Relaxation Guard:</strong> Only push neighbor <code>(nr, nc)</code> when <code>dist[u] + w &lt; dist[v]</code> (unlike plain BFS, a node pushed via weight 1 might later be improved via weight 0!).</li>
-</ul>
-<p><strong>Variant Note:</strong> If vertical jump cost equals distance <code>|r2 - r1|</code> across empty gaps rather than 1 per cell, precompute nearest <code>1</code> above/below each cell and run an array-backed Binary Min-Heap Dijkstra in <strong>O(R·C log(R·C))</strong>.</p>`,
-        followUp:
-          'Why can standard 1-queue BFS fail on 0-1 edge-weighted grids, and what happens if your circular deque capacity equals R*C instead of 2*R*C when nodes can be relaxed twice?'
+        "topic": "Hard Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Aggressive Branch-and-Bound Pruning for Samsung SWC NP-Hard Placement & Fishermen Puzzles",
+        "prompt": "In 3-hour SWC problems (Fishermen /Burst Balloons / Traveling Repair / Endoscope), naive recursion blows past stack limits or 1-second TLE on 50 test cases without STL memo maps. How do you design deterministic pruning bounds and iterative/array-backed state management?",
+        "whyAsked": "Separates candidates who pass 35/50 test cases from the 50/50 pass threshold mandatory at Samsung R&D.",
+        "answerHtml": "<p>Samsung SWC gives pass/fail ONLY on 50/50 cases—one TLE or stack overflow on case #49 fails the entire 3-hour round.</p>\n<ul>\n  <li><strong>Four Mandatory Optimizations:</strong>\n    <ul>\n      <li><strong>Admissible Lower-Bound Cutoff:</strong> Compute a fast monotonic lower bound <code>rem_lb</code> of remaining cost; abort immediately whenever <code>cur_cost + rem_lb &gt;= best_ans</code>.</li>\n      <li><strong>Permutation-Order Symmetry Breaking:</strong> In gate/fishermen assignments (<code>N &lt;= 10</code>, 3 gates), notice within any single gate fishermen assignments form a contiguous interval of closest unoccupied spots—only branching on <em>which gate is processed next</em> (3! = 6 orders) plus split-tie left-vs-right!</li>\n      <li><strong>Bitmask Array DP vs Raw Recursion:</strong> Convert exponential subset states (<code>mask &lt; 2^18</code>) into iterative bottom-up static <code>int dp[1 &lt;&lt; 18]</code> initialized cleanly between testcases with zero heap allocation or call-stack depth!</li>\n    </ul>\n  </li>\n</ul>",
+        "followUp": "Why do global static arrays reused across multiple SWC testcases silently corrupt answers on case #2 if you forget partial zero-resetting—and how do you prevent it cleanly?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'Optimal Balloon Bursting Score via Zero-STL Interval DP vs Pruned Backtracking',
-        prompt:
-          'Given N balloons (N <= 12 in SWC backtracking, or N <= 500 in DP) with positive integer values A[0..N-1], bursting balloon i yields: A[left]*A[right] if both unbursted neighbors exist, A[neighbor] if only one exists, or A[i] if it is the very last balloon! Maximize total score without STL.',
-        whyAsked:
-          'Classic Samsung SWC boundary-rule twist on Burst Balloons—the exact scoring rule differs slightly from LeetCode 312 (the last balloon gives A[i] instead of 1*A[i]*1, or A[left]*A[right] without multiplying A[i]!).',
-        answerHtml: `<p>Pay close attention to Samsung's exact scoring formula: when bursting <code>k</code> inside range <code>(l, r)</code> as the <strong>last</strong> balloon of that range, both <code>l</code> and <code>r</code> are still intact!</p>
-<ul>
-  <li><strong>Interval DP (O(N^3) Time, O(N^2) Space — Handles N &lt;= 500!):</strong> Pad <code>B[0] = 1, B[N+1] = 1</code>, and define <code>dp[l][r]</code> as max score bursting all balloons strictly inside <code>(l, r)</code>. Let <code>k</code> (<code>l &lt; k &lt; r</code>) be the <em>last</em> balloon burst inside <code>(l, r)</code>:
-    <ul>
-      <li>If <code>l == 0 &amp;&amp; r == N + 1</code> (outermost full range, <code>k</code> is the very last surviving balloon on the board): score += <code>B[k]</code>.</li>
-      <li>Otherwise, at least one boundary <code>l</code> or <code>r</code> is a real balloon: if both <code>l &gt; 0 &amp;&amp; r &lt;= N</code>, score += <code>B[l] * B[r]</code>; else score += <code>B[l] * B[r]</code> (since the missing pad equals <code>1</code>!).</li>
-    </ul>
-  </li>
-</ul>
-<pre><code>// Zero-STL Bottom-Up Interval DP
-for (int len = 2; len &lt;= N + 1; ++len) {
-  for (int l = 0; l + len &lt;= N + 1; ++l) {
-    int r = l + len;
-    for (int k = l + 1; k &lt; r; ++k) {
-      int gain = (l == 0 &amp;&amp; r == N + 1) ? B[k] : (B[l] * B[r]);
-      int cand = dp[l][k] + dp[k][r] + gain;
-      if (cand &gt; dp[l][r]) dp[l][r] = cand;
-    }
-  }
-}</code></pre>
-<p><strong>Why Interval DP Crushes Backtracking:</strong> Backtracking costs <code>O(N!)</code> (~4.79×10^8 for N=12), whereas Interval DP runs in <code>12^3 / 6 ≈ 288</code> iterations!</p>`,
-        followUp:
-          'What changes in the recurrence if bursting k awards B[l] * B[k] * B[r] instead of B[l] * B[r]?'
+        "topic": "Hard Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "0-1 Weighted Jump Cost Grid via Raw Circular Ring-Buffer Deque (Horizontal Free, Vertical Jump)",
+        "prompt": "Given an R x C grid where 1s are solid platforms, moving horizontally across adjacent 1s is free (0 cost), while jumping vertically across empty 0s costs jump_height. Design a raw-array C/Java 0-1 BFS / multi-level queue achieving deterministic O(R*C) without std::deque or PriorityQueue.",
+        "whyAsked": "Directly mirrors Samsung SRIB Rock Climbing / Frog Jump problems requiring minimal peak vertical jump capacity.",
+        "answerHtml": "<p>Reframe the objective carefully: is the test asking <em>minimum single max vertical jump height H</em> (Monotonic Binary Search on <code>H</code> + static 0-1 array BFS!) or <em>total vertical distance sum</em> (Dijkstra/Dial's Bucket Queue)? Both collapse cleanly using static C arrays.</p>\n<ul>\n  <li><strong>Binary Search + BFS Pattern (Min Max-Difficulty):</strong> Answer lies monotonically in <code>[0, R-1]</code>. For candidate max jump height <code>mid</code>, traverse only vertical jumps <code>1..mid</code> to solid platforms and horizontal steps—checking reachability in <code>O(R*C)</code> using a flat fixed ring buffer <code>int qx[MAX], qy[MAX]</code> with modulo wraparound!</li>\n  <li><strong>Dial's Bucket Queue (For Total Jump Cost Without Min-Heap):</strong> Max total cost is bounded by <code>C_max = R * C</code> (or small integer). Maintain fixed array buckets of singly-linked static index arrays (<code>head[cost]</code> + <code>next[node]</code>)—giving strict <code>O(V + E)</code> weighted shortest path with ZERO dynamic allocations and ZERO STL!</li>\n</ul>",
+        "followUp": "How do you size a fixed static circular queue when a grid node might be pushed up to K times before settlement vs marking visited on enqueue?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'Fishermen Gate Assignment With Aggressive Branch-and-Bound Pruning',
-        prompt:
-          'A fishing coast has N <= 60 spots (1..N) and 3 entry gates at positions G[0..2] with F[0..2] fishermen waiting at each gate (sum(F) <= N). Opening one gate at a time, all fishermen from that gate enter and claim nearest empty spots (cost = |spot - gate| + 1). Minimize total distance walked across all permutations of gate order and tie-breaking left/right choices, strictly without STL.',
-        whyAsked:
-          'Famous Samsung SWC backtracking problem where unpruned recursion TLEs and global state pollution breaks multi-testcase runs.',
-        answerHtml: `<p>Notice two critical structural observations that shrink the search space massively:</p>
-<ul>
-  <li><strong>Only 3! = 6 Gate Orders:</strong> Pre-permute the 3 gate opening orders <code>(0,1,2), (0,2,1), ...</code>.</li>
-  <li><strong>Tie-Breaking Only Matters for the Last Fisherman:</strong> For the first <code>F[g] - 1</code> fishermen of gate <code>g</code>, if two spots at equal distance <code>d</code> (left <code>G[g]-d</code> and right <code>G[g]+d</code>) are both free, <em>both</em> will be claimed anyway before distance <code>d+1</code> is needed! Branching left-first vs right-first only matters when exactly <strong>1 fisherman remains</strong> at gate <code>g</code> and equidistant left &amp; right spots are both free (at most 2^3 = 8 branches per gate order!).</li>
-  <li><strong>Branch-and-Bound Pruning:</strong> Maintain <code>globalBest</code>; immediately <code>return;</code> if <code>currentCost &gt;= globalBest</code>!</li>
-</ul>
-<p><strong>Complexity:</strong> With only <code>6 × 8 = 48</code> effective configurations × <code>O(N)</code> spot placement, total work per test case is &lt; 5,000 operations—passing 50/50 hidden tests in &lt; 5 ms.</p>`,
-        followUp:
-          'How do you guarantee the spot[] occupancy array is cleanly restored during backtracking without copying an entire N-element array per recursion frame?'
+        "topic": "Hard Algorithmic Approach",
+        "difficulty": "Hard",
+        "title": "Bitmask & Static Adjacency Graph Cycle / Bicoloring Decomposition Under Stack Constraints",
+        "prompt": "Detect odd cycles (non-bipartite components) and extract maximum independent / vertex-cover bounds on sparse graphs up to 10^5 nodes using strictly iterative array-backed DFS and static Forward-Star adjacency lists (zero std::vector!).",
+        "whyAsked": "Tests how you replace dynamic std::vector<int> adj[] and deep recursion safely in strict C/Java R&D sandboxes.",
+        "answerHtml": "<p>Deep DFS on a 10^5-node skewed path overflows typical 1–8MB Linux stacks in C/Java, while <code>std::vector</code> is forbidden in SWC.</p>\n<ul>\n  <li><strong>Static Forward-Star Graph Representation:</strong> Replace <code>vector&lt;int&gt; adj[]</code> with three flat global arrays sized to <code>MAXE</code>: <code>head[MAXV]</code> (init <code>-1</code>), <code>to[MAXE]</code>, <code>nxt[MAXE]</code>. Adding edge <code>(u, v)</code> is 3 O(1) array writes: <code>to[e]=v; nxt[e]=head[u]; head[u]=e++;</code>—10x better cache locality than linked objects!</li>\n  <li><strong>Iterative BFS/DFS Queue:</strong> Drive 2-coloring across disconnected components using a flat array stack/queue tracking <code>color[v] in {0, 1}</code>; an already-visited neighbor matching <code>color[u]</code> immediately proves an odd cycle in exact <code>O(V + E)</code> time with constant stack frame depth.</li>\n</ul>",
+        "followUp": "How do you adapt the Forward-Star edge index (`e ^ 1` XOR trick) to cancel residual reverse capacity cleanly in Dinic Max-Flow without STL pairs?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Graph Bicoloring and Articulation Points Using Static Forward-Star Adjacency Lists',
-        prompt:
-          'Without using std::vector<vector<int>>, represent an arbitrary undirected graph (V <= 10^4, E <= 10^5) using static flat arrays (head[], to[], nxt[]), test whether the graph is bipartite (2-colorable) across potentially disconnected components, and identify all Articulation Points (cut vertices).',
-        whyAsked:
-          'In Samsung SWC tests (where STL is banned), dynamically allocating adjacency matrices adj[10000][10000] blows the memory limit—static Forward-Star edge arrays are mandatory.',
-        answerHtml: `<p><strong>Static Forward-Star (Linked Edge Arrays):</strong> Replace <code>vector&lt;int&gt; adj[V]</code> with three flat arrays of size <code>2*E</code> (for undirected edges): <code>head[MAXV]</code> initialized to <code>-1</code>, plus <code>to[2*MAXE]</code> and <code>nxt[2*MAXE]</code> with <code>edgeCnt = 0</code>.</p>
-<pre><code>void add_edge(int u, int v) {
-  to[edgeCnt] = v; nxt[edgeCnt] = head[u]; head[u] = edgeCnt++;
-  to[edgeCnt] = u; nxt[edgeCnt] = head[v]; head[v] = edgeCnt++;
-}
-// Iterate neighbors of u: for (int e = head[u]; e != -1; e = nxt[e]) { int v = to[e]; ... }</code></pre>
-<ul>
-  <li><strong>Bipartite Check:</strong> Loop <code>s = 0..V-1</code> (handling disconnected components!); if <code>color[s] == -1</code>, run custom-queue BFS assigning alternating <code>0/1</code> colors. Any edge <code>(u, v)</code> with <code>color[u] == color[v]</code> proves non-bipartite (odd cycle).</li>
-  <li><strong>Articulation Points (Tarjan DFS):</strong> Track <code>disc[u]</code> and <code>low[u]</code>. Root is an articulation point iff it has <code>&gt;= 2</code> DFS tree children; non-root <code>u</code> is an articulation point iff any child <code>v</code> satisfies <code>low[v] &gt;= disc[u]</code>.</li>
-</ul>`,
-        followUp:
-          'What happens if V = 10^5 and Tarjan’s recursive DFS hits the OS stack limit in C? How do you convert it to an explicit array-backed iterative DFS?'
+        "topic": "Core CS & Operating Systems Internals",
+        "difficulty": "Hard",
+        "title": "Tizen / Android Kernel Memory Management: OOM Killer, ION/DMA-BUF & Page Thrashing",
+        "prompt": "In mobile R&D (Samsung Galaxy / Tizen devices), multiple camera, codec, and browser apps compete for 8GB unified RAM without swap partitions (only zRAM). Explain page fault resolution step-by-step, zRAM compression tradeoffs, and how Low Memory Killer (LMK) prioritizes victims.",
+        "whyAsked": "Connects classroom OS theory directly to Samsung mobile systems engineering reality.",
+        "answerHtml": "<p>Unlike desktop Linux with slow disk swap, Android/Tizen phones disable disk swap (flash wear + latency spikes) and compress cold anonymous pages into <strong>zRAM</strong> (in-memory compressed block device) while dropping clean file-backed page-cache pages directly.</p>\n<ul>\n  <li><strong>Page Fault Kernel Flow:</strong> CPU traps into MMU page-fault handler &rarr; walks process VMA (<code>vm_area_struct</code>) &rarr; illegal address sends <code>SIGSEGV</code>; valid unmapped COW/demand-zero allocates physical page frame; file-backed reads block into BIO/flash I/O &rarr; updates PTE + flushes local TLB entry &rarr; restarts faulting instruction.</li>\n  <li><strong>LMKD &amp; oom_score_adj:</strong> Foreground active app holds negative <code>oom_score_adj</code> while cached background processes sit near <code>900–1000</code>. Under memory pressure (PSI — Pressure Stall Information), LMKD kills highest-score cached processes <em>before</em> kernel thrashing locks up UI touch responsiveness.</li>\n</ul>",
+        "followUp": "Why do Camera HAL / GPU buffers use DMA-BUF shared file descriptors across processes instead of copying frames over Binder IPC?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Implementing a Custom Array-Backed Binary Min-Heap Without STL',
-        prompt:
-          'Implement a complete Min-Heap / Priority Queue in C/C++ supporting push(key, val), top(), pop(), and empty() using strictly static arrays (zero std::vector or std::priority_queue). Include exact 0-indexed vs 1-indexed parent/child formulas and heapify-down edge-case guards.',
-        whyAsked:
-          'Required building block for Dijkstra, Prim, and scheduling problems inside the 3-hour Samsung SWC No-STL environment.',
-        answerHtml: `<p>Using <strong>1-indexed</strong> arrays simplifies index math cleanly: parent of <code>i</code> is <code>i &gt;&gt; 1</code>, left child is <code>i &lt;&lt; 1</code>, right child is <code>(i &lt;&lt; 1) | 1</code>.</p>
-<pre><code>struct HeapNode { int dist, u; };
-HeapNode heap[100005];
-int hsz = 0;
-
-static inline int less_node(HeapNode a, HeapNode b) { return a.dist &lt; b.dist; }
-
-void heap_push(int dist, int u) {
-  int i = ++hsz;
-  heap[i].dist = dist; heap[i].u = u;
-  while (i &gt; 1) {
-    int p = i &gt;&gt; 1;
-    if (!less_node(heap[i], heap[p])) break;
-    HeapNode tmp = heap[i]; heap[i] = heap[p]; heap[p] = tmp;
-    i = p;
-  }
-}
-
-HeapNode heap_pop(void) {
-  HeapNode res = heap[1];
-  heap[1] = heap[hsz--];
-  int i = 1;
-  while ((i &lt;&lt; 1) &lt;= hsz) {
-    int c = i &lt;&lt; 1;
-    if (c + 1 &lt;= hsz &amp;&amp; less_node(heap[c + 1], heap[c])) ++c;
-    if (!less_node(heap[c], heap[i])) break;
-    HeapNode tmp = heap[i]; heap[i] = heap[c]; heap[c] = tmp;
-    i = c;
-  }
-  return res;
-}</code></pre>
-<p><strong>SWC Tip:</strong> Always reset <code>hsz = 0;</code> at the start of every test case!</p>`,
-        followUp:
-          'How do you build a heap from an initial N-element array in O(N) time (Floyd’s bottom-up heapify) instead of O(N log N) sequential pushes?'
+        "topic": "Concurrency & Runtime Internals",
+        "difficulty": "Hard",
+        "title": "C/C++ Undefined Behavior, Virtual Table Dispatch Cost & Cache-Line False Sharing",
+        "prompt": "Compare virtual-function dispatch overhead vs CRTP static polymorphism inside a 60fps C++ UI/graphics compositor, and trace how compiler-optimized Signed Overflow or Strict Aliasing violations corrupt release builds that pass debug -O0 tests.",
+        "whyAsked": "Tests deep C++ systems literacy expected of Samsung SRIB compiler, graphics, and platform engineers.",
+        "answerHtml": "<p>Debug (<code>-O0</code>) matches naive mental execution; release (<code>-O2/-O3</code>) exploits C++ Undefined Behavior (UB) invariants aggressively, turning hidden bugs into silent miscompilations.</p>\n<ul>\n  <li><strong>Virtual Dispatch &amp; Devirtualization:</strong> Virtual calls dereference <code>this-&gt;vptr</code> &rarr; load <code>vtable[slot]</code> &rarr; indirect jump—preventing CPU branch prediction perfection and blocking compiler inlining across tight per-pixel loops. Marking leaf classes <code>final</code> or using CRTP templates eliminates indirect jumps and enables SIMD vectorization.</li>\n  <li><strong>Silent Release-Build UB Traps:</strong> (1) Treating signed integer overflow as wrap-around lets GCC delete overflow checks like <code>if (x + 100 &lt; x)</code> cleanly! (2) Casting <code>uint8_t*</code> buffer to <code>uint32_t*</code> violates strict aliasing so GCC reorders writes across types—use <code>memcpy()</code> or <code>std::bit_cast</code> instead.</li>\n</ul>",
+        "followUp": "In multiple inheritance with a shared interface, why does casting Derived* to Base2* shift the pointer address at runtime, and why must base destructors be virtual?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium',
-        title: 'Deterministic MergeSort Without std::sort Avoiding Quicksort Worst-Case Traps',
-        prompt:
-          'Implement MergeSort from scratch in C/C++ without std::sort for an array of custom structs up to N = 2×10^5. Explain why naive Quicksort (last-element pivot) risks O(N^2) TLE on pre-sorted hidden SWC test cases while MergeSort guarantees O(N log N) stability.',
-        whyAsked:
-          'SWC test suites deliberately include sorted/reverse-sorted adversarial inputs that fail naive Quicksort pivots when STL std::sort is unavailable.',
-        answerHtml: `<p>Pre-allocate a single static scratch buffer <code>tmp[200005]</code> globally (never <code>malloc</code> inside recursive calls!) so recursion incurs zero heap-allocation overhead.</p>
-<pre><code>Item arr[200005], tmp[200005];
-
-void merge_sort(int l, int r) {
-  if (l &gt;= r) return;
-  int mid = l + ((r - l) &gt;&gt; 1);
-  merge_sort(l, mid);
-  merge_sort(mid + 1, r);
-  int i = l, j = mid + 1, k = l;
-  while (i &lt;= mid &amp;&amp; j &lt;= r) {
-    // &lt;= preserves stability on equal keys!
-    if (arr[i].key &lt;= arr[j].key) tmp[k++] = arr[i++];
-    else tmp[k++] = arr[j++];
-  }
-  while (i &lt;= mid) tmp[k++] = arr[i++];
-  while (j &lt;= r) tmp[k++] = arr[j++];
-  for (int p = l; p &lt;= r; ++p) arr[p] = tmp[p];
-}</code></pre>
-<p><strong>Why MergeSort Wins in SWC:</strong> Strictly deterministic <strong>O(N log N)</strong> worst-case runtime, max recursion depth <code>log2(200000) ≈ 18</code> frames (zero stack overflow risk), and natural inversion-count extraction if needed.</p>`,
-        followUp:
-          'How can you modify 3 lines inside MergeSort to count total array inversions in O(N log N) time?'
+        "topic": "System & On-Device Architecture",
+        "difficulty": "Hard",
+        "title": "Designing an On-Device Mobile Telemetry & Crash-Dump Aggregator Under Battery/Network Budgets",
+        "prompt": "Design the on-device SDK and server ingestion pipeline collecting anonymized crash dumps and battery diagnostics from 200M smartphones without draining user battery, blowing cellular data caps, or melting ingestion servers after a buggy OS update.",
+        "whyAsked": "Tests constrained mobile client + large-scale backend HLD prized across Samsung Services & Mobile R&D.",
+        "answerHtml": "<p>Client telemetry must be ultra-frugal locally while protecting the backend from correlated retry storms when millions of devices reboot on the same OS bug.</p>\n<ul>\n  <li><strong>Device-Side Edge Policy:</strong> Batch logs locally into a bounded SQLite/ring file (e.g., 5MB FIFO cap with LZ4 compression). Upload <em>strictly</em> on unmetered Wi-Fi + charging windows (<code>WorkManager</code>/JobScheduler) except critical tiny crash beacons deduplicated by stacktrace hash so one infinite crash loop cannot upload 1000 identical dumps.</li>\n  <li><strong>Server-Side Fleet Protection:</strong> Use <strong>exponential backoff + full jitter</strong> plus server-driven <code>Retry-After</code> / remote kill-switch sampling rate (e.g., dynamically throttle collection to 1% of fleet once a known regression signature saturates). Decouple ingestion gateway (TLS termination + Kafka) from symbolication workers (DWARF/Breakpad) running asynchronously.</li>\n</ul>",
+        "followUp": "How do you guarantee GDPR/PII compliance if a raw C++ stack memory dump or log line accidentally captures a user token or phone number?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Custom Static Hash Table Without std::unordered_map Using Polynomial Hashing',
-        prompt:
-          'Implement a fixed-memory Hash Table mapping string keys (length <= 20, up to 50,000 keys) to integer values without std::unordered_map or std::string. Defend your choice of prime bucket count, collision strategy (static chaining vs linear probing), and fast O(1) multi-testcase clearing.',
-        whyAsked:
-          'Samsung SWC problems involving directory paths, contact books, or string compression require fast hashing with zero STL.',
-        answerHtml: `<p>Use a prime bucket size roughly 2–4x max keys (e.g., <code>MOD = 100003</code>) with <strong>static array-backed chaining</strong> (<code>head[MOD]</code>, <code>nxt[MAXN]</code>, <code>keys[MAXN][24]</code>, <code>vals[MAXN]</code>).</p>
-<ul>
-  <li><strong>Rolling Hash:</strong> Use <code>unsigned long long h = 5381;</code> (djb2) or base <code>131</code> mod <code>MOD</code>: <code>h = (h * 131 + (unsigned char)s[i]) % MOD;</code>.</li>
-  <li><strong>Multi-Testcase Reset Trick (Lazy Epoch Versioning):</strong> Instead of calling <code>memset(head, -1, sizeof(head))</code> across 50 test cases (which still is fast for 100k ints, ~400 KB), maintain a global <code>epoch++</code> array <code>ver[MOD]</code>: bucket <code>b</code> is treated empty whenever <code>ver[b] != cur_epoch</code>! Reset becomes strict <strong>O(1)</strong> regardless of table size!</li>
-</ul>
-<pre><code>int find_or_insert(const char *s, int val) {
-  unsigned long h = 5381;
-  for (int i = 0; s[i]; ++i) h = ((h &lt;&lt; 5) + h) + (unsigned char)s[i];
-  int b = (int)(h % 100003);
-  int head_idx = (ver[b] == cur_epoch) ? head[b] : -1;
-  for (int e = head_idx; e != -1; e = nxt[e]) {
-    if (my_strcmp(keys[e], s) == 0) return e; // found
-  }
-  int id = node_cnt++;
-  my_strcpy(keys[id], s); vals[id] = val;
-  nxt[id] = head_idx; head[b] = id; ver[b] = cur_epoch;
-  return id;
-}</code></pre>`,
-        followUp:
-          'What happens in Open-Addressing Linear Probing if you delete keys by marking slots empty instead of using a TOMBSTONE sentinel?'
+        "topic": "System & Hardware-Software Co-Design",
+        "difficulty": "Medium-Hard",
+        "title": "Custom Segregated Free-List Memory Allocator vs Slab Cache for Real-Time Audio/Modem DSP",
+        "prompt": "Standard glibc ptmalloc introduces unpredictable lock contention and multi-millisecond sbrk/mmap latency spikes in real-time audio/modem threads. Design a deterministic small-object allocator supporting O(1) alloc/free with minimal external fragmentation.",
+        "whyAsked": "Tests practical memory-management system design for Samsung Modem, Audio, and Tizen runtime teams.",
+        "answerHtml": "<p>Real-time audio/modem deadlines (e.g., 5ms frame ticks) cannot tolerate arbitrary global heap locks or coalescing scans.</p>\n<ul>\n  <li><strong>Segregated Size-Class Pools (Slab/Arena Hybrid):</strong> Pre-allocate contiguous slabs partitioned into fixed power-of-two / size-class slots (16B, 32B, 64B, ..., 4KB). Each class maintains a thread-local lock-free singly linked freelist—<code>alloc()</code> pops head in <strong>deterministic O(1) ( ~5 instructions )</strong> and <code>free()</code> pushes head back with zero coalescing needed!</li>\n  <li><strong>Thread-Local Caches + Batch Return:</strong> Each worker core serves allocations from its private thread-cache to eliminate cross-core CAS contention, returning excess blocks to a central shard only in coarse batches when local counts exceed a high watermark.</li>\n</ul>",
+        "followUp": "If Thread A allocates a packet buffer and Thread B frees it across cores, how do you safely prevent lock-free ABA / cross-thread memory bloat?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Hard',
-        title: 'Rock Climbing: Minimum Vertical Jump Difficulty via Binary Search + Static Queue BFS',
-        prompt:
-          'On an N×M mountain grid (N, M <= 50), cells are 0 (air), 1 (walkable horizontal ledge), 2 (start bottom-left), or 3 (goal). You can step left/right along non-zero cells freely, and jump vertically up/down across empty air up to height H to land on any non-zero cell in the same column. Find the minimum jump capacity H to reach 3 without STL.',
-        whyAsked:
-          'Another staple Samsung SWC test problem combining Binary Search on the Answer with custom array-queue BFS.',
-        answerHtml: `<p>Notice monotonicity: if jump height <code>H</code> can reach goal <code>3</code>, any <code>H' &gt; H</code> can also reach <code>3</code>. Binary search <code>H</code> over <code>[0, N - 1]</code> (only ~6 iterations for <code>N = 50</code>!).</p>
-<ul>
-  <li><strong>Feasibility Check <code>canReach(H)</code>:</strong> Run a custom circular-queue BFS from start <code>(sr, sc)</code>:
-    <ul>
-      <li>Horizontal moves: <code>(r, c - 1)</code> and <code>(r, c + 1)</code> if <code>grid[r][nc] != 0</code>.</li>
-      <li>Vertical jumps: scan <code>nr</code> in <code>[max(0, r - H), min(N - 1, r + H)]</code>; if <code>grid[nr][c] != 0 &amp;&amp; !vis[nr][c]</code>, mark visited and enqueue!</li>
-    </ul>
-  </li>
-  <li><strong>Corner Cases:</strong> Goal <code>3</code> sitting on the same bottom row (answer <code>H = 0</code>!), <code>N = 1</code> single-row grid, and disconnected ledges returning unreachable cleanly.</li>
-</ul>
-<p><strong>Complexity:</strong> <strong>O(N^2 · M · log N)</strong>—under 10^5 operations for <code>N, M = 50</code>, with zero STL dependencies.</p>`,
-        followUp:
-          'How could you solve this in a single pass without Binary Search on Answer using a Min-Heap (Minimax Path / Prim-Dijkstra variant)?'
+        "topic": "Networking & Inter-Process Systems",
+        "difficulty": "Medium-Hard",
+        "title": "Shared Memory Ring Buffer + Futex/Eventfd IPC for 120Hz Mobile Frame Compositor",
+        "prompt": "Transferring 4K HDR UI buffers (120fps = ~3GB/s) over sockets or Binder IPC saturates memory bandwidth. Architect a secure zero-copy IPC transport between an untrusted App Renderer process and the System Surface Compositor.",
+        "whyAsked": "Evaluates low-latency IPC primitives, security boundaries (TOCTOU!), and synchronization across process isolation.",
+        "answerHtml": "<p>Pass only <strong>file descriptors + tiny metadata control indices</strong> over Unix domain sockets/Binder while keeping multi-megabyte pixels strictly inside shared physical pages.</p>\n<ul>\n  <li><strong>Zero-Copy BufferQueue Mechanics:</strong> App requests shared <code>memfd</code>/<code>dmabuf</code> slot &rarr; renders frame &rarr; signals GPU acquire-fence &rarr; pushes 4-byte slot index via shared SPSC control ring or Binder &rarr; wakes Compositor via <code>eventfd</code>/futex. Compositor flips hardware display overlay directly without copying a single pixel!</li>\n  <li><strong>Security Boundary (Preventing TOCTOU):</strong> Compositor must never trust frame headers stored <em>inside</em> writable shared memory (an attacker app can mutate dimensions mid-check!). Validate metadata strictly after copying into private memory or pass immutable header bounds via sealed control message + <code>F_SEAL_SHRINK</code>.</li>\n</ul>",
+        "followUp": "What happens if a malicious or hung app renderer holds the shared buffer lock indefinitely while the system compositor runs at VSync 120Hz?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Surviving 50/50 Hidden SWC Test Cases: Corner Guards and Stack-Depth Limits',
-        prompt:
-          'In the 3-hour Samsung SWC exam, passing 49/50 hidden test cases earns ZERO credit—only 50/50 passes. Catalog the top five failure modes that silently drop candidates from 49/50 to Fail (e.g., N=1, disconnected components, stack overflow, stale globals, signed overflow) and how to harden against each.',
-        whyAsked:
-          'Reflects Samsung SRIB’s unforgiving all-or-nothing evaluation bar where minor edge-case omissions cost the interview shortlist.',
-        answerHtml: `<p>Harden every SWC submission against this deterministic 5-point checklist before submitting:</p>
-<ul>
-  <li><strong>1. Minimum Boundary Inputs (<code>N = 0, N = 1</code>):</strong> Check whether source == destination (<code>0</code> cost!), single-element arrays, or zero wormholes return immediately without out-of-bounds indexing (<code>arr[1]</code> on size-1 input!).</li>
-  <li><strong>2. Disconnected Graphs &amp; Unreachable States:</strong> Never assume target is always reachable; initialize <code>INF = 1e9</code> (never <code>INT_MAX</code>, because <code>INT_MAX + w</code> overflows to negative!) and verify <code>dist[dest] &lt; INF</code>.</li>
-  <li><strong>3. Stack Overflow on Large Grids:</strong> Recursive DFS on a 1000×1000 grid reaches depth <code>10^6</code> and segfaults Windows/Linux default 1–8 MB stacks. Always use <strong>iterative BFS/DFS with static global arrays</strong>!</li>
-  <li><strong>4. Stale Global State Across <code>T &lt;= 50</code> Test Cases:</strong> Put all resets (<code>vis</code>, <code>head</code>, <code>hsz</code>, <code>edgeCnt</code>, <code>bestAns</code>) inside a single <code>reset_state()</code> function called at the very top of every testcase iteration.</li>
-  <li><strong>5. Self-Loops &amp; Multi-Edges:</strong> When building adjacency matrices, use <code>cost[u][v] = min(cost[u][v], w)</code> instead of blindly overwriting!</li>
-</ul>`,
-        followUp:
-          'Why is declaring a 1000×1000 integer array inside main() dangerous in C/C++, whereas declaring it globally (in .bss) succeeds cleanly?'
+        "topic": "Concurrency & Thread Safety",
+        "difficulty": "Medium-Hard",
+        "title": "Lock-Free Acquire-Release Ordering & ABA Protection in Concurrent Stack/Queue",
+        "prompt": "A C++ lock-free Treiber stack passing pointer nodes fails intermittently under weak ARM64 memory ordering (Samsung Exynos/Snapdragon cores) despite running cleanly on x86-64. Diagnose both the ARM reordering bug and the classic ABA corruption.",
+        "whyAsked": "Tests weak-memory-model concurrency discipline required on ARM mobile SoCs (unlike forgiving x86 TSO!).",
+        "answerHtml": "<p>x86 enforces strong Total Store Order (TSO), hiding missing memory barriers that immediately crash on ARMv8's weak memory model where stores to payload data and head pointers can reorder globally across cores.</p>\n<ul>\n  <li><strong>ARM Acquire-Release Bug:</strong> Pushing with <code>memory_order_relaxed</code> lets another core pop the pointer via CAS <em>before</em> payload fields written into the node become visible in core L1 caches! Fix: publisher uses <code>memory_order_release</code> on push CAS, consumer pairs with <code>memory_order_acquire</code> on pop load/CAS.</li>\n  <li><strong>ABA Bug &amp; Hazard Pointers / Tagged Counters:</strong> If Thread 1 reads <code>head == A</code>, pauses, Thread 2 pops <code>A</code>, frees/reuses <code>A</code> and pushes <code>A</code> back with new content, Thread 1's naive pointer CAS sees <code>head == A</code> and corrupts the list! Mitigate with <strong>double-width tagged pointer (<code>ptr + 64-bit monotonic version</code>)</strong> or Epoch-Based Reclamation / Hazard Pointers.</li>\n</ul>",
+        "followUp": "Why can ARMv8 LL/SC (LDXR/STXR) suffer spurious failures under cache-line sharing, and how did ARMv8.1 LSE atomic instructions fix this?"
       },
       {
-        topic: 'Core CS & Database Internals',
-        difficulty: 'Medium',
-        title: 'Memory Leaks in Native C++ Services, Binder IPC, and Thread Race Prevention',
-        prompt:
-          'During Samsung SRIB post-SWC technical interviews, engineers probe Android/Linux native systems knowledge: how do you diagnose a native C++ memory leak across long-running background services, how does Android Binder achieve 1-copy IPC, and how do RAII locks prevent mutex leaks on early returns?',
-        whyAsked:
-          'Post-SWC interviews at Samsung SRIB test practical C++/OS engineering readiness for Galaxy firmware, R&D middleware, and Tizen/Android platforms.',
-        answerHtml: `<p><strong>Native C++ Memory Leak Diagnostics:</strong></p>
-<ul>
-  <li>Combine compile-time <strong>RAII</strong> (<code>std::unique_ptr</code>, <code>std::lock_guard</code> so early returns or exceptions never skip <code>free/unlock</code>) with runtime tooling: <strong>Valgrind Memcheck</strong> / <strong>AddressSanitizer + LeakSanitizer</strong> on Linux test harnesses, and Android <strong>heapprofd</strong> / <code>dumpsys meminfo</code> native-heap flamegraphs tracking unfreed <code>malloc</code> callstacks.</li>
-  <li><strong>Android Binder 1-Copy IPC:</strong> Traditional UNIX sockets/pipes copy payload twice (sender user -&gt; kernel buffer -&gt; receiver user). Binder maps the receiver's destination kernel buffer region read-only directly into the receiver process's virtual address space via <code>mmap</code>—requiring only <strong>one copy</strong> from sender user-space into kernel-mapped shared pages!</li>
-</ul>`,
-        followUp:
-          'Why does std::lock_guard differ from std::unique_lock when using condition variables or deferred locking?'
+        "topic": "Core CS & Database Internals",
+        "difficulty": "Medium",
+        "title": "SQLite WAL Mode, fsync Flash Amplification & Encrypted Local Storage on Mobile",
+        "prompt": "On mobile apps storing user messages locally in SQLite, frequent small commits in default Rollback Journal mode cause janky UI stutters and flash wear. Explain how Write-Ahead Logging (WAL) fixes concurrency and where checkpoint starvation occurs.",
+        "whyAsked": "Tests practical embedded storage internals used across mobile apps, browsers, and system services.",
+        "answerHtml": "<p>Default Rollback Journal locks out ALL readers while a writer flushes dirty pages directly into the main DB file—blocking UI reads during background sync.</p>\n<ul>\n  <li><strong>WAL Concurrency Gain:</strong> Writers append modified frames sequentially to <code>db-wal</code> while readers continue reading consistent snapshots from the main DB + earlier WAL frames (non-blocking concurrent reads + 1 writer!) with vastly faster sequential flash writes.</li>\n  <li><strong>Checkpoint Starvation Trap:</strong> If a long-running background reader holds an open read snapshot continuously, SQLite cannot checkpoint older WAL frames back to the main DB, causing <code>db-wal</code> to grow unboundedly across gigabytes until read queries crawl! Fix via bounded read transactions + explicit passive/restart checkpoints.</li>\n</ul>",
+        "followUp": "How does synchronous = NORMAL vs FULL in WAL mode trade crash durability against 3x higher flash fsync throughput?"
       },
       {
-        topic: 'DSA & Algorithms',
-        difficulty: 'Medium-Hard',
-        title: 'Multi-Testcase Static Buffer Isolation and Fast Deterministic Input Verification',
-        prompt:
-          'Suppose a Samsung SWC problem provides up to T = 50 test cases in a single run where grid sizes vary from 5×5 to 500×500, and your custom BFS/Backtracking code passes test case 1 individually yet produces wrong answers on test case 14 when run sequentially. Diagnose the exact root causes and write a clean static-state harness.',
-        whyAsked:
-          'Hands-on debugging question in post-SWC interviews checking whether candidates know how static global state interacts with multi-testcase drivers.',
-        answerHtml: `<p>Running test case 14 incorrectly only when preceded by 1–13 almost always indicates <strong>incomplete state re-initialization</strong> or <strong>dirty boundary assumptions</strong>:</p>
-<ul>
-  <li><strong>Common Culprits:</strong>
-    <ol>
-      <li>Resetting <code>vis[i][j]</code> only up to current <code>N×M</code> while leaving stale <code>1</code>s in row/col <code>N</code> from a larger earlier testcase, if a neighbor check peeks out-of-bounds or reads <code>grid[r][c]</code> unguarded.</li>
-      <li>Forgetting to drain a global queue/stack (<code>q_head = q_tail = 0</code>) after an <strong>early <code>return</code></strong> when the goal is found mid-BFS!</li>
-      <li>Forgetting to reset <code>best_ans = INF</code> or <code>edge_cnt = 0</code> before reading the next testcase.</li>
-    </ol>
-  </li>
-  <li><strong>Golden Rule:</strong> Never return early without resetting—or better yet, reset <em>every</em> global counter and boundary slice deterministically at the <strong>start</strong> of <code>solve()</code>, and write a tiny stress-test generator feeding shuffled small+large random cases in a loop before final submission.</li>
-</ul>`,
-        followUp:
-          'If you have 30 minutes left in the 3-hour SWC exam and fail on hidden tests without seeing the failing input, what systematic stress-testing strategy localizes the bug?'
+        "topic": "R&D Code Quality & Engineering Judgment",
+        "difficulty": "Medium-Hard",
+        "title": "Resolving Stack Overflow & Non-Deterministic Test Flakiness Right Before Firmware Code Freeze",
+        "prompt": "Two days before a flagship device firmware freeze, a C++ module passes all unit tests cleanly on x86 CI runners yet randomly crashes with SIGSEGV inside an ARM64 target stress test. Outline how you systematically isolate stack overflow, alignment fault, or race timing.",
+        "whyAsked": "Probes disciplined embedded/mobile R&D debugging workflow beyond print-statement guessing.",
+        "answerHtml": "<p>Random target-only ARM64 crashes with clean x86 CI nearly always trace to stack depth limits, ARM weak memory ordering, uninitialized stack garbage, or strict alignment/ABI differences.</p>\n<ul>\n  <li><strong>Isolation Matrix:</strong>\n    <ul>\n      <li>Capture core dump + symbolicated backtrace (<code>addr2line</code>/Crashpad) and enable <strong>ASan/TSan/UBSan</strong> on an ARM64 emulator/QEMU or instrumented device build immediately to catch buffer overruns and data races deterministically.</li>\n      <li>Inspect per-thread stack high-watermark (<code>-fstack-usage</code>): deep recursive parsing or large local <code>char buf[65536]</code> overflows tiny pthread stacks silently!</li>\n      <li>Check <code>char</code> signedness differences: <code>char</code> defaults to <em>signed</em> on x86 vs <em>unsigned</em> on ARM Linux—silently turning <code>while ((c = getchar()) != EOF)</code> or negative array offsets into infinite loops/out-of-bounds faults!</li>\n    </ul>\n  </li>\n</ul>",
+        "followUp": "Why can adding printf() / logging statements make a genuine ARM data-race bug disappear (\"Heisenbug\"), and how do hardware watchpoints or trace ring buffers bypass that?"
       }
     ],
-    experiences: [
+    "experiences": [
       {
-        trackLabel: 'On-Campus SRIB R&D Engineer (SWC Advanced Track)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Hard',
-        verdict: 'Offer Extended',
-        overview:
-          'Cleared Samsung’s signature 3-hour Software Competency (SWC) coding test with 50/50 test cases passed without any C++ STL, followed by two technical interviews covering the SWC approach, custom data structures, OS, and C++ internals.',
-        rounds: [
+        "trackLabel": "On-Campus SRIB R&D Engineer (SWC Advanced Track)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Hard",
+        "verdict": "Offer Extended",
+        "overview": "Cleared Samsung’s signature 3-hour Software Competency (SWC) coding test with 50/50 test cases passed without any C++ STL, followed by two technical interviews covering the SWC approach, custom data structures, OS, and C++ internals.",
+        "rounds": [
           {
-            name: 'Round 1: 3-Hour Samsung SWC Coding Test (No STL)',
-            duration: '180 mins',
-            summary:
-              'Single hard algorithmic problem with 50 hidden test cases requiring 100% pass rate and strict ban on STL/Collections (`<vector>`, `<queue>`, `<algorithm>` forbidden).',
-            actualQuestions: [
-              'The Wormhole Problem: minimum Manhattan + bidirectional weighted wormhole distance using custom array-backed Dijkstra without STL.'
+            "name": "Round 1: 3-Hour Samsung SWC Coding Test (No STL)",
+            "duration": "180 mins",
+            "summary": "Single hard algorithmic problem with 50 hidden test cases requiring 100% pass rate and strict ban on STL/Collections (`<vector>`, `<queue>`, `<algorithm>` forbidden).",
+            "actualQuestions": [
+              "The Wormhole Problem: minimum Manhattan + bidirectional weighted wormhole distance using custom array-backed Dijkstra without STL."
             ]
           },
           {
-            name: 'Round 2: Technical Interview 1 (SWC Walkthrough + Custom DS)',
-            duration: '55 mins',
-            summary:
-              'Interviewers reviewed my exact SWC submission line by line, tested corner cases (N=0, slow wormhole, stale global reset), and asked a zero-STL BFS/Heap variation.',
-            actualQuestions: [
-              'Why did you choose O(V^2) array Dijkstra over a Min-Heap here, and how would you write a 1-indexed binary heap if V = 10^4?',
-              'Implement MergeSort from scratch without std::sort and explain why naive Quicksort risks TLE.',
-              'Grid Frog Jump 0-1 BFS using a static circular deque.'
+            "name": "Round 2: Technical Interview 1 (SWC Walkthrough + Custom DS)",
+            "duration": "55 mins",
+            "summary": "Interviewers reviewed my exact SWC submission line by line, tested corner cases (N=0, slow wormhole, stale global reset), and asked a zero-STL BFS/Heap variation.",
+            "actualQuestions": [
+              "Why did you choose O(V^2) array Dijkstra over a Min-Heap here, and how would you write a 1-indexed binary heap if V = 10^4?",
+              "Implement MergeSort from scratch without std::sort and explain why naive Quicksort risks TLE.",
+              "Grid Frog Jump 0-1 BFS using a static circular deque."
             ]
           },
           {
-            name: 'Round 3: Core OS, C++ & HR Fit',
-            duration: '45 mins',
-            summary:
-              'Probed C++ RAII memory safety, deadlock prevention, Android Binder 1-copy IPC, and resume projects.',
-            actualQuestions: [
-              'How do you detect and prevent native C++ memory leaks across long-running services?',
-              'Contrast std::lock_guard vs std::unique_lock and explain semaphore vs mutex.'
+            "name": "Round 3: Core OS, C++ & HR Fit",
+            "duration": "45 mins",
+            "summary": "Probed C++ RAII memory safety, deadlock prevention, Android Binder 1-copy IPC, and resume projects.",
+            "actualQuestions": [
+              "How do you detect and prevent native C++ memory leaks across long-running services?",
+              "Contrast std::lock_guard vs std::unique_lock and explain semaphore vs mutex."
             ]
           }
         ],
-        takeaways: [
-          'Practice writing Dijkstra, 0-1 BFS (circular queue), MergeSort, Binary Min-Heap, and Static Edge Lists in pure C/C++ with ZERO STL before the SWC exam.',
-          'Always test `N=0`, `N=1`, disconnected paths, and repeated multi-testcase runs (`T=50`) locally—49/50 fails the SWC test completely.',
-          'Never allocate 1000×1000 arrays on the stack inside functions; keep large scratch buffers global in `.bss` and reset cleanly per testcase.'
+        "takeaways": [
+          "Practice writing Dijkstra, 0-1 BFS (circular queue), MergeSort, Binary Min-Heap, and Static Edge Lists in pure C/C++ with ZERO STL before the SWC exam.",
+          "Always test `N=0`, `N=1`, disconnected paths, and repeated multi-testcase runs (`T=50`) locally—49/50 fails the SWC test completely.",
+          "Never allocate 1000×1000 arrays on the stack inside functions; keep large scratch buffers global in `.bss` and reset cleanly per testcase."
         ]
       },
       {
-        trackLabel: 'SRIB Summer Intern to PPO Conversion via SWC Pro Test',
-        cycle: '2024–2025 Hiring Cycle',
-        driveType: 'On-Campus',
-        difficulty: 'Hard',
-        verdict: 'PPO Converted',
-        overview:
-          'Converted a Samsung R&D summer internship into a full-time offer by passing the internal SWC Competency exam during the internship and defending my R&D prototype before a technical review board.',
-        rounds: [
+        "trackLabel": "SRIB Summer Intern to PPO Conversion via SWC Pro Test",
+        "cycle": "2024–2025 Hiring Cycle",
+        "driveType": "On-Campus",
+        "difficulty": "Hard",
+        "verdict": "PPO Converted",
+        "overview": "Converted a Samsung R&D summer internship into a full-time offer by passing the internal SWC Competency exam during the internship and defending my R&D prototype before a technical review board.",
+        "rounds": [
           {
-            name: 'Stage 1: Intern Conversion SWC Exam',
-            duration: '180 mins',
-            summary:
-              'Zero-STL algorithmic test requiring all 50/50 hidden cases on a backtracking + pruning optimization problem.',
-            actualQuestions: [
-              'Fishermen Gate Assignment minimizing total walk distance with equidistant tie-breaking and branch-and-bound pruning.'
+            "name": "Stage 1: Intern Conversion SWC Exam",
+            "duration": "180 mins",
+            "summary": "Zero-STL algorithmic test requiring all 50/50 hidden cases on a backtracking + pruning optimization problem.",
+            "actualQuestions": [
+              "Fishermen Gate Assignment minimizing total walk distance with equidistant tie-breaking and branch-and-bound pruning."
             ]
           },
           {
-            name: 'Stage 2: Technical Architecture & Custom DS Round',
-            duration: '50 mins',
-            summary:
-              'Evaluated zero-STL hashing, memory efficiency, and multi-threaded synchronization across native C++ services.',
-            actualQuestions: [
-              'Design a static chained Hash Table without std::unordered_map using epoch versioning for O(1) multi-testcase resets.',
-              'Explain how Binder IPC achieves 1-copy message transfer across Android processes.'
+            "name": "Stage 2: Technical Architecture & Custom DS Round",
+            "duration": "50 mins",
+            "summary": "Evaluated zero-STL hashing, memory efficiency, and multi-threaded synchronization across native C++ services.",
+            "actualQuestions": [
+              "Design a static chained Hash Table without std::unordered_map using epoch versioning for O(1) multi-testcase resets.",
+              "Explain how Binder IPC achieves 1-copy message transfer across Android processes."
             ]
           },
           {
-            name: 'Stage 3: Internship Project Defense Panel',
-            duration: '45 mins',
-            summary:
-              'Presented internship C++/Android frame-processing latency benchmarks and memory-footprint reductions to senior R&D architects.',
-            actualQuestions: [
-              'Explain how your internship module eliminated heap allocations on the frame-processing hot path.'
+            "name": "Stage 3: Internship Project Defense Panel",
+            "duration": "45 mins",
+            "summary": "Presented internship C++/Android frame-processing latency benchmarks and memory-footprint reductions to senior R&D architects.",
+            "actualQuestions": [
+              "Explain how your internship module eliminated heap allocations on the frame-processing hot path."
             ]
           }
         ],
-        takeaways: [
-          'Even for intern PPO conversions, clearing Samsung’s internal SWC benchmark is often mandatory—keep zero-STL muscle memory sharp.',
-          'Branch-and-bound pruning (`if (cost >= best) return;`) and symmetry elimination turn O(N!) timeouts into sub-5ms passes.',
-          'Quantify memory/CPU reductions clearly when presenting R&D internship work.'
+        "takeaways": [
+          "Even for intern PPO conversions, clearing Samsung’s internal SWC benchmark is often mandatory—keep zero-STL muscle memory sharp.",
+          "Branch-and-bound pruning (`if (cost >= best) return;`) and symmetry elimination turn O(N!) timeouts into sub-5ms passes.",
+          "Quantify memory/CPU reductions clearly when presenting R&D internship work."
         ]
       },
       {
-        trackLabel: 'Off-Campus / Campus SWC Test Loop (System Software)',
-        cycle: '2025–2026 Hiring Cycle',
-        driveType: 'Off-Campus',
-        difficulty: 'Hard',
-        verdict: 'Rejected in Final Loop',
-        overview:
-          'Cleared initial coding shortlist and barely scraped through the 3-hour SWC exam (50/50 after fixing a last-minute global reset bug), then lost out in the Technical Interview when unable to convert recursive grid DFS to iterative static-queue BFS or explain custom hash tables.',
-        rounds: [
+        "trackLabel": "Off-Campus / Campus SWC Test Loop (System Software)",
+        "cycle": "2025–2026 Hiring Cycle",
+        "driveType": "Off-Campus",
+        "difficulty": "Hard",
+        "verdict": "Rejected in Final Loop",
+        "overview": "Cleared initial coding shortlist and barely scraped through the 3-hour SWC exam (50/50 after fixing a last-minute global reset bug), then lost out in the Technical Interview when unable to convert recursive grid DFS to iterative static-queue BFS or explain custom hash tables.",
+        "rounds": [
           {
-            name: 'Stage 1: Online Pre-Screening (Coding + Aptitude)',
-            duration: '75 mins',
-            summary:
-              'Cleared two medium DSA coding tasks and core C/OS aptitude MCQs to qualify for the SWC slot.',
-            actualQuestions: [
-              'Detect cycle in a directed graph and check bipartite coloring.'
+            "name": "Stage 1: Online Pre-Screening (Coding + Aptitude)",
+            "duration": "75 mins",
+            "summary": "Cleared two medium DSA coding tasks and core C/OS aptitude MCQs to qualify for the SWC slot.",
+            "actualQuestions": [
+              "Detect cycle in a directed graph and check bipartite coloring."
             ]
           },
           {
-            name: 'Stage 2: 3-Hour Samsung SWC Exam (No STL)',
-            duration: '180 mins',
-            summary:
-              'Implemented Rock Climbing with Binary Search on Answer + recursive DFS; initially stuck at 47/50 hidden tests due to stale global visited flags before patching in the final 15 minutes.',
-            actualQuestions: [
-              'Rock Climbing minimum vertical jump height H to reach goal 3 across N×M ledges.'
+            "name": "Stage 2: 3-Hour Samsung SWC Exam (No STL)",
+            "duration": "180 mins",
+            "summary": "Implemented Rock Climbing with Binary Search on Answer + recursive DFS; initially stuck at 47/50 hidden tests due to stale global visited flags before patching in the final 15 minutes.",
+            "actualQuestions": [
+              "Rock Climbing minimum vertical jump height H to reach goal 3 across N×M ledges."
             ]
           },
           {
-            name: 'Stage 3: SRIB Technical Interview (Code Review & OS)',
-            duration: '55 mins',
-            summary:
-              'Interviewers spotted stack-overflow risks in the recursive DFS submission and probed custom static hash tables and C++ memory leak diagnostics.',
-            actualQuestions: [
-              'Rewrite your SWC recursive DFS cleanly using an iterative circular array queue to prevent stack overflow at N=1000.',
-              'Implement a custom static Hash Table without STL and explain how Valgrind/ASan catches native heap leaks.'
+            "name": "Stage 3: SRIB Technical Interview (Code Review & OS)",
+            "duration": "55 mins",
+            "summary": "Interviewers spotted stack-overflow risks in the recursive DFS submission and probed custom static hash tables and C++ memory leak diagnostics.",
+            "actualQuestions": [
+              "Rewrite your SWC recursive DFS cleanly using an iterative circular array queue to prevent stack overflow at N=1000.",
+              "Implement a custom static Hash Table without STL and explain how Valgrind/ASan catches native heap leaks."
             ]
           }
         ],
-        takeaways: [
-          'Replace recursive grid DFS with an explicit static-array BFS queue—deep recursion on large SWC test grids causes silent stack overflows.',
-          'Use the last 30 minutes of SWC strictly to write a randomized multi-testcase stress harness checking `N=1`, disconnected grids, and `T=50` sequential runs.',
-          'Remember that Samsung SWC requires 50/50 (100%) pass—treat edge-case hardening with the same priority as the core algorithm.'
+        "takeaways": [
+          "Replace recursive grid DFS with an explicit static-array BFS queue—deep recursion on large SWC test grids causes silent stack overflows.",
+          "Use the last 30 minutes of SWC strictly to write a randomized multi-testcase stress harness checking `N=1`, disconnected grids, and `T=50` sequential runs.",
+          "Remember that Samsung SWC requires 50/50 (100%) pass—treat edge-case hardening with the same priority as the core algorithm."
         ]
       }
     ]
   }
 };
-
