@@ -117,49 +117,48 @@ export const BATCH_1_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
-        "overview": "Triggered after an online coding screening of two graph/DP tasks. The virtual onsite comprised three 45-minute DSA rounds in a plain Google Doc-style editor plus one 45-minute Googleyness & behavioral loop. Clean modular helper functions and explicit complexity narration mattered as much as asymptotic optimality.",
+        "overview": "Opened with a 90-minute OA followed by a 45-minute phone screen in a plain Google Doc-style editor. The virtual onsite comprised three 45-minute DSA rounds and one non-eliminatory 45-minute Googleyness & Leadership interview. Modular helper decomposition and manual dry-runs without IDE autocomplete were decisive.",
         "rounds": [
           {
-            "name": "Online Coding Screening",
+            "name": "Online Coding Assessment",
             "duration": "90 mins",
-            "summary": "Two algorithmic problems tested on hidden stress cases where naive O(N^2) timed out cleanly at N = 10^5.",
+            "summary": "Two algorithmic tasks tested on strict O(N) / O(N log N) bounds where naive O(N^2) timed out at N = 10^5.",
             "actualQuestions": [
-              "Minimum operations to equalize subtree sums after edge weights are perturbed.",
-              "Dynamic range query counting valid subarrays under XOR constraints."
+              "Maximum Good Subarray Sum returning the exact optimal start and end indices.",
+              "Equal 'a' and 'b' string partitioning using at most 2 cuts."
             ]
           },
           {
-            "name": "Technical Round 1 — Graph State Space",
+            "name": "Phone Screen (Plain Google Doc)",
             "duration": "45 mins",
-            "summary": "Started with unweighted shortest path, then added a restricted-node token budget twist at minute 18. Coded clean multi-layer BFS with helper bounds.",
+            "summary": "Coded in a plain text doc with zero syntax highlighting or execution; interviewer checked prefix-sum edge cases and dry-run clarity.",
             "actualQuestions": [
-              "Shortest path from S to T with at most K restricted nodes traversed.",
-              "Follow-up: What if certain nodes restore one token once?"
+              "Remove 1 element from an array to split the remaining elements into two equal-sum subarrays."
             ]
           },
           {
-            "name": "Technical Round 2 — Divide & Conquer + String Tree",
-            "duration": "45 mins",
-            "summary": "Focused on oracle-based sparse array search and edge-case dry-runs without an IDE compiler.",
+            "name": "Technical Round 1 & 2 — Graph Multi-Source BFS & Geometry",
+            "duration": "45 mins + 45 mins",
+            "summary": "First round evolved unweighted multi-source BFS into a restricted-token shortest path; second round tested coordinate hashing for Minimum Area Rectangle I & II.",
+            "actualQuestions": [
+              "Graph multi-source BFS shortest path with at most K restricted nodes traversed.",
+              "Minimum Area Rectangle I (axis-aligned) and II (arbitrary orientation via diagonal midpoints)."
+            ]
+          },
+          {
+            "name": "Technical Round 3 + Googleyness (Non-Eliminatory)",
+            "duration": "45 mins + 45 mins",
+            "summary": "Coding round probed sparse bit-array range-OR divide & conquer; Googleyness assessed low-ego ethics and peer conflict resolution.",
             "actualQuestions": [
               "Find all 1-indices in a sparse 10^9 bit array using range-OR queries.",
-              "Prove exact worst-case query bound in terms of K and N."
-            ]
-          },
-          {
-            "name": "Technical Round 3 + Googleyness",
-            "duration": "45 mins + 45 mins",
-            "summary": "First session tested interval/rectangle geometry using a monotonic stack; second session probed team conflict and ambiguous deadline handling.",
-            "actualQuestions": [
-              "Maximum rectangle area under variable-width histogram bars.",
-              "Describe a situation where a peer took full credit for collaborative work."
+              "How would you handle discovering a bug impacting a minor user subgroup right before a major release?"
             ]
           }
         ],
         "takeaways": [
-          "Practice coding in plain text without autocomplete or syntax highlighting; interviewers notice manual off-by-one checks immediately.",
-          "Always verify base cases aloud before writing loops (empty arrays, S == T, K == 0, 64-bit sums).",
-          "Prepare concise STAR stories focused on low-ego conflict resolution and ambiguity—not just heroic solo coding."
+          "Practice coding in plain Google Docs without autocomplete; always dry-run two tricky cases line by line.",
+          "Clarify return formats (e.g., indices vs. max sum, duplicate coordinates, 64-bit overflow) before writing any loop.",
+          "Googleyness is non-eliminatory for coding bar but probes ethical judgment, ambiguity, and peer disagreement."
         ]
       },
       {
@@ -368,49 +367,49 @@ export const BATCH_1_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Cleared HackerRank OA with two full passes on sliding-window and greedy-heap tasks plus strong Workstyle Simulation alignment. The virtual loop ran three rounds covering DSA, LLD, and Leadership Principles; every technical round opened or closed with 15 minutes of probing STAR behavioral follow-ups.",
+        "overview": "Cleared the 105-minute OA (2 Medium DSA + Leadership Principles Workstyle Simulation). Three virtual rounds and a Bar Raiser loop tested DSA, clean OOP/LLD, and deep STAR behavioral follow-ups anchored on Ownership, Customer Obsession, Bias for Action, and Dive Deep.",
         "rounds": [
           {
-            "name": "Online Assessment (Coding + Workstyle)",
+            "name": "Online Assessment (2 DSA + LP Workstyle)",
             "duration": "105 mins",
-            "summary": "Two coding questions solved completely in C++ using monotonic stack/sliding window, followed by Workstyle Assessment favoring Ownership and Customer Obsession consistency.",
+            "summary": "Solved two medium DSA tasks (sliding window and priority queue) plus a Workstyle Simulation favoring Ownership and Customer Obsession.",
             "actualQuestions": [
-              "Count complete subarrays matching total distinct element count.",
-              "Minimum total cost to merge cargo clusters via priority queue."
+              "Count complete subarrays matching total distinct element count via sliding window.",
+              "Minimum total cost to merge cargo clusters using a min-heap."
             ]
           },
           {
-            "name": "Technical Round 1 — DSA & Tree Conversions",
+            "name": "Technical Round 1 — DSA & Caching",
             "duration": "60 mins",
-            "summary": "Focused on clean graph BFS and BST merging. Interviewer asked to trace pointer re-linking manually on a 7-node example.",
+            "summary": "Coded O(1) LRU Cache and extended it with TTL expiration and thread-safety locks, plus binary tree LCA / Path Sum.",
             "actualQuestions": [
-              "Multi-source BFS warehouse spoilage propagation with blocked walls.",
-              "Merge two BSTs into one balanced BST in O(N + M)."
+              "Implement O(1) LRU Cache with TTL expiration and thread-safe access.",
+              "Lowest Common Ancestor (LCA) and target Path Sum variants in a binary tree."
             ]
           },
           {
-            "name": "Technical Round 2 — LLD & OOP Craft",
+            "name": "Technical Round 2 — LLD & Dive Deep LP",
             "duration": "60 mins",
-            "summary": "Designed an extensible file filter utility and added a concurrency follow-up. Also answered two Dive Deep questions on internship caching bugs.",
+            "summary": "Designed an extensible Order Management System with discount Strategy Pattern, plus two Dive Deep behavioral probes.",
             "actualQuestions": [
-              "Design an extensible file search system supporting composite AND/OR/NOT criteria.",
-              "LP: Tell me about a time you had to dive deep to resolve an unlogged bug."
+              "Design an Order Management System with extensible discount Strategy Pattern (or BookMyShow seat locking).",
+              "LP (Dive Deep): Tell me about a time you diagnosed an unlogged production/project bug."
             ]
           },
           {
             "name": "Bar Raiser / Hiring Manager Loop",
             "duration": "60 mins",
-            "summary": "35 minutes of intense STAR behavioral probing with 4-level \"why\" follow-ups, followed by one O(1) randomized data structure coding task.",
+            "summary": "35 minutes of 4-level 'why' STAR probing on Ownership and Bias for Action, followed by topological sort scheduling.",
             "actualQuestions": [
-              "Design an O(1) insert/delete/getRandom structure allowing duplicate entries.",
-              "LP: Describe a time you disagreed with a peer and committed to their decision."
+              "Course Schedule topological sort with cycle detection and lexicographical ordering.",
+              "LP (Ownership / Disagree & Commit): Describe a time you disagreed with a peer and committed."
             ]
           }
         ],
         "takeaways": [
           "Do not treat Leadership Principles as an afterthought; Bar Raisers reject candidates with great DSA if STAR stories lack ownership or concrete metrics.",
-          "For Amazon LLD, draw clean class relationships and write compilable interface signatures before jumping into implementation details.",
-          "Always ask clarifying questions about duplicate keys, negative inputs, and 64-bit bounds in the first 2 minutes."
+          "For Amazon LLD (Parking Lot, BookMyShow, Order Management, Billing/Notification Service), draw clean interfaces before coding.",
+          "Always ask clarifying questions about duplicate keys, TTL cleanup, and thread-safety in the first 2 minutes."
         ]
       },
       {
@@ -618,54 +617,54 @@ export const BATCH_1_INTERVIEWS = {
     ],
     "experiences": [
       {
-        "trackLabel": "On-Campus SWE-1 (Azure Core & Cloud Engineering)",
+        "trackLabel": "On-Campus SDE-1 L59/L60 (Azure Core & Cloud Engineering)",
         "cycle": "2025–2026 Hiring Cycle",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Began with a 90-minute Codility online test featuring two medium-hard DSA problems with strict memory limits. Three subsequent virtual interview rounds tested tree DP, matrix search, virtual memory internals, and systems thinking on large-file sorting.",
+        "overview": "Began with a 100-minute Codility OA requiring a 70–80% passing bar on string/tree problems. Three technical rounds plus the final AA (As Appropriate) round tested BST recovery, multithreaded semaphore synchronization, Strategy-pattern LLD / machine coding, and OS virtual memory.",
         "rounds": [
           {
             "name": "Codility Online Assessment",
-            "duration": "90 mins",
-            "summary": "Two algorithmic coding tasks; edge-case cleanliness and zero runtime errors on null/empty sequences were essential.",
+            "duration": "100 mins",
+            "summary": "Two algorithmic coding tasks with strict hidden edge-case grading (70–80% minimum bar for shortlist).",
             "actualQuestions": [
-              "Decode nested multiplier expression with multi-digit repeat factors.",
-              "Minimum steps in grid with teleportation portals."
+              "Longest Path With Different Adjacent Characters in a tree.",
+              "Find the length of the smallest substring occurring only once (plus Valid Parentheses variants)."
             ]
           },
           {
-            "name": "Technical Round 1 — Tree & Matrix DSA",
-            "duration": "45 mins",
-            "summary": "Started with negative count in sorted matrix (proved O(M+N) invariant), then moved to tree pruning returning forest roots.",
+            "name": "Technical Round 1 — Trees & Sliding Window DSA",
+            "duration": "50 mins",
+            "summary": "Solved Recover BST with two swapped nodes in O(1) space and Subarray Sum Equals K / Longest Substring with K Distinct.",
             "actualQuestions": [
-              "Count negative elements in a row- and column-sorted matrix.",
-              "Delete target nodes from binary tree and return forest roots."
+              "Recover Binary Search Tree where exactly two nodes were swapped by mistake.",
+              "Subarray Sum Equals K and Longest Substring with K Distinct Characters."
             ]
           },
           {
-            "name": "Technical Round 2 — Systems & Core CS",
+            "name": "Technical Round 2 — Concurrency & Machine Coding LLD",
             "duration": "60 mins",
-            "summary": "Deep dive on LRU Cache concurrency pitfalls followed by external merge sort architecture and virtual memory paging.",
+            "summary": "Implemented multithreaded odd/even printing using semaphores/locks, then coded a BODMAS Expression Calculator / Shopping Cart LLD using Strategy Pattern.",
             "actualQuestions": [
-              "Implement LRU Cache and explain why RWLock fails on concurrent get().",
-              "Sort a 50 GB file with 512 MB RAM budget."
+              "Print Odd and Even numbers alternately using two threads with semaphores or condition variables.",
+              "Design and code a BODMAS Expression Calculator (or LRU/LFU Cache / Shopping Cart) using Strategy Pattern."
             ]
           },
           {
-            "name": "AA / Hiring Manager Round",
+            "name": "AA (As Appropriate) / Hiring Manager Round",
             "duration": "45 mins",
-            "summary": "Discussed internship API design choices, C++ vtable internals, and one bipartite graph validation problem.",
+            "summary": "Discussed internship architecture, C++ vtable internals, OS paging, and sorted a 50 GB file under a 512 MB RAM budget.",
             "actualQuestions": [
-              "Check if an undirected graph is bipartite; extend to online edges.",
-              "Explain virtual destructor behavior and vptr initialization during construction."
+              "Sort a 50 GB file with 512 MB RAM budget (external k-way merge sort).",
+              "Explain virtual destructor behavior, vptr initialization, and TLB/paging tradeoffs."
             ]
           }
         ],
         "takeaways": [
-          "Microsoft interviewers reward clear dry-runs on paper/screen before hitting Run; never rely on trial-and-error debugging.",
-          "Core CS (OS paging, virtual memory, indexing, vtables) routinely decides tie-breakers in Round 2 and HM rounds.",
-          "Think aloud on space constraints—mentioning external sort buffer math immediately signals systems maturity."
+          "Microsoft Codility OA grades hidden edge cases strictly—aim for 100% clean handling of empty/single-char inputs.",
+          "Multithreading (Odd/Even two-thread sync) and Machine Coding (BODMAS calculator, LRU/LFU Strategy Pattern) are signature Round 2 checks.",
+          "In the AA round, Core CS (OS paging, CoW, composite B-Tree indexes, vtables) routinely decides final offers."
         ]
       },
       {
@@ -879,49 +878,50 @@ export const BATCH_1_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Started with a multi-section online assessment combining quantitative/cognitive puzzles, core OS/CN/DBMS MCQs, and two coding problems. Three subsequent virtual technical rounds mixed linked-list/matrix DSA, deep OS/networking probing, and an Undo/Redo LLD discussion.",
+        "overview": "Started with a 120-minute HackerRank OA combining cognitive puzzles, C++/OS/CN MCQs, and DSA coding. Two to three technical rounds plus an HM interview drilled heavily into C++ internals (virtual inheritance, RAII smart pointers, VPTR/VTABLE), stack/tree DSA, semaphore concurrency, and classic logic puzzles.",
         "rounds": [
           {
-            "name": "Multi-Section Online Assessment",
+            "name": "HackerRank Online Assessment",
             "duration": "120 mins",
-            "summary": "Covered aptitude/logic sections, 20 core CS MCQs (paging, TCP headers, C++ pointers), and 2 medium DSA coding tasks.",
+            "summary": "Covered cognitive aptitude, 20 C++/OS/CN MCQs, and 2 medium DSA coding problems.",
             "actualQuestions": [
-              "Check if a string can be rearranged into a palindrome; output lexicographically smallest palindrome.",
-              "Spiral traversal and search in a row/col sorted matrix."
+              "Basic Calculator using stacks (handling +, -, *, / and nested parentheses).",
+              "Top K Frequent Words and Largest Number custom array sort."
             ]
           },
           {
-            "name": "Technical Round 1 — DSA & Pointer Hygiene",
+            "name": "Technical Round 1 — Trees, Stacks & Puzzles",
             "duration": "50 mins",
-            "summary": "Deep dive into linked list sorting vs. arrays plus cycle unlinking proof and logic puzzle.",
+            "summary": "Solved tree symmetry and binary-tree leaf DLL extraction, followed by classic Adobe logic puzzles.",
             "actualQuestions": [
-              "Why is Merge Sort preferred over Quicksort for linked lists? Implement O(1) space bottom-up merge sort.",
-              "Two-egg drop worst-case derivation for 100 floors."
+              "Check Symmetrical Binary Trees and extract a Doubly Linked List from Binary Tree leaves.",
+              "Puzzles: 1,000 Poisoned Bottles (binary encoding) and 8 Balls in 2 Weighings."
             ]
           },
           {
-            "name": "Technical Round 2 — OS, CN & Creative LLD",
+            "name": "Technical Round 2 — C++ Systems & Concurrency",
             "duration": "60 mins",
-            "summary": "Probed thrashing, process vs. thread TLB flush cost, TCP vs. UDP streaming tradeoffs, and Undo/Redo command design.",
+            "summary": "Deep dive on Diamond Problem virtual inheritance, VPTR/VTABLE layout, custom RAII unique_ptr/shared_ptr, Meyer's Singleton, and Producer-Consumer semaphores.",
             "actualQuestions": [
-              "Design a memory-bounded Undo/Redo stack for a vector canvas editor.",
-              "Explain TLS 1.3 1-RTT handshake and why static RSA key exchange was dropped."
+              "Explain Diamond Problem virtual inheritance, Virtual Destructors, and VPTR/VTABLE memory layout.",
+              "Implement a custom unique_ptr/shared_ptr (RAII) and Thread-safe Meyer's Singleton.",
+              "Solve Producer-Consumer using Binary vs. Counting Semaphores and Sliding Window Maximum."
             ]
           },
           {
             "name": "Hiring Manager / Director Round",
             "duration": "45 mins",
-            "summary": "Reviewed GitHub systems projects, asked how to balance refactoring with deadlines, and tested circular Kadane edge cases.",
+            "summary": "Debugged live C++ segfault scenarios, discussed Min Stack / Undo-Redo LLD, and solved Bridge & Torch / 3-Cut 8-Piece Cake.",
             "actualQuestions": [
-              "Circular maximum subarray sum handling all-negative arrays.",
-              "How do you justify refactoring fragile code during a tight release cycle?"
+              "Debug a subtle segfault in pointer ownership and design a memory-bounded Min Stack.",
+              "Puzzles: Bridge & Torch (17-min optimal crossing) and 3-Cut 8-Piece Cake."
             ]
           }
         ],
         "takeaways": [
-          "Adobe places unusually strong weight on CS fundamentals (OS virtual memory, thrashing, CPU pipelines, TLS/TCP)—do not prep DSA alone.",
-          "Keep your GitHub repositories tidy and ready to walk through design trade-offs; interviewers often open pinned projects live.",
-          "Always double-check all-negative and single-element edge cases on Kadane and matrix spiral boundaries."
+          "Adobe MTS-1 places massive weight on C++ Systems (VPTR/VTABLE, virtual destructors, RAII smart pointers, segfault debugging) alongside DSA.",
+          "Prepare Binary vs. Counting Semaphores and Producer-Consumer synchronization cleanly.",
+          "Practice classic Adobe puzzles (1,000 Poisoned Bottles, 8 Balls in 2 Weighings, Bridge & Torch, 3-Cut Cake) so they take under 3 minutes."
         ]
       },
       {
@@ -1122,54 +1122,54 @@ export const BATCH_1_INTERVIEWS = {
     ],
     "experiences": [
       {
-        "trackLabel": "Off-Campus P30 / Associate Software Engineer (Jira Platform)",
+        "trackLabel": "Off-Campus P30 / P40 Software Engineer (Jira Platform)",
         "cycle": "2025–2026 Hiring Cycle",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
-        "overview": "Opened with a 90-minute HackerRank OA of three medium-hard problems. The virtual loop featured three distinct pillars: a DSA interview with mid-stream constraint twists, a live Code Design / Machine Coding round requiring clean compiling OOP + unit tests in an IDE, and a dedicated Atlassian Values interview.",
+        "overview": "Opened with a Karat Screening Round (rapid-fire architecture micro-questions + live coding), followed by Atlassian's signature loop: DSA with live twists, IDE-based Code Design (LLD + unit tests), System Design (HLD), and an explicit 5-Values behavioral round with independent veto power.",
         "rounds": [
           {
-            "name": "HackerRank Online Assessment",
-            "duration": "90 mins",
-            "summary": "Three coding problems emphasizing intervals, string parsing, and graph traversal; full test pass required for shortlist.",
+            "name": "Karat Screening Round",
+            "duration": "60 mins",
+            "summary": "First 15–20 mins covered 4–5 rapid-fire architecture micro-questions (caching, DB read replicas, latency); remaining 35–40 mins required 1–2 working DSA solutions.",
             "actualQuestions": [
-              "Merge overlapping sprint intervals and locate earliest free team slot.",
-              "Topological sort character precedence with cycle & prefix detection."
+              "Rapid-fire: Diagnose a read-heavy cache stampede and choose pagination/indexing strategies.",
+              "Course Schedule dependency ordering and Population Tracker interval overlap."
             ]
           },
           {
             "name": "Technical Round 1 — DSA with Live Twists",
             "duration": "60 mins",
-            "summary": "Solved file-collection top-K analytics; halfway through, interviewer added duplicate collection tags and concurrent write requirements.",
+            "summary": "Solved Org Chart LCA, then adapted the solution live when the interviewer turned the tree into a multi-parent DAG.",
             "actualQuestions": [
-              "Track total unique file size and top-K collections dynamically.",
-              "Twist: Support duplicate collection names, updates, and concurrent readers."
+              "Find the closest common manager in an Org Chart (LCA in N-ary tree).",
+              "Twist: Handle shared reporting lines where the Org Chart becomes a DAG."
             ]
           },
           {
             "name": "Technical Round 2 — Code Design (Machine Coding)",
             "duration": "60 mins",
-            "summary": "Screen-shared local IDE to build a Rate Limiter with Token Bucket & Sliding Window strategies, injected FakeClock, and JUnit tests.",
+            "summary": "Screen-shared local IDE to build a Customer Care / Agent Rating System (or Feature Flag Service) with Strategy Pattern and deterministic JUnit/pytest unit tests.",
             "actualQuestions": [
-              "Build a thread-safe per-client Rate Limiter with unit tests.",
-              "Extend to support burst credit rollover across quiet windows."
+              "Build a Customer Care / Agent Rating System (average ratings, tie-breaking, monthly windows) with unit tests.",
+              "Follow-up: Extend to a Feature Flag Service or Distributed Rate Limiter with injected FakeClock."
             ]
           },
           {
-            "name": "Values & Management Interview",
-            "duration": "45 mins",
-            "summary": "Explicitly evaluated against the 5 Atlassian Values using past internship/project conflict and customer-impact stories.",
+            "name": "System Design & Atlassian Values Round",
+            "duration": "60 mins + 45 mins",
+            "summary": "Whiteboarded Twitter/X Hashtag Trending System & Activity Feed fan-out, then completed the explicit 5-Values interview.",
             "actualQuestions": [
-              "Tell me about a time you prioritized customer trust over convenience or speed.",
-              "Describe a time you gave candid feedback to a teammate."
+              "Design a real-time Twitter/X Hashtag System (or Activity Feed fan-out / Distributed Rate Limiter).",
+              "Values: Share stories for Open Company No Bullshit, Don't #@!% the Customer, and Play as a Team."
             ]
           }
         ],
         "takeaways": [
-          "Set up your local IDE template (language + unit test runner like JUnit/pytest/Jest) before the Code Design round so you spend zero minutes fighting imports.",
-          "Inject a Clock abstraction into any time-based LLD—writing deterministic unit tests without Thread.sleep() hugely impresses Atlassian reviewers.",
-          "Prepare one specific, authentic story mapped to each of the 5 Atlassian Values; the Values round has independent veto power."
+          "Prepare for Karat's 15–20m rapid-fire architecture warm-up before jumping into 35–40m live coding.",
+          "In Code Design (Agent Rating System, Splitwise, Feature Flag Service), inject Clock abstractions and reserve 15 minutes for runnable unit tests.",
+          "Map concrete STAR stories to all 5 Atlassian Values explicitly—the Values round can veto strong coding scores."
         ]
       },
       {
@@ -1374,51 +1374,49 @@ export const BATCH_1_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
-        "overview": "Cleared Oracle's strict non-backtracking proctored OA featuring Quant, CS Core MCQs, and tree-output tracing. Three technical rounds drilled heavily into B+ Tree splits, MVCC isolation anomalies, C++ smart pointers/virtual destructors, and clean O(1)/O(N) algorithmic coding.",
+        "overview": "Cleared Oracle's HackerRank OA (2–3 DSA + OS/DBMS/CN/SQL MCQs). Three to four technical rounds drilled heavily into Linked List / Tree / Subarray DSA, OOP & language internals (runtime polymorphism, abstract class vs. interface, volatile vs. virtual, PUT vs. PATCH), B+ Tree vs. B-Tree, Nth Salary SQL, and BookMyShow concurrency HLD.",
         "rounds": [
           {
-            "name": "Proctored Non-Backtracking OA",
+            "name": "HackerRank Online Assessment",
             "duration": "105 mins",
-            "summary": "Timed subsections with zero return navigation: quantitative puzzles, AVL/BST recursion output tracing, OS/DBMS MCQs, and SQL joins.",
+            "summary": "2–3 DSA problems plus timed OS, DBMS, CN, and SQL MCQs with strict non-backtracking section timers.",
             "actualQuestions": [
-              "Trace recursive tree traversal output and pointer swaps.",
-              "Identify BCNF violations and page-fault EMAT calculations."
+              "Detect Loop and locate the exact Starting Node in a singly linked list.",
+              "Longest Subarray with 0 Sum and B-Tree vs. B+ Tree MCQ checks."
             ]
           },
           {
-            "name": "Technical Round 1 — Core DBMS & OS Internals",
+            "name": "Technical Round 1 — DSA & Core OOP",
             "duration": "60 mins",
-            "summary": "Whiteboarded B+ Tree split mechanics, MVCC Write Skew counterexamples, and wrote a multi-table window-function SQL query.",
+            "summary": "Solved Longest Palindromic Substring and Binary Tree Max Path Sum, then wrote live code demonstrating runtime polymorphism.",
             "actualQuestions": [
-              "Why do random UUID primary keys degrade B+ Tree throughput?",
-              "Demonstrate Write Skew under Snapshot Isolation and fix it.",
-              "Top-2 salaries per department using DENSE_RANK."
+              "Longest Palindromic Substring and Binary Tree Maximum Path Sum.",
+              "Write Runtime Polymorphism code; compare Abstract Class vs. Interface and volatile vs. virtual."
             ]
           },
           {
-            "name": "Technical Round 2 — DSA & Concurrency",
+            "name": "Technical Round 2 — Concurrency, SQL & DBMS",
             "duration": "60 mins",
-            "summary": "Solved partition labels, O(1) playlist shuffler with cooldown, and explained mutex ownership vs. semaphores.",
+            "summary": "Implemented thread-safe Producer-Consumer synchronization, compared B-Tree vs. B+ Tree, and wrote Second/Nth Highest Salary SQL.",
             "actualQuestions": [
-              "Partition string into maximum segments with disjoint characters.",
-              "Design an O(1) playlist shuffler guaranteeing K-song non-repeat.",
-              "Why must condition variable waits sit inside a while loop?"
+              "Implement a thread-safe Producer-Consumer queue (or bounded buffer) avoiding spurious wakeups.",
+              "SQL: Second / Nth Highest Salary per department; compare PUT vs. PATCH idempotency."
             ]
           },
           {
             "name": "Hiring Manager / Architect Round",
             "duration": "45 mins",
-            "summary": "Walked through internship C++ memory safety, RAII vs. JVM GC, and solved the Pirates & Gold logic puzzle.",
+            "summary": "Whiteboarded BookMyShow seat-locking concurrency design and discussed C++ RAII / Java GC memory safety.",
             "actualQuestions": [
-              "Explain unique_ptr vs. shared_ptr control block overhead and weak_ptr cycle breaking.",
-              "Longest contiguous subarray with equal 0s and 1s."
+              "Design BookMyShow handling concurrent seat reservations without double-booking.",
+              "Explain unique_ptr vs. shared_ptr control block overhead and weak_ptr cycle breaking."
             ]
           }
         ],
         "takeaways": [
-          "For Oracle Server Technology, DBMS internals (B+ Trees, MVCC, isolation levels, SQL window functions) carry equal weight to DSA.",
-          "Practice Oracle non-backtracking OA pacing—never spend 4 minutes stuck on one tricky code-output trace.",
-          "Prepare concrete explanations of C++ RAII/destructors or Java GC roots matching the primary language on your resume."
+          "For Oracle OCI/Server Tech, pair solid Medium-Hard DSA (Loop Start Node, Max Path Sum, Palindromic Substring) with deep DBMS/SQL/OOP internals.",
+          "Know language specifics cold: runtime polymorphism vtables, abstract class vs. interface, volatile vs. virtual, and PUT vs. PATCH.",
+          "Prepare BookMyShow / e-commerce concurrency HLD focusing on optimistic locking, row locks, and hold-TTL cleanup."
         ]
       },
       {
@@ -1631,49 +1629,49 @@ export const BATCH_1_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Opened with a HackerRank OA (2 coding + 12 Java/SQL/OS MCQs). Three virtual rounds tested tree/array DSA, Snakes & Ladders OOP modeling, Java internals, and a high-level messaging service discussion with the Engineering Manager.",
+        "overview": "Opened with a 90-minute HackerRank OA featuring Rod Cutting and sliding-window/greedy tasks. Two CodePair technical rounds plus an HM interview tested BFS-to-Dijkstra graph evolution, interval/DP scheduling, Time-Based KV Store / Meeting Scheduler LLD, and Salesforce Ohana Core Values.",
         "rounds": [
           {
-            "name": "HackerRank OA",
+            "name": "HackerRank Online Assessment",
             "duration": "90 mins",
-            "summary": "Two medium-hard DSA tasks plus MCQs on Java exception rules, SQL joins, and OS scheduling.",
+            "summary": "Three coding tasks covering DP, sliding-window rate throttling, and modular arithmetic.",
             "actualQuestions": [
-              "Smallest positive integer unrepresentable by subset sums.",
-              "Minimum operations to balance tree component sums."
+              "Rod Cutting DP variations and Maximum requests served within a sliding time window.",
+              "Minimum deletions to make array sum divisible by 3."
             ]
           },
           {
-            "name": "Technical Round 1 — DSA & Tree Pointers",
+            "name": "Technical Round 1 — CodePair DSA",
             "duration": "60 mins",
-            "summary": "Coded Binary Tree to circular DLL in-place and space-optimized Maximal Square DP cleanly.",
+            "summary": "Solved Rotting Oranges BFS and adapted it live to weighted Dijkstra propagation, followed by Meeting Rooms II / Job Scheduling DP.",
             "actualQuestions": [
-              "Convert BST to sorted circular doubly linked list in-place.",
-              "Largest all-ones square submatrix in O(N) space."
+              "Rotting Oranges multi-source BFS; follow-up with weighted edge delays using Dijkstra.",
+              "Meeting Rooms II calendar conflicts and Maximum Profit in Job Scheduling."
             ]
           },
           {
-            "name": "Technical Round 2 — LLD & Core CS",
+            "name": "Technical Round 2 — CodePair LLD & Data Structures",
             "duration": "60 mins",
-            "summary": "Built Snakes & Ladders LLD with cycle detection, then drilled Java exception hierarchy and multi-tenant DB indexing.",
+            "summary": "Built a Time-Based Key-Value Store / LRU Cache and designed a Meeting Scheduler (or BookMyShow) LLD with conflict detection.",
             "actualQuestions": [
-              "Design extensible Snakes & Ladders supporting multiple dice and bounce rules.",
-              "Explain checked vs. unchecked exceptions and static vs. dynamic binding in Java."
+              "Implement Time-Based Key-Value Store (binary search on timestamps) or Search in Rotated Sorted Array.",
+              "Design a Meeting Scheduler (or BookMyShow) LLD handling room conflicts and bookings."
             ]
           },
           {
-            "name": "Hiring Manager — HLD & Ohana Values",
+            "name": "Hiring Manager — Resilience & Ohana Values",
             "duration": "45 mins",
-            "summary": "Whiteboarded a scaled real-time messaging service and answered behavioral questions anchored on Trust and Customer Success.",
+            "summary": "Discussed handling a monolith traffic spike with retries/circuit-breakers and answered behavioral questions anchored on Ohana Core Values.",
             "actualQuestions": [
-              "Design a multi-region WhatsApp-like messaging architecture.",
-              "Tell me about a time you caught a risky bug right before demo/release."
+              "How would you stabilize a monolith suffering a sudden traffic spike and cascading retry storms?",
+              "Ohana Core Values (Trust, Customer Success, Innovation, Equality): Tell me about a risky bug caught before release."
             ]
           }
         ],
         "takeaways": [
-          "Salesforce AMTS rounds balance DSA, Java/DB internals, LLD, and light HLD—practice explaining WebSockets and DB partitioning clearly.",
-          "Always mention 64-bit arithmetic and modulo ordering pitfalls in tree-sum problems.",
-          "Align behavioral examples naturally with Trust, Customer Success, and collaborative feedback."
+          "Salesforce CodePair rounds reward clean, runnable code with instant adaptation when BFS turns into Dijkstra.",
+          "Practice Time-Based KV Store, Meeting Scheduler LLD, and Sudoku Solver / Interval DP cleanly.",
+          "Anchor behavioral stories explicitly in Salesforce's Ohana Core Values: Trust, Customer Success, Innovation, and Equality."
         ]
       },
       {
@@ -1879,48 +1877,48 @@ export const BATCH_1_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Started with a 75-minute HackerRank OA mixing OS/DBMS/CN/Java MCQs and two coding problems. Three virtual interview rounds tested clean multi-pointer/tree DSA, live e-commerce SQL schema design, exception-safe parser implementation, and Java synchronization with the HM.",
+        "overview": "Started with a HackerRank OA mixing 10–15 OS/CN/OOP/DBMS/JS MCQs and 2 Medium DSA problems. Three to four virtual rounds tested sliding-window/graph/linked-list DSA, Parking Lot / Library LLD, SQL window functions & LEFT JOINs, and Java/concurrency internals with the HM.",
         "rounds": [
           {
             "name": "HackerRank Online Assessment",
             "duration": "75 mins",
-            "summary": "15 CS fundamentals MCQs (Java threading, normalization, TCP/UDP) plus 2 coding tasks (common elements and DP).",
+            "summary": "10–15 CS & JS fundamentals MCQs (OS, CN, OOP, DBMS) plus 2 Medium DSA problems.",
             "actualQuestions": [
-              "Common elements across 3 sorted arrays in O(1) extra space.",
-              "Rod cutting DP returning max revenue."
+              "Smallest Window Substring containing all characters of a pattern (or Longest Substring Without Repeating Characters).",
+              "Merge Intervals and Reverse Words in a String in-place."
             ]
           },
           {
-            "name": "Technical Round 1 — DSA & Tree Views",
+            "name": "Technical Round 1 — DSA & Graphs",
             "duration": "50 mins",
-            "summary": "Solved Clone List with Random Pointer in O(1) space and compared Right View vs. Top View BFS invariants.",
+            "summary": "Solved Number of Islands, Trapping Rain Water, and alternate-position linked list merging cleanly.",
             "actualQuestions": [
-              "Deep copy linked list with random pointer without HashMap.",
-              "Print Top View and Right View of a binary tree."
+              "Number of Islands (DFS/BFS) and Trapping Rain Water in O(1) space.",
+              "Merge two Linked Lists at alternate positions without extra memory."
             ]
           },
           {
-            "name": "Technical Round 2 — DB Schema & Defensive Parsing",
+            "name": "Technical Round 2 — LLD & SQL Mastery",
             "duration": "60 mins",
-            "summary": "Designed an E-Commerce relational schema with audit triggers and atomic stock updates, then coded overflow-safe parseInt32.",
+            "summary": "Implemented LRU/LFU Cache, designed Parking Lot / Banking or Library Management LLD, and wrote analytics SQL queries.",
             "actualQuestions": [
-              "Design an E-Commerce DB schema handling price snapshots and order-status audit triggers.",
-              "Implement exception-safe atoi handling INT_MIN/INT_MAX boundaries."
+              "Implement LRU / LFU Cache and design a Parking Lot or Library Management LLD.",
+              "SQL: Find Nth highest salary using DENSE_RANK() and use LEFT JOIN to list departments with no employees."
             ]
           },
           {
-            "name": "Hiring Manager Round — Java & Project Defense",
+            "name": "Hiring Manager Round — Java & Defensive Engineering",
             "duration": "45 mins",
-            "summary": "Deep dive into internship database indexing, Java Generics PECS wildcards, ReentrantLock vs. synchronized, and API versioning.",
+            "summary": "Probed Java Generics PECS wildcards, ReentrantLock vs. synchronized, API versioning, and low-CPU high-latency stalls.",
             "actualQuestions": [
-              "Explain Java Type Erasure and PECS wildcard rules.",
-              "How would you diagnose low-CPU high-latency thread pool stalls?"
+              "Explain Java Type Erasure, PECS wildcard rules, and ReentrantLock vs. synchronized.",
+              "How would you diagnose low-CPU high-latency thread pool stalls in production?"
             ]
           }
         ],
         "takeaways": [
-          "ServiceNow values clean, defensive coding (overflow checks, null guards, atomic SQL stock updates) far above flashy tricks.",
-          "Prepare to design a clean 3NF relational schema with triggers/indexes on a shared doc during Round 2.",
+          "ServiceNow OAs always mix 10–15 OS/CN/OOP/DBMS/JS MCQs with 2 Medium DSA problems—do not neglect MCQ speed.",
+          "Practice classic LLD (Parking Lot, BookMyShow, Library/Banking, LRU/LFU Cache) alongside SQL DENSE_RANK() and LEFT JOIN zero-match queries.",
           "Know Java Generics, Collections internals, and multithreading primitives cold—they frequently anchor the HM round."
         ]
       },
@@ -2128,49 +2126,48 @@ export const BATCH_1_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
-        "overview": "Started with a two-part OA containing two straightforward-to-medium coding problems, core CS MCQs, and a consistency/psychometric survey. Two technical rounds plus an HR/Managerial conversation focused heavily on clean array/tree coding, web browser internals, JS closures, and SQL joins.",
+        "overview": "Started with a HackerRank/CoCubes OA covering array/string coding and core CS MCQs. Two to three technical rounds plus Managerial & HR interviews tested linked-list/stack/tree DSA, Merge Sort vs. Quick Sort, OOP runtime polymorphism, SQL Joins/3NF/TRUNCATE-vs-DROP-vs-DELETE, and classic SAP logic puzzles.",
         "rounds": [
           {
-            "name": "Online Assessment (Coding + Core CS + Psychometric)",
+            "name": "HackerRank / CoCubes Online Assessment",
             "duration": "90 mins",
-            "summary": "Solved partial sorting and stable zero compaction cleanly, plus 20 CS MCQs and a behavioral consistency check.",
+            "summary": "Two array/string coding tasks plus 20 OS/DBMS/CN/OOP MCQs.",
             "actualQuestions": [
-              "Sort first K elements ascending and remaining N-K descending.",
-              "Move zeros to end preserving relative order of non-zeros."
+              "Rearrange array placing all even elements before odd elements in-place.",
+              "Count characters unchanged after string reversal and check cyclic rotation strings."
             ]
           },
           {
-            "name": "Technical Round 1 — DSA & Resume Walkthrough",
+            "name": "Technical Round 1 — DSA & Data Structures",
             "duration": "45 mins",
-            "summary": "Coded recursive leaf pruning in binary trees, proved Floyd cycle detection, and walked through React project state bugs.",
+            "summary": "Solved Palindrome Linked List without mutating input, Queue using Stacks (with k-th last pop), and LCA / Graph cycle detection.",
             "actualQuestions": [
-              "Delete all leaf nodes matching target value recursively.",
-              "Explain React stale closure bugs inside useEffect intervals."
+              "Check Palindrome Linked List without permanent mutation; implement Queue using Stacks with k-th last pop.",
+              "Lowest Common Ancestor (LCA) in Binary Tree, Graph cycle detection, and Merge Sort vs. Quick Sort tradeoffs."
             ]
           },
           {
-            "name": "Technical Round 2 — Web Stack, DBMS & Puzzles",
+            "name": "Technical Round 2 — OOP, DBMS, Web & Puzzles",
             "duration": "50 mins",
-            "summary": "Deep discussion on URL-to-render browser pipeline, LocalStorage vs. HttpOnly cookies, LEFT JOIN edge cases, and the 8-coin weighing puzzle.",
+            "summary": "Wrote Runtime Polymorphism code, compared TRUNCATE vs. DROP vs. DELETE and SQL Joins/3NF, and solved classic SAP puzzles.",
             "actualQuestions": [
-              "Trace complete browser rendering from URL press to GPU compositing.",
-              "Write a LEFT JOIN query finding customers with zero paid Q1 invoices.",
-              "Minimum weighings to find 1 heavy coin among 8."
+              "Write Runtime Polymorphism code; compare TRUNCATE vs. DROP vs. DELETE, SQL Joins, and 3NF.",
+              "Puzzles: Two Candles (measure 45 minutes) and Blind Man with 2 Red + 2 Blue Pills."
             ]
           },
           {
             "name": "Managerial & HR Alignment",
             "duration": "30 mins",
-            "summary": "Discussed long-term learning goals, team conflict resolution, and willingness to relocate/work hybrid.",
+            "summary": "Discussed teamwork, learning agility, project ownership, and hybrid/location flexibility.",
             "actualQuestions": [
               "Tell me about a time you learned a new stack quickly under project pressure."
             ]
           }
         ],
         "takeaways": [
-          "SAP Labs asks broader full-stack/web fundamentals (DOM, CSSOM, closures, cookies, AuthN vs. AuthZ) than most DSA-only product interviews.",
-          "Always clarify ambiguous sorting/partitioning constraints upfront before writing code.",
-          "Answer the OA psychometric/behavioral questions consistently and honestly—contradictory answers across repeated traits trigger automated flags."
+          "SAP Labs blends foundational DSA (Palindrome LL, Queue using Stacks, LCA, Cycle Detection) with OOP, SQL Joins/3NF, and web fundamentals.",
+          "Always explain Merge Sort vs. Quick Sort stability/worst-case tradeoffs and TRUNCATE vs. DROP vs. DELETE rollback differences clearly.",
+          "Practice classic SAP puzzles (Two Candles 45-min, Blind Man 2 Red + 2 Blue Pills, 8-Coin Weighing) so you reason calmly aloud."
         ]
       },
       {
@@ -2378,48 +2375,50 @@ export const BATCH_1_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Opened with a 90-minute HackerRank OA of three coding tasks. Shortlisted candidates completed an interactive machine-coding assignment building an in-memory Key-Value store with transactions, followed by two technical interviews covering DSA, complex SQL joins, Java GC, and the Egg Drop puzzle.",
+        "overview": "Opened with a 90-minute HackerRank/Mettl OA of 3 coding problems. Tech Round 1 tested Monotonic Stack, DP/Backtracking, and JVM Generational GC; Tech Round 2 focused on clean extensible LLD (File Parsing & Storage Service with Strategy Pattern, LFU/LRU Cache, Logger Rate Limiter), followed by HM SQL debugging and HR.",
         "rounds": [
           {
-            "name": "HackerRank Online Assessment",
+            "name": "HackerRank / Mettl Online Assessment",
             "duration": "90 mins",
-            "summary": "Three coding problems covering cascading string duplicate elimination, pair-sum counting, and tree validation.",
+            "summary": "Three medium coding problems requiring clean O(N) / O(N log N) solutions on all hidden tests.",
             "actualQuestions": [
-              "Collapse cascading adjacent duplicates in strings (ABBABCC -> B).",
-              "Count index pairs summing to target T with duplicates."
+              "Longest Substring Without Repeating Characters and Merge Intervals.",
+              "Product of Array Except Self without using division."
             ]
           },
           {
-            "name": "Machine Coding / Advanced Assignment",
-            "duration": "90 mins",
-            "summary": "Implemented an interactive in-memory Key-Value Store supporting SET, GET, DELETE, COUNT, and nested BEGIN/COMMIT/ROLLBACK.",
-            "actualQuestions": [
-              "Build an in-memory transactional Key-Value Store with O(1) rollback and COUNT support."
-            ]
-          },
-          {
-            "name": "Technical Round 1 — DSA & SQL Mastery",
+            "name": "Technical Round 1 — DSA & Runtime Internals",
             "duration": "60 mins",
-            "summary": "Walked through machine-coding design decisions, coded arbitrary-precision DLL addition, and wrote a multi-table Freshdesk analytics SQL query.",
+            "summary": "Solved Nearest Smaller Element to Left/Right via Monotonic Stack, LIS / Container With Most Water / Combination Sum, and explained Generational GC.",
             "actualQuestions": [
-              "Add two numbers represented as doubly linked lists without mutating inputs.",
-              "Write LEFT JOIN + GROUP BY + HAVING query on Agents and Tickets with index tuning."
+              "Nearest Smaller Element to Left and Right using a Monotonic Stack.",
+              "Longest Increasing Subsequence (LIS), Container With Most Water, and Combination Sum.",
+              "Explain JVM Generational Garbage Collection and memory-leak patterns."
             ]
           },
           {
-            "name": "Technical Round 2 & HR — Java, Web & Puzzles",
-            "duration": "50 mins",
-            "summary": "Probed JVM generational GC memory leaks, HTTP/2 request lifecycle, general K-egg DP, and incident-response judgment.",
+            "name": "Technical Round 2 — Extensible LLD",
+            "duration": "60 mins",
+            "summary": "Designed a File Parsing & Storage Service using Strategy Pattern, plus LFU/LRU Cache and Logger Rate Limiter.",
             "actualQuestions": [
-              "How can a Java backend still suffer OutOfMemoryError leaks?",
-              "Generalize Egg Drop to K eggs and N floors."
+              "Design a File Parsing & Storage Service supporting CSV/JSON/XML via Strategy Pattern.",
+              "Implement LFU / LRU Cache and a sliding-window Logger Rate Limiter."
+            ]
+          },
+          {
+            "name": "Hiring Manager & HR — SQL Tuning & Customer Empathy",
+            "duration": "45 mins",
+            "summary": "Diagnosed a slow multi-table Freshdesk SQL query using EXPLAIN & composite indexes, and discussed customer empathy during incidents.",
+            "actualQuestions": [
+              "Diagnose and optimize a slow SaaS SQL query causing ticket-dashboard timeouts.",
+              "How do you balance rapid hotfixes with long-term customer empathy and reliability?"
             ]
           }
         ],
         "takeaways": [
-          "Freshworks' machine-coding round rewards clean transaction-frame separation, zero full-map cloning on BEGIN, and thorough edge-case CLI/unit tests.",
-          "Practice multi-table SaaS SQL queries (LEFT JOIN filters in ON vs. WHERE, COUNT(col) vs. COUNT(*), composite indexes) thoroughly.",
-          "Review Java GC memory-leak patterns (ThreadLocals, unclosed resources, static caches) and basic HTTP/DNS flows."
+          "Freshworks Tech 1 loves Monotonic Stack (Nearest Smaller Element), classic Medium DP/Backtracking, and JVM Generational GC internals.",
+          "Tech 2 LLD tests practical extensibility—use Strategy Pattern cleanly for File Parsing/Storage, LFU/LRU Cache, and Logger Rate Limiter.",
+          "Be ready for HM scenarios on diagnosing slow SQL queries (indexes, N+1, pagination) and SaaS customer empathy."
         ]
       },
       {
