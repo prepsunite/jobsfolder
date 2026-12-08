@@ -4586,9 +4586,8 @@ export const tpoService = {
    * Accessible by ANY candidate nationwide without college enrollment restrictions.
    */
   async getPublicMockExams(): Promise<MockExam[]> {
-    const local = getLocalExams('PUBLIC');
     const map = new Map<string, MockExam>();
-    local.forEach(e => map.set(e.id, e));
+    let cloudFetchSucceeded = false;
 
     try {
       const { data: dbExams, error: examErr } = await supabase
@@ -4599,6 +4598,9 @@ export const tpoService = {
         .eq('is_active', true)
         .order('created_at', { ascending: false });
 
+      if (!examErr) {
+        cloudFetchSucceeded = true;
+      }
       if (!examErr && dbExams && dbExams.length > 0) {
         const examIds = dbExams.map(e => e.id);
         const { data: dbSections } = await supabase
@@ -4654,13 +4656,16 @@ export const tpoService = {
 
     // Cloud resilience fallback: Fetch public exams stored in contact_messages
     try {
-      const { data: cloudExams } = await supabase
+      const { data: cloudExams, error: msgErr } = await supabase
         .from('contact_messages')
         .select('message, status')
-        .like('subject', 'B2B_EXAM:PUBLIC:%')
+        .or('subject.like.B2B_EXAM:PUBLIC:%,subject.like.B2B_EXAM:OPEN:%')
         .neq('status', 'DELETED')
         .order('created_at', { ascending: false });
 
+      if (!msgErr) {
+        cloudFetchSucceeded = true;
+      }
       if (cloudExams && cloudExams.length > 0) {
         cloudExams.forEach(m => {
           try {
@@ -4672,6 +4677,14 @@ export const tpoService = {
         });
       }
     } catch {}
+
+    // Only fall back to localStorage cache if offline / both cloud queries failed
+    if (!cloudFetchSucceeded) {
+      const local = getLocalExams('PUBLIC');
+      local.forEach(e => {
+        if (!map.has(e.id)) map.set(e.id, e);
+      });
+    }
 
     const merged = Array.from(map.values()).filter(e => !e.is_deleted && e.is_active);
     saveLocalExams('PUBLIC', merged);

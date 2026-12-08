@@ -1255,6 +1255,8 @@ export default function StudentExamsPage() {
                               if (deleted) {
                                 toast.success(`Deleted "${exam.title}".`);
                                 queryClient.invalidateQueries({ queryKey: ['student-campus-mock-exams'] });
+                                queryClient.invalidateQueries({ queryKey: ['dashboard-campus-mock-exams'] });
+                                queryClient.invalidateQueries({ queryKey: ['tpo-mock-exams'] });
                                 refetchExams();
                               } else {
                                 toast.error('Could not delete exam. Please try again.');

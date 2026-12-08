@@ -974,10 +974,11 @@ export default async function handler(req, res) {
     } catch {}
     const { error: delExamErr } = await supabaseService.from('mock_exams').delete().eq('id', examId);
     if (delExamErr) {
-      await supabaseAdmin.from('mock_exams').update({ is_deleted: true, is_active: false }).eq('id', examId);
+      await supabaseService.from('mock_exams').update({ is_deleted: true, is_active: false }).eq('id', examId);
     }
     try {
-      await supabaseAdmin.from('contact_messages').delete().ilike('subject', `%${examId}%`);
+      await supabaseService.from('contact_messages').delete().ilike('subject', `%${examId}%`);
+      await supabaseService.from('contact_messages').update({ status: 'DELETED' }).ilike('subject', `%${examId}%`);
     } catch {}
 
     return res.status(200).json({
@@ -1662,6 +1663,10 @@ export default async function handler(req, res) {
           await supabaseService
             .from('contact_messages')
             .delete()
+            .ilike('subject', `%${examId}%`);
+          await supabaseService
+            .from('contact_messages')
+            .update({ status: 'DELETED' })
             .ilike('subject', `%${examId}%`);
         } catch {}
 
