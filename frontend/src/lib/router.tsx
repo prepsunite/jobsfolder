@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 import RootLayout from '@/layouts/RootLayout';
 import TpoLayout from '@/layouts/TpoLayout';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -11,8 +11,6 @@ const LoginPage = lazy(() => import('@/pages/LoginPage'));
 const CompaniesPage = lazy(() => import('@/pages/CompaniesPage'));
 const CompanyDetailPage = lazy(() => import('@/pages/CompanyDetailPage'));
 const QuestionsPage = lazy(() => import('@/pages/QuestionsPage'));
-const ExperiencesPage = lazy(() => import('@/pages/ExperiencesPage'));
-const SubmitExperiencePage = lazy(() => import('@/pages/SubmitExperiencePage'));
 const AptitudePage = lazy(() => import('@/pages/AptitudePage'));
 const TopicQuestionsPage = lazy(() => import('@/pages/TopicQuestionsPage'));
 const TechnicalHubPage = lazy(() => import('@/pages/TechnicalHubPage'));
@@ -115,15 +113,11 @@ export const router = createBrowserRouter([
       },
       {
         path: '/experiences',
-        element: withSuspense(ExperiencesPage),
+        element: <Navigate to="/companies" replace />,
       },
       {
         path: '/experiences/submit',
-        element: (
-          <ProtectedRoute>
-            {withSuspense(SubmitExperiencePage)}
-          </ProtectedRoute>
-        ),
+        element: <Navigate to="/companies" replace />,
       },
       {
         path: '/aptitude/:categorySlug',
