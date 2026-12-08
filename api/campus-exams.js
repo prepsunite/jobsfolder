@@ -947,7 +947,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Missing examId parameter' });
     }
 
-    const { data: existingExam } = await supabaseAdmin
+    const { data: existingExam } = await supabaseService
       .from('mock_exams')
       .select('id, college_id, title, created_by')
       .eq('id', examId)
@@ -964,15 +964,15 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: 'Forbidden: You do not have permission to terminate assessments for this college.' });
     }
 
-    await supabaseAdmin.from('student_exam_attempts').delete().eq('mock_exam_id', examId);
-    await supabaseAdmin.from('mock_exam_sections').delete().eq('mock_exam_id', examId);
+    await supabaseService.from('student_exam_attempts').delete().eq('mock_exam_id', examId);
+    await supabaseService.from('mock_exam_sections').delete().eq('mock_exam_id', examId);
     try {
-      await supabaseAdmin.from('mock_exam_secrets').delete().eq('exam_id', examId);
+      await supabaseService.from('mock_exam_secrets').delete().eq('exam_id', examId);
     } catch {}
     try {
-      await supabaseAdmin.from('topic_questions').delete().eq('exam_id', examId);
+      await supabaseService.from('topic_questions').delete().eq('exam_id', examId);
     } catch {}
-    const { error: delExamErr } = await supabaseAdmin.from('mock_exams').delete().eq('id', examId);
+    const { error: delExamErr } = await supabaseService.from('mock_exams').delete().eq('id', examId);
     if (delExamErr) {
       await supabaseAdmin.from('mock_exams').update({ is_deleted: true, is_active: false }).eq('id', examId);
     }
@@ -1599,7 +1599,7 @@ export default async function handler(req, res) {
         }
 
         // Verify exam exists
-        const { data: existingExam } = await supabaseAdmin
+        const { data: existingExam } = await supabaseService
           .from('mock_exams')
           .select('id, college_id, title, created_by')
           .eq('id', examId)
@@ -1618,40 +1618,40 @@ export default async function handler(req, res) {
         }
 
         // 1. Delete student exam attempts
-        const { error: attErr } = await supabaseAdmin
+        const { error: attErr } = await supabaseService
           .from('student_exam_attempts')
           .delete()
           .eq('mock_exam_id', examId);
         if (attErr) console.warn('[terminate-exam] Notice deleting attempts:', attErr.message);
 
         // 2. Delete sections
-        const { error: secErr } = await supabaseAdmin
+        const { error: secErr } = await supabaseService
           .from('mock_exam_sections')
           .delete()
           .eq('mock_exam_id', examId);
         if (secErr) console.warn('[terminate-exam] Notice deleting sections:', secErr.message);
 
         try {
-          await supabaseAdmin.from('mock_exam_secrets').delete().eq('exam_id', examId);
+          await supabaseService.from('mock_exam_secrets').delete().eq('exam_id', examId);
         } catch {}
 
         // 3. Delete any custom questions in topic_questions with exam_id = examId
         try {
-          await supabaseAdmin
+          await supabaseService
             .from('topic_questions')
             .delete()
             .eq('exam_id', examId);
         } catch {}
 
         // 4. Delete the mock exam itself
-        const { error: delExamErr } = await supabaseAdmin
+        const { error: delExamErr } = await supabaseService
           .from('mock_exams')
           .delete()
           .eq('id', examId);
 
         if (delExamErr) {
           console.warn('[terminate-exam] Hard delete failed, falling back to soft delete:', delExamErr.message);
-          await supabaseAdmin
+          await supabaseService
             .from('mock_exams')
             .update({ is_deleted: true, is_active: false })
             .eq('id', examId);
@@ -1659,7 +1659,7 @@ export default async function handler(req, res) {
 
         // 5. Delete any backup contact_messages
         try {
-          await supabaseAdmin
+          await supabaseService
             .from('contact_messages')
             .delete()
             .ilike('subject', `%${examId}%`);

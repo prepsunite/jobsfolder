@@ -41,6 +41,7 @@ import {
   ChevronUp,
   Code2,
   Cpu,
+  Trash2,
 } from 'lucide-react';
 import LogoLoader from '@/components/LogoLoader';
 import CompanyLogo from '@/components/CompanyLogo';
@@ -52,6 +53,7 @@ import AdminQuestionBankPage from '@/pages/AdminQuestionBankPage';
 import CreateMockExamModal from '@/components/tpo/CreateMockExamModal';
 import ShareMockExamModal from '@/components/tpo/ShareMockExamModal';
 import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/contexts/ToastContext';
 import { supabase } from '@/lib/supabase';
 import { dataStore } from '@/services/dataStore';
 import { companyService } from '@/services/company.service';
@@ -71,6 +73,7 @@ type ExamFilterTab = 'ACTIVE' | 'COMPLETED' | 'UPCOMING' | 'ALL';
 
 export default function StudentExamsPage() {
   const { user, isAdmin, isTpoAdmin } = useAuth();
+  const { toast, confirmModal } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -136,6 +139,7 @@ export default function StudentExamsPage() {
   const [showAllCompanyBlueprints, setShowAllCompanyBlueprints] = useState<boolean>(false);
   const [inspectingCompanyBp, setInspectingCompanyBp] = useState<{ slug: string; bp: MockExamTemplate } | null>(null);
   const [isCreatePublicModalOpen, setIsCreatePublicModalOpen] = useState(false);
+  const [deletingExamId, setDeletingExamId] = useState<string | null>(null);
 
   // Company logos lookup for blueprint cards
   const { data: liveCompaniesList = [] } = useQuery({
@@ -1231,8 +1235,42 @@ export default function StudentExamsPage() {
                       </div>
                     </div>
 
-                    {/* Status Pill */}
-                    <div className="shrink-0">
+                    {/* Status Pill + Admin Delete */}
+                    <div className="shrink-0 flex items-center gap-1.5">
+                      {isAdmin && !previewAsStudent && isPublicAdminExam && (
+                        <button
+                          type="button"
+                          disabled={deletingExamId === exam.id}
+                          onClick={async () => {
+                            const ok = await confirmModal({
+                              title: 'Delete Nationwide Exam',
+                              message: `Permanently delete "${exam.title}" and all associated student attempts and scorecards? This action cannot be undone.`,
+                              confirmText: 'Delete Exam',
+                              isDanger: true,
+                            });
+                            if (!ok) return;
+                            setDeletingExamId(exam.id);
+                            try {
+                              const deleted = await tpoService.deleteMockExam(exam.id, exam.college_id);
+                              if (deleted) {
+                                toast.success(`Deleted "${exam.title}".`);
+                                queryClient.invalidateQueries({ queryKey: ['student-campus-mock-exams'] });
+                                refetchExams();
+                              } else {
+                                toast.error('Could not delete exam. Please try again.');
+                              }
+                            } catch (err: any) {
+                              toast.error(err?.message || 'Failed to delete exam.');
+                            } finally {
+                              setDeletingExamId(null);
+                            }
+                          }}
+                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50/80 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer disabled:opacity-50"
+                          title="Delete Open National Exam (Super Admin)"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       {isMalpractice ? (
                         <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800 flex items-center gap-1 shadow-2xs">
                           <ShieldAlert className="w-3 h-3 text-rose-500" />
