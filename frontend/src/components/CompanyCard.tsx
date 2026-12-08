@@ -21,6 +21,11 @@ export default function CompanyCard({ company, onEdit, onDelete, onToggleVisibil
   const [isLiked, setIsLiked] = useState(() => likeStore.isCompanyLiked(company.slug));
   const [likeCount, setLikeCount] = useState(() => likeStore.getCompanyLikeCount(company.slug));
   const [imgError, setImgError] = useState(false);
+  const logoSrc = company.logoUrl?.trim() || '';
+
+  useEffect(() => {
+    setImgError(false);
+  }, [logoSrc]);
 
   useEffect(() => {
     setIsLiked(likeStore.isCompanyLiked(company.slug));
@@ -102,12 +107,13 @@ export default function CompanyCard({ company, onEdit, onDelete, onToggleVisibil
             <span>Draft / Hidden</span>
           </div>
         )}
-        {company.logoUrl && !imgError ? (
+        {logoSrc && !imgError ? (
           <img
-            src={company.logoUrl}
+            src={logoSrc}
             alt={company.name}
             loading="lazy"
             decoding="async"
+            referrerPolicy="no-referrer"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
             onLoad={(e) => {
               const img = e.currentTarget;

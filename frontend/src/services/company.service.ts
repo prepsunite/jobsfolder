@@ -27,7 +27,7 @@ const mapCompany = (c: any): Company => {
     companySize: c.company_size || c.companySize || '10,000+ employees',
     headquarters: c.headquarters || 'Pan-India',
     website: c.website_url || c.website,
-    logoUrl: c.logo_url || c.logoUrl,
+    logoUrl: (c.logo_url || c.logoUrl || '').trim() || undefined,
     description: c.description || '',
     aboutCompany: cleanAboutCompany(c.about_company || c.aboutCompany),
     isActive: !c.is_deleted,
@@ -221,7 +221,7 @@ export const companyService = {
     if (updatedFields.companySize !== undefined) payload.company_size = updatedFields.companySize;
     if (updatedFields.headquarters !== undefined) payload.headquarters = updatedFields.headquarters;
     if (updatedFields.website !== undefined) payload.website_url = updatedFields.website;
-    if (updatedFields.logoUrl !== undefined) payload.logo_url = updatedFields.logoUrl;
+    if (updatedFields.logoUrl !== undefined) payload.logo_url = updatedFields.logoUrl?.trim() || null;
     if (updatedFields.description !== undefined) payload.description = updatedFields.description;
     if (updatedFields.aboutCompany !== undefined) payload.about_company = updatedFields.aboutCompany;
 

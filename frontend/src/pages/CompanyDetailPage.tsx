@@ -422,13 +422,16 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
         name: headerForm.name,
         industry: headerForm.industry,
         headquarters: headerForm.headquarters,
-        website: headerForm.website,
-        logoUrl: headerForm.logoUrl || undefined,
+        website: headerForm.website?.trim() || '',
+        logoUrl: headerForm.logoUrl?.trim() || undefined,
         description: headerForm.description,
       });
       setShowEditHeaderModal(false);
       queryClient.invalidateQueries({ queryKey: ['company', slug] });
       queryClient.invalidateQueries({ queryKey: ['companies'] });
+      queryClient.invalidateQueries({ queryKey: ['live-companies'] });
+      queryClient.invalidateQueries({ queryKey: ['live-all-exams'] });
+      queryClient.invalidateQueries({ queryKey: ['live-exams', slug] });
       forceRefreshData();
       toast.success('Company header saved successfully.');
     } catch (err: any) {
@@ -1296,7 +1299,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-[#747878] uppercase block">Logo Image URL</label>
-                <input type="url" value={headerForm.logoUrl} onChange={(e) => setHeaderForm({ ...headerForm, logoUrl: e.target.value })} className="w-full bg-[#F8F9FA] border border-[#E9ECEF] rounded-xl p-2.5 text-xs text-[#121417]" />
+                <input type="text" placeholder="https://... or data:image/..." value={headerForm.logoUrl} onChange={(e) => setHeaderForm({ ...headerForm, logoUrl: e.target.value })} className="w-full bg-[#F8F9FA] border border-[#E9ECEF] rounded-xl p-2.5 text-xs text-[#121417]" />
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-[#747878] uppercase block">Header Short Overview</label>

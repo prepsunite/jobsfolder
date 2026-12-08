@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface CompanyLogoProps {
   logoUrl?: string | null;
@@ -49,8 +49,14 @@ export default function CompanyLogo({
   className = '',
 }: CompanyLogoProps) {
   const [imgError, setImgError] = useState(false);
+  const cleanLogoUrl = logoUrl?.trim() || '';
+
+  useEffect(() => {
+    setImgError(false);
+  }, [cleanLogoUrl]);
+
   const cfg = SIZE_CONFIG[size] || SIZE_CONFIG.md;
-  const showImage = Boolean(logoUrl && !imgError);
+  const showImage = Boolean(cleanLogoUrl && !imgError);
 
   if (showImage) {
     return (
@@ -58,9 +64,10 @@ export default function CompanyLogo({
         className={`relative ${cfg.box} bg-white dark:bg-[#1A1A1A] border border-[#E9ECEF] dark:border-[#2A2A2A] flex items-center justify-center shrink-0 overflow-hidden shadow-2xs ${className}`}
       >
         <img
-          src={logoUrl!}
+          src={cleanLogoUrl}
           alt={companyName}
           loading="lazy"
+          referrerPolicy="no-referrer"
           className={`${cfg.img} object-contain`}
           onLoad={(e) => {
             const img = e.currentTarget;

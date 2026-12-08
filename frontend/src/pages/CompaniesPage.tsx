@@ -88,7 +88,7 @@ export default function CompaniesPage() {
         slug: newCompany.name.toLowerCase().replace(/[^a-z0-9]/g, '-'),
         industry: newCompany.industry,
         description: newCompany.description || `${newCompany.name} conducts annual recruitment drives.`,
-        logoUrl: newCompany.logoUrl || undefined,
+        logoUrl: newCompany.logoUrl?.trim() || undefined,
         website: newCompany.website || undefined,
         headquarters: newCompany.headquarters,
       });
@@ -106,9 +106,15 @@ export default function CompaniesPage() {
   const handleSaveEditedCompany = async () => {
     if (!editingCompany) return;
     try {
-      await companyService.updateCompany(editingCompany.slug || editingCompany.id, editingCompany);
+      const updatedSlug = editingCompany.slug || editingCompany.id;
+      await companyService.updateCompany(updatedSlug, {
+        ...editingCompany,
+        logoUrl: editingCompany.logoUrl?.trim() || '',
+      });
       queryClient.invalidateQueries({ queryKey: ['live-companies'] });
       queryClient.invalidateQueries({ queryKey: ['companies'] });
+      queryClient.invalidateQueries({ queryKey: ['live-all-exams'] });
+      queryClient.invalidateQueries({ queryKey: ['company', updatedSlug] });
       setEditingCompany(null);
       toast.success('Company updated successfully in Supabase.');
     } catch (err: any) {
@@ -250,7 +256,7 @@ export default function CompaniesPage() {
               </div>
               <div className="space-y-1">
                 <label className="text-[9px] font-bold text-[#868E96] dark:text-[#555555] uppercase block font-display">Logo URL (Optional)</label>
-                <input type="url" placeholder="https://..." value={newCompany.logoUrl} onChange={(e) => setNewCompany({ ...newCompany, logoUrl: e.target.value })} className="w-full bg-[#F8FAFC] dark:bg-[#0C0C0C] border border-slate-300 dark:border-[#242424] rounded-md p-2 text-xs text-[#121417] dark:text-[#FFFFFF] placeholder-[#868E96]" />
+                <input type="text" placeholder="https://... or data:image/..." value={newCompany.logoUrl} onChange={(e) => setNewCompany({ ...newCompany, logoUrl: e.target.value })} className="w-full bg-[#F8FAFC] dark:bg-[#0C0C0C] border border-slate-300 dark:border-[#242424] rounded-md p-2 text-xs text-[#121417] dark:text-[#FFFFFF] placeholder-[#868E96]" />
               </div>
               <div className="space-y-1">
                 <label className="text-[9px] font-bold text-[#868E96] dark:text-[#555555] uppercase block font-display">Overview Description</label>
@@ -280,9 +286,7 @@ export default function CompaniesPage() {
                   type="text"
                   value={editingCompany.name}
                   onChange={(e) => {
-                    const newName = e.target.value;
-                    const autoSlug = newName.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
-                    setEditingCompany({ ...editingCompany, name: newName, slug: autoSlug });
+                    setEditingCompany({ ...editingCompany, name: e.target.value });
                   }}
                   className="w-full bg-[#F8F9FA] dark:bg-[#141517] border border-[#E9ECEF] dark:border-[#383a40] rounded-xl p-2.5 text-xs font-bold text-[#121417] dark:text-[#e3e3e3]"
                 />
@@ -302,7 +306,7 @@ export default function CompaniesPage() {
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-[#747878] dark:text-[#6e7278] uppercase block">Logo Image URL</label>
-                <input type="url" value={editingCompany.logoUrl || ''} onChange={(e) => setEditingCompany({ ...editingCompany, logoUrl: e.target.value })} className="w-full bg-[#F8F9FA] dark:bg-[#141517] border border-[#E9ECEF] dark:border-[#383a40] rounded-xl p-2.5 text-xs text-[#121417] dark:text-[#e3e3e3]" />
+                <input type="text" placeholder="https://... or data:image/..." value={editingCompany.logoUrl || ''} onChange={(e) => setEditingCompany({ ...editingCompany, logoUrl: e.target.value })} className="w-full bg-[#F8F9FA] dark:bg-[#141517] border border-[#E9ECEF] dark:border-[#383a40] rounded-xl p-2.5 text-xs text-[#121417] dark:text-[#e3e3e3]" />
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-[#747878] dark:text-[#6e7278] uppercase block">Description Overview</label>
