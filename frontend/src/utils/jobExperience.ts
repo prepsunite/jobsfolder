@@ -173,6 +173,37 @@ const PREMIER_COMPANIES = [
   'marvell',
 ];
 
+const HIGH_CTC_MARKER_TAGS = new Set(['high ctc', 'premier ctc', 'standard ctc']);
+
+/**
+ * Strips internal High CTC / Standard CTC marker tags for clean tag input editing.
+ */
+export function stripHighCtcMarkerTags(tags?: string[] | null): string[] {
+  if (!tags || !Array.isArray(tags)) return [];
+  return tags.filter((t) => !HIGH_CTC_MARKER_TAGS.has((t || '').trim().toLowerCase()));
+}
+
+/**
+ * Computes the updated tags array when an admin toggles High CTC on or off.
+ * Supports overriding auto-detected companies/salaries cleanly via 'Standard CTC'.
+ */
+export function toggleHighCtcTags(
+  tags: string[] | null | undefined,
+  enable: boolean,
+  jobContext?: { company_name?: string; stipend_or_salary?: string | null }
+): string[] {
+  const cleaned = stripHighCtcMarkerTags(tags);
+  if (enable) {
+    return [...cleaned, 'High CTC'];
+  }
+  // If auto-detection (company name / salary) would still classify this job as High CTC,
+  // add an explicit 'Standard CTC' override tag so admin unmarking is respected.
+  if (jobContext && isHighPayingOrPremierJob({ ...jobContext, tags: cleaned })) {
+    return [...cleaned, 'Standard CTC'];
+  }
+  return cleaned;
+}
+
 /**
  * Determines whether a job belongs to high-CTC / premier-tier fresher hiring.
  */
@@ -181,15 +212,28 @@ export function isHighPayingOrPremierJob(
 ): boolean {
   if (!job) return false;
 
-  const tagsLower = (job.tags || []).map((t) => (t || '').toLowerCase());
+  const tagsLower = (job.tags || []).map((t) => (t || '').toLowerCase().trim());
+  if (
+    tagsLower.some(
+      (t) =>
+        t.includes('high ctc') ||
+        t.includes('premier ctc')
+    )
+  ) {
+    return true;
+  }
+
+  // Respect explicit admin override to unmark an auto-detected listing
+  if (tagsLower.includes('standard ctc')) {
+    return false;
+  }
+
   if (
     tagsLower.some(
       (t) =>
         t.includes('hft') ||
         t.includes('quant') ||
         t.includes('frontier ai') ||
-        t.includes('high ctc') ||
-        t.includes('premier ctc') ||
         t.includes('tier-1')
     )
   ) {

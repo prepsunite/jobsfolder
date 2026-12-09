@@ -16,7 +16,7 @@ import { useAuth, isSuperAdminEmail } from '@/contexts/AuthContext';
 import ContentRenderer from '@/components/ContentRenderer';
 import { prepareJobDescriptionMarkdown } from '@/utils/jobDescription';
 import CompanyLogo from '@/components/CompanyLogo';
-import { verifyFresherEligibility, isHighPayingOrPremierJob } from '@/utils/jobExperience';
+import { verifyFresherEligibility, isHighPayingOrPremierJob, toggleHighCtcTags } from '@/utils/jobExperience';
 export { isHighPayingOrPremierJob };
 import type { JobListing, JobListingFilters, JobType, JobSortOption, WorkModeFilter, AdminJobVote } from '@/types/jobs';
 
@@ -523,6 +523,7 @@ interface JobCardProps {
   isAdminView?: boolean;
   adminVote?: AdminJobVote | null;
   onAdminVote?: (vote: AdminJobVote, e: React.MouseEvent) => void;
+  onToggleHighCtc?: (e: React.MouseEvent) => void;
 }
 
 function JobCard({
@@ -535,6 +536,7 @@ function JobCard({
   isAdminView = false,
   adminVote = null,
   onAdminVote,
+  onToggleHighCtc,
 }: JobCardProps) {
   const expCheck = useMemo(
     () =>
@@ -620,7 +622,7 @@ function JobCard({
                 {isHighPay && (
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-400/20 to-orange-400/20 text-amber-800 dark:text-amber-300 border border-amber-400/40 shadow-2xs">
                     <Sparkles className="w-2.5 h-2.5 text-amber-500 fill-amber-500" />
-                    Top Tier Pay
+                    High CTC
                   </span>
                 )}
               </div>
@@ -643,8 +645,23 @@ function JobCard({
             </div>
           </div>
 
-          {/* Top-Right Controls: Admin Triage Votes (Admin Only) + Bookmark */}
+          {/* Top-Right Controls: Admin High CTC + Admin Triage Votes (Admin Only) + Bookmark */}
           <div className="flex items-center gap-1.5 shrink-0">
+            {isAdminView && onToggleHighCtc && (
+              <button
+                type="button"
+                onClick={onToggleHighCtc}
+                aria-label={isHighPay ? 'Remove High CTC badge' : 'Mark as High CTC'}
+                title={isHighPay ? 'Shown as High CTC — click to unmark' : 'Mark as High CTC'}
+                className={`w-7 h-7 rounded-full flex items-center justify-center border transition-all cursor-pointer ${
+                  isHighPay
+                    ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
+                    : 'bg-[#F8F9FA] dark:bg-[#1E1E1E] text-[#6C757D] dark:text-[#999999] border-[#E9ECEF] dark:border-[#2A2A2A] hover:text-amber-600 hover:border-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30'
+                }`}
+              >
+                <Sparkles className={`w-3.5 h-3.5 ${isHighPay ? 'fill-white' : ''}`} />
+              </button>
+            )}
             {isAdminView && onAdminVote && (
               <AdminVoteControls vote={adminVote} onVote={onAdminVote} compact />
             )}
@@ -763,6 +780,7 @@ interface JobDetailPaneProps {
   isAdminView?: boolean;
   adminVote?: AdminJobVote | null;
   onAdminVote?: (vote: AdminJobVote, e: React.MouseEvent) => void;
+  onToggleHighCtc?: (e: React.MouseEvent) => void;
 }
 
 function JobDetailPane({
@@ -775,9 +793,11 @@ function JobDetailPane({
   isAdminView = false,
   adminVote = null,
   onAdminVote,
+  onToggleHighCtc,
 }: JobDetailPaneProps) {
   const { toast } = useToast();
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const isHighPay = useMemo(() => isHighPayingOrPremierJob(job), [job]);
   const expCheck = useMemo(
     () =>
       verifyFresherEligibility({
@@ -808,6 +828,7 @@ function JobDetailPane({
         'product giant', 'unicorn', 'it services', 'mass recruiter', 'fintech',
         'imported feed', 'active now', 'recent', 'off-campus', 'on-campus',
         'fresher 2024/2025', 'fresher 2025/2026', 'class of 2024 / 2025 / 2026 / 2027',
+        'high ctc', 'premier ctc', 'standard ctc',
       ]),
     []
   );
@@ -847,8 +868,23 @@ function JobDetailPane({
           )}
         </div>
 
-        {/* Right: Admin Triage Votes (Admin Only) · Report · Share · Bookmark · Close */}
+        {/* Right: Admin Triage & High CTC (Admin Only) · Report · Share · Bookmark · Close */}
         <div className="flex items-center gap-1.5 flex-wrap justify-end">
+          {isAdminView && onToggleHighCtc && (
+            <button
+              type="button"
+              onClick={onToggleHighCtc}
+              title={isHighPay ? 'Shown as High CTC — click to remove' : 'Mark listing as High CTC'}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                isHighPay
+                  ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
+                  : 'bg-[#F8F9FA] dark:bg-[#1E1E1E] text-[#6C757D] dark:text-[#999999] border-[#E9ECEF] dark:border-[#2A2A2A] hover:text-amber-600 hover:border-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30'
+              }`}
+            >
+              <Sparkles className={`w-3.5 h-3.5 ${isHighPay ? 'fill-white' : ''}`} />
+              <span>{isHighPay ? 'High CTC ✓' : 'Mark High CTC'}</span>
+            </button>
+          )}
           {isAdminView && onAdminVote && (
             <div className="mr-1 pr-1.5 border-r border-[#E9ECEF] dark:border-[#242424]">
               <AdminVoteControls vote={adminVote} onVote={onAdminVote} />
@@ -973,6 +1009,12 @@ function JobDetailPane({
               <h2 className="text-xl sm:text-2xl font-black text-[#121417] dark:text-white leading-tight">
                 {job.title}
               </h2>
+              {isHighPay && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-400/20 to-orange-400/20 text-amber-800 dark:text-amber-300 border border-amber-400/40 shadow-2xs">
+                  <Sparkles className="w-3 h-3 text-amber-500 fill-amber-500" />
+                  High CTC
+                </span>
+              )}
             </div>
             <p className="text-sm font-bold text-[#495057] dark:text-[#BBBBBB] mt-1 flex items-center gap-1.5">
               <Building2 className="w-4 h-4 text-[#868E96]" />
@@ -1452,6 +1494,47 @@ export default function JobsPage() {
       adminVoteMutation.mutate({ jobId, vote });
     },
     [isEffectiveAdmin, adminVotes, adminVoteMutation, toast]
+  );
+
+  const toggleHighCtcMutation = useMutation({
+    mutationFn: async ({ job, nextTags }: { job: JobListing; nextTags: string[] }) => {
+      await jobsService.updateTags(job.id, nextTags);
+      return { jobId: job.id, nextTags, nextHigh: isHighPayingOrPremierJob({ ...job, tags: nextTags }) };
+    },
+    onMutate: async ({ job, nextTags }) => {
+      await queryClient.cancelQueries({ queryKey: ['job_listings'] });
+      const previousListings = queryClient.getQueryData<JobListing[]>(['job_listings']);
+      if (previousListings) {
+        queryClient.setQueryData<JobListing[]>(
+          ['job_listings'],
+          previousListings.map((item) => (item.id === job.id ? { ...item, tags: nextTags } : item))
+        );
+      }
+      return { previousListings };
+    },
+    onError: (err: any, _vars, context) => {
+      if (context?.previousListings) {
+        queryClient.setQueryData(['job_listings'], context.previousListings);
+      }
+      toast.error(err?.message || 'Failed to update High CTC status.');
+    },
+    onSuccess: ({ nextHigh }) => {
+      toast.success(nextHigh ? 'Marked as High CTC.' : 'Removed High CTC badge.');
+      queryClient.invalidateQueries({ queryKey: ['job_listings'] });
+      queryClient.invalidateQueries({ queryKey: ['admin_job_listings'] });
+      queryClient.invalidateQueries({ queryKey: ['landing-live-jobs'] });
+    },
+  });
+
+  const handleAdminToggleHighCtc = useCallback(
+    (job: JobListing, e?: React.MouseEvent) => {
+      if (e) e.stopPropagation();
+      if (!isEffectiveAdmin) return;
+      const nextHigh = !isHighPayingOrPremierJob(job);
+      const nextTags = toggleHighCtcTags(job.tags, nextHigh, job);
+      toggleHighCtcMutation.mutate({ job, nextTags });
+    },
+    [isEffectiveAdmin, toggleHighCtcMutation]
   );
 
   const adminReviewCounts = useMemo(() => {
@@ -2107,6 +2190,7 @@ export default function JobsPage() {
                   isAdminView={isEffectiveAdmin}
                   adminVote={isEffectiveAdmin ? adminVotes[job.id] ?? null : null}
                   onAdminVote={isEffectiveAdmin ? (vote, e) => handleAdminVote(job.id, vote, e) : undefined}
+                  onToggleHighCtc={isEffectiveAdmin ? (e) => handleAdminToggleHighCtc(job, e) : undefined}
                 />
               ))}
             </div>
@@ -2124,6 +2208,7 @@ export default function JobsPage() {
                   isAdminView={isEffectiveAdmin}
                   adminVote={isEffectiveAdmin ? adminVotes[selectedJob.id] ?? null : null}
                   onAdminVote={isEffectiveAdmin ? (vote, e) => handleAdminVote(selectedJob.id, vote, e) : undefined}
+                  onToggleHighCtc={isEffectiveAdmin ? (e) => handleAdminToggleHighCtc(selectedJob, e) : undefined}
                 />
               </div>
             )}
@@ -2142,6 +2227,7 @@ export default function JobsPage() {
                     isAdminView={isEffectiveAdmin}
                     adminVote={isEffectiveAdmin ? adminVotes[selectedJob.id] ?? null : null}
                     onAdminVote={isEffectiveAdmin ? (vote, e) => handleAdminVote(selectedJob.id, vote, e) : undefined}
+                    onToggleHighCtc={isEffectiveAdmin ? (e) => handleAdminToggleHighCtc(selectedJob, e) : undefined}
                   />
                 </div>
               </div>

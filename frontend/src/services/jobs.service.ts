@@ -99,6 +99,16 @@ export const jobsService = {
     if (error) throw error;
   },
 
+  /** Update the tags array on a listing (e.g. toggling High CTC badge). */
+  async updateTags(id: string, tags: string[]): Promise<void> {
+    const { error } = await supabase
+      .from('job_listings')
+      .update({ tags })
+      .eq('id', id);
+
+    if (error) throw error;
+  },
+
   /**
    * Bulk-purge all expired listings in an atomic single database query.
    * Deletes all rows where deadline is strictly in the past (< now).

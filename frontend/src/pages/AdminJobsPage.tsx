@@ -18,7 +18,7 @@ import ContentRenderer from '@/components/ContentRenderer';
 import { prepareJobDescriptionMarkdown, generateStructuredJobDescription } from '@/utils/jobDescription';
 import CompanyLogo from '@/components/CompanyLogo';
 import { auditJobRecord, getJobCohortLabel, generateCohortTelegramBroadcast } from '@/utils/jobAudit';
-import { verifyFresherEligibility } from '@/utils/jobExperience';
+import { verifyFresherEligibility, isHighPayingOrPremierJob, toggleHighCtcTags, stripHighCtcMarkerTags } from '@/utils/jobExperience';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -174,8 +174,9 @@ function JobFormModal({ initial, currentSno, onClose, onSave, saving }: JobFormM
 
   const [relistAsNew, setRelistAsNew] = useState(false);
   const [descTab, setDescTab] = useState<'EDIT' | 'PREVIEW'>('EDIT');
+  const [isHighCtc, setIsHighCtc] = useState(() => isHighPayingOrPremierJob(initial));
   const [tagsInput, setTagsInput] = useState(() =>
-    initial ? cleanLeadTags(initial.tags).join(', ') : ''
+    initial ? stripHighCtcMarkerTags(cleanLeadTags(initial.tags)).join(', ') : ''
   );
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
@@ -183,12 +184,16 @@ function JobFormModal({ initial, currentSno, onClose, onSave, saving }: JobFormM
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const parsedTags = tagsInput
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
     const payload: FormState = {
       ...form,
-      tags: tagsInput
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean),
+      tags: toggleHighCtcTags(parsedTags, isHighCtc, {
+        company_name: form.company_name,
+        stipend_or_salary: form.stipend_or_salary,
+      }),
       company_logo_url: form.company_logo_url || null,
       stipend_or_salary: form.stipend_or_salary || null,
       description: form.description || null,
@@ -471,13 +476,13 @@ function JobFormModal({ initial, currentSno, onClose, onSave, saving }: JobFormM
           </div>
 
           {/* Toggles + Sort Order */}
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
               <label className={labelCls}>Active Status</label>
               <button
                 type="button"
                 onClick={() => set('is_active', !form.is_active)}
-                className={`w-full py-2 rounded-lg text-xs font-bold border transition-all ${
+                className={`w-full py-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
                   form.is_active
                     ? 'bg-green-600 text-white border-green-600'
                     : 'border-[#E9ECEF] dark:border-[#2A2A2A] text-[#495057] dark:text-[#AAAAAA]'
@@ -494,13 +499,31 @@ function JobFormModal({ initial, currentSno, onClose, onSave, saving }: JobFormM
               <button
                 type="button"
                 onClick={() => set('is_featured', !form.is_featured)}
-                className={`w-full py-2 rounded-lg text-xs font-bold border transition-all ${
+                className={`w-full py-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
                   form.is_featured
                     ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
                     : 'border-[#E9ECEF] dark:border-[#2A2A2A] text-[#495057] dark:text-[#AAAAAA]'
                 }`}
               >
                 {form.is_featured ? '★ Featured Drive' : 'Standard'}
+              </button>
+            </div>
+            <div>
+              <div className="flex items-center justify-between">
+                <label className={labelCls}>High CTC</label>
+                <span className="text-[8px] text-amber-600 dark:text-amber-400 font-bold">₹20L+ Badge</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsHighCtc((v) => !v)}
+                className={`w-full py-2 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                  isHighCtc
+                    ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
+                    : 'border-[#E9ECEF] dark:border-[#2A2A2A] text-[#495057] dark:text-[#AAAAAA]'
+                }`}
+              >
+                <Sparkles className="w-3 h-3" />
+                <span>{isHighCtc ? 'High CTC' : 'Standard Pay'}</span>
               </button>
             </div>
             <div>
@@ -879,6 +902,7 @@ export default function AdminJobsPage() {
     queryClient.invalidateQueries({ queryKey: ['admin_job_listings'] });
     queryClient.invalidateQueries({ queryKey: ['job_listings'] });
     queryClient.invalidateQueries({ queryKey: ['job_admin_reviews'] });
+    queryClient.invalidateQueries({ queryKey: ['landing-live-jobs'] });
   }, [queryClient]);
 
   const invalidateReports = useCallback(() => {
@@ -1942,6 +1966,22 @@ export default function AdminJobsPage() {
       invalidate();
     } catch (err: any) {
       toast.error(err?.message || 'Toggle failed.');
+    }
+  };
+
+  const handleToggleHighCtc = async (job: JobListing) => {
+    try {
+      const nextHigh = !isHighPayingOrPremierJob(job);
+      const nextTags = toggleHighCtcTags(job.tags, nextHigh, job);
+      await jobsService.updateTags(job.id, nextTags);
+      toast.success(
+        nextHigh
+          ? `"${job.title}" marked as High CTC.`
+          : `Removed High CTC badge from "${job.title}".`
+      );
+      invalidate();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update High CTC status.');
     }
   };
 
@@ -3322,6 +3362,7 @@ export default function AdminJobsPage() {
                         <th className="px-4 py-3 text-left font-bold text-[#868E96] uppercase tracking-wider">Deadline</th>
                         <th className="px-4 py-3 text-center font-bold text-[#868E96] uppercase tracking-wider">Active</th>
                         <th className="px-4 py-3 text-center font-bold text-[#868E96] uppercase tracking-wider">Featured</th>
+                        <th className="px-4 py-3 text-center font-bold text-[#868E96] uppercase tracking-wider">High CTC</th>
                         <th className="px-4 py-3 text-right font-bold text-[#868E96] uppercase tracking-wider">Actions</th>
                       </tr>
                     </thead>
@@ -3474,7 +3515,7 @@ export default function AdminJobsPage() {
                                 type="button"
                                 onClick={() => handleToggleFeatured(job)}
                                 title={job.is_featured ? 'Unfeature' : 'Feature'}
-                                className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-all ${
+                                className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-all cursor-pointer ${
                                   job.is_featured
                                     ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400'
                                     : 'bg-[#F8F9FA] dark:bg-[#1A1A1A] border-[#E9ECEF] dark:border-[#2A2A2A] text-[#868E96]'
@@ -3482,6 +3523,27 @@ export default function AdminJobsPage() {
                               >
                                 {job.is_featured ? <Star className="w-3.5 h-3.5 fill-amber-400" /> : <StarOff className="w-3.5 h-3.5" />}
                               </button>
+                            </td>
+
+                            {/* High CTC toggle */}
+                            <td className="px-4 py-3 text-center">
+                              {(() => {
+                                const isHighCtc = isHighPayingOrPremierJob(job);
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleHighCtc(job)}
+                                    title={isHighCtc ? 'Shown as High CTC — click to remove' : 'Mark as High CTC (show High CTC badge & boost)'}
+                                    className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-all cursor-pointer ${
+                                      isHighCtc
+                                        ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-300 dark:border-amber-700 text-amber-600 dark:text-amber-400 shadow-2xs'
+                                        : 'bg-[#F8F9FA] dark:bg-[#1A1A1A] border-[#E9ECEF] dark:border-[#2A2A2A] text-[#868E96] hover:text-amber-600 hover:border-amber-300'
+                                    }`}
+                                  >
+                                    <Sparkles className={`w-3.5 h-3.5 ${isHighCtc ? 'fill-amber-400 text-amber-500' : ''}`} />
+                                  </button>
+                                );
+                              })()}
                             </td>
 
                             {/* Actions */}
