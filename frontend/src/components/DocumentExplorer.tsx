@@ -7,7 +7,9 @@ import { TreeNodeItem } from '@/components/TreeNodeItem';
 import BulkImportPapersModal from '@/components/BulkImportPapersModal';
 import PaperProblemListView from '@/components/papers/PaperProblemListView';
 import PaperCodingModal from '@/components/papers/PaperCodingModal';
+import InterviewGuideView from '@/components/InterviewGuideView';
 import { parsePaperQuestions, type PaperQuestion } from '@/utils/paperQuestionParser';
+import { parseInterviewGuide } from '@/utils/interviewContentParser';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuth, GUEST_EMAIL } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
@@ -308,6 +310,11 @@ export default function DocumentExplorer({
     if (!activeNode?.content) return [];
     return parsePaperQuestions(activeNode.content);
   }, [activeNode?.content]);
+
+  const parsedInterviewGuide = useMemo(() => {
+    if (!activeNode?.content || parsedQuestions.length > 0) return null;
+    return parseInterviewGuide(activeNode.content);
+  }, [activeNode?.content, parsedQuestions.length]);
 
   const currentIndex = flatNodes.findIndex(n => n.id === activeNode?.id);
   const prevNode = currentIndex > 0 ? flatNodes[currentIndex - 1] : null;
@@ -878,6 +885,14 @@ export default function DocumentExplorer({
                   examName={examName}
                   solvedQuestionIds={solvedQuestionIds}
                   onSolveQuestion={handleOpenQuestion}
+                />
+              ) : parsedInterviewGuide ? (
+                <InterviewGuideView
+                  key={activeNode.id}
+                  guide={parsedInterviewGuide}
+                  companyName={companyName}
+                  examName={examName}
+                  storageKey={`prepunite_interview_reviewed_${activeNode.id}`}
                 />
               ) : (
                 <ContentRenderer

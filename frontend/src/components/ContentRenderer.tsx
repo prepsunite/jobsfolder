@@ -177,7 +177,7 @@ function renderContentToHTML(content: string): string {
       'ul', 'ol', 'li',
       'blockquote', 'code', 'pre',
       'table', 'thead', 'tbody', 'tr', 'th', 'td',
-      'a', 'img', 'span', 'div', 'hr', 'sub', 'sup',
+      'a', 'img', 'span', 'div', 'section', 'article', 'hr', 'sub', 'sup',
     ],
     ALLOWED_ATTR: [
       'href', 'src', 'alt', 'title', 'class', 'target', 'rel',
@@ -195,7 +195,8 @@ export default function ContentRenderer({
 }: ContentRendererProps) {
   const wrapCls =
     'prose prose-sm max-w-none dark:prose-invert ' +
-    'prose-p:my-1 prose-p:leading-snug ' +
+    'prose-p:my-2 prose-p:leading-relaxed ' +
+    'prose-ul:my-2 prose-li:my-1 ' +
     'prose-headings:font-bold prose-h1:text-xl prose-h2:text-lg ' +
     'prose-h3:text-base prose-h3:text-[#FD4A32] dark:prose-h3:text-[#FD4A32] ' +
     'prose-a:text-[#0284c7] dark:prose-a:text-[#38bdf8] prose-a:no-underline hover:prose-a:underline ' +
@@ -203,8 +204,10 @@ export default function ContentRenderer({
     'prose-table:w-full prose-th:bg-[#F8F9FA] dark:prose-th:bg-[#2b2d31] ' +
     'prose-td:border prose-td:border-[#E9ECEF] dark:prose-td:border-[#383a40] ' +
     'prose-blockquote:border-l-4 prose-blockquote:border-[#FD4A32] dark:prose-blockquote:border-[#FD4A32] ' +
-    'prose-code:text-emerald-600 dark:prose-code:text-emerald-400 ' +
-    'prose-code:bg-emerald-50 dark:prose-code:bg-emerald-950/40 prose-code:border prose-code:border-emerald-200/50 dark:prose-code:border-emerald-800/40 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-mono ' +
+    'prose-pre:bg-[#0F172A] prose-pre:text-slate-100 prose-pre:border prose-pre:border-slate-700/60 prose-pre:rounded-lg prose-pre:p-3.5 ' +
+    '[&_pre_code]:bg-transparent [&_pre_code]:border-0 [&_pre_code]:text-slate-100 [&_pre_code]:p-0 ' +
+    'prose-code:text-emerald-700 dark:prose-code:text-emerald-300 ' +
+    'prose-code:bg-emerald-500/10 dark:prose-code:bg-emerald-500/15 prose-code:border prose-code:border-emerald-500/25 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-mono prose-code:text-[12px] ' +
     'text-[#1f1b17] dark:text-[#e3e3e3] ' +
     className;
 

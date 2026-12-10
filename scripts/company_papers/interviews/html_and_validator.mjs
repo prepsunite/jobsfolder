@@ -8,6 +8,21 @@ function escapeHtml(str = '') {
     .replace(/"/g, '&quot;');
 }
 
+function formatTextWithInlineCode(str = '') {
+  const escaped = escapeHtml(str);
+  return escaped.replace(/`([^`\n]+?)`/g, '<code>$1</code>');
+}
+
+function convertBackticksInHtml(html = '') {
+  const parts = String(html).split(/(<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>|<[^>]+>)/gi);
+  return parts
+    .map((part, idx) => {
+      if (idx % 2 === 1) return part;
+      return part.replace(/`([^`\n]+?)`/g, '<code>$1</code>');
+    })
+    .join('');
+}
+
 const VALID_DIFFICULTIES = new Set(['Medium', 'Medium-Hard', 'Hard']);
 const FORBIDDEN_HEADING_RE = /<h[1-3][^>]*>\s*(?:Q\d+|Question\s*\d+)[\.:\s\-]/i;
 const FORBIDDEN_PATTERNS = [
@@ -25,7 +40,7 @@ export function buildInterviewQaHtml(companyName, qaList) {
   const hardCount = qaList.filter((q) => q.difficulty === 'Hard').length;
 
   const summaryBanner = [
-    `<div class="rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-5 mb-6">`,
+    `<div class="interview-qa-banner rounded-xl border border-slate-200 dark:border-[#242424] bg-[#F8F9FA] dark:bg-[#141414] p-5 mb-6">`,
     `<h2>${safeName} — Curated Interview Questions &amp; Model Answers</h2>`,
     `<p><strong>Difficulty Profile:</strong> ${qaList.length} company-calibrated engineering probes (${mediumCount} Medium · ${medHardCount} Medium-Hard · ${hardCount} Hard) tailored to ${safeName}'s actual interview loops across HLD/LLD system design, networking &amp; protocol internals, deep runtime/database subject mastery, and hard algorithmic approach breakdowns.</p>`,
     `<p><em>Prep Guide:</em> Read the scenario constraints and framing first, articulate your architecture tradeoffs or step-by-step mathematical/algorithmic invariant before opening the Model Answer, then pressure-test your thinking against the Senior Interviewer Follow-up Probe.</p>`,
@@ -36,26 +51,26 @@ export function buildInterviewQaHtml(companyName, qaList) {
     const num = String(idx + 1).padStart(2, '0');
     const badgeColor =
       item.difficulty === 'Hard'
-        ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+        ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30'
         : item.difficulty === 'Medium-Hard'
-          ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-          : 'bg-sky-500/15 text-sky-400 border-sky-500/30';
+          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30'
+          : 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/30';
 
     return [
-      `<section class="interview-qa-entry rounded-2xl border border-slate-700/60 bg-slate-900/40 p-5 mb-5">`,
-      `<div class="flex flex-wrap items-center gap-2 mb-2">`,
+      `<div class="interview-qa-entry rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#141414] p-5 mb-5">`,
+      `<div class="interview-qa-meta flex flex-wrap items-center gap-2 mb-2">`,
       `<span class="inline-block rounded-md border px-2 py-0.5 text-xs font-semibold ${badgeColor}">${escapeHtml(item.difficulty)}</span>`,
-      `<span class="inline-block rounded-md border border-slate-700 bg-slate-800/70 px-2 py-0.5 text-xs font-medium text-slate-300">${escapeHtml(item.topic)}</span>`,
+      `<span class="inline-block rounded-md border border-slate-200 dark:border-[#2E2E2E] bg-slate-100 dark:bg-[#1C1C1C] px-2 py-0.5 text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(item.topic)}</span>`,
       `</div>`,
       `<h3>Prompt ${num}: ${escapeHtml(item.title)}</h3>`,
-      `<p><strong>Interviewer Prompt:</strong> ${escapeHtml(item.prompt)}</p>`,
-      `<p><strong>Why ${safeName} Interviewers Ask This:</strong> ${escapeHtml(item.whyAsked)}</p>`,
-      `<div class="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 my-3">`,
+      `<p><strong>Interviewer Prompt:</strong> ${formatTextWithInlineCode(item.prompt)}</p>`,
+      `<p><strong>Why ${safeName} Interviewers Ask This:</strong> ${formatTextWithInlineCode(item.whyAsked)}</p>`,
+      `<div class="interview-qa-answer rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 my-3">`,
       `<p><strong>Model Answer &amp; Engineering Depth</strong></p>`,
-      item.answerHtml,
+      convertBackticksInHtml(item.answerHtml),
       `</div>`,
-      `<p><strong>Follow-Up Probe:</strong> ${escapeHtml(item.followUp)}</p>`,
-      `</section>`,
+      `<p><strong>Follow-Up Probe:</strong> ${formatTextWithInlineCode(item.followUp)}</p>`,
+      `</div>`,
     ].join('\n');
   });
 
@@ -66,7 +81,7 @@ export function buildInterviewExperiencesHtml(companyName, expList) {
   const safeName = escapeHtml(companyName);
 
   const header = [
-    `<div class="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-5 mb-6">`,
+    `<div class="experience-loop-banner rounded-xl border border-slate-200 dark:border-[#242424] bg-[#F8F9FA] dark:bg-[#141414] p-5 mb-6">`,
     `<h2>${safeName} — Grounded Interview Experiences &amp; Loop Transcripts</h2>`,
     `<p><strong>Structured Hiring Loop Field Reports (${expList.length} Tracks):</strong> Synthesized from verified ${safeName} campus, hackathon/challenge, and off-campus selection reports. Every loop captures exact platform timings, round-by-round problem styles, follow-up twists, and tactical lessons without synthetic filler personas.</p>`,
     `</div>`,
@@ -75,16 +90,16 @@ export function buildInterviewExperiencesHtml(companyName, expList) {
   const reports = expList.map((exp, idx) => {
     const num = String(idx + 1).padStart(2, '0');
     const verdictBadge = exp.verdict.toLowerCase().includes('reject')
-      ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-      : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+      ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30'
+      : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30';
 
     const roundItems = exp.rounds
       .map((r, rIdx) => {
-        const qs = r.actualQuestions.map((q) => `<li>${escapeHtml(q)}</li>`).join('');
+        const qs = r.actualQuestions.map((q) => `<li>${formatTextWithInlineCode(q)}</li>`).join('');
         return [
-          `<div class="rounded-xl border border-slate-700/50 bg-slate-900/50 p-4 mb-3">`,
+          `<div class="experience-stage-item rounded-xl border border-slate-200 dark:border-[#2A2A2A] bg-slate-50 dark:bg-[#191919] p-4 mb-3">`,
           `<h4>Stage ${rIdx + 1}: ${escapeHtml(r.name)} (${escapeHtml(r.duration)})</h4>`,
-          `<p>${escapeHtml(r.summary)}</p>`,
+          `<p>${formatTextWithInlineCode(r.summary)}</p>`,
           `<p><strong>Problems &amp; Topics Encountered:</strong></p>`,
           `<ul>${qs}</ul>`,
           `</div>`,
@@ -92,24 +107,24 @@ export function buildInterviewExperiencesHtml(companyName, expList) {
       })
       .join('\n');
 
-    const takeawayLis = exp.takeaways.map((t) => `<li>${escapeHtml(t)}</li>`).join('');
+    const takeawayLis = exp.takeaways.map((t) => `<li>${formatTextWithInlineCode(t)}</li>`).join('');
 
     return [
-      `<section class="experience-loop-entry rounded-2xl border border-slate-700/60 bg-slate-900/40 p-5 mb-6">`,
-      `<div class="flex flex-wrap items-center gap-2 mb-2">`,
+      `<div class="experience-loop-entry rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#141414] p-5 mb-6">`,
+      `<div class="experience-loop-meta flex flex-wrap items-center gap-2 mb-2">`,
       `<span class="inline-block rounded-md border px-2 py-0.5 text-xs font-semibold ${verdictBadge}">${escapeHtml(exp.verdict)}</span>`,
-      `<span class="inline-block rounded-md border border-slate-700 bg-slate-800/70 px-2 py-0.5 text-xs font-medium text-slate-300">${escapeHtml(exp.driveType)}</span>`,
-      `<span class="inline-block rounded-md border border-slate-700 bg-slate-800/70 px-2 py-0.5 text-xs font-medium text-slate-300">Difficulty: ${escapeHtml(exp.difficulty)}</span>`,
-      `<span class="inline-block rounded-md border border-slate-700 bg-slate-800/70 px-2 py-0.5 text-xs font-medium text-slate-300">${escapeHtml(exp.cycle)}</span>`,
+      `<span class="inline-block rounded-md border border-slate-200 dark:border-[#2E2E2E] bg-slate-100 dark:bg-[#1C1C1C] px-2 py-0.5 text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(exp.driveType)}</span>`,
+      `<span class="inline-block rounded-md border border-slate-200 dark:border-[#2E2E2E] bg-slate-100 dark:bg-[#1C1C1C] px-2 py-0.5 text-xs font-medium text-slate-700 dark:text-slate-300">Difficulty: ${escapeHtml(exp.difficulty)}</span>`,
+      `<span class="inline-block rounded-md border border-slate-200 dark:border-[#2E2E2E] bg-slate-100 dark:bg-[#1C1C1C] px-2 py-0.5 text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(exp.cycle)}</span>`,
       `</div>`,
       `<h3>Loop Report ${num} — ${escapeHtml(exp.trackLabel)}</h3>`,
-      `<p><strong>Loop Context &amp; Screening Bar:</strong> ${escapeHtml(exp.overview)}</p>`,
+      `<p><strong>Loop Context &amp; Screening Bar:</strong> ${formatTextWithInlineCode(exp.overview)}</p>`,
       roundItems,
-      `<div class="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 mt-3">`,
+      `<div class="experience-takeaways rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 mt-3">`,
       `<p><strong>Key Tactical Takeaways</strong></p>`,
       `<ul>${takeawayLis}</ul>`,
       `</div>`,
-      `</section>`,
+      `</div>`,
     ].join('\n');
   });
 
