@@ -1,5 +1,12 @@
 export const BATCH_4_INTERVIEWS = {
   "bosch": {
+    "prepBlueprint": {
+      "techStack": "Bare-metal `Embedded C` (`volatile`, `const` pointer precedence, bitfields, struct padding, function pointers, `.text`/`.rodata`/`.data`/`.bss` linker segments) on `ARM Cortex-M` automotive ECUs, `FreeRTOS` (`xQueueSendFromISR`, `portYIELD_FROM_ISR`), `AUTOSAR Classic` (`SWC`, `RTE`, `ARXML`, `COM`, `PduR`, `IoHwAb`, `MCAL`, `CDD`), `CAN`/`LIN`/`UDS`/`SPI`/`I2C`, and `Flash EEPROM Emulation`. OAs run on `HirePro` or `SHL`; panels require raw pointer-only `C` rather than relying solely on `Python` or `C++` STL.",
+      "codingDepth": "On-campus `HirePro` and off-campus `SHL` OAs test 2 Easy to Easy-Medium tasks across Arrays, Strings, Linked Lists, Binary Search, and Bit Manipulation (in-place word reversal, cyclic calibration checks, `char*` substring search, lock-free SPSC ring buffers, `O(1)` priority bitmaps). Technical panels demand deterministic `O(N)` loops and `O(1)` auxiliary space with zero `malloc` in raw `C`.",
+      "interviewDepth": "Panels drill `const`/`volatile` MMIO registers with `__DMB()` memory barriers, `Reset_Handler` Flash-to-SRAM `.data`/`.bss` startup copy-down, `CAN` wired-AND arbitration (`0x120` vs `0x124`) and single-node ACK Error Passive loops, `SPI` CPOL/CPHA vs `I2C` open-drain timing, `AUTOSAR` SWC-to-MCAL layer boundaries, and `FreeRTOS` ISR safety. Cloud HLD is skipped in favor of ECU HIL triage, watchdog/FEE brownout recovery, and STM32/embedded project schematics.",
+      "eliminators": "Relying solely on `Python` or `C++` STL without bare-metal `C` pointer fluency eliminates candidates in live panels. Calling `malloc()` or `printf()` inside an ISR, confusing `.bss` with dynamic heap, missing `#define` macro double-evaluation or missing `volatile` bugs in live C snippets, or failing bitwise/endianness OA edge cases causes rapid rejection.",
+      "checklist": "Rewrite 5 array, string, and linked-list routines in raw `C` without STL, and practice auditing 50-line `C` drivers for missing `volatile`, signed overflow, and RMW races. Memorize right-to-left `const`/`volatile` pointer parsing, `CAN` TEC thresholds (`128`/`256`), `AUTOSAR` Classic layers, and draw the complete interrupt-to-application dataflow of your resume hardware project."
+    },
     "qa": [
       {
         "topic": "Embedded C & Memory-Mapped I/O",
@@ -147,12 +154,6 @@ export const BATCH_4_INTERVIEWS = {
               "How would you respond if a teammate skipped static checks or unit tests right before an ECU HIL demo?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy to Easy-Medium Arrays, Strings, Linked Lists, and Bit Manipulation (in-place reversals, frequency counts, circular arrays, pointer-based substring checks) in HirePro/SHL OAs; clean `O(N)` loops and `O(1)` auxiliary space without dynamic heap allocations in C/C++ matter most.",
-          "**Core Subjects & System Design Depth:** Heavy **Embedded C** (`volatile`, `const` pointer combinations, bitfields, endianness, storage classes, function pointers, struct padding, linker `.text`/`.rodata`/`.data`/`.bss`), **RTOS & ISR safety** (non-blocking deferred queues), **Automotive Protocols** (CAN arbitration/ACK, LIN, UDS, SPI/I2C), and **AUTOSAR Classic** layer boundaries (SWC, RTE, Services, ECUAL, MCAL).",
-          "**Real Round Eliminators & Traps:** Relying solely on Python or Java/C++ STL without bare-metal C pointer fluency, calling `malloc()` or `printf()` inside an ISR, confusing `.bss` with heap, or failing bitwise flag/endianness output traps in the OA.",
-          "**Pre-Interview Preparation Checklist:** Drill `const`/`volatile` right-to-left pointer parsing, struct alignment/padding bytes, CAN wired-AND arbitration, SPI vs I2C electrical differences, and draw the complete hardware-interrupt-to-application dataflow of your resume project."
         ]
       },
       {
@@ -190,12 +191,6 @@ export const BATCH_4_INTERVIEWS = {
               "How do you prevent Flash sector corruption if vehicle ignition cuts off mid-write during DTC logging?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium C pointer-arithmetic coding (ring buffers, string parsing without stdlib, bit-mask packing/unpacking, linked list reversal) with deterministic `O(N)` loops and zero `malloc` usage.",
-          "**Core Subjects & System Design Depth:** Production-grade Embedded C memory barriers (`__DMB()`), macro vs `static inline` safety, SPSC lock-free ring buffers, Flash wear-leveling, watchdog recovery, RTOS ISR-to-task deferred signaling, and CAN/UDS/SPI bus troubleshooting.",
-          "**Real Round Eliminators & Traps:** Missing macro side-effect double evaluation, failing to spot missing `volatile` or Read-Modify-Write races in live C snippets, or suggesting bypassing watchdogs/static assertions to hit an HIL freeze deadline.",
-          "**Pre-Interview Preparation Checklist:** Practice reading unfamiliar 50-line C driver snippets to spot missing `volatile`, signed overflow, and ISR blocking calls; memorize CAN TEC/REC error state thresholds (`128` Error Passive, `256` Bus-Off) and atomic ring-buffer index invariants."
         ]
       },
       {
@@ -234,17 +229,18 @@ export const BATCH_4_INTERVIEWS = {
               "Why is `malloc()` avoided inside an ISR and how do I2C pull-ups differ from SPI push-pull?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium OA coding (Binary Search, Arrays, Strings, Linked Lists) clears Stage 1, but solving solely with C++ STL/Python without being able to rewrite array/pointer logic in raw C exposes gaps immediately in Stage 2.",
-          "**Core Subjects & System Design Depth:** Interviewers expect crisp mastery of C pointer precedence, linker sections (`.text`, `.rodata`, `.data`, `.bss`, stack, heap), function pointer tables, ISR reentrancy constraints, and basic CAN/I2C/SPI/RTOS concepts.",
-          "**Real Round Eliminators & Traps:** Treating Bosch Embedded/Mobility drives as pure LeetCode tests, confusing `.bss` with dynamic heap, using blocking/non-reentrant calls in an ISR, or guessing AUTOSAR terminology instead of reasoning from hardware abstraction.",
-          "**Pre-Interview Preparation Checklist:** Implement at least 5 array/string/linked-list routines in strict C without STL; write out the exact startup copy-down sequence of `.data` and `.bss`, and review `int (*arr[4])(int)` vs `int (*(*p)[4])(int)` declarations."
         ]
       }
     ]
   },
   "kpit": {
+    "prepBlueprint": {
+      "techStack": "Automotive stack anchored in MISRA-friendly `Embedded C` and `C++14/17` (`constexpr`, `enum class`, heap-free RAII), `RTOS` (`FreeRTOS`/OSEK Priority Inheritance Mutexes vs Binary Semaphores, `RMS`), `AUTOSAR Classic` and `Adaptive` (`ara::com`, `SOME/IP`, SDV Ethernet), `CAN`/`CAN FD` (`BRS`, 11-bit vs 29-bit), `I2C`/`SPI`/`UART`, and `ADC`/Ping-Pong DMA plus complementary `PWM` dead-time. OAs run on `Superset`/`Mettl` with gamified puzzles or AI screens.",
+      "codingDepth": "`Superset`/`Mettl` OAs and off-campus AI screens test 2 Easy to Easy-Medium problems on Bitwise telemetry extraction, Motorola/Intel endianness conversion, in-place array compaction/deduplication, linked-list cycles, and static `MemPool` or wrap-around DMA ring buffers. Panels expect branchless UB-free `C`/`C++14/17` using `O(1)` static memory instead of dynamic `malloc`/`free`.",
+      "interviewDepth": "Panels probe `ISO 26262` static allocation (banning `malloc`/`free`), 3-task Priority Inversion timelines (`PIP` vs `PCP` vs Binary Semaphore ownership), `C` memory layout (`text`, `rodata`, `data`, `bss`, `heap`, `stack`), strict-aliasing (`memcpy` vs `*(float*)&buf[0]`) and shift-width UB, `RMW` GPIO races (`BSRR`/`PRIMASK`), `I2C` stuck-`SDA` 9-clock recovery, and Classic vs Adaptive `AUTOSAR` SDV boundaries. SaaS HLD is skipped in favor of EV powertrain/ADAS ECU pipelines.",
+      "eliminators": "Defining a Binary Semaphore without distinguishing Mutex ownership and Priority Inheritance fails the top KPIT RTOS probe. Mixing up `const` vs `#define`, `.bss` vs `.data`, or returning stack-local dangling pointers, writing strict-aliasing `*(float*)` casts under `-O2`, or knowing protocol wire counts without open-drain vs push-pull physics triggers rejection.",
+      "checklist": "Diagram the 3-task Priority Inversion timeline with `PIP` Mutex resolution and memorize the 6-segment `C` memory layout plus `PRIMASK`-preserving critical sections. Drill 12-bit Motorola `CAN` bit-extraction, `memcpy`-based serialization, `I2C`/`SPI`/`UART` failure recovery, and `AUTOSAR` Classic vs Adaptive `SOME/IP` roles."
+    },
     "qa": [
       {
         "topic": "Embedded C & ISO 26262 Safety",
@@ -391,12 +387,6 @@ export const BATCH_4_INTERVIEWS = {
               "Why automotive embedded software and SDV engineering over generic web development?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy to Easy-Medium Arrays, Strings, Bitwise Manipulation, and Ring Buffers on Mettl/Superset (e.g., set-bit counting, bit-field extraction, array deduplication, string parsing) written cleanly in C or C++14/17.",
-          "**Core Subjects & System Design Depth:** Heavy **Embedded C & C++14/17** (pointers, dangling pointers, memory segments `stack`/`heap`/`.bss`/`.data`, `const` vs `#define`, `static`, `volatile`, bitwise masks), **RTOS** (Priority Inversion, Priority Inheritance Mutex vs Binary Semaphore, ISR rules), and **Automotive SDV/AUTOSAR/CAN/CAN FD**.",
-          "**Real Round Eliminators & Traps:** Confusing Binary Semaphore with Mutex ownership (failing Priority Inversion), mixing up `const` vs `#define` or `.bss` vs `.data`, calling `malloc()` in ASIL-rated automotive firmware, or missing CAN dominant-`0` / recessive-`1` arbitration logic.",
-          "**Pre-Interview Preparation Checklist:** Diagram the 3-task Priority Inversion timeline with PIP Mutex resolution; memorize the exact C memory layout (`text`, `rodata`, `data`, `bss`, `heap`, `stack`), and practice bitwise mask/shift extraction for 12-bit/16-bit CAN signals."
         ]
       },
       {
@@ -434,12 +424,6 @@ export const BATCH_4_INTERVIEWS = {
               "Describe a hardware-software integration bug where both firmware and oscilloscope/CANoe traces were needed."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium Array/String manipulation, Endianness conversion, Bitwise packing/unpacking, and Fixed-Block Static Memory Pool implementation in MISRA-friendly C/C++14/17.",
-          "**Core Subjects & System Design Depth:** Timer-triggered ADC + Circular DMA ping-pong buffering, atomic Read-Modify-Write protection (`BSRR` registers or `PRIMASK` critical sections), C undefined behavior (strict aliasing, signed overflow, Flash `.rodata` fault), and ISO 26262 / AUTOSAR Classic vs Adaptive.",
-          "**Real Round Eliminators & Traps:** Writing unsafe `*(float *)&rxBuf[0]` pointer casts instead of `memcpy`, leaving RMW GPIO/control-register races unprotected against ISRs, or treating EV/SDV embedded roles like generic IT web development.",
-          "**Pre-Interview Preparation Checklist:** Practice writing `memcpy`-based serialization for CAN payloads, review `PRIMASK`-preserving critical sections, and prepare crisp explanations for C++14/17 zero-overhead safety (`constexpr`, `nullptr`, `enum class`) in automotive SDV stacks."
         ]
       },
       {
@@ -477,17 +461,18 @@ export const BATCH_4_INTERVIEWS = {
               "Explain how 2-FF synchronizers prevent metastability and why a mutex requires owner-only unlock."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium Linked Lists, Two-Pointer Array compression, and Bitwise tasks clear Mettl easily, but C++ STL solutions must be backed up by raw C pointer/memory fluency during the live technical panel.",
-          "**Core Subjects & System Design Depth:** Electrical drivers behind SPI (push-pull MHz speeds) vs I2C (open-drain pull-ups), RTOS mutex ownership enabling Priority Inheritance, C memory segments (`stack`/`heap`/`.bss`/`.data`), dangling pointers, and CAN arbitration/ACK rules.",
-          "**Real Round Eliminators & Traps:** Memorizing protocol wire counts without understanding open-drain vs push-pull physics, failing to spot stack-lifetime dangling pointers, or defining a mutex without ownership and Priority Inheritance.",
-          "**Pre-Interview Preparation Checklist:** Audit common C bugs (dangling stack pointers, uninitialized globals, `const` vs `#define` type safety), drill RTOS Mutex vs Binary Semaphore vs Counting Semaphore differences, and revise CAN ACK/Error-Passive behavior."
         ]
       }
     ]
   },
   "tata-elxsi": {
+    "prepBlueprint": {
+      "techStack": "Hybrid systems and enterprise stack spanning `Embedded C` (2D array `int (*)[COLS]` pointer decay, `malloc`/`calloc`/`realloc`, `static`/`extern` ELF linkage, branchless clamping), `Embedded Linux` (`pthread_cond_wait`, `DMA-BUF`, demand-zero CoW), `DBMS`/`SQL` (`JOIN`, `GROUP BY`/`HAVING`, 1NF-BCNF, ACID), `OOPs` (`vtable` polymorphism), and Media/DSP (`Nyquist` aliasing, `Q15` MAC, `RTP`/`RTSP`/`RTCP`). OA coding language is open (`C`/`C++`/`Java`/`Python`), though panels cross-examine raw `C` and `SQL`.",
+      "codingDepth": "90-minute OAs pair strict Quant/Logical and `C`/`DBMS`/`OS` MCQ cutoffs with 2 Easy-Medium coding tasks across Strings, Arrays, 2D Matrices (alphanumeric palindromes, spiral/90-degree transforms, circular Next-Greater-Element monotonic stack, string compression), and Number Theory (primes, `GCD`/`LCM`), scaling to `O(1)` static ring buffers and monotonic-deque jitter trackers in systems drives.",
+      "interviewDepth": "Rapid-fire panels switch across `C` 2D pointer decay vs `uint8_t**`, safe `realloc` temp-pointer patterns, `SQL` multi-table `JOIN` + `GROUP BY`/`HAVING` + `3NF`/`BCNF`, `OS` page faults (Belady's anomaly vs `LRU`, Coffman deadlock lock-ordering, `while` condition-variable guards), `OOP` virtual dispatch, and media `Nyquist` fold-back or `RTP`/`UDP` jitter buffers. Broad cloud HLD is skipped; HR rounds often include analytical puzzles.",
+      "eliminators": "Missing the initial Quant/Logical aptitude cutoff eliminates strong coders before technical interviews. Passing OA coding in `Python` and then blanking on `C` pointer-decay (`int**`), `p = realloc(p, sz)` leaks, `XOR` swap `i == j` aliasing, basic `SQL` `JOIN`/`GROUP BY` queries, or Coffman deadlock conditions causes rapid panel rejection.",
+      "checklist": "Practice timed Quant/LR drills alongside `C` 2D-array decay, `static` linkage, and safe `tmp = realloc(p, sz)` memory patterns. Write 10 hand-verified `SQL` `JOIN` + `GROUP BY`/`HAVING` queries, revise `1NF`-`BCNF`, Coffman deadlocks, and `LRU` vs `FIFO` Belady's anomaly, and rehearse 2 classic HR logic puzzles."
+    },
     "qa": [
       {
         "topic": "Media & Digital Signal Processing (DSP)",
@@ -636,12 +621,6 @@ export const BATCH_4_INTERVIEWS = {
               "Solve the 90-camel / 30-toll-gate optimization puzzle."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy to Easy-Medium coding across **Strings, Arrays, Matrices, and Number Theory** (palindromes, anagram/frequency maps, sliding window, prime/GCD/LCM math, spiral matrix) alongside strict **Aptitude & Core C/DBMS/OS MCQ** sectional cutoffs.",
-          "**Core Subjects & System Design Depth:** Balanced depth across **C Pointers & Memory** (2D array pointer decay `int (*)[COLS]`, `malloc`/`calloc`/`realloc`, `static` linkage), **Strong DBMS/SQL** (`JOIN`, `GROUP BY`/`HAVING`, 1NF–BCNF Normalization, ACID), **OOPs** (virtual dispatch, abstraction), OS scheduling/paging, plus Nyquist/RTP basics for Media/Broadcast pods.",
-          "**Real Round Eliminators & Traps:** Overlooking the initial Quant/Logical aptitude cutoff, failing C pointer-decay or SQL `JOIN`/`GROUP BY` basics during rapid-fire panel switches, or freezing when HR drops an unconventional icebreaker or math puzzle.",
-          "**Pre-Interview Preparation Checklist:** Practice timed Quant/LR aptitude drills so coding isn't wasted by an OA cutoff; revise C 2D-array decay and `static` linkage, write 10 hand-verified `JOIN` + `GROUP BY`/`HAVING` SQL queries, and rehearse 2 classic logic puzzles."
         ]
       },
       {
@@ -679,12 +658,6 @@ export const BATCH_4_INTERVIEWS = {
               "Explain your final-year engineering project's reliability safeguards to a non-technical hospital/OEM stakeholder."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium to Medium DSA (Circular Arrays, Monotonic Stack, Strings, Matrices, Hashing) with clean `O(N)` execution and edge-case handling.",
-          "**Core Subjects & System Design Depth:** Systems C (zero-copy ring buffers, pointer safety), OS concurrency (Coffman conditions, deadlock avoidance, threads vs processes), **DBMS/SQL** (3NF normalization, `GROUP BY`/`HAVING`, `JOIN` semantics, indexing), and clean OOP class hierarchies.",
-          "**Real Round Eliminators & Traps:** Weak SQL aggregation/normalization answers in a systems-focused interview, forgetting one of the 4 Coffman deadlock conditions, or failing to translate low-level technical work into business/safety outcomes.",
-          "**Pre-Interview Preparation Checklist:** Review Coffman deadlock conditions + circular-buffer wraparound math, brush up on SQL `JOIN` + `GROUP BY`/`HAVING` + 3NF, and practice explaining your capstone architecture in plain language."
         ]
       },
       {
@@ -722,17 +695,18 @@ export const BATCH_4_INTERVIEWS = {
               "Why does XOR swap fail when indices are equal, and how does LRU avoid Belady's anomaly?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium Strings, Arrays, Matrices, and Number Theory clear the OA in Python/Java/C++, but you must still be comfortable tracing raw array/pointer logic and aliasing edge cases live.",
-          "**Core Subjects & System Design Depth:** Rapid panel cross-checks **C memory safety** (`realloc` temp pointer, NULL checks, XOR aliasing), **DBMS/SQL** (`JOIN`, `GROUP BY`, `HAVING`, Normalization), **OOPs** (inheritance, polymorphism), and **OS** (thrashing vs Belady's anomaly, LRU vs FIFO).",
-          "**Real Round Eliminators & Traps:** Leaning on Python to pass OA coding and then blanking on C pointer/memory safety or basic SQL `JOIN` + `GROUP BY` syntax during the rapid 35-minute technical panel.",
-          "**Pre-Interview Preparation Checklist:** Practice safe `realloc` pattern (`tmp = realloc(p, sz); if (tmp) p = tmp;`), drill 1NF–3NF + SQL `JOIN`/`GROUP BY`/`HAVING`, and verify OS definitions (thrashing, Belady's anomaly, internal vs external fragmentation)."
         ]
       }
     ]
   },
   "accenture": {
+    "prepBlueprint": {
+      "techStack": "Assessment-driven enterprise stack centered on `Mercer Mettl` / `HirePro` Cognitive and Technical MCQs (`Pseudocode` bitwise/recursion/aliasing traces, `MS Office`, `Network Security`, `Cloud`), automated headset Communication evaluation, and `Java`/`Python` OOPs (`HashMap` 8/64/6 treeification, `String` pool vs `StringBuilder`, Liskov Substitution) paired with relational `SQL` (`LEFT JOIN` `ON` vs `WHERE`, `GROUP BY`, `DELETE`/`TRUNCATE`/`DROP`, 3NF) and `Spring Boot`/REST/JWT capstones.",
+      "codingDepth": "Stage 1 Cognitive + Pseudocode is a hard elimination gate that must be cleared before the 45-minute Stage 2 Coding editor unlocks. Coding presents 2 Easy-Medium problems (`Strings`, `Anagrams`, `Greedy`/`Math` simulations, `Fixed-Window` subarrays, `Deque` hash-repeat parsing, `Alternate K-Node` Linked List reversal) requiring `O(N)` time and avoiding `O(N^2)` string concatenation or `int32` overflow.",
+      "interviewDepth": "Combined Tech+HR panels probe `Java`/`Python` internals (`HashMap` power-of-2 perturbation, mutable key bugs, static method hiding vs dynamic override, `Abstract Class` vs `Interface`), `DBMS` (`B+` Tree clustered vs non-clustered indexes, `LEFT JOIN` `NULL` filters, `COUNT(*)` vs `COUNT(col)`), `OS` context switches/thrashing/deadlocks, `HTTPS`/`TLS` hybrid crypto and `JWT`/`CSRF`, `SDLC` Agile sprints, and end-to-end individual capstone ownership (`10x` pool/queue bottlenecks). General HLD is skipped for ASE/AASE/PADA grads.",
+      "eliminators": "Failing Round 1 `Pseudocode` (`XOR` self-aliasing, `&&`/`||` short-circuit side effects) or `MS Office`/`Cloud`/`Network Security` MCQ cutoffs prevents coding from even unlocking. Background noise or pauses in the automated Communication gate, saying your teammate built the DB/backend on capstones, or failing `LEFT JOIN` `NULL` semantics kills final-round offers.",
+      "checklist": "Drill 30+ Accenture-style bitwise/recursion/short-circuit pseudocode traces and test a wired noise-canceling headset for the Communication test. Prepare a 3-minute individual ownership walkthrough of your capstone (DB choice, auth flow, `10x` bottlenecks), and revise `HashMap` treeification, `StringBuilder`, `LEFT JOIN` `ON` vs `WHERE`, and `DELETE` vs `TRUNCATE`."
+    },
     "qa": [
       {
         "topic": "Networking & HTTP/TLS Tracing",
@@ -887,12 +861,6 @@ export const BATCH_4_INTERVIEWS = {
               "Compare `DELETE` vs `TRUNCATE` vs `DROP`, and explain Agile vs Waterfall SDLC trade-offs."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Two **Easy-Medium** problems in 45 minutes on Mercer Mettl/HirePro focusing on **Strings, Anagrams, Greedy, Math, and Linked Lists/Arrays**; clearing Stage 1 Cognitive + Pseudocode is mandatory before the coding editor even unlocks.",
-          "**Core Subjects & System Design Depth:** Breadth across **Pseudocode tracing** (bitwise, precedence, loops, recursion), **Network Security, Cloud, & MS Office** MCQs in OA; interview tests **OOPs** (`String` vs `StringBuilder`, polymorphism), **Basic SQL** (`JOIN`, `GROUP BY`, `DELETE`/`TRUNCATE`), **SDLC** (Agile sprints), and **Resume Project** architecture.",
-          "**Real Round Eliminators & Traps:** Failing the Round 1 **Pseudocode/Technical MCQ** elimination cutoff before coding starts, background noise/hesitation in the **Automated Communication** gate, or giving vague \"we built\" capstone answers without explaining your individual end-to-end code.",
-          "**Pre-Interview Preparation Checklist:** Practice 30+ Accenture-style bitwise/loop/recursion pseudocode trace questions; test a wired noise-canceling headset before the Communication test, and prepare a crisp 3-minute individual ownership walkthrough of your top project plus SQL `JOIN`/`GROUP BY`/`DELETE` vs `TRUNCATE`."
         ]
       },
       {
@@ -929,12 +897,6 @@ export const BATCH_4_INTERVIEWS = {
               "Normalize an employee-project allocation table up to 3NF and write a `GROUP BY` headcount query."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy to Easy-Medium coding (Strings, Anagrams, Greedy/Math simulations, Arrays) in 45 minutes; solving both problems cleanly helps differentiate PADA/ASE vs AASE tiering.",
-          "**Core Subjects & System Design Depth:** Core **OOPs** (method hiding vs overriding, abstraction, encapsulation), **SQL** (`JOIN`, `GROUP BY`, 1NF–3NF normalization, `DELETE` vs `TRUNCATE`), **SDLC** (Agile vs Waterfall, CI/CD basics), plus OA Cloud/Networking/MS Office fundamentals.",
-          "**Real Round Eliminators & Traps:** Underestimating the MS Office/Cloud/Network Security MCQs inside Stage 1, reciting textbook Animal/Car OOP analogies without real domain examples, or failing automated spoken-English pacing.",
-          "**Pre-Interview Preparation Checklist:** Revise Java/Python OOP polymorphism with practical domain classes (`PaymentProcessor`, `OrderService`), review SQL `JOIN` + `GROUP BY` + 3NF, and practice speaking 45-second structured responses at a steady cadence."
         ]
       },
       {
@@ -970,17 +932,18 @@ export const BATCH_4_INTERVIEWS = {
               "What happens to `COUNT(*)` vs `COUNT(order_id)` on unmatched `LEFT JOIN` rows, and how does `DELETE` differ from `TRUNCATE`?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Solving 2/2 Easy-Med coding questions (Strings, Anagrams, Greedy/Math) gets you past R2, but coding alone will not carry a weak resume/SQL interview in R4.",
-          "**Core Subjects & System Design Depth:** Interviewers drill **Resume Project ownership** (DB choice, auth flow, API routes), **SQL** (`LEFT JOIN` + `COUNT(*)` vs `COUNT(col)` NULL semantics, `GROUP BY`, `DELETE`/`TRUNCATE`), **OOPs** (`String` immutability/interning), and **SDLC** collaboration.",
-          "**Real Round Eliminators & Traps:** Saying \"my teammate handled the database/backend\" during capstone grilling, misunderstanding SQL `NULL` aggregation behavior, or sounding defensive when asked about sprint deadline changes.",
-          "**Pre-Interview Preparation Checklist:** Audit every bullet on your resume to articulate \"what I built, why this DB/framework, and one bug I fixed\"; test SQL `LEFT JOIN` + `NULL` aggregates, and prepare two concise STAR stories for SDLC teamwork."
         ]
       }
     ]
   },
   "deloitte": {
+    "prepBlueprint": {
+      "techStack": "Full-stack and consulting stack spanning `Java`/`C++`/`Python` OOP and memory models (`vptr`/virtual destructors, generational GC, `try-with-resources`, `Strategy` and Dependency Inversion), `SQL` Analytics (`CTE`s, `DENSE_RANK`/`RANK`/`ROW_NUMBER`, `LEFT JOIN` `NULL` traps, `DELETE` vs `TRUNCATE`, `MVCC` isolation levels, composite `B+` Tree indexes), `Hibernate`/JPA (`N+1`, `JOIN FETCH`, `HikariCP`), and OWASP API security (`IDOR`, `PreparedStatement`, `Idempotency-Key`). Driven via `HirePro`/`AMCAT`/`Mettl` NLA OA plus `HireVue`/`Versant` or live `Extempore`.",
+      "codingDepth": "NLA Stage 2 tests 1–2 Easy-Medium problems (`Missing`/`Duplicate` in `[1..N]` via XOR/cyclic sort without `int32` overflow, `Stable Zero Partitioning`, `Anagram Grouping`, `Binary Search on Answer` capacity allocation) expecting clean `O(N)`/`O(N log N)` complexity and `O(1)` auxiliary space.",
+      "interviewDepth": "Technical and Managerial panels grill individual capstone DB/API ownership under Deloitte's signature `10x` traffic spike probe (fixing Hibernate `N+1` queries, sizing `HikariCP`, offloading async queues, `Token Bucket` rate limiting, `IDOR` remediation), live `SQL` (`DENSE_RANK` Nth salary ties, avoiding 1-to-many join fan-out via CTEs, `MVCC` write-skew), `HTTP/2` vs `HTTP/3` HoL blocking, `OS` demand paging, and `MoSCoW` UAT scope-creep scenarios. Greenfield HLD is replaced by scaling your own capstone.",
+      "eliminators": "Superficial team-project answers without individual schema, indexing, or `10x` bottleneck ownership eliminate candidates quickly. Failing live `SQL` `DENSE_RANK()`/CTE fan-out queries, misunderstanding `LEFT JOIN` `NULL`s or `NULL`-overload resolution, or stumbling in `HireVue`/`Versant`/`Extempore` communication clarity kills conversion.",
+      "checklist": "Build a concrete `10x` scale failure-and-fix plan for your capstone's DB, `ORM` (`N+1`), connection pool, and auth/idempotency layers. Write 15 `SQL` queries combining `JOIN`, CTE pre-aggregation, and `DENSE_RANK()`, and rehearse 60–90 second `Extempore` / `HireVue` STAR responses with crisp root-cause metrics."
+    },
     "qa": [
       {
         "topic": "ORM & System Scaling",
@@ -1127,12 +1090,6 @@ export const BATCH_4_INTERVIEWS = {
               "Why does a C++ non-virtual destructor leak memory on `Base*` deletion?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** 1–2 **Easy-Medium** problems in AMCAT/Mettl/HirePro NLA (Arrays, Strings, In-place partitioning, Missing/Duplicate numbers, Anagrams) expecting clean `O(N)` time and `O(1)` space without overflow bugs.",
-          "**Core Subjects & System Design Depth:** **Heavy SQL** (`JOIN`, `GROUP BY`/`HAVING`, CTEs, Window functions `ROW_NUMBER`/`DENSE_RANK`, `NULL` join behavior, ACID & B-Tree Indexes), **OOPs & SDLC/Cloud**, and **Project Capstone Architecture** (defending your DB schema and 10x scale bottlenecks like connection pooling, indexing, caching, and async queues).",
-          "**Real Round Eliminators & Traps:** Superficial \"team project\" answers without individual DB/API architecture ownership, failing live SQL `DENSE_RANK()`/CTE queries, or stumbling under the HireVue/Versant/Extempore communication screen.",
-          "**Pre-Interview Preparation Checklist:** Prepare a concrete \"10x scale failure & fix\" plan for your capstone's database and backend; drill 15 SQL queries combining `JOIN` + CTE + `DENSE_RANK()`/`ROW_NUMBER()`, and practice 60-second structured Extempore speaking."
         ]
       },
       {
@@ -1170,12 +1127,6 @@ export const BATCH_4_INTERVIEWS = {
               "How do you handle conflicting client requirements two days before UAT?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium Array/String/HashMap coding (anagram grouping, frequency maps, duplicate detection) with clean complexity analysis.",
-          "**Core Subjects & System Design Depth:** **Heavy SQL** (`NULL` join traps, CTEs, Window functions, `DELETE` vs `TRUNCATE`, ACID isolation, composite indexes), **Web/API Security** (IDOR, Mass Assignment, SQLi), **SDLC/Cloud**, and structured client-scenario trade-offs.",
-          "**Real Round Eliminators & Traps:** Failing HireVue/Versant communication clarity, misunderstanding `NULL` behavior in `LEFT JOIN` / `NOT IN`, or reacting defensively when panelists challenge your project's Cloud/DB design.",
-          "**Pre-Interview Preparation Checklist:** Practice HireVue/Versant recording cadence with clear STAR framing (`Situation -> Impact -> Root Cause -> Mitigation`); revise SQL `NULL` join traps, ACID/Indexes, and OWASP API security basics."
         ]
       },
       {
@@ -1212,17 +1163,18 @@ export const BATCH_4_INTERVIEWS = {
               "Write a SQL query joining Orders and Refunds per customer without Cartesian double-counting, and explain how your capstone scales 10x."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Clearing NLA Easy-Med coding (`N+1` duplicate, anagrams) is only the baseline; selection hinges on live SQL correctness and capstone technical defense.",
-          "**Core Subjects & System Design Depth:** **SQL multi-table Join fan-out prevention** (CTE pre-aggregation, `GROUP BY`/`HAVING`, Window functions), **DBMS Indexing & ACID**, **OOP overload/polymorphism**, and **Individual Capstone Architecture** (auth, hashing, scaling).",
-          "**Real Round Eliminators & Traps:** Double-counting aggregates across two 1-to-many joins, claiming \"we used JWT and AWS\" without knowing how sessions/indexes actually work, or rambling past 2 minutes on behavioral prompts.",
-          "**Pre-Interview Preparation Checklist:** Practice CTE pre-aggregation to fix Cartesian join fan-out; audit every table/index/auth flow in your capstone project, and keep behavioral STAR answers crisp under 90 seconds."
         ]
       }
     ]
   },
   "ey": {
+    "prepBlueprint": {
+      "techStack": "Enterprise data and backend stack built around heavy relational `SQL` (`ROW_NUMBER()`, `DENSE_RANK()`, `CTE` deduplication, `GROUP BY`/`HAVING`, `LEFT JOIN` `COUNT(DISTINCT col)`/`COALESCE`, `NOT IN` `NULL` poisoning, `ARIES` `WAL`, `BCNF`, `B+` Tree leftmost-prefix indexes), `Java`/`Python` OOP (`Composition` over inheritance, `C++` virtual base vs `Java` interface default Diamond resolution, `HashMap`/`ConcurrentHashMap`), and REST microservices (`502` vs `504`, `Idempotency-Key`, Little's Law thread pools). Screens run on `Glider`/`Eduthrill`/`SHL`/`AMCAT` plus `GD`.",
+      "codingDepth": "`Glider`/`Eduthrill`/`SHL` OAs present 1–2 Easy to Easy-Medium tasks across Arrays, Strings, Stacks, Two Pointers, and 2D Matrices (`3-way Dutch National Flag` vs stable order-preserving bounds, `Valid Parentheses` minimum removals via two-pass balance, `In-Place 90-Degree Matrix Rotation`, `Two Sum`, frequency maps) in `O(N)`/`O(N^2)` time and `O(1)` extra space.",
+      "interviewDepth": "Panels prioritize `SQL` correctness and `DBMS` internals over advanced DSA: live `ROW_NUMBER()` duplicate deletion with `id ASC` tie-breakers, `READ COMMITTED` overdraft races (`SELECT ... FOR UPDATE` vs optimistic versioning), `3NF` vs `BCNF` overlapping candidate keys, `COUNT(*)` vs `COUNT(col)` on `LEFT JOIN`s, `ConcurrentHashMap` CAS vs `synchronizedMap`, `502` vs `504` timeouts, and client-facing latency triage (`P95`/`P99` SLIs). HLD is scoped to capstone `10x` resilience and financial ledger safety.",
+      "eliminators": "Relying on ORM abstractions (`Hibernate`/`Prisma`/`Django`) without being able to write raw `GROUP BY`/`HAVING` or `ROW_NUMBER()` deduplication SQL eliminates candidates fast. Tripping on SQL `NULL` three-valued logic (`NOT IN` returning 0 rows, `COUNT(*)` returning 1 on empty `LEFT JOIN`), confusing ACID isolation anomalies, or interrupting/staying silent in `GD` kills offers.",
+      "checklist": "Write raw `SQL` equivalents for every ORM query in your capstone and drill 15 queries covering `ROW_NUMBER()` deduplication, `GROUP BY`/`HAVING`, `LEFT JOIN` `COALESCE`, and `NOT EXISTS`. Memorize `3NF` vs `BCNF`, all 4 `ACID` anomalies, and composite `B+` Tree column ordering, and rehearse structured `GD` opening/summary points."
+    },
     "qa": [
       {
         "topic": "DBMS Internals & ACID Recovery",
@@ -1377,12 +1329,6 @@ export const BATCH_4_INTERVIEWS = {
               "How would you explain a 14% legacy data corruption delay to a Finance Director without losing client trust?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy to Easy-Medium Array, String, Stack, and Two-Pointer coding on Glider/Eduthrill/SHL (Valid Parentheses, Partitioning, Two Sum, Matrix rotation) with clean edge-case checks.",
-          "**Core Subjects & System Design Depth:** **Very Heavy SQL & DBMS** (`JOIN`, `GROUP BY`/`HAVING`, `ROW_NUMBER()`/`DENSE_RANK()`, CTEs, duplicate removal, ACID isolation levels, 1NF–BCNF Normalization, B+ Tree indexes), **OOPs** (Java/Python inheritance, SOLID), and **Capstone 10x scale / client scenario defense**.",
-          "**Real Round Eliminators & Traps:** Treating EY GDS as a light coding test and failing raw SQL `ROW_NUMBER()`/`GROUP BY`/`HAVING` queries, interrupting peers or going silent in the **GD / Business Communication** round, or making unverified claims on your resume.",
-          "**Pre-Interview Preparation Checklist:** Write 15 raw SQL queries by hand covering `ROW_NUMBER()` deduplication, `GROUP BY`/`HAVING`, and `LEFT JOIN` `NULL` cases; memorize ACID isolation anomalies with examples, and practice 2 structured GD opening/summary statements."
         ]
       },
       {
@@ -1419,12 +1365,6 @@ export const BATCH_4_INTERVIEWS = {
               "Tell me about a tough trade-off you had to defend to stakeholders or teammates in a group project."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium Arrays, Strings, and 2D Matrices (in-place 90-degree rotation, word reversal, anagram checks) solved cleanly without redundant auxiliary space.",
-          "**Core Subjects & System Design Depth:** **SQL Precision** (`NOT IN` vs `NOT EXISTS` `NULL` trap, `LEFT JOIN` filtering, `ROW_NUMBER()`, composite leftmost-prefix B+ Tree indexing, BCNF), **Java/Python OOPs**, and **Capstone scaling/risk defense**.",
-          "**Real Round Eliminators & Traps:** Failing SQL `NULL` three-valued logic (`NOT IN` returning 0 rows), saying \"indexes just make queries faster\" without leftmost-prefix rules, or struggling to articulate concrete client-risk mitigations.",
-          "**Pre-Interview Preparation Checklist:** Drill SQL `NULL` edge cases (`NOT IN`, `COUNT(*)`, `COALESCE`, `LEFT JOIN`), practice composite index column ordering (`Equality -> Sort -> Range`), and prepare a 2-minute business-impact pitch for your capstone."
         ]
       },
       {
@@ -1460,17 +1400,18 @@ export const BATCH_4_INTERVIEWS = {
               "Differentiate 3NF and BCNF, and explain Dirty Read vs Phantom Read."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium Two Sum, Frequency Maps, and Matrix transforms clear the OA, yet Python/ORM comfort hurts candidates if they cannot translate logic into raw SQL or OOP code live.",
-          "**Core Subjects & System Design Depth:** Must demonstrate command of **SQL** (`JOIN`, `GROUP BY`/`HAVING`, `ROW_NUMBER()`, CTEs), **DBMS Theory** (ACID isolation anomalies, 3NF vs BCNF, Indexes), **OOPs**, and **End-to-End Capstone Internals**.",
-          "**Real Round Eliminators & Traps:** Depending on ORM abstractions (Prisma/Hibernate/Django ORM) without knowing raw `GROUP BY`/`HAVING` or window SQL, confusing ACID anomalies, or overstating resume project features you cannot explain.",
-          "**Pre-Interview Preparation Checklist:** Write raw SQL equivalents for every ORM query in your resume project; drill `GROUP BY` + `HAVING` + `ROW_NUMBER()` syntax until error-free, and review all 4 ACID isolation levels."
         ]
       }
     ]
   },
   "kpmg": {
+    "prepBlueprint": {
+      "techStack": "Dual Data-Analytics and Cyber-Risk stack centered on `SQL` analytics and engineering (`FROM/JOIN` through `ORDER BY` 6-step execution order, `COALESCE`/`NULL` joins, `LAG()`, `DENSE_RANK()`, `RANGE INTERVAL` rolling login bursts, `SCD Type 2` incremental ETL, `BCNF`), `Python`/`Java` OOPs, `OWASP Top 10` (`IDOR`, `PreparedStatement`, `CSP` nonces, NoSQL injection), `TLS 1.3`/`mTLS`, `AES-GCM`/`Argon2id`, and `Linux` forensics (`grep`/`awk`, `ss`, `lsof`, `ASLR`/`NX`, Docker socket escapes).",
+      "codingDepth": "OAs pair heavy `DBMS`/`SQL`/Security MCQs and situational prompts with 1–2 Easy to Easy-Medium coding tasks in `Python`/`Java` (`Sliding-Window` IP anomaly deque detector in `O(1)` amortized time, `BFS` shortest attack-graph lateral path and 3-color cycle detection, frequency maps, array deduplication, running totals).",
+      "interviewDepth": "Technical and Managerial rounds probe live multi-table `SQL` reporting with `COALESCE` for zero-sale branches, `WHERE` vs `HAVING` execution order, `ETL` staging/idempotency, `STRIDE` threat modeling of your own capstone (exposing `IDOR`/mass-assignment/upload flaws), `VA` vs `PT`, `ISO 27001`/`SOC 2`/`GDPR` 72-hour breach rules, `SYN` cookies, and BI/ERP data-discrepancy consulting cases. Greenfield web HLD is replaced by immutable audit-ledger and GRC prioritization design.",
+      "eliminators": "Putting aggregate filters in `WHERE`, turning a `LEFT JOIN` into an `INNER JOIN` via `WHERE`, or missing `COALESCE`/`NULL` join behavior eliminates Data-track candidates immediately. Proposing regex blacklists for SQLi instead of parameterized AST binding, confusing `AuthN` vs `AuthZ`, or dominating peers in the Group Case round causes rejection.",
+      "checklist": "Memorize the 6-step `SQL` logical execution order and drill 10 multi-table queries using `LEFT JOIN`, `COALESCE`, `HAVING`, `LAG()`, and `DENSE_RANK()`. Threat-model your capstone via `STRIDE` (`SQLi`, `IDOR`, `XSS` `CSP`), revise `ETL` incremental/SCD-2 loads and `mTLS`/`Argon2id`, and prepare a `CIA` or People-Process-Tech framework for Group Cases."
+    },
     "qa": [
       {
         "topic": "Cybersecurity & Threat Modeling",
@@ -1617,12 +1558,6 @@ export const BATCH_4_INTERVIEWS = {
               "How do you investigate and communicate a 12% revenue discrepancy between an ERP extract and a client BI dashboard?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy to Easy-Medium Array/String/HashMap coding (frequency counts, sliding window, duplicate detection, basic string parsing) in Python or Java during the OA.",
-          "**Core Subjects & System Design Depth:** **Very Heavy SQL & Data Engineering** (Multi-table `JOIN`s, `COALESCE`/`NULL` behavior in joins, CTEs, Window functions `DENSE_RANK`/`LAG`, logical SQL execution order `WHERE` vs `HAVING`, Normalization, ETL incremental loads/SCD), plus **Python/Java OOPs** and **Case/Analytics reasoning**.",
-          "**Real Round Eliminators & Traps:** Tripping on `NULL` semantics in `LEFT JOIN`/`COUNT(col)`/`COALESCE`, confusing `WHERE` vs `HAVING` execution order, or failing to structure open-ended analytics/client discrepancy cases.",
-          "**Pre-Interview Preparation Checklist:** Memorize the 6-step SQL execution order (`FROM` -> `WHERE` -> `GROUP BY` -> `HAVING` -> `SELECT` -> `ORDER BY`); practice 10 multi-table SQL queries using `COALESCE`, CTEs, and `DENSE_RANK`/`LAG`, and revise ETL Extract-Transform-Load fundamentals."
         ]
       },
       {
@@ -1658,12 +1593,6 @@ export const BATCH_4_INTERVIEWS = {
               "How do you design an immutable tamper-evident financial audit table with ACID guarantees?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium HashMap/String/Interval coding plus practical SQL query construction and Linux log/data parsing.",
-          "**Core Subjects & System Design Depth:** **SQL Analytics & Integrity** (CTEs, `LAG`, `DENSE_RANK`, `COALESCE`, ACID/Normalization, immutable audit tables), **ETL/Data Governance** (encryption, retention, GDPR), **OWASP/TLS basics**, and **Python/Java OOPs**.",
-          "**Real Round Eliminators & Traps:** Suggesting naive regex blacklists instead of parameterized SQL queries, failing `LAG()`/CTE correlation logic, or dominating/disrupting peers during the Group Case round.",
-          "**Pre-Interview Preparation Checklist:** Practice fraud/telemetry SQL queries using `LAG()` and `DENSE_RANK()`; threat-model your resume project for SQLi/IDOR/AuthN vs AuthZ, and prepare a CIA-Triad or People-Process-Tech framework for GD cases."
         ]
       },
       {
@@ -1699,17 +1628,18 @@ export const BATCH_4_INTERVIEWS = {
               "How do you secure dynamic `ORDER BY` columns in SQL and handle incremental ETL failures?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy coding tasks clear the OA, while real technical differentiation happens in multi-table SQL authoring and data-pipeline reasoning.",
-          "**Core Subjects & System Design Depth:** Must master **SQL execution order** (`WHERE` vs `HAVING`), **`NULL` join semantics & `COALESCE`**, **CTEs & Window functions**, **Normalization & ETL**, **Python/Java OOPs**, and **Parameterized query security**.",
-          "**Real Round Eliminators & Traps:** Putting aggregate filters in `WHERE`, turning a `LEFT JOIN` into an `INNER JOIN` via `WHERE`, or proposing regex keyword blacklists for SQL injection.",
-          "**Pre-Interview Preparation Checklist:** Drill `WHERE` vs `HAVING` and `LEFT JOIN` + `COALESCE` edge cases on paper; review parameterized AST binding + allowlisted `ORDER BY` columns, and prepare a crisp explanation of ETL staging/idempotency."
         ]
       }
     ]
   },
   "pwc": {
+    "prepBlueprint": {
+      "techStack": "Cloud, Data, and Consulting stack built on heavy analytical `SQL` (`DENSE_RANK()`, `LAG()`/`LEAD()`, `NULLIF`, `Recursive CTE`s, `NOT EXISTS` vs `NOT IN` `NULL` poisoning, `DDL`/`DML`/`DCL`/`TCL`, `B+` Tree `INCLUDE` covering indexes and write amplification), `Java`/`Python` OOP and concurrency (`volatile` Double-Checked Locking vs `Enum` Singleton, `Strategy` vs `Decorator`), `Hibernate` `N+1` + `RDS` Read Replicas + `Redis` stampede guards, and `OpenTelemetry` `traceparent` / `Circuit Breaker`s. OAs run on `HirePro`/`Glider` plus `GD`.",
+      "codingDepth": "OAs and screening rounds test 1–2 Easy-Medium problems across Arrays, Strings, Sliding Window, Subsequences, and Intervals (`Longest Increasing Subsequence` in `O(N log N)` patience sorting, `Merge Overlapping Windows`, `Meeting Rooms II` Min-Heap, sliding-window anagram indices) with crisp boundary and complexity explanations.",
+      "interviewDepth": "Technical panels combine live window-function `SQL` (`DENSE_RANK` top-2 ties, MoM `LAG` with `NULLIF`, `LEAD` gap detection, `ROWS` vs `RANGE` frames) with `10x` traffic scaling and sudden client requirement-change probes (`Strategy`/`Factory` isolation, `Idempotency-Key`, `502`/`504` triage). Partner/Director rounds skip broad HLD in favor of MECE Guesstimates (Bengaluru UPI, Mumbai office coffee, flash-sale peak TPS sizing) and `Build-vs-Buy` `TCO` judgment.",
+      "eliminators": "Blurting out unsegmented guesses in Partner guesstimates without stating scope, MECE funnels, and macro sanity checks fails the final round. Over-engineering toy 50-user capstones with `Kafka`/`Kubernetes` without justifying scale thresholds, failing `NOT IN` `NULL` three-valued logic or `DENSE_RANK()`/`LEAD()` queries, or failing `GD` communication clarity also eliminates candidates.",
+      "checklist": "Practice 10 analytical `SQL` queries (`DENSE_RANK()`, `LAG()`/`LEAD()` with `NULLIF`, `NOT EXISTS` anti-joins, composite index leftmost-prefix) and prepare a `10x` scale plus 1-week-before-launch client change defense for every component in your capstone. Drill 3–5 MECE guesstimates (Clarify, Segment, Compute, Sanity Check) with clean round-number mental math."
+    },
     "qa": [
       {
         "topic": "Live SQL & Window Analytics",
@@ -1857,12 +1787,6 @@ export const BATCH_4_INTERVIEWS = {
               "How do you drive adoption when client staff distrust automated tools and revert to spreadsheets?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** **Easy-Medium** Array, String, and Sliding Window/Subsequence coding (anagram indices, LIS, interval merging) in HirePro/Glider OA with clean `O(N)`/`O(N log N)` complexity.",
-          "**Core Subjects & System Design Depth:** **Heavy SQL** (`DENSE_RANK`, `ROW_NUMBER`, `LEAD`/`LAG`, multi-table `JOIN`s, correlated subqueries, ACID, B-Tree Index read-vs-write trade-offs), **OOPs & OS basics**, **10x Scale / Client Requirement Change** defense on resume projects, and **MECE Guesstimates**.",
-          "**Real Round Eliminators & Traps:** Writing wrong SQL aggregation/window partitions, failing GD/Partner communication clarity, or blurting out unsegmented guesses in the Partner guesstimate without clarifying scope.",
-          "**Pre-Interview Preparation Checklist:** Practice 10 SQL queries using `DENSE_RANK()`, `SUM() OVER (...)`, and subqueries; prepare a \"10x scale + sudden client requirement change\" narrative for your capstone, and drill 3 MECE guesstimates (`Clarify -> Segment -> Compute -> Sanity Check`)."
         ]
       },
       {
@@ -1899,12 +1823,6 @@ export const BATCH_4_INTERVIEWS = {
               "Estimate daily UPI transactions in Bengaluru and sanity-check against national volume."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium Arrays, Intervals, Sorting, and Strings (`O(N log N)` sorting + sweep/heap) cleanly implemented with boundary validation.",
-          "**Core Subjects & System Design Depth:** **Heavy SQL** (`LEAD`/`LAG`, `DENSE_RANK`, Recursive CTEs, Subqueries, Clustered vs Non-Clustered Indexes, ACID), **OOPs/Design Patterns** (Strategy/Factory for changing client rules), **OS/HTTP basics** (502/503/504, idempotency), and **Guesstimate math**.",
-          "**Real Round Eliminators & Traps:** Failing SQL `LEAD()`/`DENSE_RANK()` edge cases, hardcoding business logic without Strategy/Factory extensibility during client-change probes, or skipping sanity checks in Director guesstimates.",
-          "**Pre-Interview Preparation Checklist:** Drill SQL `DENSE_RANK()`, `LEAD()`, and correlated subqueries; review HTTP 502/503/504 and idempotency keys, and practice round-number mental math for MECE guesstimates."
         ]
       },
       {
@@ -1941,17 +1859,18 @@ export const BATCH_4_INTERVIEWS = {
               "Why did your college project need Kafka for 50 test users, and what happens if traffic scales 10x?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium Array/String/LIS coding and strong SQL window queries get you to the final Partner gate, where structured consulting judgment decides the offer.",
-          "**Core Subjects & System Design Depth:** Technical panel tests **Heavy SQL** (`DENSE_RANK`, Joins, Subqueries, ACID, Indexing) and **OOPs/OS**; Partner round tests **10x Scale pragmatism** (why a tool fits actual load) and **MECE problem decomposition**.",
-          "**Real Round Eliminators & Traps:** Blurting out unsegmented numbers in a guesstimate, or putting buzzword tools (Kafka, Kubernetes, microservices) on a toy resume project without knowing the scale threshold that justifies them.",
-          "**Pre-Interview Preparation Checklist:** Never quote a guesstimate figure without stating assumptions top-down (`Population -> Smartphone/UPI penetration -> Frequency tiers -> Sanity check`); justify every stack component in your capstone using real load numbers."
         ]
       }
     ]
   },
   "ibm": {
+    "prepBlueprint": {
+      "techStack": "Multi-gate stack spanning `HackerRank` proctored coding (`C++`/`Java`/`Python`), `Cognify`/`Revelian` gamified cognitive puzzles, automated English speech/essay tests, and live panels probing `Java` (`HashMap` 8/64/6, `ConcurrentHashMap`, `finally` return traps, `Collections.unmodifiableList`) or `Python` (`GIL`, `multiprocessing` vs `asyncio`), `Linux` OS (`R`/`S`/`D`/`Z` process states, 4-level page tables, CoW `fork()`, `jstack`/`jcmd`), `SQL` (`DENSE_RANK`, `LEFT JOIN`, `DELETE`/`TRUNCATE`), `CN` (`TCP`/`UDP`, `TIME_WAIT`), and `Kubernetes` (`livenessProbe` vs `readinessProbe`, Blue-Green/Canary).",
+      "codingDepth": "`HackerRank` R1/R2 assessments demand 1–2 Easy-Medium problems (`Subarray Sum Equals K` with negatives via prefix-sum `HashMap`, `KMP` `LPS` pattern/repeat detection, `Merge Intervals`, `Dutch National Flag` 0/1/2, `Parity Alternating` 2-pointer, embedded-number string sum) passing at least 8/10 hidden test cases including empty/single inputs, negative values, and 64-bit `long` overflow guards.",
+      "interviewDepth": "Combined Tech+HR panels drill `Linked Lists` (cycle detection, iterative reversal) and `Strings` live, `SQL` (`NULL`-safe 2nd highest salary via `DENSE_RANK()`, `JOIN`, `GROUP BY`, `DELETE` vs `TRUNCATE`, `Index-Only` scans), `Linux` kernel states (why `kill -9` fails on `Zombie` and `D`-state processes, Coffman deadlocks, orphan vs zombie), `TCP` `TIME_WAIT` port exhaustion and `HTTPS`/`TLS 1.3`, and capstone `p95` latency or JVM `OutOfMemoryError` triage. General web HLD is skipped for ASE/CIC grads in favor of `K8s` probe safety and rollout strategies.",
+      "eliminators": "Passing only sample tests on `HackerRank` (assuming positive-only inputs in sliding windows or ignoring `N=0`/`int64` overflow) blocks progression below the 8/10+ hidden-case bar. Treating `Cognify`/`Revelian` speed-accuracy games or the English test casually (or clicking Submit early on audio prompts), or confusing `Zombie` vs `Orphan` / `livenessProbe` vs `readinessProbe`, eliminates finalists.",
+      "checklist": "Always test `HackerRank` solutions locally against empty `[]`, single `[1]`, negative numbers, duplicates, and `10^9` overflow before submitting, and practice timed `Cognify`/`Revelian` cognitive drills. Revise `DENSE_RANK()` `NULL`-safe `SQL`, `Linux` `D`/`Z` states, `TCP` vs `UDP` + `TIME_WAIT` pooling, `Java` `HashMap`/`finally`/Python `GIL`, and `p95`/OOM debugging on your capstone."
+    },
     "qa": [
       {
         "topic": "Linux OS Internals & Deadlocks",
@@ -2099,12 +2018,6 @@ export const BATCH_4_INTERVIEWS = {
               "Contrast TCP vs UDP reliability/overhead and reverse a Linked List iteratively."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** **1–2 Easy-Medium** HackerRank problems (**Arrays, Strings, Sliding Window, Intervals, Prefix-Sum HashMaps**) where passing **8/10+ hidden test cases** (empty/single-element inputs, negatives, 64-bit overflow) is required to unlock Cognify/interviews.",
-          "**Core Subjects & System Design Depth:** Interview covers **Strings & Linked Lists** live, **SQL** (`JOIN`, `GROUP BY`, `DELETE`/`TRUNCATE`, `NULL`-safe 2nd highest), **OOPs**, **OS** (deadlocks, process vs thread, Linux Zombie/Orphan states), **CN** (`TCP` vs `UDP`, HTTP), and **Resume Project** architecture.",
-          "**Real Round Eliminators & Traps:** Failing hidden HackerRank edge cases (negative numbers in sliding window, `int32` overflow, trailing digits), treating the **Cognify/Revelian cognitive games** or **English assessment** casually, or clicking Submit early in audio prompts.",
-          "**Pre-Interview Preparation Checklist:** Drill HackerRank stdin/stdout edge cases (`N=0`, `N=1`, negative values, `long`); practice timed Cognify/Revelian mental agility puzzles, and revise OS deadlocks/process-vs-thread + CN TCP/UDP + SQL `JOIN`/`GROUP BY`/`DELETE` vs `TRUNCATE`."
         ]
       },
       {
@@ -2141,12 +2054,6 @@ export const BATCH_4_INTERVIEWS = {
               "Why is `Collections.unmodifiableList` insufficient without a defensive copy, and how do TCP congestion control and UDP differ?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium HackerRank coding (Intervals, Sliding Window, 3-way Partitioning, Strings, Basic DP) with strict 8/10+ hidden test-case accuracy.",
-          "**Core Subjects & System Design Depth:** Solid CS fundamentals across **OOPs** (defensive copying, polymorphism), **SQL** (`JOIN`, `GROUP BY`, `DELETE`/`TRUNCATE`, normalization), **OS** (threads, deadlocks, stack limits), **CN** (TCP handshake vs UDP), and **Capstone observability** (p95 latency triage).",
-          "**Real Round Eliminators & Traps:** Passing only sample tests on HackerRank, neglecting speed+accuracy balance in **Cognify/Revelian** games, or being unable to explain iterative vs recursive space complexity and stack-overflow limits.",
-          "**Pre-Interview Preparation Checklist:** Benchmark every HackerRank solution on boundary inputs (`[]`, `[1]`, duplicates, negatives); review Java/Python stack limits, SQL `JOIN`/`GROUP BY`, and TCP vs UDP + OS deadlock conditions."
         ]
       },
       {
@@ -2183,17 +2090,18 @@ export const BATCH_4_INTERVIEWS = {
               "Trace Dutch National Flag loop termination condition and SQL `DELETE` vs `TRUNCATE`."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Verify whether array elements can be negative or zero before picking Sliding Window vs Prefix-Sum HashMap; failing below ~8/10 hidden tests in HackerRank breaks shortlisting.",
-          "**Core Subjects & System Design Depth:** Interviewers probe **Strings/Linked Lists**, **SQL** (`NULL`-safe 2nd highest, `JOIN`, `GROUP BY`, `DELETE`/`TRUNCATE`), **OS** (Orphan vs Zombie, Deadlock, Process vs Thread), and **CN** (`TCP` vs `UDP`).",
-          "**Real Round Eliminators & Traps:** Assuming all subarray inputs are positive in HackerRank, overlooking `0`-row / `1`-row SQL edge cases, or mixing up OS process states during dry-run checks.",
-          "**Pre-Interview Preparation Checklist:** Always test subarray problems on negative inputs; dry-run loop invariants (`mid <= high`) on 2-element and 3-element arrays, and review SQL `NULL` edge cases + OS process states."
         ]
       }
     ]
   },
   "cognizant": {
+    "prepBlueprint": {
+      "techStack": "Tiered `GenC` / `GenC Pro` / `GenC Next` cluster-aligned stack: `Communication` speech test, `Automata Fix` / `Pseudocode` plus spatial gamified puzzles, and chosen cluster (`Java`: `HashMap` 8/64/6, `ArrayList` vs `LinkedList`, `Streams`/`Collectors.toMap`, `AtomicInteger` CAS vs `volatile`, `try-with-resources`, `Spring Boot` `@Transactional` proxy self-invocation and `@RestControllerAdvice`, `Hibernate` `N+1`/`JOIN FETCH`; or `Python`/`C#`/Cloud) alongside high-weight `SQL` (`JOIN`, `GROUP BY`/`HAVING`, `ROW_NUMBER()`/`RANK()`, `Materialized Views`, `DELETE`/`TRUNCATE`/`DROP`) and `CORS`/REST hygiene.",
+      "codingDepth": "Tiered bar across R3 and R4: `GenC` tests `Automata Fix` bug patching plus 1–2 Easy-Medium Array/String tasks (`24h-to-12h` boundary parsing, RLE frequency compression, `MergeSort` vs `QuickSort`, `O(1)` array chunking); `GenC Pro`/`Next` escalates R3 to 3–4 Easy-Hard cluster problems (Arrays, Strings, 2D Matrix rotation/DP, submatrix sums) followed by live IDE-free OOP polymorphism coding in R4.",
+      "interviewDepth": "R4 panels inspect cluster depth without IDE autocomplete: writing runtime-polymorphic interfaces live (`PaymentProcessor`), `HashMap` bucket perturbation and treeification, `volatile` visibility vs `AtomicInteger` CAS, `parallelStream().forEach()` race bugs, `Spring` Singleton-injecting-Prototype and `@Transactional` self-invocation traps, `Hibernate` dirty checking/`N+1`, and high-weight `SQL` (`ROW_NUMBER()` vs `RANK()`, `GROUP BY`/`HAVING`, `LEFT JOIN` `ON` filters, `A/B` transfer deadlocks). General greenfield HLD is omitted in favor of overnight batch `SLA` recovery and REST `CORS` vs `AuthZ`.",
+      "eliminators": "Neglecting `SQL` window functions (`ROW_NUMBER()`/`RANK()`) or `GROUP BY`/`HAVING` accuracy in R3 eliminates or downgrades `GenC Next` candidates. Failing `Automata Fix` off-by-one/integer-division patches in R2, relying on IDE autocomplete and failing live OOP polymorphism syntax in R4, mutating shared lists inside `parallelStream()`, or confusing `volatile` visibility with atomicity kills final offers.",
+      "checklist": "Pick your Technical Cluster (`Java`, `Python`, or `C#`/Cloud) intentionally and practice writing polymorphic interfaces and `Collections` code in plain Notepad without IDE hints. Drill `Automata Fix` bug patterns, master `SQL` `JOIN` + `GROUP BY`/`HAVING` + `ROW_NUMBER()`/`RANK()` + `DELETE`/`TRUNCATE`/`DROP`, and revise `HashMap` 8/64/6, `volatile` vs `AtomicInteger`, and `Spring` `@Transactional` proxy rules."
+    },
     "qa": [
       {
         "topic": "Java Internals & Collections",
@@ -2341,12 +2249,6 @@ export const BATCH_4_INTERVIEWS = {
               "Predict output of `try { return 1; } finally { return 2; }` and contrast `DELETE`, `TRUNCATE`, and `DROP`."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Tiered bar: **GenC** tests 1–2 Easy-Med Array/String tasks + **Automata Fix/Pseudocode**; **GenC Next** escalates to **3–4 Easy-Hard** cluster problems (**Arrays, Strings, Matrices, DP**) plus live **Cluster OOP polymorphism** without IDE assistance.",
-          "**Core Subjects & System Design Depth:** **High-weight SQL** (`JOIN`, `GROUP BY`/`HAVING`, `ROW_NUMBER()`/`RANK()` for Next, `DELETE`/`DROP`/`TRUNCATE`), **Cluster OOPs & Internals** (Java polymorphism, `HashMap` treeification 8/64, `equals`/`hashCode`, Streams, Spring Boot DI for Next), and **Automata Fix** debugging.",
-          "**Real Round Eliminators & Traps:** Neglecting **SQL Window functions (`ROW_NUMBER`/`RANK`)** in R3, failing **Automata Fix/Pseudocode** edge fixes in R2, or being unable to write clean Java/Python/C# OOP polymorphism live without IDE autocomplete in R4.",
-          "**Pre-Interview Preparation Checklist:** Pick your Technical Cluster (Java, Python, or C#/Cloud) intentionally; practice writing OOP polymorphism + `HashMap`/Collections code in a plain text editor, and drill SQL `JOIN` + `GROUP BY`/`HAVING` + `ROW_NUMBER()`/`RANK()`."
         ]
       },
       {
@@ -2383,12 +2285,6 @@ export const BATCH_4_INTERVIEWS = {
               "How do you eliminate `A->B` / `B->A` transfer deadlocks in SQL, and does CORS protect a REST API from `curl`?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Easy-Medium Arrays, Strings, Matrices, and Frequency Maps in your chosen cluster language, backed by clean Automata Fix debugging in Stage 2.",
-          "**Core Subjects & System Design Depth:** **Cluster Core** (`volatile` visibility vs `synchronized` atomicity, OOP overriding/interfaces, Collections), **High-weight SQL** (`JOIN`, `GROUP BY`/`HAVING`, `RANK()`, transaction deadlocks, `DELETE`/`DROP`/`TRUNCATE`), and REST hygiene (CORS vs AuthZ).",
-          "**Real Round Eliminators & Traps:** Confusing `volatile` visibility with atomic locks, writing `LEFT JOIN` without `GROUP BY`/`HAVING` accuracy, or treating CORS as server-side authentication.",
-          "**Pre-Interview Preparation Checklist:** Drill Automata Fix bug patterns (loop bounds, `==` vs `.equals()`, integer division); review SQL `JOIN` + `HAVING` + `DELETE`/`DROP`/`TRUNCATE`, and practice explaining `volatile` vs `synchronized` concisely."
         ]
       },
       {
@@ -2425,12 +2321,6 @@ export const BATCH_4_INTERVIEWS = {
               "Compare `DELETE`, `TRUNCATE`, and `DROP`, and contrast `ROW_NUMBER()` vs `RANK()`."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** GenC Next demands 3–4 coding passes (Arrays, Strings, Matrices, DP) in R3 plus **live IDE-free OOP coding** in R4; passing R3 partially puts heavy pressure on clean R4 execution.",
-          "**Core Subjects & System Design Depth:** Deep **Java/Cluster Internals** (`HashMap` collisions/treeification, `ConcurrentHashMap`, safe `Collectors` over `parallelStream`, OOP polymorphism, Spring `@Transactional`), plus **SQL** (`ROW_NUMBER`/`RANK`, `DELETE`/`DROP`/`TRUNCATE`, `JOIN`/`HAVING`).",
-          "**Real Round Eliminators & Traps:** Relying on IDE autocomplete for basic Java interface/override syntax, mutating shared collections inside `parallelStream()`, or missing SQL window tie rules and DDL/DML rollback differences.",
-          "**Pre-Interview Preparation Checklist:** Practice writing a full Java/Python/C# polymorphic class hierarchy in Notepad without IDE hints; master `HashMap` Java 8 internals, and test SQL `ROW_NUMBER()` vs `RANK()` and `DELETE`/`TRUNCATE`/`DROP`."
         ]
       }
     ]

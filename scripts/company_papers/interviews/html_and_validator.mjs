@@ -85,15 +85,30 @@ export function buildInterviewQaHtml(companyName, qaList) {
   return [summaryBanner, ...cards].join('\n\n');
 }
 
-export function buildInterviewExperiencesHtml(companyName, expList) {
+export function buildInterviewExperiencesHtml(companyName, expList, prepBlueprint = null) {
   const safeName = escapeHtml(companyName);
 
   const header = [
-    `<div class="experience-loop-banner rounded-xl border border-slate-200 dark:border-[#242424] bg-[#F8F9FA] dark:bg-[#141414] p-5 mb-6">`,
+    `<div class="experience-loop-banner rounded-xl border border-slate-200 dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#141414] p-5 mb-6">`,
     `<h2>${safeName} — Grounded Interview Experiences &amp; Loop Transcripts</h2>`,
-    `<p><strong>Structured Hiring Loop Field Reports (${expList.length} Tracks):</strong> Synthesized from verified ${safeName} campus, hackathon/challenge, and off-campus selection reports. Every loop captures exact platform timings, round-by-round problem styles, follow-up twists, and tactical lessons without synthetic filler personas.</p>`,
+    `<p><strong>Structured Hiring Loop Field Reports (${expList.length} Tracks):</strong> Synthesized from verified ${safeName} campus, hackathon/challenge, and off-campus selection reports. Every loop captures exact platform timings, round-by-round problem styles, and follow-up twists without synthetic filler personas.</p>`,
     `</div>`,
   ].join('');
+
+  const blueprintBlock = prepBlueprint
+    ? [
+        `<div class="experience-prep-blueprint rounded-xl border border-amber-500/25 bg-amber-500/5 p-5 mb-6">`,
+        `<p><strong>Key Takeaways — Tech Stack &amp; Interview Depth Blueprint</strong></p>`,
+        `<ul>${[
+          `<li>${formatTextWithInlineCode(`**Recommended Tech Stack & Platforms:** ${prepBlueprint.techStack}`)}</li>`,
+          `<li>${formatTextWithInlineCode(`**Coding Rounds & DSA Depth Required:** ${prepBlueprint.codingDepth}`)}</li>`,
+          `<li>${formatTextWithInlineCode(`**Interview Core CS & System Design Depth:** ${prepBlueprint.interviewDepth}`)}</li>`,
+          `<li>${formatTextWithInlineCode(`**Real Round Eliminators & Traps:** ${prepBlueprint.eliminators}`)}</li>`,
+          `<li>${formatTextWithInlineCode(`**Pre-Interview Preparation Checklist:** ${prepBlueprint.checklist}`)}</li>`,
+        ].join('')}</ul>`,
+        `</div>`,
+      ].join('')
+    : '';
 
   const reports = expList.map((exp, idx) => {
     const num = String(idx + 1).padStart(2, '0');
@@ -115,8 +130,6 @@ export function buildInterviewExperiencesHtml(companyName, expList) {
       })
       .join('\n');
 
-    const takeawayLis = exp.takeaways.map((t) => `<li>${formatTextWithInlineCode(t)}</li>`).join('');
-
     return [
       `<div class="experience-loop-entry rounded-xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#141414] p-5 mb-6">`,
       `<div class="experience-loop-meta flex flex-wrap items-center gap-2 mb-2">`,
@@ -128,15 +141,11 @@ export function buildInterviewExperiencesHtml(companyName, expList) {
       `<h3>Loop Report ${num} — ${escapeHtml(exp.trackLabel)}</h3>`,
       `<p><strong>Loop Context &amp; Screening Bar:</strong> ${formatTextWithInlineCode(exp.overview)}</p>`,
       roundItems,
-      `<div class="experience-takeaways rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 mt-3">`,
-      `<p><strong>Key Tactical Takeaways</strong></p>`,
-      `<ul>${takeawayLis}</ul>`,
-      `</div>`,
       `</div>`,
     ].join('\n');
   });
 
-  return [header, ...reports].join('\n\n');
+  return [header, ...(blueprintBlock ? [blueprintBlock] : []), ...reports].join('\n\n');
 }
 
 const PRODUCT_FAANG_SAAS = new Set([
@@ -222,6 +231,17 @@ export function validateCompanyPack(slug, companyName, pack) {
     if (analyticCount < 6) errors.push(`${slug}: Mu Sigma requires >= 6 Decision Science / Case / Guesstimate / Probability items (got ${analyticCount})`);
   }
 
+  if (!pack.prepBlueprint || typeof pack.prepBlueprint !== 'object') {
+    errors.push(`${slug}: missing company-level prepBlueprint object`);
+  } else {
+    for (const key of ['techStack', 'codingDepth', 'interviewDepth', 'eliminators', 'checklist']) {
+      const val = String(pack.prepBlueprint[key] || '');
+      if (val.length < 60) {
+        errors.push(`${slug}.prepBlueprint.${key}: missing or too shallow (< 60 chars)`);
+      }
+    }
+  }
+
   for (const [i, e] of pack.experiences.entries()) {
     if (!e.trackLabel || !e.verdict || !e.overview) errors.push(`${slug} exp[${i}]: missing metadata`);
     if (!Array.isArray(e.rounds) || e.rounds.length < 3) {
@@ -233,26 +253,10 @@ export function validateCompanyPack(slug, companyName, pack) {
         }
       }
     }
-    if (!Array.isArray(e.takeaways) || e.takeaways.length < 4) {
-      errors.push(`${slug} exp[${i}]: expected >= 4 structured takeaways`);
-    } else {
-      const requiredPrefixes = [
-        /\*\*DSA\s*&\s*Coding Depth Required:\*\*/i,
-        /\*\*Core Subjects\s*&\s*System Design Depth:\*\*/i,
-        /\*\*Real Round Eliminators\s*&\s*Traps:\*\*/i,
-        /\*\*Pre-Interview Preparation Checklist:\*\*/i,
-      ];
-      for (const [ti, re] of requiredPrefixes.entries()) {
-        const val = String(e.takeaways[ti] || '');
-        if (!re.test(val) || val.length < 70) {
-          errors.push(`${slug} exp[${i}].takeaways[${ti}]: must use structured prefix and >= 70 chars`);
-        }
-      }
-    }
   }
 
   const qaHtml = buildInterviewQaHtml(companyName, pack.qa);
-  const expHtml = buildInterviewExperiencesHtml(companyName, pack.experiences);
+  const expHtml = buildInterviewExperiencesHtml(companyName, pack.experiences, pack.prepBlueprint);
 
   for (const [label, html] of [['qaHtml', qaHtml], ['expHtml', expHtml]]) {
     for (const rule of FORBIDDEN_PATTERNS) {

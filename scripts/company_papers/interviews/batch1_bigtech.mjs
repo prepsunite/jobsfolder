@@ -1,5 +1,12 @@
 export const BATCH_1_INTERVIEWS = {
   "google": {
+    "prepBlueprint": {
+      "techStack": "Open language choice (`C++`, `Java`, or `Python`) across a 90-minute `OA` and live 45-minute interviews run in a plain `Google Doc`-style non-executable editor with zero autocomplete or syntax highlighting. Standard collections (`HashMap`, `TreeMap`, min-heaps, `Deque`) and immutable helper return structs/tuples are expected without relying on IDE imports or global mutable state.",
+      "codingDepth": "`LC Medium-Hard` bar across `On-Campus L3`, `Off-Campus SWE-1`, and `Intern-to-L3` conversion loops (`O(N)` or `O(N log N)` required for `N = 10^5` where `O(N^2)` times out). High-frequency patterns include Graphs (`Dijkstra`, `DSU`, multi-source `BFS`, `Kahn` topological sort + cooldown heaps), Grid/String `DP`, `Monotonic Stack`, `Prefix Sum`, `Binary Search on Answer`, Geometry diagonal hashing, and `Divide & Conquer` range oracles.",
+      "interviewDepth": "`L3` new-grad, off-campus `SWE-1`, and intern conversion loops skip `HLD` completely, while Core `OS`/`DBMS`/`CN` trivia stays minimal beyond exact time/space bounds, `64-bit` integer overflow guards, and clean helper decomposition (intern conversion also audits PR/CL review hygiene and design doc alternatives). `Googleyness & Leadership` is non-eliminatory on coding bar but breaks borderline `Hiring Committee` ties via low-ego peer conflict and ambiguity stories.",
+      "eliminators": "Jumping straight into loops without clarifying tie-breakers, duplicate inputs, or adversarial string framing; failing to manually dry-run at least 2 edge cases line-by-line before declaring code done; burning 15+ minutes forcing `DP` on a general `DAG` instead of pivoting to `Kahn` topological simulation; and relying on global mutable variables in tree/graph recursion.",
+      "checklist": "Solve 40+ `LC Medium-Hard` problems in a plain text document without IDE autocomplete, narrating brute-to-optimal complexity upfront. Practice returning immutable state tuples from recursive tree helpers, verify `64-bit` overflow and cycle/empty boundaries during 2-case manual dry-runs, and prepare 3 low-ego conflict/ambiguity stories for `Googleyness`."
+    },
     "qa": [
       {
         "topic": "System Design (HLD)",
@@ -154,12 +161,6 @@ export const BATCH_1_INTERVIEWS = {
               "How would you handle discovering a bug impacting a minor user subgroup right before a major release?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium-Hard across Graphs (Dijkstra, DSU, Multi-source BFS), Grid/String DP, Monotonic Stack, Prefix Sum, and Divide & Conquer. Every round runs in a plain Google Doc with zero autocomplete or execution; strict `O(N)` or `O(N log N)` complexity is mandatory for `N = 10^5`.",
-          "**Core Subjects & System Design Depth:** L3 new-grad loops skip HLD completely; OS, DBMS, and CN trivia are minimal beyond exact time/space bounds, 64-bit integer overflow guards, and modular helper decomposition.",
-          "**Real Round Eliminators & Traps:** Jumping straight into loops without clarifying tie-breakers or duplicate inputs, failing to manually dry-run 2 edge cases line-by-line before declaring code done, and using global mutable state in tree/graph recursion.",
-          "**Pre-Interview Preparation Checklist:** Practice typing 40+ LC Medium-Hard problems in a plain text doc without IDE hints; narrate brute-to-optimal complexity upfront; prepare 3 low-ego conflict/ambiguity stories for Googleyness to break borderline Hiring Committee ties."
         ]
       },
       {
@@ -202,12 +203,6 @@ export const BATCH_1_INTERVIEWS = {
               "Minimum total ticks to finish DAG tasks with per-group cooldown C."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium-Hard focused on Binary Search on Answer, Monotonic Stack, Grid/String DP, and Graph Topological Sort / Dijkstra in a plain non-executable Google Doc; optimal `O(N log N)` or `O(R * C)` solutions are expected within 35–40 minutes.",
-          "**Core Subjects & System Design Depth:** L3 off-campus loops skip HLD and deep OS/DBMS trivia; evaluators focus strictly on algorithmic invariants, clean function signatures, memory bounds, and readable variable naming.",
-          "**Real Round Eliminators & Traps:** Burning 15+ minutes chasing an intractable DP on a general DAG instead of pivoting to Kahn topological sort + priority queue simulation, and leaving incomplete helper implementations when time expires.",
-          "**Pre-Interview Preparation Checklist:** Drill recognizing when DAGs need topological simulation + min-heaps vs. DP; write high-level helper signatures first in plain docs; always dry-run empty, single-element, and cycle cases aloud."
         ]
       },
       {
@@ -242,17 +237,18 @@ export const BATCH_1_INTERVIEWS = {
               "Find maximum diameter path constrained by alternating node parity labels."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium-Hard across Interval BST/`TreeMap` structures, Tree Postorder DP, Graphs/DSU, and Prefix Sums coded in a plain Google Doc without autocomplete; clean `O(log N)` query/update bounds and zero-global recursion are expected.",
-          "**Core Subjects & System Design Depth:** Conversion interviews skip HLD for L3; practical engineering depth is judged via your internship design doc, CL review hygiene, and unit-test coverage rather than textbook OS/DBMS quizzes.",
-          "**Real Round Eliminators & Traps:** Relying on global mutable variables in tree recursion, failing to walk through two non-trivial corner test cases line-by-line, or treating internship design docs casually without documenting rejected alternatives.",
-          "**Pre-Interview Preparation Checklist:** Practice returning immutable state tuples/structs from recursive tree helpers; keep PRs small and well-tested during internship; rehearse 2-case manual trace-throughs in plain text docs before conversion week."
         ]
       }
     ]
   },
   "amazon": {
+    "prepBlueprint": {
+      "techStack": "Open language choice (`Java`, `C++`, or `Python`) across a 90–105 minute `HackerRank` OA (2 coding + `LP Workstyle Simulation`) and `Amazon LiveCode` (basic/non-autocomplete editor) for `On-Campus`, `HackOn` Intern conversion, and `Off-Campus` loops. Production `LLD` expects clean `SOLID` interfaces (`Strategy`, `State`), thread-safe locking (`ReentrantReadWriteLock`, sorted lock ordering, `ConcurrentHashMap`), and `DynamoDB`/`SQS` familiarity for `SDE-2+`.",
+      "codingDepth": "`LC Medium-Hard` across `Trees/BFS/DFS`, `Sliding Window` with monotonic deques, `Heaps` (dual-heap median, K-way merge), `Graphs/TopoSort`, `DP`, and `O(1)` structures (`LRU Cache` with `TTL`, duplicate-supporting randomized sets). Solutions must handle `null`, duplicates, self-swap on tail removal, and empty bounds cleanly in `O(N)` or `O(N log N)`.",
+      "interviewDepth": "Strict `OOP/SOLID` `LLD` (`Parking Lot`, `Locker`, `Splitwise`, `BookMyShow`, `Order Management`, `Elevator`) with concurrency/deadlock-free locking is mandatory for `SDE-1` and `HackOn` conversion, whereas full `HLD` (`DynamoDB` write-sharding, `SQS` `DLQ`/idempotency) applies to `SDE-2+` (intern conversion also probes operational alarms, idempotency, and rollback safety). Every round embeds 15–35 minutes of `Leadership Principles` (`Ownership`, `Dive Deep`, `Customer Obsession`, `Bias for Action`).",
+      "eliminators": "Using passive `\"we\"` instead of individual `\"I\"` ownership or omitting measurable impact metrics in `Bar Raiser` `STAR` stories (eliminates strong coders); skipping edge-case validation like tail-index self-swaps or `TTL` expiry in `LRU`/`O(1)` structures; and omitting thread-safety or sorted lock ordering in concurrent `LLD` like `Parking Lot` or `BookMyShow`.",
+      "checklist": "Audit 6–8 quantified `STAR` stories so every Action uses `\"I\"` ownership with concrete latency/revenue/bug metrics across `Ownership`, `Dive Deep`, `Bias for Action`, and `Disagree & Commit`. Code 5 core `LLD` systems (`LRU` with `TTL`, `Order Management`, `BookMyShow`, `Parking Lot`, `Elevator`) using `Strategy`/`State` patterns and explicit boundary dry-runs."
+    },
     "qa": [
       {
         "topic": "System Design (HLD)",
@@ -408,12 +404,6 @@ export const BATCH_1_INTERVIEWS = {
               "LP (Ownership / Disagree & Commit): Describe a time you disagreed with a peer and committed."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium-Hard on Trees/BFS/DFS, Sliding Window, Heaps, Graphs/TopoSort, and DP on HackerRank (OA) and Amazon LiveCode (non-autocomplete or basic editor); clean `O(N)` / `O(N log N)` code with explicit edge-case validation is required.",
-          "**Core Subjects & System Design Depth:** Strict OOP/SOLID LLD (Parking Lot, Locker, Splitwise, BookMyShow, Order Management, LRU Cache) is mandatory for SDE-1; HLD is reserved for SDE-2+, though concurrency/thread-safety in LLD is routinely probed.",
-          "**Real Round Eliminators & Traps:** Amazon Leadership Principles kill strong coders—Bar Raisers reject candidates whose STAR stories use vague \"we\" instead of individual \"I\" ownership, lack measurable impact metrics, or fail coding edge-case validation (nulls, duplicates, TTL expiry).",
-          "**Pre-Interview Preparation Checklist:** Prepare 6–8 quantified STAR stories using \"I\" ownership mapped to Ownership, Dive Deep, Bias for Action, and Customer Obsession; practice 5 core OOP LLD problems with Strategy/State patterns and thread-safe locking."
         ]
       },
       {
@@ -450,12 +440,6 @@ export const BATCH_1_INTERVIEWS = {
               "LP: Tell me about a tight deadline where you had to cut non-critical scope safely."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium-Hard across Sliding Window/Monotonic Deque, Graphs/TopoSort, Trees, Heaps, and DP via HackerRank and LiveCode; code must handle duplicate/empty boundaries cleanly without IDE crutches.",
-          "**Core Subjects & System Design Depth:** Strong OOP/LLD (State, Strategy, Locker/Elevator/Parking Lot) plus practical operational knowledge (idempotency keys, retries, alarms, integration tests) from your internship project; full HLD is not required at SDE-1 conversion.",
-          "**Real Round Eliminators & Traps:** Over-engineering trivial classes in LLD, failing to explain failure modes/alarms of your own intern service, or giving team-level \"we\" behavioral answers instead of owning specific personal decisions and measurable results.",
-          "**Pre-Interview Preparation Checklist:** Document your internship architecture, metrics, and rollback tradeoffs cleanly; drill 4–5 LLD problems with SOLID interfaces; refine STAR answers so every Action starts with \"I\" and ends with concrete numbers."
         ]
       },
       {
@@ -500,17 +484,18 @@ export const BATCH_1_INTERVIEWS = {
               "LP: Tell me about a mistake in production or project work and how you fixed it."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium-Hard across Heaps, Trees/BFS, Graphs/TopoSort, DP, and `O(1)` randomized structures on HackerRank and LiveCode; every edge case (self-swap on tail removal, duplicates, empty inputs) must be validated.",
-          "**Core Subjects & System Design Depth:** SDE-1 off-campus expects strict OOP/SOLID LLD (Parking Lot, Locker, Splitwise) including thread-safe concurrent booking/allocation locks; HLD applies primarily to SDE-2+ loops.",
-          "**Real Round Eliminators & Traps:** Saying \"we\" instead of \"I\" in Amazon LP interviews (automatic Ownership red flag), skipping edge-case dry-runs (like removing when target equals tail index), and omitting concurrency guards in multi-gate LLD.",
-          "**Pre-Interview Preparation Checklist:** Audit every STAR story to remove passive \"we\" phrasing and attach exact latency/revenue/bug metrics; dry-run index-swap code on single-element and tail-element removals; always address thread safety upfront in LLD."
         ]
       }
     ]
   },
   "microsoft": {
+    "prepBlueprint": {
+      "techStack": "Open language choice (`C++`, `Java`, `C#`, or `Python`) across a 90–100 minute `Codility` OA (70–80% passing bar plus occasional CS MCQs) and a shared plain code editor that is often non-executable and dry-run heavy across `On-Campus L59/L60`, `Engage`/Intern conversion, and `Off-Campus` loops. Deep rounds probe `C++` `vptr`/`vtable` and virtual destructors, `Semaphore`/condition variables, and `SQL` clustered vs non-clustered indexes.",
+      "codingDepth": "`LC Medium` (with occasional `Tree`/`Interval` Med-Hard twists) spanning `Linked Lists`, `Binary Trees/BST`, `Intervals`, `Matrix`, `LRU Cache`, `Stacks/BODMAS`, and `Sliding Window`, plus two-thread `Semaphore` synchronization (`Odd-Even` alternation). Evaluators explicitly reward `O(1)` auxiliary space optimizations such as `Morris` traversal for `Recover BST` and in-place matrix/linked-list arithmetic.",
+      "interviewDepth": "Heavy Core CS is a primary gate for `SDE-1/L59-L60` and `AA` (`As Appropriate`) loops: `OS` (`paging`, `TLB` misses, `CoW` page faults, deadlocks, semaphores, external sort buffer math), `DBMS` (`ACID`, `B+ Tree` equality-before-range composite rules, normalization), and `OOP SOLID` `LLD` (`BODMAS Calculator`, `Shopping Cart`, `LRU Cache`). `HLD` (`CRDT` collaborative editing, tunable geo-replication) is reserved mainly for `SDE-2+`, while intern conversion audits microservice telemetry and unit-test mocking.",
+      "eliminators": "Jumping straight into coding in the shared plain editor without clarifying null/empty/cycle constraints in the first 90 seconds; ignoring `O(1)` space optimizations like `Morris` traversal or breaking `Morris` early without restoring predecessor threads; failing `Codility` hidden boundary tests; and giving surface-level `OS`/`DBMS` definitions without tracing page walks or index scans.",
+      "checklist": "Practice clarifying input bounds upfront and running manual line-by-line dry-runs in a non-executable editor. Master `Recover BST` (`O(1)` `Morris`), `LRU Cache` with lock striping, `BODMAS` Shunting-Yard `Strategy` `LLD`, two-thread `Semaphore` sync, `OS` paging/`CoW` faults, and `B+ Tree` covering/leftmost-prefix rules."
+    },
     "qa": [
       {
         "topic": "System Design (HLD)",
@@ -666,12 +651,6 @@ export const BATCH_1_INTERVIEWS = {
               "Explain virtual destructor behavior, `vptr` initialization, and TLB/paging tradeoffs."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium across Linked Lists, Binary Trees/BST, Intervals, Matrix, LRU Cache, and Sliding Window on Codility OA and a shared plain code editor (often non-executable, dry-run heavy); `O(1)` auxiliary space variants (like Morris traversal) stand out.",
-          "**Core Subjects & System Design Depth:** Heavy Core CS depth: OS (paging, deadlocks, semaphores, threads), DBMS (ACID, B+ Trees, normalization), and OOP SOLID + LLD (LRU Cache, BODMAS Calculator) for SDE-1/L59-L60; HLD is mainly probed for SDE-2+.",
-          "**Real Round Eliminators & Traps:** Jumping straight into coding without clarifying input bounds/null constraints, failing Codility hidden boundary tests, ignoring `O(1)` space optimizations, or giving surface-level OS/DBMS definitions.",
-          "**Pre-Interview Preparation Checklist:** Practice clarifying constraints in the first 90 seconds and dry-running in a non-executable editor; master Recover BST (`O(1)` Morris), LRU Cache, Two-Thread Semaphore sync, OS paging/deadlocks, and B+ Tree normalization."
         ]
       },
       {
@@ -708,12 +687,6 @@ export const BATCH_1_INTERVIEWS = {
               "Explain leftmost prefix rules on composite B+ Tree indexes and ACID durability."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium covering Strings/Stacks, Matrix Search, Sliding Window, Binary Trees, and BFS/Intervals on Codility OA and a shared non-executable plain editor where manual dry-runs verify correctness.",
-          "**Core Subjects & System Design Depth:** Strong Core CS fundamentals—OS (paging, deadlocks, semaphores, threads vs. processes), DBMS (ACID, B+ Tree leftmost prefix rules, normalization), and clean OOP SOLID design; HLD is not expected for intern-to-L59 conversion.",
-          "**Real Round Eliminators & Traps:** Writing code immediately before confirming constraints (e.g., empty matrix, disconnected components), neglecting space complexity optimization, or inability to defend microservice observability and testing choices.",
-          "**Pre-Interview Preparation Checklist:** Keep internship PRs small and well-tested; prepare a crisp 3-minute architecture walkthrough of your intern service; revise composite B+ Tree indexing, ACID isolation, and OS synchronization before the AA check."
         ]
       },
       {
@@ -759,17 +732,18 @@ export const BATCH_1_INTERVIEWS = {
               "Why can a range predicate break trailing column usage in a B+ Tree index?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium (with occasional Tree/Interval Med-Hard twists) across Linked Lists, Matrix, Binary Trees/BST, Sliding Window, and LRU Cache in Codility and a non-executable shared editor.",
-          "**Core Subjects & System Design Depth:** High bar on Core CS for SDE-1/AA rounds: OS (virtual memory, paging, TLB, deadlocks, semaphores), DBMS (ACID, B+ Tree equality-before-range rule, normalization), and OOP SOLID LLD (HLD mainly for SDE-2).",
-          "**Real Round Eliminators & Traps:** Coding prematurely without clarifying edge constraints, skipping `O(1)` space optimization discussions, or giving textbook-only OS/DBMS answers without tracing page-table walks and index scans.",
-          "**Pre-Interview Preparation Checklist:** Always state constraints and trace one counterexample before typing; drill linked-list/matrix `O(1)` space tricks, OS paging/semaphores/deadlocks, and SQL/B+ Tree indexing internals."
         ]
       }
     ]
   },
   "adobe": {
+    "prepBlueprint": {
+      "techStack": "Strongly favors `C/C++` (`vptr`/`vtable`, virtual inheritance, `RAII` custom `unique_ptr`/`shared_ptr`, `alignas(64)` cache-line padding) alongside `Java`/`Python` for DSA on `HackerRank` OA (including gamified cognitive tasks + 20 `OS/CN/DBMS/C++` MCQs) across `MTS-1` On-Campus, `SheCodes` Intern conversion, and Off-Campus loops. `SQL` (`GROUP BY`, `JOIN`, `B+ Tree` indexing) and `TCP/TLS/DNS` networking are tested directly in technical panels.",
+      "codingDepth": "`LC Easy-Medium` to `Hard` spanning `Strings`, `Two Pointers`, `Backtracking`, `2D LIS/DP` (`Russian Doll Envelopes`), `Bit Manipulation` (`XOR` masks), `O(1)` Linked List `Merge Sort`, `Sorted Matrix` binary search, and classic logic puzzles (`1,000 Poisoned Bottles`, `8 Balls`, `Bridge & Torch`, `3-Cut Cake`, `Burning Ropes`). Tight `O(N log N)` or `O(1)` space bounds and bitwise corner cases separate passing candidates.",
+      "interviewDepth": "Very deep Core CS and `C++` runtime internals for `MTS-1` and `SheCodes` conversion (heavy `HLD` is light or reserved for senior roles, focusing instead on `LLD` like `Undo/Redo CoW Tiles` or memory-bounded `Min Stack`): `OS` (`virtual memory`, `Working Set` thrashing, thread vs process `CR3`/`TLB` cost, `mutex` vs `semaphore`, CPU pipeline hazards), `CN` (`TCP` 3-way handshake, `UDP` vs `TCP`, `TLS 1.3`, `DNS`, `HTTP`), and `DBMS/SQL` (`GROUP BY`, `JOIN`, `B+ Tree` indexing).",
+      "eliminators": "Weak `C++` pointer ownership (`vtable` layout, dangling pointers, missing virtual destructors, cyclic `shared_ptr`); superficial `OS` virtual memory/thrashing or `TCP/TLS/DNS` protocol guesses; returning non-existent `mid` values in sorted-matrix value-range binary search; and freezing on bitwise corner cases or classic logic puzzles.",
+      "checklist": "Drill `2D LIS/DP`, `Bit Manipulation`, `O(1)` Linked List `Merge Sort`, and value-range binary search. Revise `C++` `vtable`/Diamond inheritance/`RAII` smart pointers, `OS` paging/thrashing/semaphores, `TCP/TLS/DNS`, `SQL` `GROUP BY` + indexing, and the 5 signature Adobe logic puzzles."
+    },
     "qa": [
       {
         "topic": "System Design (HLD)",
@@ -926,12 +900,6 @@ export const BATCH_1_INTERVIEWS = {
               "Puzzles: Bridge & Torch (17-min optimal crossing) and 3-Cut 8-Piece Cake."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium to Hard spanning Strings, Two Pointers, Backtracking, LIS/DP (like Russian Doll Envelopes), Geometry/Math, and Bit Manipulation, paired with Gamified/Cognitive + Core CS MCQs in the OA.",
-          "**Core Subjects & System Design Depth:** Very deep Core OS (virtual memory, threads vs. processes, mutex/semaphore), CN (TCP handshake, DNS, HTTP), DBMS/SQL (`GROUP BY`, joins, indexing), and C++ internals (`vtable`, smart pointers, RAII); HLD is light/LLD-oriented for MTS-1.",
-          "**Real Round Eliminators & Traps:** Weak C++ pointer/`vtable`/smart-pointer mastery, shallow OS virtual memory or synchronization explanations, or failing bitwise corner cases and classic logic puzzles.",
-          "**Pre-Interview Preparation Checklist:** Master 2D LIS/DP, Bit Manipulation, and Backtracking; revise C++ `vtable`/RAII/dangling pointers, OS virtual memory & mutex vs. semaphore, TCP/DNS/HTTP, SQL `GROUP BY`/joins, and the 4 classic Adobe puzzles."
         ]
       },
       {
@@ -968,12 +936,6 @@ export const BATCH_1_INTERVIEWS = {
               "Explain Working-Set thrashing prevention, thread vs. process context switches, and SQL B+ Tree indexing."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium to Med-Hard across Strings, Two Pointers, Backtracking, Grid/LIS DP, Linked Lists, and Bit Manipulation, preceded by gamified cognitive + Core CS MCQs in the OA.",
-          "**Core Subjects & System Design Depth:** Strong Core OS (virtual memory, thrashing, threads vs. processes, mutex/semaphore), CN (TCP, DNS, HTTP), DBMS/SQL (`GROUP BY`, joins, indexing), and C++ RAII memory safety; no heavy HLD for intern conversion.",
-          "**Real Round Eliminators & Traps:** Treating SheCodes conversion as a formality while ignoring C++ memory ownership, giving textbook buzzwords on OS thrashing/threads, or fumbling classic logic puzzles under time pressure.",
-          "**Pre-Interview Preparation Checklist:** Quantify memory/latency gains in your internship demo; review C++ smart pointers and memory leaks; drill OS virtual memory, SQL joins/`GROUP BY`, and standard puzzles (ropes, egg drop, 1,000 bottles)."
         ]
       },
       {
@@ -1011,17 +973,18 @@ export const BATCH_1_INTERVIEWS = {
               "Walk through TLS 1.3 / TCP handshake, virtual memory page faults, and SQL `GROUP BY` indexing."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium to Hard spanning Strings, Two Pointers, Backtracking, LIS/DP, Geometry/Math, and Bit Manipulation; value-range binary search and `O(1)` linked-list sorting require airtight boundary invariants.",
-          "**Core Subjects & System Design Depth:** Deep Core OS (virtual memory, CPU hazards, threads vs. processes, mutex/semaphore), CN (TCP handshake, DNS, HTTP/TLS), DBMS/SQL (`GROUP BY`, joins, indexing), and C++ pointer/`vtable` internals.",
-          "**Real Round Eliminators & Traps:** Returning non-existent mid values in value-range binary search, weak C++ memory/OS virtual memory foundations, or guessing CN/TLS protocol steps instead of reasoning from first principles.",
-          "**Pre-Interview Preparation Checklist:** Verify why converging on the smallest `mid` with `count >= K` guarantees membership in sorted-matrix search; drill OS paging/threads, TCP/DNS/HTTP, SQL `GROUP BY`/joins, and C++ pointer bugs."
         ]
       }
     ]
   },
   "atlassian": {
+    "prepBlueprint": {
+      "techStack": "Open language choice (`Java`, `Python`, `Go`, `TypeScript`, or `C++`) executed inside your own local `IDE` with runnable unit tests (`JUnit`/`pytest`) and `Clock` dependency injection during live `Code Design`, preceded by `HackerRank` or `Karat` screening across `P30`, `P40` Off-Campus, and Intern conversion loops. Concurrency primitives (`LongAdder`, `ReentrantLock`, `Redis` `Lua` scripts) and `HTTP ETag` / `PostgreSQL MVCC` concepts feature heavily in senior rounds.",
+      "codingDepth": "Not pure `LC` competitive grinding—Rounds 1–2 test practical DS design with live constraint twists (`Rate Limiter`, `Snake Game` with `Deque`+`HashSet`, `Middleware Router` wildcards, `File Collection Cost` Top-K, `Agent Rating`, `Splitwise`, `HitCounter`) graded on clean runnable `OOP/SOLID` code, thread safety, integer minor-unit math, and deterministic unit tests. Graph/interval tasks (`Alien Dictionary`, `TreeMap` room booking) also appear with online/concurrent twists.",
+      "interviewDepth": "Code Craft (`SOLID` interfaces, `Strategy` pattern, `FakeClock` testability, concurrency safety) is paramount at all levels; `P30`/Intern conversion skips heavy `HLD` (focusing on `Confluence`-style decision logs, PR hygiene, and `ETag` optimistic locking), while `P40/P5` requires full `Systems/HLD` (`Distributed Rate Limiter`, `Webhook` outbox/tenant bulkheads, `Twitter Hashtag Trending`). The dedicated `Values & Management` round (`5 Atlassian Values`) carries equal veto weight across every track.",
+      "eliminators": "Skipping runnable unit tests or running out of time before testing in `Code Design`; using floating-point `double`/`float` instead of integer cents/paise or sums+counts in financial/rating logic; cramming logic into one monolithic `if/else` service class without `SOLID` abstractions; and treating the `Values` round casually without candid conflict/feedback stories.",
+      "checklist": "Time-box `Code Design` strictly (`10m` interfaces, `35m` core logic, `15m` runnable `JUnit`/`pytest` unit tests + `Clock` injection) on `Rate Limiter`, `Snake Game`, `Middleware Router`, `File Collection Cost`, and `Splitwise`. Prepare authentic `STAR` stories mapped to all 5 Atlassian Values—especially `\"Open company, no bullshit\"` and `\"Don't #@!% the customer\"`."
+    },
     "qa": [
       {
         "topic": "System Design (HLD)",
@@ -1177,12 +1140,6 @@ export const BATCH_1_INTERVIEWS = {
               "Values: Share candid examples for \"Open company, no bullshit\", handling peer conflict/feedback, and \"Don't #@!% the customer\"."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** NOT pure LeetCode CP grind—Round 1–2 center on practical DS design (`Rate Limiter`, `Snake Game`, `Middleware Router`, `File Collection Cost`, `Agent Rating`) in your own local IDE with runnable OOP/SOLID code and deterministic unit tests.",
-          "**Core Subjects & System Design Depth:** Code Craft (clean interfaces, Strategy Pattern, `Clock` injection, concurrency/thread-safety) is paramount across all levels; full Systems/HLD (Twitter Hashtags, Distributed Rate Limiter, Webhook Delivery) is tested for P4/P5 engineers.",
-          "**Real Round Eliminators & Traps:** Skipping unit tests or running out of time before testing, writing monolithic `if/else` spaghetti without SOLID abstractions, or treating the Values & Management round casually (it carries full veto power).",
-          "**Pre-Interview Preparation Checklist:** Practice building `Rate Limiter`, `Snake Game`, `Middleware Router`, and `File Collection Cost` end-to-end in 45 mins + 15 mins of JUnit/pytest tests; prepare authentic STAR stories for all 5 Atlassian Values especially conflict & feedback."
         ]
       },
       {
@@ -1219,12 +1176,6 @@ export const BATCH_1_INTERVIEWS = {
               "Implement Splitwise supporting equal, exact, and percent splits plus debt simplification with unit tests."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Practical DS & Code Craft rather than obscure DP: `Snake Game`, `Middleware Router`, `File Collection Cost`, `HitCounter`, and `Splitwise` in an executable IDE where clean modular OOP and runnable unit tests are graded.",
-          "**Core Subjects & System Design Depth:** P30/SDE-1 prioritizes SOLID/OOP modularity, exact arithmetic invariants, concurrency basics, and testability over heavy HLD (Systems/HLD is mainly P4/P5), while the Values & Management interview remains an equal-weight gate.",
-          "**Real Round Eliminators & Traps:** Using floating-point `double`/`float` for money, cramming logic into a single monolithic manager class without Strategy interfaces, and leaving zero time for runnable unit tests.",
-          "**Pre-Interview Preparation Checklist:** Time-box Code Design strictly (10m interfaces, 35m core logic, 15m runnable unit tests + edge cases); always use integer cents/paise for money; prepare Values stories around feedback and customer empathy."
         ]
       },
       {
@@ -1261,17 +1212,18 @@ export const BATCH_1_INTERVIEWS = {
               "Values: Describe a time you gave or received tough, candid feedback cleanly."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Practical DS implementation (`Middleware Router`, `Rate Limiter`, `HitCounter`, `Snake Game`, `File Collection Cost`) with runnable SOLID code, thread safety, and unit tests in your IDE.",
-          "**Core Subjects & System Design Depth:** P30 conversion focuses on Code Craft, optimistic vs. pessimistic concurrency, written Confluence-style decision logs, and clean REST error handling rather than P4/P5 HLD; Values & Management carries equal veto weight.",
-          "**Real Round Eliminators & Traps:** Neglecting unit tests during live Code Design, defensive ego when receiving code-review or Values feedback, or failing to inject testable abstractions like `Clock`.",
-          "**Pre-Interview Preparation Checklist:** Write crisp Confluence decision logs and PR summaries during your internship; rehearse `Rate Limiter` and `Middleware Router` with concurrent tests; prepare candid feedback/conflict stories for Values."
         ]
       }
     ]
   },
   "oracle": {
+    "prepBlueprint": {
+      "techStack": "`Java` (`HashMap` Java-8 treeification, `equals`/`hashCode`, `GC`, `ReentrantLock`/`synchronized`) or `C++` (`RAII`, `vtable`, `volatile` vs `virtual`) paired with heavy `SQL`/`Oracle DB` (`DENSE_RANK`, `CTEs`, `GROUP BY`, `EXPLAIN PLAN`, `Undo`/`Redo WAL`) on a non-backtracking `HackerRank` OA (`105 mins` with timed CS/SQL subsections) and live coding editors across `OCI` Server Tech, Applications, and Intern conversion loops.",
+      "codingDepth": "`LC Easy-Medium` to `Medium` across `Arrays`, `Strings`, `Linked Lists` (cycle entry, addition without reversing), `Trees` (`Max Path Sum`, `Trie` word search), `Hashing` (`0`-sum / equal `0/1` subarrays), `Factor Combinations`, and `O(1)` structures (`Playlist Shuffler` with cooldown `K`). DSA clears the baseline floor, while `SQL` analytics and language/DB internals decide offers.",
+      "interviewDepth": "Heavy `DBMS/SQL` depth across every track: `Multi-table Joins`, `CTEs`, `DENSE_RANK()`, `ACID` isolation anomalies (`Write Skew` under `Snapshot Isolation`), `MVCC Undo/Redo` (`ARIES`), `B+ Tree` vs `Hash` index range scans, and latches vs locks—paired with `Java`/`C++` internals and `OS` (`Priority Inversion`, `mutex` vs `semaphore` ownership, deadlocks). `HLD` (`BookMyShow` concurrent seat locking, storage daemon triage) is expected for `MTS/IC2` loops, while AppDev intern conversion emphasizes `EXPLAIN PLAN` query tuning.",
+      "eliminators": "Treating Oracle like a pure `LeetCode` loop and bombing `CTEs`, `DENSE_RANK()`, or `ACID` `Write Skew` / `B+ Tree` vs `Hash` index questions; writing slow correlated SQL subqueries instead of window/CTE rewrites; confusing `mutex` thread ownership vs ownerless `binary semaphores` or `equals`/`hashCode` contracts; and missing cyclic reset boundaries in `O(1)` shufflers.",
+      "checklist": "Write 25+ `SQL` queries (`JOIN`, `GROUP BY`, `CTEs`, `DENSE_RANK`/`LAG`) by hand and trace a 2-transaction timeline for every `ACID` isolation anomaly. Revise `B+ Tree` vs `Hash` indexing, `Java` `HashMap`/GC/threads (or `C++` `RAII`/`vtable`), `Priority Inversion`, and `BookMyShow` seat-locking `HLD` for `MTS`."
+    },
     "qa": [
       {
         "topic": "System Design (HLD)",
@@ -1427,12 +1379,6 @@ export const BATCH_1_INTERVIEWS = {
               "Explain OS scheduling/deadlock Coffman conditions and `unique_ptr` vs. `shared_ptr` / JVM GC safety."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium to Medium across Arrays, Strings, Linked Lists, Trees, and Hashing; Oracle is NOT pure LeetCode—DSA clears the floor, while DB/SQL and language internals win the offer.",
-          "**Core Subjects & System Design Depth:** HEAVY DBMS & SQL (Multi-table Joins, `DENSE_RANK` window functions, CTEs, ACID isolation levels, B+ Tree vs. Hash indexes, locks/latches), Java/JVM internals (`HashMap` collisions, GC, multithreading), OS (deadlocks, scheduling), CN basics, and HLD for MTS/IC2.",
-          "**Real Round Eliminators & Traps:** Treating Oracle like a pure LeetCode loop and bombing deep SQL window/CTE queries, ACID isolation anomalies, B+ Tree vs. Hash index tradeoffs, or JVM `HashMap`/concurrency internals.",
-          "**Pre-Interview Preparation Checklist:** Drill 25+ SQL queries (`JOIN`, `GROUP BY`, CTEs, `DENSE_RANK`/`LAG`); revise ACID isolation levels & B+ Tree vs. Hash indexing; master Java `HashMap`/GC/threads (or C++ RAII/vtables) plus BookMyShow locking HLD."
         ]
       },
       {
@@ -1469,12 +1415,6 @@ export const BATCH_1_INTERVIEWS = {
               "Compare Read Committed vs. Serializable locking and explain `HashMap` `equals`/`hashCode` contracts."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium to Medium covering Linked Lists, Arrays, Strings, Trees, Hashing, and basic DP/Tries; clean complexity analysis matters more than exotic competitive tricks.",
-          "**Core Subjects & System Design Depth:** Heavy SQL/DBMS mastery (Joins, CTEs, Window functions like `DENSE_RANK`, `EXPLAIN PLAN`, B+ Tree vs. Hash indexes, ACID isolation) plus Java/JVM internals (`HashMap` collisions, GC, exceptions) and OS/CN basics.",
-          "**Real Round Eliminators & Traps:** Writing slow correlated SQL subqueries instead of window functions/CTEs, failing to explain why an index was skipped by the optimizer, or breaking `equals`/`hashCode` invariants in Java.",
-          "**Pre-Interview Preparation Checklist:** Practice rewriting correlated subqueries using CTEs and `DENSE_RANK()`; capture real before/after `EXPLAIN PLAN` metrics during internship; revise Java `HashMap`/GC and OS deadlocks."
         ]
       },
       {
@@ -1519,17 +1459,18 @@ export const BATCH_1_INTERVIEWS = {
               "Diagnose an intermittent thread deadlock in an enterprise storage daemon under SLA pressure."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium (Arrays, Strings, Linked Lists, Trees, Hashing, Randomized `O(1)` structures) alongside strict boundary verification on cyclic/modulo invariants.",
-          "**Core Subjects & System Design Depth:** Deep DBMS internals (ACID isolation anomalies, Write Skew, Undo/Redo WAL, B+ Tree vs. Hash indexes, locks), OS (deadlocks, scheduling, priority inversion), JVM/C++ memory internals, CN basics, and HLD for MTS.",
-          "**Real Round Eliminators & Traps:** Treating Oracle OCI like a pure LeetCode test and failing deep DB isolation/indexing probes, confusing mutex ownership vs. ownerless semaphores, or missing end-of-cycle resets in `O(1)` shufflers.",
-          "**Pre-Interview Preparation Checklist:** Trace a 2-transaction timeline table for every ACID isolation anomaly; know why B+ Trees support range queries while Hash indexes do not; drill Priority Inversion, SQL CTEs/`DENSE_RANK`, and MTS HLD."
         ]
       }
     ]
   },
   "salesforce": {
+    "prepBlueprint": {
+      "techStack": "Primarily `Java` (or open `C++`/`Python`) with `SQL`/`SOQL` (`(org_id, field)` composite indexing) and `Apex`/Multi-tenant `JVM` fundamentals (`ClassLoader` isolation, `ThreadLocal`, exception stack-trace cost) on `HackerRank` OA and live `CodePair` across `AMTS` On-Campus, `Futureforce` Intern conversion, and `MTS` Off-Campus loops.",
+      "codingDepth": "`LC Medium` across `Sliding Window`, `Monotonic Stack`, `Trees` (edge-cut partition, `BST-to-DLL`), `DP` (`Rod Cutting`, `Job Scheduling` `O(N log N)`, maximal square), `Tries`/`Graphs` (`Rotting Oranges` `BFS` evolving live into weighted `Dijkstra`, K-way merge), and subset-sum patching. Live `CodePair` evaluates clean runnable code, `64-bit` overflow checks, and rapid adaptation to weighted/online constraints.",
+      "interviewDepth": "Clean `OOP/SOLID` `LLD` (`Elevator`, `Time-Based KV Store`, `Meeting Scheduler`, `JSON Schema Validator`, quota-protected `LRU Cache`) plus `SQL/SOQL` composite index ordering (`Equality-Before-Range`) and `Java` polymorphism (`field hiding` vs `overriding`, checked vs unchecked exceptions) are required across all tracks. Multi-tenant `SaaS HLD` (`MT_Data`/`MT_Indexes` pivot tables, `Governor Limits` sandbox, `org_id` shuffle-sharding, scaled messaging) ramps up sharply for `MTS/SMTS` and `Futureforce` reviews, anchored by `Ohana` Values (`Trust` #1).",
+      "eliminators": "Ignoring multi-tenant `governor limits` or noisy-neighbor skew (sharding solely by `org_id` without write-sharding/pods or omitting `orgId` cache key namespacing, a P0 `Trust` violation); weak `SQL/SOQL` index selectivity reasoning; sloppy edge-case handling (`timestamp` ties, `64-bit` overflow) in `CodePair`; and `Java` inheritance/exception gaps.",
+      "checklist": "Practice `Sliding Window`, `Monotonic Stack`, `Tries`, `BFS`-to-`Dijkstra`, and `Job Scheduling DP` on `HackerRank`/`CodePair`. Build `Meeting Scheduler`, `Time-Based KV`, and `Schema Validator` `LLD`s, study Salesforce multi-tenant architecture (pivot index tables, `governor limits`, pod sharding) + `Equality-Before-Range` `SQL/SOQL`, and prep `Ohana` (`Trust`) stories."
+    },
     "qa": [
       {
         "topic": "System Design (HLD)",
@@ -1685,12 +1626,6 @@ export const BATCH_1_INTERVIEWS = {
               "Ohana Core Values (Trust, Customer Success, Innovation, Equality): Tell me about a risky bug caught before release."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium across Sliding Window, Monotonic Stack, Trees, DP, and Tries/Graphs on HackerRank OA and live CodePair; clean runnable code and fast adaptation when BFS becomes Dijkstra are key.",
-          "**Core Subjects & System Design Depth:** Clean OOP/SOLID LLD (Elevator, Cache, Schema validation, Meeting Scheduler) plus SQL/SOQL indexing (`(org_id, field)` selectivity) and Java/Apex fundamentals; full Multi-Tenant SaaS HLD intensifies for MTS/SMTS loops.",
-          "**Real Round Eliminators & Traps:** Ignoring multi-tenant governor limits or noisy-neighbor scalability in HM discussions, sloppy edge-case handling (missing keys, timestamp ties, integer overflow) in CodePair, or unaligned behavioral stories.",
-          "**Pre-Interview Preparation Checklist:** Practice Sliding Window, Monotonic Stack, Tries, and DP on HackerRank; build Elevator, Cache, and Schema Validator LLDs with clean interfaces; review multi-tenant `(org_id)` indexing and Ohana Values (Trust first)."
         ]
       },
       {
@@ -1727,12 +1662,6 @@ export const BATCH_1_INTERVIEWS = {
               "Design Trie-based prefix filtering and explain composite index column ordering."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium spanning Trees, Tries/Graphs, Sliding Window, Monotonic Stack, and DP on HackerRank OA and CodePair; interviewers expect zero-bug pointer handling and clean complexity defense.",
-          "**Core Subjects & System Design Depth:** Strong Java/Apex OOP fundamentals, SQL/SOQL composite indexing (`org_id` prefixing), and practical multi-tenant isolation (governor limits, tenant fairness, Trust security) demonstrated through your intern project.",
-          "**Real Round Eliminators & Traps:** Designing shared caches or queues without `org_id` tenant isolation (a P0 Trust violation), neglecting unit/integration tests on boundary inputs, or shaky Java inheritance/memory explanations.",
-          "**Pre-Interview Preparation Checklist:** Emphasize tenant isolation, Trust guardrails, and latency metrics in your intern demo; keep Trees, Tries, Heaps, and SQL/SOQL indexing sharp before conversion calibration."
         ]
       },
       {
@@ -1770,17 +1699,18 @@ export const BATCH_1_INTERVIEWS = {
               "Optimize SQL/SOQL composite indexes and explain field hiding vs. method overriding in Java."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium (Sliding Window, Monotonic Stack, Trees, DP, Tries/Graphs) on HackerRank and CodePair; check 64-bit integer overflow and edge cases before finalizing code.",
-          "**Core Subjects & System Design Depth:** MTS/SMTS loops expect Multi-Tenant SaaS HLD (shared metadata/pivot tables, governor limits, noisy-neighbor isolation), clean OOP/LLD (Elevator, Cache, Schema validation), SQL/SOQL composite indexing, and Java/Apex internals.",
-          "**Real Round Eliminators & Traps:** Ignoring governor limits or multi-tenant hot-partition skew (partitioning solely by `org_id` without write-sharding/pods), weak SQL/SOQL index selectivity reasoning, or sloppy edge cases in CodePair.",
-          "**Pre-Interview Preparation Checklist:** Study Salesforce multi-tenant architecture (pivot index tables, CPU/SOQL governor limits, pod sharding); practice Equality-Before-Range SQL/SOQL composite indexes and Java/JVM classloading & polymorphism."
         ]
       }
     ]
   },
   "servicenow": {
+    "prepBlueprint": {
+      "techStack": "Strongly `Java`-oriented (`ReentrantLock` vs `synchronized`, `AQS`, `volatile`, `Type Erasure`, `Executor` pools, `SOLID` OOP) alongside `C++`/`Python` options on `HackerRank` OA (with 10–15 `OS/DBMS/OOP/JS` MCQs) and live runnable coding editors across `On-Campus ASE`, `Code to Win` Intern conversion, and `Off-Campus IC2` loops. Relational `SQL` (`GROUP BY/HAVING`, `DENSE_RANK`, `LEFT JOIN`, partial unique indexes, `SELECT ... FOR UPDATE SKIP LOCKED`) is tested heavily.",
+      "codingDepth": "`LC Medium-Hard` across `Graphs` (`Number of Islands` iterative `BFS`), `DP` (`Maximal Square` `O(C)` space, `Rod Cutting`), `Trees` (Top/Right View), `Intervals` (Minimum Platforms, Non-overlapping), `Sliding Window` (`Smallest Window Substring`), `O(1)` `Trapping Rain Water` & `Copy List with Random Pointer`, and `LRU`/`LFU` Cache, plus overflow-safe `atoi`/JSON string parsing.",
+      "interviewDepth": "Runnable `OOP/SOLID` `LLD` (`Parking Lot`, `Library`, `Connection Pooler`, `E-Commerce/ITSM Schema`) plus deep `DBMS/SQL` (`GROUP BY/HAVING`, `DENSE_RANK`, `LEFT JOIN`, `B+ Tree` join operators, `ACID` atomic conditional updates) and `Java`/`OS` concurrency (`ReentrantLock`, `volatile`, thread-pool stall triage) across all tracks. `IC2/Senior` adds Enterprise Workflow `HLD` (durable `DAG` fan-in barriers, sharded `SLA` timers, zero-downtime `expand-and-contract` DDL).",
+      "eliminators": "Weak `Java/OOP` modularity in `LLD` (giant `switch` blocks without `Strategy`/`State` interfaces); failing follow-up concurrency questions on parallel workflow state transitions (using app-side check-then-act instead of atomic `UPDATE ... WHERE version = ?`); missing `INT_MIN` overflow guards in parsers; and `SQL` `LEFT JOIN` / `HAVING` mistakes.",
+      "checklist": "Implement `LRU`/`LFU` Cache and `Parking Lot` / `Connection Pooler` in clean runnable `Java` `SOLID` OOP. Drill `SQL` `GROUP BY/HAVING`, `DENSE_RANK()`, `LEFT JOIN`, and atomic conditional `UPDATE`s; revise `ReentrantLock`, `volatile`, `INT_MIN` parser edges, and durable `DAG` Workflow `HLD` for `IC2`."
+    },
     "qa": [
       {
         "topic": "System Design (HLD)",
@@ -1936,12 +1866,6 @@ export const BATCH_1_INTERVIEWS = {
               "How would you diagnose low-CPU high-latency thread pool stalls in production?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium-Hard across Graphs, DP, Trees, Intervals, Sliding Window, and Design DS (`LRU`/`LFU` Cache) on HackerRank OA (with 10–15 CS MCQs) and live coding rounds.",
-          "**Core Subjects & System Design Depth:** Clean runnable OOP/SOLID LLD (`Parking Lot`, `Library`, `Connection Pooler`), strong DBMS/SQL (`GROUP BY`/`HAVING`, Window functions `DENSE_RANK`, `LEFT JOIN`, B+ Tree indexes, ACID), OS/Java concurrency; Enterprise Workflow HLD is added for IC2/Senior.",
-          "**Real Round Eliminators & Traps:** Weak Java/OOP modularity in LLD (giant `switch` blocks without Strategy/State interfaces), failing follow-up concurrency questions on workflow state transitions, or missing SQL `LEFT JOIN` / `HAVING` nuances.",
-          "**Pre-Interview Preparation Checklist:** Practice `LRU`/`LFU` Cache and `Parking Lot` in clean runnable Java/C++ OOP; drill SQL `GROUP BY/HAVING` + `DENSE_RANK()` + `LEFT JOIN`; revise `ReentrantLock`, `volatile`, and atomic workflow state transitions."
         ]
       },
       {
@@ -1979,12 +1903,6 @@ export const BATCH_1_INTERVIEWS = {
               "Explain double-checked locking, `volatile` visibility, and preventing duplicate parallel workflow transitions."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium to Med-Hard spanning Intervals, Trees, Graphs, DP, and Binary Search on HackerRank Code to Win OA and live screening interviews.",
-          "**Core Subjects & System Design Depth:** Clean Java/OOP modularity, DBMS/SQL (`GROUP BY/HAVING`, Indexes, ACID, Normalization), and OS/Java concurrency (`volatile`, locks, workflow fan-in synchronization); full Enterprise Workflow HLD is mainly IC2/Senior.",
-          "**Real Round Eliminators & Traps:** Sloppy unmodular Java classes during intern PRs or live LLD, weak unit test coverage, or inability to prevent race conditions when two parallel workflow branches complete simultaneously.",
-          "**Pre-Interview Preparation Checklist:** Write defensive unit tests in your internship project; keep interval/tree invariants sharp; review Java concurrency (`ReentrantLock`, `volatile`, CAS) and SQL indexes/ACID before conversion week."
         ]
       },
       {
@@ -2022,17 +1940,18 @@ export const BATCH_1_INTERVIEWS = {
               "Implement 32-bit integer parser handling signs, whitespace, and overflow cleanly."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium-Hard across Graphs, DP, Trees, Intervals, and Design DS (`LRU`/`LFU`) alongside defensive string/number parsing on HackerRank and live coding.",
-          "**Core Subjects & System Design Depth:** Strong Java/OOP SOLID modularity, DBMS/SQL (`GROUP BY/HAVING`, Window functions, Indexes, ACID atomic updates), OS concurrency, and Enterprise Workflow HLD (DAG fan-in barriers, SLA timers, idempotency) for IC2/Senior.",
-          "**Real Round Eliminators & Traps:** Weak Java/OOP design modularity, failing follow-up concurrency questions on parallel workflow state transitions (app-level check-then-act instead of atomic DB CAS), and missing `INT_MIN` overflow boundaries.",
-          "**Pre-Interview Preparation Checklist:** Always enforce atomic conditional SQL updates (`UPDATE ... WHERE version = ? AND status = ?`) for state machines; dry-run parsers on `INT_MIN`/`INT_MAX`; drill DAG Workflow HLD + runnable SOLID LLD."
         ]
       }
     ]
   },
   "sap-labs": {
+    "prepBlueprint": {
+      "techStack": "`Java`, `Python`, or `JavaScript/React` (`Node.js` event loop, microtasks vs macrotasks, `HttpOnly` cookies vs `localStorage`) paired with `SQL` (`JOIN`, `LEFT JOIN`, `DENSE_RANK`, `3NF/BCNF`, `TRUNCATE/DROP/DELETE`) across an OA combining `aptitude/psychometric` screening, coding, and 20 `OS/DBMS/CN/OOP` MCQs for `On-Campus Developer Associate`, `Scholar@SAP` (`BITS` M.Tech), and `Off-Campus S/4HANA` loops.",
+      "codingDepth": "`LC Easy-Medium` spanning `Arrays` (stable move-zeros in `O(1)` space, partial directional sorting, second largest), `Strings` (rotations), `Sorting` (`Quickselect` 3-way partition, `Merge` vs `QuickSort`), `Linked Lists` (`Palindrome` in `O(1)` space restoring input), `Stacks/Queues` (`Queue using Stacks`), and `Trees` (`LCA`, pruning), plus classic puzzles (`Two Candles 45m`, `Blind Man Pills`, `8 Coins`).",
+      "interviewDepth": "Strong `Java/Python/JS` OOP (`Runtime Polymorphism`, abstract classes vs interfaces), deep `DBMS/SQL` (`Nth` highest, `LEFT JOIN` `ON` vs `WHERE`, `1NF–BCNF` ER design, `WAL` & `ACID`, `OData` `$batch` / `ETag` optimistic locking), `OS` (`deadlocks`, `Banker's Algorithm`), `CN` (`URL-to-render`, `Cache-Control`, `AuthN/AuthZ`), and intense full-stack resume project grilling. Heavy `HLD` is skipped for freshers (`Scholar@SAP` probes 4-year `BITS` M.Tech workload commitment).",
+      "eliminators": "Filtering optional `LEFT JOIN` right-table columns inside `WHERE` (silently converting to `INNER JOIN`); weak `SQL/DBMS` theory (`TRUNCATE` vs `DELETE`, `3NF` anomalies); vague `\"we built\"` resume answers failing on DB schema, `JS` microtask order, or `localStorage` `XSS` gaps; and weak `Scholar@SAP` 4-year commitment or psychometric inconsistency.",
+      "checklist": "Master 20 core `Easy-Medium` `Linked List`/`Array`/`String`/`Tree` problems (`Palindrome LL` restoration, `Queue` via Stacks, `3-way Quickselect`). Hand-write `SQL` `Nth`-highest, `LEFT JOIN` (`ON` vs `WHERE ... IS NULL`), and `3NF` ER schemas; prepare a deep schema/security walkthrough of every full-stack project plus classic SAP puzzles."
+    },
     "qa": [
       {
         "topic": "System Design (HLD)",
@@ -2187,12 +2106,6 @@ export const BATCH_1_INTERVIEWS = {
               "Tell me about a time you learned a new stack quickly and resolved a team bottleneck."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium covering Arrays, Strings, Sorting, Linked Lists, Stacks/Queues, and Trees, preceded by an OA with an aptitude and psychometric filter.",
-          "**Core Subjects & System Design Depth:** Strong Java/Python OOP (polymorphism, abstraction, interfaces), DBMS/SQL (Nth highest salary, Joins, 1NF–BCNF Normalization, ACID), OS (deadlocks, scheduling), and CN (HTTP/TCP/DNS) plus deep full-stack resume project defense; heavy HLD is not expected for freshers.",
-          "**Real Round Eliminators & Traps:** Weak SQL/DBMS theory (confusing `TRUNCATE`/`DELETE` or failing Nth highest / Join queries), vague \"we built\" resume project explanations without knowing DB schema/API flows, or failing psychometric consistency.",
-          "**Pre-Interview Preparation Checklist:** Master 20 core Easy-Medium Linked List/Array/String/Tree problems; write SQL Nth-highest, Joins, and 3NF examples by hand; prepare an end-to-end architecture & schema walkthrough for every resume project plus classic SAP puzzles."
         ]
       },
       {
@@ -2230,12 +2143,6 @@ export const BATCH_1_INTERVIEWS = {
               "How do you plan to manage weekend BITS M.Tech coursework alongside full-time SAP sprint commitments?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium across Arrays, Strings, Sorting, Linked Lists, and Trees alongside an aptitude/psychometric filter and Core CS MCQs in the OA.",
-          "**Core Subjects & System Design Depth:** Strong Java/Python OOP, DBMS/SQL (Normalization, ER modeling, Nth highest, Joins, ACID/WAL), OS & CN basics, plus explicit Scholar@SAP readiness for the 4-year BITS M.Tech work-integrated track.",
-          "**Real Round Eliminators & Traps:** Treating Scholar@SAP as a standard short-term job without demonstrating 4-year academic-plus-engineering commitment, weak DBMS normalization/ER answers, or superficial resume project defense.",
-          "**Pre-Interview Preparation Checklist:** Prepare a concrete weekly time-management plan for BITS M.Tech + sprint work; revise 1NF–BCNF normalization, SQL Joins/Nth-highest, OOP pillars, and every design choice in your capstone project."
         ]
       },
       {
@@ -2273,17 +2180,18 @@ export const BATCH_1_INTERVIEWS = {
               "SQL `LEFT JOIN` finding zero-invoice customers in Q1, plus 3NF normalization check."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium (Arrays, Strings, Sorting, Linked Lists, Trees, Quickselect) plus aptitude/psychometric and CS MCQs in the OA.",
-          "**Core Subjects & System Design Depth:** Strong Java/Python/JS OOP & runtime fundamentals, DBMS/SQL (Joins, `LEFT JOIN` `ON` vs. `WHERE` rules, Nth highest, Normalization), OS & CN (HTTP caching, auth cookies, TCP/DNS), and thorough full-stack project grilling.",
-          "**Real Round Eliminators & Traps:** Filtering optional `LEFT JOIN` columns in `WHERE` (silently turning it into `INNER JOIN`), vague full-stack security/project answers (`localStorage` vs. `HttpOnly` XSS/CSRF), or weak DBMS normalization theory.",
-          "**Pre-Interview Preparation Checklist:** Master SQL `LEFT JOIN` (`ON` vs. `WHERE ... IS NULL`), Nth highest, and 3NF; review every architectural and auth decision in your full-stack resume projects alongside OS/CN basics."
         ]
       }
     ]
   },
   "freshworks": {
+    "prepBlueprint": {
+      "techStack": "Open backend stack (`Java`, `Ruby`, `JavaScript/Node`, or `Python`) with strong `PostgreSQL/MySQL` (`EXPLAIN ANALYZE`, composite `(tenant_id, ...)` indexes, keyset pagination, `RLS`) and `REST`/`HTTP` caching (`Cache-Control`, `ETag`) across `HackerRank`/`Mettl` OA, `90-min` Machine Coding, and live coding loops for `On-Campus`, `Intern` conversion, and `Off-Campus` drives.",
+      "codingDepth": "`LC Easy-Medium` (plus occasional `Monotonic Stack`/`DP`) across `Strings` (cascading adjacent duplicate collapse), `Two Pointers` (`Container With Most Water`), `Trees` (`Validate BST` with `64-bit`/`Integer` bounds, `LCA` when nodes may be absent), `Hashing`, `Intervals`, and `LIS`/`Egg Drop` DP in OA/Tech 1, paired in Machine Coding with clean modular builds (`Transactional KV Store` with `BEGIN`/`COMMIT`/`ROLLBACK` tombstones, `File Parser`, `Logger Rate Limiter`).",
+      "interviewDepth": "Pragmatic `OOP/SOLID` `LLD` (`Strategy`/`Factory` without over-engineering), `REST API` & relational `DB` schema design, `SQL` query tuning (`LEFT JOIN`, `GROUP BY/HAVING`, keyset cursor pagination over deep `OFFSET`, `1NF–BCNF`), `JVM/Ruby/JS` internals (`Generational GC`, `ThreadLocal` leaks, mutable map keys), and `HTTP` caching. Freshers skip massive distributed `HLD` in favor of clean SaaS multi-tenant schema/API craft and customer-empathetic ownership.",
+      "eliminators": "Over-engineering simple `REST`/`DB` tasks with bloated factory/enterprise boilerplate; failing live modular refactoring when one follow-up requirement is added in Machine Coding (or forgetting `TOMBSTONE` sentinels on nested `DELETE` in transactional `KV Store`); missing `COUNT(*)` vs `COUNT(col)` `NULL` traps in `LEFT JOIN` or absent-node checks in `Tree LCA`.",
+      "checklist": "Build a modular `Transactional KV Store` (`TOMBSTONE` deletes) and `File Parser` / `Logger Rate Limiter` in `60–75 mins` leaving `15 mins` for live refactoring without over-abstracting. Drill `Strings`, `Hashing`, `Monotonic Stack`, `BST`/`LCA` boundary cases, `SQL` `LEFT JOIN` + keyset pagination + `EXPLAIN`, and `HTTP` caching basics."
+    },
     "qa": [
       {
         "topic": "System Design (HLD)",
@@ -2440,12 +2348,6 @@ export const BATCH_1_INTERVIEWS = {
               "Walk through HTTP caching headers and how you prioritize customer impact during a production incident."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium (Strings, Two Pointers, Trees, Hashing, plus occasional Monotonic Stack/DP) across HackerRank/Mettl OA and Tech 1; clean `O(N)` / `O(N log N)` code matters more than hard CP tricks.",
-          "**Core Subjects & System Design Depth:** Practical Machine Coding & clean OOP/SOLID LLD (`File Parser`, `Logger Rate Limiter`), REST API & DB schema design, Ruby/Java/JS internals (GC, memory leaks), SQL Joins/Indexes, and HTTP/Caching basics.",
-          "**Real Round Eliminators & Traps:** Over-engineering simple REST/DB tasks with unnecessary enterprise boilerplate, failing clean modular refactoring when the interviewer adds one follow-up requirement, or ignoring SQL index selectivity and product empathy.",
-          "**Pre-Interview Preparation Checklist:** Keep OOP LLD pragmatic—clean interfaces without over-abstracting; drill Strings, Two Pointers, Hashing, and Trees; practice REST schema design, SQL Joins/`EXPLAIN` indexes, and HTTP caching basics."
         ]
       },
       {
@@ -2482,12 +2384,6 @@ export const BATCH_1_INTERVIEWS = {
               "SaaS helpdesk SQL analytics with `LEFT JOIN`, `GROUP BY`, `HAVING`, and index tuning."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium (Strings, Two Pointers, Trees, Hashing) in OA/tech rounds paired with a 90-minute practical Machine Coding round graded on correctness, edge cases, and clean modular refactoring.",
-          "**Core Subjects & System Design Depth:** Pragmatic OOP/SOLID & REST/DB schema design, SQL Joins/Indexes/`COUNT` semantics, language runtime internals (Ruby/Java/JS), HTTP/Caching basics, and product ownership.",
-          "**Real Round Eliminators & Traps:** Failing live modular refactoring during Machine Coding follow-ups, forgetting `TOMBSTONE` sentinels in transactional KV deletes, over-engineering simple abstractions, or missing `COUNT(*)` `NULL`-row traps in SQL.",
-          "**Pre-Interview Preparation Checklist:** Practice building a clean transactional KV Store and Rate Limiter in 60–75 mins leaving 15 mins for modular refactoring; always clarify absent-node cases in Tree LCA; drill SQL `LEFT JOIN` + `COUNT(col)`."
         ]
       },
       {
@@ -2524,12 +2420,6 @@ export const BATCH_1_INTERVIEWS = {
               "Walk through 1NF to BCNF, SQL Joins/Indexes, and handling customer-facing SaaS incidents."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium across Strings, Two Pointers, Linked Lists, Trees, and Hashing on HackerRank OA and live calibration screens.",
-          "**Core Subjects & System Design Depth:** Clean REST API & DB schema design (cursor pagination, SQL Joins/Indexes, 1NF–BCNF normalization), HTTP/Caching basics, Ruby/Java/JS internals, plus strong product sense & customer ownership.",
-          "**Real Round Eliminators & Traps:** Over-engineering simple REST/DB tasks during internship or LLD, failing `INT_MIN`/`INT_MAX` boundary checks in BST validation, or weak explanations of HTTP caching and SQL index choices.",
-          "**Pre-Interview Preparation Checklist:** Highlight measurable DB/API wins (keyset pagination, composite indexes) in your internship demo; keep Strings, Hashing, BST validation, SQL normalization, and HTTP caching sharp for conversion."
         ]
       }
     ]

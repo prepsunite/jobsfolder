@@ -113,7 +113,7 @@ async function main() {
       id: expId,
       title: 'Interview Experiences',
       isFree: false,
-      content: buildInterviewExperiencesHtml(companyName, pack.experiences),
+      content: buildInterviewExperiencesHtml(companyName, pack.experiences, pack.prepBlueprint),
       children: [],
     };
 

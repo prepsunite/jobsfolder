@@ -1,5 +1,12 @@
 export const BATCH_3_INTERVIEWS = {
   "goldman-sachs": {
+    "prepBlueprint": {
+      "techStack": "Language choice is open across `Java 8+`, `C++`, and `Python`, though panels strongly probe `Java` runtime internals (`volatile`, `ConcurrentHashMap`, `ReadWriteLock`, `ZGC`/TLABs) and `C++` lock-free structures alongside `PostgreSQL`/`MySQL` MVCC. Assessments run on `HackerRank` (coding + Quant/CS MCQs) and live executing `CoderPad`, with an added Stage 1 aptitude/quant screen for off-campus drives.",
+      "codingDepth": "Expect LC Medium-Hard to Hard across `HackerRank` OA and live `CoderPad` (`Trapping Rain Water`, `Median of Two Sorted Arrays`, `Sliding Window Maximum`, `Fraction to Recurring Decimal`, `Asteroid Collision`, Matrix/DFA DP). Panels enforce strict `O(N)` time and `O(1)` extra space proofs while expecting self-written boundary unit tests (`K=1`, empty inputs, `int64`/`long` overflow) before hitting Run.",
+      "interviewDepth": "Superday panels probe `Java`/`C++` concurrency (lock striping, `HashMap` treeification, memory barriers, false sharing), OS paging/threads, SQL/DBMS (`REPEATABLE READ` anomalies in InnoDB vs PostgreSQL MVCC, `B+` Tree vs Hash indexes), and concurrent LLD (Sharded LRU/TTL Cache, Limit Order Book). General web HLD is largely skipped for Analyst grads in favor of low-latency pipeline design, retry-storm resilience, and capstone bottleneck defense.",
+      "eliminators": "Passing `CoderPad` samples while failing hidden edge cases (`int64` overflow, floating-point floor rounding, or `O(N)` space instead of `O(1)`) causes immediate rejection. Missing sectional cutoffs in the OA Probability/Quant MCQs, proposing a single coarse `synchronized` lock on shared caches, or coding silently without proving loop invariants also eliminates strong coders.",
+      "checklist": "Drill `Trapping Rain Water`, `Sliding Window Maximum`, `Fraction to Recurring Decimal`, and DFA/matrix DP on `CoderPad` with manual boundary unit tests before executing. Revise Bayes theorem, conditional probability, and Markov expected-value coin-flip puzzles, and rehearse sharded thread-safe LRU/TTL cache LLD plus SQL MVCC isolation anomalies."
+    },
     "qa": [
       {
         "topic": "Low-Latency System Design",
@@ -148,12 +155,6 @@ export const BATCH_3_INTERVIEWS = {
               "Explain HashMap treeification and why ConcurrentHashMap avoids null keys/values."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Expect LC Medium-Hard to Hard across HackerRank OA and live **CoderPad execution** (`O(N)` time / `O(1)` space benchmarks on Arrays, Sliding Window, Two Pointers, Matrix DP, Binary Search on Answer, and Graph/DFA state transitions). Write self-driven unit tests in CoderPad covering empty inputs, negatives, tie-breaking, and `long`/`int64` overflow before running.",
-          "**Core Subjects & System Design Depth:** Strong Java/C++ concurrency (`volatile`, `ConcurrentHashMap`, `ReadWriteLock` vs lock striping, `HashMap` Java 8 treeification), OS paging/threads, SQL joins/B+ Tree indexing, and clean thread-safe LLD (Sharded LRU Cache, Order Book) are heavily probed during Superday.",
-          "**Real Round Eliminators & Traps:** Passing sample tests in CoderPad while failing hidden edge cases (integer overflow on sum/products, floating-point floor rounding, or `O(N)` extra space when `O(1)` is expected) eliminates candidates immediately, as does ignoring the OA's Probability/Quant MCQ section.",
-          "**Pre-Interview Preparation Checklist:** Drill `Trapping Rain Water`, `Fraction to Recurring Decimal`, `Median of Two Sorted Arrays`, and `String Compression` in CoderPad with manual unit tests; revise Bayes theorem, expected value coin-flip puzzles, and lock-striped Java/C++ data structures."
         ]
       },
       {
@@ -192,12 +193,6 @@ export const BATCH_3_INTERVIEWS = {
               "Describe a time a deadline forced a technical tradeoff and how you communicated risk."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium fluency across Stacks, Sliding Window, String Parsing, and HashMaps on HackerRank/CoderPad. Operations & Risk Tech emphasizes clean, readable, bug-free implementations (`O(N)` linear passes) and clear verbal walkthroughs while coding live.",
-          "**Core Subjects & System Design Depth:** Heavy focus on DBMS/SQL correctness (ACID isolation levels, Repeatable Read in InnoDB vs PostgreSQL MVCC, `GROUP BY`/`HAVING`, normalization) alongside Java Memory Model (`volatile`, `synchronized`, GC basics) and risk-tradeoff engineering judgment.",
-          "**Real Round Eliminators & Traps:** Strict sectional cutoffs and negative/time penalties in the Stage 1 Aptitude/Quant gate filter out strong coders who skip timed probability drills; silent coding in CoderPad or superficial explanations of SQL locking anomalies fail Superday.",
-          "**Pre-Interview Preparation Checklist:** Time yourself on conditional probability, combinatorics, and portfolio math drills; review SQL isolation levels with concrete read/write anomaly examples and practice narrating invariants while typing in CoderPad."
         ]
       },
       {
@@ -236,17 +231,18 @@ export const BATCH_3_INTERVIEWS = {
               "When does a B+ Tree index outperform a Hash index in transactional queries?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium-Hard across Prefix Sums, Monotonic Deque/Stack, Greedy, and Grid BFS. CoderPad expects `O(N)` optimal solutions accompanied by boundary unit tests (`K=1`, empty input, duplicate keys) without IDE hand-holding.",
-          "**Core Subjects & System Design Depth:** Platform Engineering Superdays go beyond single-threaded DSA into concurrent LLD (thread-safe TTL cache eviction, lock striping, lazy vs active expiry) and storage-engine DBMS internals (B+ Tree range scans vs Hash equality lookups).",
-          "**Real Round Eliminators & Traps:** Proposing a single global `synchronized` lock on a high-throughput cache or guessing time/space bounds on follow-ups without proving invariants triggers an instant Superday rejection.",
-          "**Pre-Interview Preparation Checklist:** Practice designing a sharded thread-safe LRU/TTL cache with `O(1)` operations, revise B+ Tree page structure vs Hash indexing, and explicitly state loop invariants before coding any follow-up variation."
         ]
       }
     ]
   },
   "jpmorgan-chase": {
+    "prepBlueprint": {
+      "techStack": "Primary backend stack centers on `Java 8+` (`Spring Boot`, `Streams`, `Optional`, `ConcurrentHashMap`, Double-Checked Locking `volatile`) or `Python`/`JS` full-stack, paired with relational `SQL` (`JOIN`, `GROUP BY`, `ROW_NUMBER`), `Git` branching/PRs, and REST/JSON vs `ISO 20022`/SOAP APIs. Assessments combine `HackerRank` OA, an automated 2-minute `HireVue` video STAR screen, `CodePair`, and the flagship 24-hour `Code for Good` hackathon.",
+      "codingDepth": "On-campus and hackathon OAs sit at LC Easy-Medium (`Strings`, `Frequency Maps`, `Greedy`, `Intervals`, `Circular Arrays`, `Binary Linked Lists`) with strict `O(N)` or `O(N log N)` hidden test cases on `HackerRank` and `CodePair`. During `Code for Good`, competitive programming speed is secondary to collaborative full-stack MVP delivery, clean REST wiring, and steady `Git` commit cadence.",
+      "interviewDepth": "Technical rounds emphasize `Java 8+`/Spring fundamentals (`Comparable` vs `Comparator`, DCL `volatile` Singleton, `try-with-resources`, `ForkJoinPool` blocking traps), DB schema normalization (`UNIQUE` constraints, SQL duplicate removal via `ROW_NUMBER()` or self-joins), and idempotent payment workflows. Traditional HLD is skipped for SEP grads in favor of defending hackathon MVP schemas, REST error handling, and resume architectures.",
+      "eliminators": "Rambling past the strict 2-minute `HireVue` recording limit without quantified STAR metrics filters out candidates before technical rounds. Solo-coding silently, pushing a single squashed commit at 6 AM during `Code for Good`, forgetting `volatile` in thread-safe Singletons, or giving vague resume project defense kills final SEP conversion.",
+      "checklist": "Script and time four 90-second quantified STAR stories for `HireVue` (`30s` prep / `2m` record). Practice `CodePair` interval/string problems and `SQL` deduplication (`ROW_NUMBER()`) without IDE autocomplete, and rehearse rapid REST + normalized `SQL` CRUD setup with clean `Git` PR teamwork for `Code for Good`."
+    },
     "qa": [
       {
         "topic": "Low-Latency System Design",
@@ -393,12 +389,6 @@ export const BATCH_3_INTERVIEWS = {
               "Live walkthrough of REST API error handling and authentication flow during final tech judging."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** HackerRank OA sits at LC Easy-Medium (Strings, Frequency Maps, Sorting, Greedy, Intervals) with strict hidden tests on edge cases. During Code for Good, practical full-stack MVP delivery, clean REST APIs, and Git workflow matter vastly more than competitive programming tricks.",
-          "**Core Subjects & System Design Depth:** Evaluators check practical DB schema normalization (SQL Joins, foreign keys), REST API status codes/validation, basic authentication, and clean modular separation between frontend, backend, and persistence layers.",
-          "**Real Round Eliminators & Traps:** Treating Code for Good like a solo CP contest, coding silently without helping teammates, or failing HireVue clarity (rambling past the strict 2-minute video cutoff without STAR metrics) causes rejection even if your team wins the hackathon.",
-          "**Pre-Interview Preparation Checklist:** Script and time 4 crisp 90-second STAR stories for HireVue; brush up on Git branching/PR etiquette and spinning up a clean REST + SQL CRUD service quickly with a team."
         ]
       },
       {
@@ -437,12 +427,6 @@ export const BATCH_3_INTERVIEWS = {
               "Why JPMorgan Chase over pure consumer product startups?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium (Arrays, Linked Lists, Greedy, Sorting, Intervals, Strings) executed cleanly in CodePair/HackerRank. Focus on clean modularity, null/empty guards, and optimal `O(N log N)` or `O(N)` passes rather than obscure hard DP.",
-          "**Core Subjects & System Design Depth:** Strong Java 8+ & Spring fundamentals (`Streams`, `Optional`, `Comparable` vs `Comparator`, Double-Checked Locking `volatile`, DI/IoC), SQL Joins/`GROUP BY`/`ROW_NUMBER` deduplication, and REST/idempotency API reliability concepts.",
-          "**Real Round Eliminators & Traps:** Passing OA coding but stumbling on HireVue STAR framing, forgetting `volatile` in thread-safe Singleton implementations, or giving vague defense of resume project architectures eliminates candidates in Round 2/3.",
-          "**Pre-Interview Preparation Checklist:** Practice writing SQL deduplication (`ROW_NUMBER()` / self-join) and Java Singleton/Collections code without IDE autocomplete; prepare thorough end-to-end architecture answers for every project on your resume."
         ]
       },
       {
@@ -480,17 +464,18 @@ export const BATCH_3_INTERVIEWS = {
               "Asked to explain the REST endpoints and schema normalization during checkpoint 2."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium (Intervals, Greedy, Hashing) clears Stage 1; however, Stage 3 evaluates collaborative software engineering—incremental feature integration, API wiring, and clean Git commit cadence—over solo coding speed.",
-          "**Core Subjects & System Design Depth:** Even in a 24-hour MVP, JPMC SMEs probe relational schema normalization, REST error handling, and basic concurrency invariants (e.g., preventing double booking via unique constraints or transactions).",
-          "**Real Round Eliminators & Traps:** Going silent for hours debugging an isolated UI component, pushing one massive commit right before submission, and giving unquantified HireVue STAR answers are the classic Code for Good non-conversion traps.",
-          "**Pre-Interview Preparation Checklist:** Commit early and often under your own Git account during hackathons, actively check in to unblock teammates before SME checkpoints, and include concrete metrics in every HireVue behavioral story."
         ]
       }
     ]
   },
   "morgan-stanley": {
+    "prepBlueprint": {
+      "techStack": "Assessments run on a three-section `SHL`/`HackerRank` OA (timed 20-minute `C++`/`Java` Code Debugging + Quant + Coding) followed by whiteboard/blank-editor coding without IDE autocomplete. Tech loops lock deeply into `Java` (`HashMap`, `ConcurrentHashMap`, `AutoCloseable`, `Callable`/`Future`, GC) OR `C++` (OOP, memory, templates), alongside `SQL` Window Functions (`DENSE_RANK`, self-joins) and `InnoDB` `B+` Tree storage internals.",
+      "codingDepth": "A mandatory 7-snippet/20-minute OA Code Debugging section (`ConcurrentModificationException`, `Integer` autoboxing `==`, off-by-one loops) precedes 2–3 LC Easy-Medium to Medium problems (`Intervals`, `Sliding Window`, `Matrix Traversal`, `DAG Shortest Path`, custom generic `HashMap` from scratch). Interviews demand compilable `O(N)`/`O(N log N)` code with explicit `1xN` and empty-input dry runs.",
+      "interviewDepth": "Panels probe language internals (`HashMap` power-of-2 perturbation `h ^ (h >>> 16)`, `0.75` load factor, Java 7 resize cycle, `invokevirtual` vs `invokeinterface`, diamond default-method resolution), DBMS (`DENSE_RANK()`, InnoDB Next-Key/gap locks, `REPEATABLE READ` vs phantoms, index selectivity), and SOLID LLD (Order Router, Stampede-safe Cache). Broad HLD is omitted for Analyst grads, though intern PPO reviews probe `JUnit` coverage, 24-hour soak metrics, and Redis vs in-process caching.",
+      "eliminators": "Failing the timed 20-minute OA Code Debugging section eliminates candidates regardless of DSA coding scores. Giving shallow answers on `ConcurrentHashMap` CAS/bin locking vs `synchronized`, ignoring SOLID extensibility in LLD, or bombing Round 3 DBMS isolation anomalies, index selectivity, and `SQL` tie-handling causes final-loop rejection.",
+      "checklist": "Time yourself patching 7–10 buggy `C++`/`Java` snippets in 20 minutes; write a custom generic separate-chaining `HashMap` and `Queue` using two stacks on paper. Drill `DENSE_RANK() OVER (PARTITION BY ...)` and InnoDB Next-Key locking, and prepare `JUnit` plus latency/heap soak metrics for intern PPO panels."
+    },
     "qa": [
       {
         "topic": "Low-Latency System Design",
@@ -640,12 +625,6 @@ export const BATCH_3_INTERVIEWS = {
               "Walk through a challenging bug in your resume project and how you isolated the root cause."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Easy-Medium to Medium (Intervals, Sliding Window, Stacks/Queues, Hashing, Custom HashMap) plus a mandatory **20-minute OA Code Debugging section** (fixing C++/Java syntax, off-by-one, iterator, and type-boxing bugs under strict time pressure).",
-          "**Core Subjects & System Design Depth:** Deep language internals (Java Collections/`HashMap`/`ConcurrentHashMap`/Threads/GC OR C++ OOP/memory/templates), SQL Window Functions (`DENSE_RANK`, `ROW_NUMBER`), B+ Tree indexing, and clean LLD for finance trade workflows.",
-          "**Real Round Eliminators & Traps:** Failing the timed OA debugging section eliminates candidates regardless of coding score; in interviews, shallow explanations of multithreading (`ConcurrentHashMap` segment/CAS locking vs `synchronized`) or failing SQL tie-handling eliminate fast.",
-          "**Pre-Interview Preparation Checklist:** Practice timed debugging of 7–10 buggy C++/Java snippets in 20 minutes; write a custom generic `HashMap` from scratch on paper and drill SQL window queries (`DENSE_RANK() OVER (PARTITION BY ...)`)."
         ]
       },
       {
@@ -684,12 +663,6 @@ export const BATCH_3_INTERVIEWS = {
               "How did you verify zero memory leaks across 24-hour soak tests?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Intern OA pairs code-debugging fixes with LC Easy-Medium coding (Sliding Window, Matrix Traversal, Strings). Interview coding prioritizes clean OOP structure and edge-case dry runs (`1×N`, empty inputs) over trick algorithms.",
-          "**Core Subjects & System Design Depth:** Strong SOLID OOP decomposition (Abstract Class vs Interface, Strategy/Factory patterns), Java `ConcurrentHashMap`/GC/resource management (`AutoCloseable`), SQL self-joins/indexes, and caching tradeoffs (in-process vs Redis).",
-          "**Real Round Eliminators & Traps:** Overlooking the OA debugging/MCQ sections, ignoring SOLID extensibility in the LLD exercise, or failing to quantify test coverage and memory-leak validation during PPO review.",
-          "**Pre-Interview Preparation Checklist:** Review Java/C++ OOP internals and Design Patterns (Singleton, Strategy, Observer); during internships, maintain JUnit/integration tests and latency/heap soak metrics ready for VP review."
         ]
       },
       {
@@ -727,17 +700,18 @@ export const BATCH_3_INTERVIEWS = {
               "Why does an unindexed secondary lookup flip to a full table scan above ~20% selectivity?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium (Two Pointers, Matrix, DAG Shortest Path, Trees) plus high accuracy on the OA Code Debugging section. Live interviews require clean, compilable Java/C++ syntax and explicit space optimization.",
-          "**Core Subjects & System Design Depth:** Off-campus final loops probe deep DBMS internals (MVCC, InnoDB Next-Key/gap locks, B+ Tree page splits, query planner selectivity thresholds) and Java multithreading (`Callable`/`Future`, `ConcurrentHashMap`, GC) well past CRUD SQL.",
-          "**Real Round Eliminators & Traps:** Treating Morgan Stanley's Round 3 as pure behavioral/HR and getting caught unprepared on isolation anomalies, index selectivity vs random I/O cost, or Java thread-safety internals.",
-          "**Pre-Interview Preparation Checklist:** Contrast `READ COMMITTED`, `REPEATABLE READ`, and `SERIALIZABLE` with concrete anomalies; practice explaining when query optimizers skip secondary B+ Tree indexes in favor of sequential scans."
         ]
       }
     ]
   },
   "de-shaw": {
+    "prepBlueprint": {
+      "techStack": "Runs a strict sectional `HackerRank` OA and live compiling `CodePair` screens without autocomplete, centered on systems `C++11/20` (`vptr`/`vtable`, multiple-inheritance thunks, `shared_ptr`/`weak_ptr`, `std::memory_order_acquire`/`release`), Linux OS (`mmap`, `fork()` CoW, `mlockall`, `shm_open`/`futex`, TLB shootdowns), and storage-engine DBMS (`ARIES` WAL `STEAL/NO-FORCE`, `MVCC`, `B+` trees, subquery-free `SQL`) plus Quant math.",
+      "codingDepth": "One of the toughest SWE/Quant bars: 2–3 LC Hard / CP problems in OA (Deque-optimized DP, Sparse `10^9` Coordinate Geometry, Bitset Grid DP, Graphs) plus live compilable `CodePair` (`Dual-Heap` Sliding Window Median with lazy tombstones, Streaming `Top-K`, cyclic `shared_ptr` leak fixes). Every solution requires airtight Big-O/amortized proofs, STL iterator-invalidation precision, and zero memory leaks.",
+      "interviewDepth": "Principal-tier grilling covers `C++` ABI memory layouts (`vtable` offsets, non-virtual destructor UB), OS memory/IPC/false sharing, DBMS internals (`Clustered` vs `Heap` secondary lookups, `MVCC` write-skew, subquery-free Nth-highest `SQL`), and stochastic/combinatorial proofs (`Reservoir Sampling`, `HTH` vs `HTT` Conway martingale). System design focuses on single-host zero-copy `mmap` backtesting and `shm_open` IPC rather than CRUD web HLD.",
+      "eliminators": "Any hand-wavy complexity proof, uncompilable `CodePair` edge case, or missed sectional OA cutoff in `C++`/OS MCQs triggers rapid rejection. Memorizing `SQL` subquery templates when banned from subqueries, failing live `vptr`/multiple-inheritance layout drawings, or stalling on probability/expectation brainteasers kills final-house panels.",
+      "checklist": "Practice live compiling `C++` in `CodePair` on lazy-deletion `std::multiset`/Dual Heaps and STL iterator-invalidation edge cases. Draw single, multiple, and virtual inheritance `vtable` layouts by hand; revise `ARIES` WAL, `MVCC`, `fork()` CoW, and derive `Reservoir Sampling` plus `K`-consecutive-heads expectation proofs."
+    },
     "qa": [
       {
         "topic": "Low-Latency System Design",
@@ -895,12 +869,6 @@ export const BATCH_3_INTERVIEWS = {
               "Compare POSIX shared memory synchronization via futex vs pipes."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** One of the hardest SWE bars: LC Hard / CP-tier OA (Deque-optimized DP, Sparse Coordinate Geometry, Graphs, Trees) plus live **compilable CodePair** execution (e.g., Dual-Heap Sliding Window Median with lazy deletion). Every complexity proof must be mathematically tight.",
-          "**Core Subjects & System Design Depth:** Unforgiving depth in **C++ Internals** (`vptr`/`vtable` layout, multiple-inheritance thunks, `shared_ptr` control blocks), **OS** (virtual memory/TLB, Copy-on-Write `fork()`, futex/IPC, false sharing), **DBMS** (MVCC, B+ Trees, non-subquery SQL), and **Probability/Combinatorics Puzzles**.",
-          "**Real Round Eliminators & Traps:** Any hand-wavy Big-O proof, uncompilable CodePair edge cases, ignoring strict sectional OA cutoffs in C++/OS MCQs, or stumbling on probability/expectation brainteasers triggers rapid rejection.",
-          "**Pre-Interview Preparation Checklist:** Practice live C++ compilation on CodePair without autocomplete; master `vtable`/smart-pointer internals, OS CoW/TLB/MVCC concepts, and classic coin-flip Markov/expectation & reservoir-sampling proofs."
         ]
       },
       {
@@ -938,12 +906,6 @@ export const BATCH_3_INTERVIEWS = {
               "Contrast Demand Paging Belady anomaly vs LRU stack inclusion property."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium-Hard to Hard (DP with path reconstruction, Graphs, Streaming Heaps/Order-Statistic structures) executed in live compiling CodePair with zero runtime leaks or edge-case crashes.",
-          "**Core Subjects & System Design Depth:** Heavy storage-engine DBMS (ARIES WAL STEAL/NO-FORCE, MVCC snapshots, B+ Tree fan-out, covering indexes), OS virtual memory/paging anomalies, C++ smart-pointer ownership cycles, and streaming probability proofs.",
-          "**Real Round Eliminators & Traps:** Treating Financial Data MTS as generic backend CRUD and failing deep WAL recovery, MVCC write-skew, or C++ `shared_ptr` cycle debugging eliminates candidates in the final panel.",
-          "**Pre-Interview Preparation Checklist:** Revise ARIES WAL redo/undo phases, B+ Tree height math, C++ `weak_ptr`/RAII mechanics, and at least 15 classic quant probability/expectation puzzles."
         ]
       },
       {
@@ -982,17 +944,18 @@ export const BATCH_3_INTERVIEWS = {
               "Derive expected trials until K consecutive heads."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Hard / CodePair mastery (`std::multiset`/Dual Heaps, Coordinate Geometry, DP) plus exact knowledge of STL container iterator-invalidation rules.",
-          "**Core Subjects & System Design Depth:** Principal-tier C++ ABI internals (multiple-inheritance `vptr` offsets and `this`-pointer thunks), relational algebra SQL (correlated self-join `COUNT(DISTINCT)` without subqueries), OS memory management, and stochastic/combinatorial puzzles.",
-          "**Real Round Eliminators & Traps:** Memorizing standard LeetCode SQL subquery templates or reciting superficial OOP definitions collapses under D. E. Shaw's live memory-layout drawing and closed-form probability derivations.",
-          "**Pre-Interview Preparation Checklist:** Draw C++ single vs multiple vs virtual inheritance memory layouts by hand; derive expected trials for `K` consecutive heads (`2^(K+1) - 2`) and practice subquery-free SQL ranking."
         ]
       }
     ]
   },
   "mu-sigma": {
+    "prepBlueprint": {
+      "techStack": "Selection centers on the proprietary `muApt` assessment (Quant, Data Interpretation, Psychometric, Attention-to-Detail, pseudocode tracing), a 2-minute `Video Synthesis` prompt, Group Activity, and case interviews (**zero hard competitive programming**). Technical stack focuses on analytical `SQL` (`LEFT JOIN`, `GROUP BY`/`HAVING`, `COUNT(*)` vs `COUNT(col)`, `LAG()`/`SUM()` sessionization), `Python`/`Excel` tabular logic, A/B experimentation, and Bayesian updating.",
+      "codingDepth": "There is no LeetCode or algorithmic CP grind across any track; coding is limited to dry-run tracing of nested-loop/recursive pseudocode, CAGR/DI arithmetic in `muApt`, and concise `SQL` KPI queries (`LEFT JOIN` filter placement, avoiding 1-to-many join fan-out) alongside foundational `Python`/`Excel` data manipulation.",
+      "interviewDepth": "Panels probe **MECE Guesstimates & Business Case Studies** (2-axis External/Internal issue trees, supply-vs-demand triangulation, petrol vs diesel exclusions, Bullwhip effect, Simpson's Paradox), experimentation rigor (peeking alpha-spending, `SUTVA` network interference, `Beta-Binomial` priors), classic puzzles (burning ropes, bridge-and-torch), and `muApt` cross-examination. Architecture HLD is skipped entirely in favor of executive `SCQ`/uplift-matrix ROI framing.",
+      "eliminators": "Jumping straight into formulas or ML buzzwords without a MECE issue tree, or mixing incompatible segments in a guesstimate, fails Round 2/3 cases. Bluffing or getting defensive when cross-examined on `muApt` DI/Video Synthesis assumptions, dominating/shouting in Group Activity, tripping on `COUNT(*)` vs `COUNT(col)` `NULL`s, or hesitating on Bengaluru shift/tenure commitment also eliminates candidates.",
+      "checklist": "Practice 10 MECE guesstimates stating scope boundaries in the first 30 seconds with bottom-up supply sanity checks. Note down your `muApt` DI and Video Synthesis reasoning immediately after Stage 1 for PI cross-examination, and drill `SQL` `JOIN`/`GROUP BY`/`NULL` edge cases, Simpson's Paradox, and 90-second `SCQ` summaries."
+    },
     "qa": [
       {
         "topic": "MECE Guesstimate & Market Sizing",
@@ -1149,12 +1112,6 @@ export const BATCH_3_INTERVIEWS = {
               "Write a SQL LEFT JOIN query retaining zero-order users while filtering 2025 dates."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** **No Hard CP!** Only basic pseudocode output tracing and foundational Python/Excel data logic appear in muApt; coding depth is secondary to analytical problem structuring.",
-          "**Core Subjects & System Design Depth:** Strong **MECE Guesstimates & Business Case Studies** (supply-side vs demand-side sanity checks, profitability/churn issue trees), **SQL KPI Querying** (`LEFT JOIN` predicate placement, `GROUP BY`/`HAVING`), Data Interpretation, and classic logic puzzles.",
-          "**Real Round Eliminators & Traps:** Jumping straight into formulas or ML buzzwords without a structured MECE breakdown, forgetting what you argued in your muApt Video Synthesis during final cross-examination, or shouting over peers in the Group Activity.",
-          "**Pre-Interview Preparation Checklist:** Practice 10 MECE guesstimates with explicit bottom-up sanity checks, jot brief notes on your muApt Video Synthesis & DI logic immediately after Stage 1, and drill SQL `JOIN` + `GROUP BY` KPI queries."
         ]
       },
       {
@@ -1193,12 +1150,6 @@ export const BATCH_3_INTERVIEWS = {
               "Why Decision Science over pure backend software engineering?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** **Zero LeetCode/CP grind**—focus is strictly on basic pseudocode logic, Excel/Python tabular manipulation intuition, and concise SQL querying (`COUNT(*)`, `GROUP BY`, `NULL`-safe joins).",
-          "**Core Subjects & System Design Depth:** Analytics experimentation (A/B test guardrail metrics, sample-size/novelty effects, Simpson’s Paradox), MECE issue-tree case framing (SCQ framework), and SQL KPI aggregations.",
-          "**Real Round Eliminators & Traps:** Saying \"build a neural network\" before defining the business KPI and hypothesis tree, failing the Video Synthesis / AI spoken clarity gate, or tripping on `COUNT(*)` vs `COUNT(col)` / `LEFT JOIN` `NULL` semantics.",
-          "**Pre-Interview Preparation Checklist:** Practice 90-second structured Video Synthesis summaries using signposting (`First... Second... To cross-check...`), review Simpson’s Paradox and A/B test pitfalls, and drill SQL aggregation edge cases."
         ]
       },
       {
@@ -1236,17 +1187,18 @@ export const BATCH_3_INTERVIEWS = {
               "How comfortable are you relocating to Bengaluru with rotational client shifts?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** No competitive coding; only clean dry-run tracing of recursive/iterative pseudocode and quick arithmetic/percentage CAGR accuracy in muApt.",
-          "**Core Subjects & System Design Depth:** Structured MECE segmentation (explicitly scoping petrol vs diesel, 2-wheelers vs 4-wheelers, commercial vs personal), Data Interpretation math, SQL basics, and classic optimization puzzles.",
-          "**Real Round Eliminators & Traps:** Bluffing or getting defensive when an interviewer challenges a muApt DI/Video Synthesis assumption, mixing incompatible segments in a guesstimate, or giving hesitant answers on relocation and client-shift flexibility.",
-          "**Pre-Interview Preparation Checklist:** Always state scope boundaries in the first 30 seconds of a guesstimate, practice staying composed and recalculating cleanly when corrected, and prepare clear answers on Bengaluru relocation/tenure."
         ]
       }
     ]
   },
   "nvidia": {
+    "prepBlueprint": {
+      "techStack": "Systems-heavy stack anchored in `C` and `C++` (`Rule of Five`, `noexcept` moves, `vptr`, `uintptr_t` UB-free memory checks, `std::memory_order_acquire`/`release`), Linux OS (`mmap`, `CR3`/4-level page walks, TLB shootdowns, `pthread` spinlocks/mutexes/semaphores), `CUDA` SIMT warps/coalescing, and PCIe DMA (`wmb()`, `MESI` cache coherence). Assessments use systems/output MCQs plus live 100–250 line buggy `C`/`C++` debugging sessions.",
+      "codingDepth": "Moderate DSA (`Linked Lists` in K-groups, Floyd cycle, Trees, Sliding Window, Stream First Non-Repeating, Bitwise Adder/Branchless Min) is paired with NVIDIA's signature **live 100–250 line buggy `C`/`C++` debugging** exercise. Candidates must catch memory leaks, double-frees, use-after-free, unaligned struct casts, bitmask off-by-ones, and data races by inspection before running tools.",
+      "interviewDepth": "Unforgiving depth in OS memory/concurrency (5-segment ELF layout, stack-growth probes without UB, Priority Inversion `PIP`/`PCP`, semaphore vs mutex wait order, VIPT L1 + TLB miss), `MESI` store-buffer/invalidation-queue reordering, `C++` RAII/`noexcept` reallocation, and GPU SIMT warp divergence/shared-memory bank conflicts. Web HLD is omitted in favor of kernel/driver/slab-allocator co-design, and intern PPOs demand `Nsight`/`perf`-backed latency metrics.",
+      "eliminators": "Treating NVIDIA like pure LeetCode and missing a subtle use-after-free or double-free during live `C`/`C++` debugging eliminates candidates fast. Inverting `wait(empty)` and `wait(mutex)` order in bounded buffers (deadlock), missing why `noexcept` governs `std::vector` moves, or weak hardware-OS explanations (`munmap` IPI TLB shootdowns, false sharing) also trigger rejections.",
+      "checklist": "Audit 150-line `C`/`C++` ring-buffer and custom-pool files for RAII leaks, use-after-free, and race conditions without running a compiler first. Implement bitwise arithmetic, `Rule of Five` device wrappers, and semaphore bounded buffers cleanly, and revise `MESI`, priority inheritance, TLB shootdowns, and GPU warp divergence."
+    },
     "qa": [
       {
         "topic": "GPU & Hardware Architecture",
@@ -1404,12 +1356,6 @@ export const BATCH_3_INTERVIEWS = {
               "How did you isolate a race condition or memory corruption bug without printfs altering timing?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Moderate DSA (Linked Lists, Trees, Sliding Window, Bit Manipulation) paired with NVIDIA’s signature **100–250 line live buggy C/C++ debugging** exercise—spotting memory leaks, dangling pointers, double-frees, bitmask errors, and data races under observation.",
-          "**Core Subjects & System Design Depth:** Deep **OS** (virtual memory, page faults, spinlocks vs mutexes, priority inversion, MESI cache coherence/false sharing), **C/C++ Memory Internals** (ELF sections, strict aliasing, `vptr`, `acquire`/`release`), and **GPU/Computer Architecture** (SIMT warps, coalesced loads).",
-          "**Real Round Eliminators & Traps:** Treating NVIDIA like a pure LeetCode loop and bombing live C/C++ pointer/double-free debugging, or failing to explain hardware-OS boundaries like false sharing and spinlock vs mutex trade-offs.",
-          "**Pre-Interview Preparation Checklist:** Practice auditing 150-line C/C++ files for leaks, UB, and concurrency races without running a compiler first; review `acquire`/`release` memory ordering, page fault mechanics, and GPU warp divergence."
         ]
       },
       {
@@ -1447,12 +1393,6 @@ export const BATCH_3_INTERVIEWS = {
               "Quantify fragmentation reduction and multi-thread lock contention before/after your slab pool patch."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Moderate DSA (Streaming Hashing, Linked Lists, Trees, Bit Manipulation) plus live 100–200 line C++ code review/debugging catching RAII leaks, missing `virtual` destructors, and undefined behavior.",
-          "**Core Subjects & System Design Depth:** Modern C++ systems nuances (`Rule of Five`, `noexcept` move semantics, `vptr`), CPU/Cache/TLB microarchitecture (VIPT L1 cache, MESI invalidation), and CUDA runtime memory pool fragmentation analysis.",
-          "**Real Round Eliminators & Traps:** Writing C++ with subtle undefined behavior, missing why `noexcept` breaks `std::vector` move optimizations, or presenting internship work without profiler-backed (Nsight/`perf`) regression numbers.",
-          "**Pre-Interview Preparation Checklist:** Audit sample C++ RAII classes for double-free/dangling bugs; revise TLB + L1 cache lookup overlap and back every internship optimization with concrete profiler/latency benchmarks."
         ]
       },
       {
@@ -1491,17 +1431,18 @@ export const BATCH_3_INTERVIEWS = {
               "Contrast process vs thread switch overhead beyond stack pointers."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Moderate DSA (Linked Lists, Bitwise arithmetic, Trees) plus high-precision live debugging of 100–250 line C/C++ modules for use-after-free, leaks, and bitmask off-by-ones.",
-          "**Core Subjects & System Design Depth:** Strict OS concurrency correctness (mutex vs counting semaphore acquisition order, spinlocks vs mutexes), virtual memory (`CR3`/ASID, `munmap` IPI TLB shootdowns), and MESI cache coherence.",
-          "**Real Round Eliminators & Traps:** Inverting semaphore `wait(empty)` and `wait(mutex)` order (instant deadlock), missing use-after-free bugs during live C debugging, or weak hardware-OS coherence explanations.",
-          "**Pre-Interview Preparation Checklist:** Always dry-run semaphore ordering against full-buffer and empty-buffer edge states; trace `free()` order carefully in linked-list teardowns and review TLB shootdown + MESI protocols."
         ]
       }
     ]
   },
   "qualcomm": {
+    "prepBlueprint": {
+      "techStack": "Firmware/BSP-locked stack centered on `Embedded C`/`C++` (`volatile`, `static`, `const`, `#pragma pack(1)`, `memmove`, `aligned_malloc`/`free`, `SWAR` bit-twiddling, `Q15`/`Q31` fixed-point), `RTOS` (`FreeRTOS`/`Zephyr`/`QURT`, PIP mutexes, ISR top/bottom-half), Linux kernel/BSP (`sk_buff`, spinlocks vs sleeping locks), ARM `DMB`/`DSB`/`ISB`, DMA cache Clean/Invalidate, and `TCP/IP` packet rings across OA MCQs and blank-editor coding.",
+      "codingDepth": "Moderate DSA (`Linked Lists`, `Circular Queues`, `atoi` with `INT_MIN` checks, Bitwise masks) combined with expert blank-editor `Embedded C` coding (`aligned_malloc`/`aligned_free` with stashed raw pointers, overlap-safe word-wide `memmove`, `O(1)` `SWAR` 32-bit reversal/popcount, zero-alloc packet defragmenter) and async callback dangling-pointer debugging.",
+      "interviewDepth": "Deep `C`/ABI internals (`malloc`/`free` inline chunk headers, struct padding and ARM alignment faults, ISO C signed overflow UB, `.text`/`.data`/`.bss` VMA/LMA startup), OS/RTOS boundaries (process vs ISR/atomic context, why ISRs signal via binary semaphores/task notifications instead of mutexes, minor vs major page faults, `VIPT` aliasing), and non-coherent DMA cache-line sharing. Web HLD is skipped in favor of SoC/modem firmware pipeline design.",
+      "eliminators": "Confusing compiler-only `volatile` qualifiers with hardware `DMB`/`DSB` memory barriers, or attempting to sleep/acquire a mutex inside an ISR or atomic context, triggers instant rejection. Assuming signed integer overflow wraps safely in C, botching `int (*p)[10]` vs `int *p[10]` pointer math, or missing why shared DMA cache lines corrupt adjacent variables also eliminates candidates.",
+      "checklist": "Implement `aligned_malloc`/`aligned_free`, overlap-safe `memmove`, and `O(1)` `SWAR` bit-reversal from memory in blank editors. Draw `malloc` chunk headers, ELF `.data`/`.bss` startup copy, and 64-byte DMA cache-line corruption timelines, and contrast mutexes vs binary semaphores across ISR and task contexts."
+    },
     "qa": [
       {
         "topic": "Embedded C & Memory Architecture",
@@ -1659,12 +1600,6 @@ export const BATCH_3_INTERVIEWS = {
               "What attracted you to low-level modem/firmware engineering over web/cloud roles?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Moderate DSA (Linked Lists, Queues/Circular Buffers, Bit Manipulation) combined with expert **Embedded C coding** (`memmove`, `aligned_malloc`/`free`, bit-reversal, struct padding) written cleanly in a blank editor without IDE helpers.",
-          "**Core Subjects & System Design Depth:** Deep **Embedded C/C++** (`volatile`, `static`, `const`, pointers), **RTOS** (priority inversion, ISR non-blocking constraints, scheduling), **OS/SoC Architecture** (page faults, DMA cache Clean/Invalidate), and **CN basics** (TCP/IP, packet buffer lifetimes).",
-          "**Real Round Eliminators & Traps:** Confusing `volatile` vs atomicity, calling blocking functions/mutexes inside an Interrupt Service Routine (ISR), or botching pointer arithmetic and endianness/bitmask questions.",
-          "**Pre-Interview Preparation Checklist:** Write `memmove`, `aligned_malloc`, and 32-bit bit-twiddling functions from memory; review ISR vs task context rules, priority inheritance, and DMA cache coherency."
         ]
       },
       {
@@ -1701,12 +1636,6 @@ export const BATCH_3_INTERVIEWS = {
               "Walk through how you tracked down a memory corruption or race bug in your embedded/OS project."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Moderate DSA (Linked Lists, Bitwise masks, Circular Queues) and bug-free C pointer/callback debugging rather than dynamic programming or complex graph CP.",
-          "**Core Subjects & System Design Depth:** Clear boundary between Linux process context (can sleep/use mutex) vs interrupt/atomic context (must use spinlocks/non-blocking paths), ARM unaligned `#pragma pack(1)` traps, `volatile`/`const` MMIO registers, and CN packet buffers.",
-          "**Real Round Eliminators & Traps:** Attempting to sleep or acquire a mutex inside atomic/ISR context, ignoring `volatile` register semantics, or lacking a concrete hardware/kernel debugging workflow story.",
-          "**Pre-Interview Preparation Checklist:** Contrast spinlocks vs mutexes vs binary semaphores across ISR/process contexts; prepare one detailed debugging walkthrough (JTAG/ftrace/ASan) and revise C storage classes."
         ]
       },
       {
@@ -1745,17 +1674,18 @@ export const BATCH_3_INTERVIEWS = {
               "What goes wrong if an RX DMA buffer shares a cache line with another variable?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Moderate DSA (Linked Lists, Bits, String/Int parsing like `atoi`) is necessary to pass Stage 2, but low-level C memory mechanics decide the final firmware offer.",
-          "**Core Subjects & System Design Depth:** Allocator header metadata (`malloc`/`free` block headers & alignment padding), ISO C signed vs unsigned overflow UB, 64-byte cache-line granularity for DMA Clean/Invalidate, and RTOS/MMIO concepts.",
-          "**Real Round Eliminators & Traps:** Memorizing bit-tricks without understanding *why* C allocators, compilers, and caches behave the way they do—assuming signed wraparound or missing cache-line false-sharing/corruption during DMA kills the round.",
-          "**Pre-Interview Preparation Checklist:** Implement a minimal block-header `my_malloc`/`my_free` on paper, review ISO C undefined behavior rules for signed shifts/overflow, and draw a 64-byte cache-line RX DMA corruption timeline."
         ]
       }
     ]
   },
   "texas-instruments": {
+    "prepBlueprint": {
+      "techStack": "Profile-split stack across `HirePro` OA (**strict `-0.25` negative marking** per wrong MCQ) and whiteboard/paper interviews: `Embedded` tests `Embedded C` (`const volatile` MMIO, `aligned_malloc`, `static`/`extern`, Flash function-pointer FSMs, endianness), Cortex-M boot (`MSP`, `SCB->VTOR`, `.data`/`.bss`, `PRIMASK`/`BASEPRI`/`LDREX`), `I2C`/`SPI`/`UART` & DMA ping-pong; `Digital` tests `Verilog` (`=` vs `<=`), `STA`, `CDC`; `Analog` tests Op-Amp Bode Phase Margin & `RC` transients.",
+      "codingDepth": "Algorithmic CP is minimal: `Embedded` tracks test basic Arrays/Strings/Linked Lists alongside bug-free paper `Embedded C` (`aligned_malloc`, endian byte dumps, portable bitmasks instead of struct bitfields, lock-free SPSC ISR ring buffers). `Digital` tracks focus on synthesizable `Verilog` (`1011` Moore vs Mealy FSMs, blocking vs non-blocking race checks) and `Analog` emphasizes circuit math over coding.",
+      "interviewDepth": "Deep hardware/firmware fundamentals: defending every resume project block diagram down to clock sources, `SPI` vs `I2C` pull-up power, stuck-`SDA` recovery, NVIC tail-chaining, and AAPCS 8-word stacking; `STA` Setup/Hold equations across Slow-Slow/Fast-Fast PVT corners; 2-FF `CDC` MTBF & Gray-coded async FIFOs; and 30-second switched `RC` inspection / op-amp capacitive compensation. Software HLD is omitted.",
+      "eliminators": "Blind guessing on unfamiliar MCQs under `HirePro`'s `-0.25` negative marking sinks borderline scores fast, especially on hybrid profiles. Failing to defend physical resume block diagrams and ISR-to-main race conditions, claiming slowing the clock fixes Hold violations, using binary counters across clock domains, or running slow Laplace KCL instead of `RC` inspection eliminates finalists.",
+      "checklist": "Select ONLY the OA track matching your strongest fundamentals and leave uncertain MCQs blank to protect net score. Draw complete block diagrams with clock/bus/ISR timing for every resume project, and rehearse `aligned_malloc`, Cortex-M `Reset_Handler` boot, Setup/Hold skew math, 2-FF `CDC`, and `RC`/Bode Phase Margin shortcuts."
+    },
     "qa": [
       {
         "topic": "Digital Design & Timing Analysis",
@@ -1904,12 +1834,6 @@ export const BATCH_3_INTERVIEWS = {
               "Compare NVIC tail-chaining latency vs normal C function call overhead."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Basic Arrays/Strings/Linked Lists combined with rock-solid **Embedded C** (`aligned_malloc`, `memmove`, struct alignment/padding, endianness, function pointers, bitwise register masks) written bug-free on paper.",
-          "**Core Subjects & System Design Depth:** Bare-metal MCU startup (`.text`/`.data`/`.bss`, Reset Vector to `main()`), C storage classes (`static`/`extern`), `const volatile` hardware registers, RTOS/Timers/Interrupt stacking, and SPI/I2C/UART bus engineering.",
-          "**Real Round Eliminators & Traps:** Guessing MCQs under **TI’s strict negative marking** in the HirePro OA (-0.25 penalty drops borderline scores fast), or failing to defend physical hardware/firmware project block diagrams and ISR race conditions.",
-          "**Pre-Interview Preparation Checklist:** Practice leaving uncertain OA MCQs blank to protect net score; draw full block diagrams with clock/bus/ISR timing for every resume project and rehearse `aligned_malloc` + endianness probes."
         ]
       },
       {
@@ -1947,12 +1871,6 @@ export const BATCH_3_INTERVIEWS = {
               "Walk through your RTL project testbench—how did you verify corner-case backpressure and reset recovery?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Minimal algorithmic DSA for Digital tracks—focus is Verilog/SystemVerilog RTL synthesis semantics (blocking `=` vs non-blocking `<=`), state minimization, and basic C/scripting testbench logic.",
-          "**Core Subjects & System Design Depth:** Setup vs Hold timing equations with positive/negative clock skew, Moore vs Mealy FSM design, CDC synchronization (2-FF MTBF vs Gray-coded async FIFO), and CMOS gate-level RC delay.",
-          "**Real Round Eliminators & Traps:** Blind guessing under HirePro's negative marking, confusing clock-period dependence between Setup and Hold checks, or using binary counters across clock domains without Gray coding.",
-          "**Pre-Interview Preparation Checklist:** Drill Setup/Hold slack problems with both positive and negative skew; practice drawing overlapping Moore/Mealy FSMs cleanly and skip uncertain MCQs in the OA."
         ]
       },
       {
@@ -1990,17 +1908,18 @@ export const BATCH_3_INTERVIEWS = {
               "Explain how .data gets initialized before main() runs."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Basic Arrays/Strings plus Embedded C fundamentals (MMIO `volatile`, startup `.data`/`.bss` copy, struct alignment, bitwise flags); weak coding isn't the hurdle here—hardware/analog depth is.",
-          "**Core Subjects & System Design Depth:** Switched RC inspection (`V_initial`, `V_final`, `R_th * C`), Bode Phase/Gain Margin stability, MOSFET small-signal models, alongside I2C/SPI hardware pull-up power and startup code architecture.",
-          "**Real Round Eliminators & Traps:** Guessing MCQs under negative marking across unfamiliar Analog/Digital OA sections, or wasting 15 minutes doing Laplace KCL on an RC step circuit meant to be solved in 30 seconds by inspection.",
-          "**Pre-Interview Preparation Checklist:** Pick ONLY the OA profile track (Embedded vs Digital vs Analog) matching your strongest fundamentals; master RC inspection and Bode phase margin shortcuts before Round 2."
         ]
       }
     ]
   },
   "cisco": {
+    "prepBlueprint": {
+      "techStack": "Open across `C`, `C++`, and `Python` (`C++` STL `vector`/`unordered_map` internals, raw `ntohs`/`ntohl` wire parsing, `alignas(64)` rings, `epoll` `EPOLLET` + `O_NONBLOCK`), paired with **heavy Computer Networks** (`OSI`/`TCP-IP`, `CIDR`, `ARP`/`DNS`/`DHCP`, `OSPF`/`BGP`, `ECMP`, `VXLAN`/`EVPN`, `TLS 1.3`) and Linux OS threads/sockets across `HackerRank` OA, `Webex` interviews, and Ideathon fast-tracks.",
+      "codingDepth": "LC Medium across `HackerRank` OA and `Webex` (`Longest Substring Without Repeating`, `Dijkstra`, `LCA` with/without parent pointers in `O(1)` space, `Kth Largest` Min-Heap, `Queue` via Two Stacks, `Radix/Binary Trie` IPv4 LPM, 32-bit bit reversal). Security/routing roles also check bounds-safe `C`/`C++` parsing to prevent malformed-packet buffer over-reads.",
+      "interviewDepth": "Computer Networks carries co-equal weight with DSA: fast binary `CIDR` subnet splitting (`/22` network/broadcast/usable hosts), L2 Switch vs L3 Router MAC/IP/TTL packet walks, `TCP` 3-way handshake/AIMD/`CUBIC` vs `BBR`/`TIME_WAIT`, `OSPF` vs `eBGP`/`iBGP` Route Reflectors, `TLS 1.3` forward secrecy, and `Banker's` deadlock/POSIX sockets. System design centers on networking planes (`LPM` tries, `MTU`/`PMTUD` blackholes, token-bucket policers) plus 'People Deal' cultural ownership.",
+      "eliminators": "Treating Cisco like a pure SaaS LeetCode loop and bombing live under-60-second `CIDR` subnetting eliminates candidates immediately. Confusing L2 switch MAC preservation vs L3 router TTL decrement across hops, failing `Trie`-based Longest Prefix Match or `BGP`/`OSPF` routing differences, or shipping an Ideathon prototype without understanding underlying `TLS`/`DNS`/bounds safety also triggers rejection.",
+      "checklist": "Drill `/20`–`/26` `CIDR` subnet splitting until mental math takes under 30 seconds, and trace an end-to-end packet across `ARP`, `DHCP`, `DNS`, Switch, Router, `NAT`, and `TLS 1.3`. Code a `Radix Trie` IPv4 LPM, `O(1)`-space `LCA`, and streaming Min-Heap, and review `C++` STL plus `epoll` `EPOLLET` rules."
+    },
     "qa": [
       {
         "topic": "Networking & Routing Architecture",
@@ -2158,12 +2077,6 @@ export const BATCH_3_INTERVIEWS = {
               "Describe a situation where you took initiative outside your assigned scope to unblock your team."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium fluency (Trees/LCA, Graphs/Dijkstra, Sliding Window, Tries, Bit Manipulation) in C/C++/Python alongside clean C memory/struct alignment knowledge.",
-          "**Core Subjects & System Design Depth:** **Heavy Computer Networks** is co-equal with DSA: OSI/TCP-IP layers, CIDR subnetting, ARP/DNS/DHCP, Switch vs Router L2/L3 header rewrites, TCP 3-way handshake/congestion control/`TIME_WAIT`, OSPF vs BGP routing, plus OS sockets/threads.",
-          "**Real Round Eliminators & Traps:** Treating Cisco purely as a LeetCode test and bombing live CIDR subnetting, packet-walk L2/L3 header tracking, or TCP state/congestion mechanics.",
-          "**Pre-Interview Preparation Checklist:** Drill binary CIDR subnetting (`2^(32-mask)`) until mental math takes <20 seconds; trace an end-to-end packet across ARP, Switch, Router, NAT, and DNS, and review Trie-based Longest Prefix Match."
         ]
       },
       {
@@ -2200,12 +2113,6 @@ export const BATCH_3_INTERVIEWS = {
               "How did your parser avoid buffer over-reads on malformed packet payloads?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium (Heaps/Streaming Top-K, Trees, Sliding Window, Hashing) plus safe systems coding in C/C++/Python (bounds checking, avoiding buffer over-reads on malformed network frames).",
-          "**Core Subjects & System Design Depth:** Deep security networking (TLS 1.3 handshake, forward secrecy, recursive/iterative DNS, DHCP/ARP), OS deadlocks/threads/POSIX sockets, and C++ STL container internals.",
-          "**Real Round Eliminators & Traps:** Shipping an Ideathon prototype without understanding the underlying TLS/DNS/socket mechanics, or ignoring memory/bounds safety during PPO packet-parser reviews.",
-          "**Pre-Interview Preparation Checklist:** Know default protocol ports and trace TLS 1.3 + DNS resolution step-by-step; practice heap/sliding-window problems and prepare defensive-parsing security examples from your internship."
         ]
       },
       {
@@ -2244,17 +2151,18 @@ export const BATCH_3_INTERVIEWS = {
               "Why do routers use Radix Tries instead of HashMaps for IP lookup, and how do OSPF/BGP differ?"
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** LC Medium (Stacks/Queues, Sliding Window, Heaps, Trees, Tries) plus C/C++ STL memory internals (`vector` growth, `unordered_map` buckets). Passing DSA alone only clears Round 2.",
-          "**Core Subjects & System Design Depth:** Enterprise Routing roles demand rapid CIDR subnet splitting, L2 MAC vs L3 IP/TTL header mutation across hops, ARP/DHCP/DNS flows, OSPF vs BGP routing basics, and Radix Trie Longest Prefix Match.",
-          "**Real Round Eliminators & Traps:** Treating Cisco like a generic SaaS DSA interview and failing live subnet math, confusing L2 switch MAC preservation vs L3 router TTL decrement, or failing Trie-based IP lookup design.",
-          "**Pre-Interview Preparation Checklist:** Practice splitting `/20`–`/26` CIDRs into subnets with network/broadcast ranges in under 60 seconds; revise ARP/DHCP, OSPF vs BGP, and write a binary/radix Trie IP lookup."
         ]
       }
     ]
   },
   "samsung": {
+    "prepBlueprint": {
+      "techStack": "Runs an online pre-screen (select drives) into the mandatory 3-hour single-problem `SWC` sandbox (`C`/`C++` or Java with **zero STL/Collections**—`std::vector`, `std::queue`, `std::sort`, and `ArrayList` banned—using static `.bss` globals) and line-by-line post-SWC reviews. Technical interviews probe `C`/`C++` (`UB`, `vptr`, `std::lock_guard` vs `unique_lock`, `Valgrind`/`ASan`), Linux/Android/Tizen OS (`zRAM`, `LMKD`, `DMA-BUF`, `Binder` 1-copy IPC, `SQLite WAL`), and custom static structures.",
+      "codingDepth": "Strict 3-hour single-problem `SWC` gate (Wormhole graph compression + `O(V^2)` Dijkstra, Fishermen/Burst Balloons Backtracking with aggressive branch-and-bound pruning, Rock Climbing Binary Search + 0-1 Circular-Queue BFS, Bitmask DP, Graph Cycles) requiring **50/50 (100%) hidden test passes** without STL, without recursion stack overflow, and with full global-state resets across `T=50` sequential test cases.",
+      "interviewDepth": "Panels audit your exact `SWC` code line-by-line—demanding pruning proofs, conversion of recursive grid DFS into iterative static circular-queue BFS, and zero-STL `MergeSort`, 1-indexed Binary Min-Heap, or epoch-versioned static Hash Table implementations. Core CS probes `C++` heap-leak prevention, `ARM64` `acquire`/`release` vs `x86` TSO, `Binder` IPC, and `Tizen`/Android memory management; HLD appears as constrained mobile telemetry or shared-memory compositor (`dmabuf`/`futex`) design.",
+      "eliminators": "Passing 48/50 or 49/50 `SWC` hidden cases fails the binary 50/50 pass gate. Forgetting to reset static `.bss` global/visited arrays between `T=50` test cases, running deep recursive DFS on large grids (stack overflow), skipping branch-and-bound pruning (`TLE` on cases 40–50), or failing post-SWC static DS / `ASan` leak code reviews eliminates candidates across FTE and intern PPO tracks.",
+      "checklist": "Drill zero-STL templates for static `Forward-Star` graphs, circular-array iterative BFS, 1-indexed Binary Min-Heap, `MergeSort`, and epoch-reset static Hash Tables. Always run a local `T=50` multi-testcase stress harness resetting all globals per case, and revise `Valgrind`/`ASan`, `ARM64` memory ordering, and Android `Binder`/OS synchronization."
+    },
     "qa": [
       {
         "topic": "Hard Algorithmic Approach",
@@ -2401,12 +2309,6 @@ export const BATCH_3_INTERVIEWS = {
               "Contrast std::lock_guard vs std::unique_lock and explain semaphore vs mutex."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** **Strict 3-Hour Single-Problem SWC Gate** (Backtracking, Grid BFS/DFS, Bitmask DP, Dijkstra/TSP/Graph Cycles) requiring **50/50 hidden test cases** with **zero C++ STL** (`<vector>`, `<queue>`, `<algorithm>` banned) and static `.bss` global scratch buffers.",
-          "**Core Subjects & System Design Depth:** Clean time/space complexity analysis of custom static data structures (1-indexed Binary Heap, Circular Queue/Deque, MergeSort, Static Adjacency Lists), C++ pointers/memory-leak prevention, and OS threads/mutexes/semaphores/Binder IPC.",
-          "**Real Round Eliminators & Traps:** Passing 48/50 or 49/50 test cases (hard 50/50 pass threshold!), forgetting to reset global/static arrays between `T=50` sequential test cases, or allocating giant 2D arrays on the stack causing stack overflow.",
-          "**Pre-Interview Preparation Checklist:** Memorize and drill zero-STL templates for MergeSort, Static Queue BFS, Binary Min-Heap, and Backtracking; always write a local `T=50` multi-testcase stress harness and reset all globals at the start of every testcase."
         ]
       },
       {
@@ -2442,12 +2344,6 @@ export const BATCH_3_INTERVIEWS = {
               "Explain how your internship module eliminated heap allocations on the frame-processing hot path."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** Even intern PPO conversions gate on Samsung’s 3-hour **50/50 zero-STL SWC exam** (Backtracking with branch-and-bound pruning, Bitmask DP, TSP/Simulation) plus custom static DS like epoch-versioned chained Hash Tables.",
-          "**Core Subjects & System Design Depth:** Native C++ memory hygiene (eliminating hot-path heap allocations and memory leaks), multi-threaded locking, Android Binder 1-copy IPC, and rigorous time/space proof of pruning bounds.",
-          "**Real Round Eliminators & Traps:** Missing symmetry/branch-and-bound pruning (`if (cost >= best) return;`) causing TLE on test cases 40–50, leaking heap nodes across multi-testcase runs, or failing to quantify internship latency/memory wins.",
-          "**Pre-Interview Preparation Checklist:** Keep zero-STL backtracking + pruning + epoch-reset Hash Table muscle memory sharp; document before/after heap and latency metrics cleanly for your PPO defense board."
         ]
       },
       {
@@ -2483,12 +2379,6 @@ export const BATCH_3_INTERVIEWS = {
               "Implement a custom static Hash Table without STL and explain how Valgrind/ASan catches native heap leaks."
             ]
           }
-        ],
-        "takeaways": [
-          "**DSA & Coding Depth Required:** 3-hour single-problem SWC bar (Binary Search on Answer + Grid BFS/DFS, Graph Cycles, Bitmask DP) requiring 50/50 hidden passes in pure C/C++ with zero STL and zero stack-overflow risk.",
-          "**Core Subjects & System Design Depth:** Technical interviews audit your exact SWC submission for recursion-depth safety (iterative static circular-queue BFS vs recursive DFS), custom static Hash Tables, C++ pointers, and Valgrind/ASan leak detection.",
-          "**Real Round Eliminators & Traps:** Getting stuck at 47/50 due to unreset global `visited` arrays across testcases, using deep recursive DFS on large grids instead of iterative BFS, or failing the post-SWC custom DS / OS code review.",
-          "**Pre-Interview Preparation Checklist:** Always replace recursive grid DFS with a static circular-array BFS queue; reserve the last 30 minutes of SWC to stress-test `N=1`, disconnected grids, and `T=50` sequential runs for dirty globals."
         ]
       }
     ]

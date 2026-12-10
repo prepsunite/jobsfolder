@@ -24,6 +24,7 @@ import {
   Code2,
   ShieldAlert,
   ListChecks,
+  Cpu,
 } from 'lucide-react';
 
 interface InterviewGuideViewProps {
@@ -453,6 +454,99 @@ function ExperiencesInteractiveView({
         </p>
       </div>
 
+      {/* Consolidated Company-Level Key Takeaways — Tech Stack & Interview Depth Blueprint */}
+      {guide.blueprintHtml && guide.blueprintHtml.length > 0 && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20 p-4 sm:p-5 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs sm:text-[13px] font-display font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+              <Lightbulb className="w-4 h-4 shrink-0" />
+              <span>Key Takeaways — Tech Stack &amp; Interview Depth Blueprint</span>
+            </div>
+            <span className="text-[11px] font-mono text-amber-700/85 dark:text-amber-300/80">
+              What to Master Before Your Coding &amp; Interview Rounds
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {guide.blueprintHtml.map((tHtml, tIdx) => {
+              const labelMatch = tHtml.match(/^<strong>([^<]+?):?<\/strong>\s*([\s\S]*)$/i);
+              const rawLabel = labelMatch
+                ? labelMatch[1]
+                    .replace(/:$/, '')
+                    .replace(/&amp;/g, '&')
+                    .replace(/&lt;/g, '<')
+                    .replace(/&gt;/g, '>')
+                    .replace(/&quot;/g, '"')
+                    .trim()
+                : '';
+              const bodyHtml = labelMatch ? labelMatch[2].trim() : tHtml;
+
+              const isTech = /tech stack|platform|language/i.test(rawLabel);
+              const isDsa = /dsa|coding/i.test(rawLabel);
+              const isCore = /core|system design|subject/i.test(rawLabel);
+              const isTrap = /eliminator|trap|failure|mistake/i.test(rawLabel);
+              const isChecklist = /checklist|prep|preparation/i.test(rawLabel);
+
+              const cardTheme = isTech
+                ? 'md:col-span-2 border-violet-500/30 bg-white dark:bg-[#171520]'
+                : isDsa
+                  ? 'border-indigo-500/25 bg-white dark:bg-[#16161C]'
+                  : isCore
+                    ? 'border-sky-500/25 bg-white dark:bg-[#14181D]'
+                    : isTrap
+                      ? 'border-rose-500/25 bg-white dark:bg-[#1D1416]'
+                      : isChecklist
+                        ? 'border-emerald-500/25 bg-white dark:bg-[#131C18]'
+                        : 'border-amber-500/25 bg-white dark:bg-[#171614]';
+
+              const badgeTheme = isTech
+                ? 'text-violet-700 dark:text-violet-300 bg-violet-500/10'
+                : isDsa
+                  ? 'text-indigo-700 dark:text-indigo-300 bg-indigo-500/10'
+                  : isCore
+                    ? 'text-sky-700 dark:text-sky-300 bg-sky-500/10'
+                    : isTrap
+                      ? 'text-rose-700 dark:text-rose-300 bg-rose-500/10'
+                      : isChecklist
+                        ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10'
+                        : 'text-amber-800 dark:text-amber-300 bg-amber-500/10';
+
+              const IconComp = isTech
+                ? Cpu
+                : isDsa
+                  ? Code2
+                  : isCore
+                    ? Layers
+                    : isTrap
+                      ? ShieldAlert
+                      : isChecklist
+                        ? ListChecks
+                        : CheckCircle2;
+
+              return (
+                <div
+                  key={tIdx}
+                  className={`rounded-lg border p-3.5 sm:p-4 space-y-2 shadow-2xs ${cardTheme}`}
+                >
+                  {rawLabel && (
+                    <div className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-display font-bold uppercase tracking-wider ${badgeTheme}`}>
+                      <IconComp className="w-3.5 h-3.5 shrink-0" />
+                      <span>{rawLabel}</span>
+                    </div>
+                  )}
+                  <div className="min-w-0 text-xs sm:text-[13px] text-[#334155] dark:text-[#E4E4E7] leading-relaxed">
+                    <ContentRenderer
+                      content={`<span>${bodyHtml}</span>`}
+                      className="prose-p:my-0 prose-p:inline text-xs sm:text-[13px]"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Loop Transcript Cards */}
       <div className="space-y-6">
         {filteredLoops.map((exp) => {
@@ -566,91 +660,6 @@ function ExperiencesInteractiveView({
                       </div>
                     ))}
                   </div>
-
-                  {/* Tactical Takeaways */}
-                  {exp.takeawaysHtml.length > 0 && (
-                    <div className="rounded-xl border border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20 p-4 sm:p-5 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 text-xs font-display font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                          <Lightbulb className="w-4 h-4 shrink-0" />
-                          <span>Key Tactical Takeaways &amp; Pre-Interview Blueprint</span>
-                        </div>
-                        <span className="text-[11px] font-mono text-amber-700/80 dark:text-amber-300/80">
-                          Depth Bar · Topics · Traps · Action Plan
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                        {exp.takeawaysHtml.map((tHtml, tIdx) => {
-                          const labelMatch = tHtml.match(/^<strong>([^<]+?):?<\/strong>\s*([\s\S]*)$/i);
-                          const rawLabel = labelMatch
-                            ? labelMatch[1]
-                                .replace(/:$/, '')
-                                .replace(/&amp;/g, '&')
-                                .replace(/&lt;/g, '<')
-                                .replace(/&gt;/g, '>')
-                                .replace(/&quot;/g, '"')
-                                .trim()
-                            : '';
-                          const bodyHtml = labelMatch ? labelMatch[2].trim() : tHtml;
-
-                          const isDsa = /dsa|coding/i.test(rawLabel);
-                          const isCore = /core|system design|subject/i.test(rawLabel);
-                          const isTrap = /eliminator|trap|failure|mistake/i.test(rawLabel);
-                          const isChecklist = /checklist|prep|preparation/i.test(rawLabel);
-
-                          const cardTheme = isDsa
-                            ? 'border-indigo-500/25 bg-white dark:bg-[#16161C]'
-                            : isCore
-                              ? 'border-sky-500/25 bg-white dark:bg-[#14181D]'
-                              : isTrap
-                                ? 'border-rose-500/25 bg-white dark:bg-[#1D1416]'
-                                : isChecklist
-                                  ? 'border-emerald-500/25 bg-white dark:bg-[#131C18]'
-                                  : 'border-amber-500/25 bg-white dark:bg-[#171614]';
-
-                          const badgeTheme = isDsa
-                            ? 'text-indigo-700 dark:text-indigo-300 bg-indigo-500/10'
-                            : isCore
-                              ? 'text-sky-700 dark:text-sky-300 bg-sky-500/10'
-                              : isTrap
-                                ? 'text-rose-700 dark:text-rose-300 bg-rose-500/10'
-                                : isChecklist
-                                  ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10'
-                                  : 'text-amber-800 dark:text-amber-300 bg-amber-500/10';
-
-                          const IconComp = isDsa
-                            ? Code2
-                            : isCore
-                              ? Layers
-                              : isTrap
-                                ? ShieldAlert
-                                : isChecklist
-                                  ? ListChecks
-                                  : CheckCircle2;
-
-                          return (
-                            <div
-                              key={tIdx}
-                              className={`rounded-lg border p-3.5 space-y-2 shadow-2xs ${cardTheme}`}
-                            >
-                              {rawLabel && (
-                                <div className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-display font-bold uppercase tracking-wider ${badgeTheme}`}>
-                                  <IconComp className="w-3.5 h-3.5 shrink-0" />
-                                  <span>{rawLabel}</span>
-                                </div>
-                              )}
-                              <div className="min-w-0 text-xs sm:text-[13px] text-[#334155] dark:text-[#E4E4E7] leading-relaxed">
-                                <ContentRenderer
-                                  content={`<span>${bodyHtml}</span>`}
-                                  className="prose-p:my-0 prose-p:inline text-xs sm:text-[13px]"
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
                 </div>
               )}
             </article>

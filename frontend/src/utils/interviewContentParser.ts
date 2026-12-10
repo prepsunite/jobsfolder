@@ -47,6 +47,7 @@ export type ParsedInterviewGuide =
       kind: 'experiences';
       title: string;
       introHtml: string;
+      blueprintHtml?: string[];
       counts: { total: number; selected: number; rejected: number };
       items: ParsedInterviewExperience[];
     };
@@ -160,8 +161,14 @@ export function parseInterviewGuide(rawContent?: string): ParsedInterviewGuide |
   if (rawContent.includes('experience-loop-entry')) {
     const firstIdx = rawContent.search(/<(?:section|div)[^>]*class="[^"]*experience-loop-entry[^"]*"/i);
     const bannerRaw = firstIdx > 0 ? rawContent.slice(0, firstIdx) : '';
-    const titleMatch = bannerRaw.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
-    const introParagraphs = [...bannerRaw.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => `<p>${normalizeInlineCodeBackticks(m[1])}</p>`);
+    const bpSplitIdx = bannerRaw.search(/<div[^>]*class="[^"]*experience-prep-blueprint[^"]*"/i);
+    const headerOnlyRaw = bpSplitIdx >= 0 ? bannerRaw.slice(0, bpSplitIdx) : bannerRaw;
+    const blueprintRaw = bpSplitIdx >= 0 ? bannerRaw.slice(bpSplitIdx) : '';
+    const bpUlMatch = blueprintRaw.match(/<ul[^>]*>([\s\S]*?)<\/ul>/i);
+    const blueprintHtml = bpUlMatch ? extractListItems(bpUlMatch[1]) : [];
+
+    const titleMatch = headerOnlyRaw.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
+    const introParagraphs = [...headerOnlyRaw.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => `<p>${normalizeInlineCodeBackticks(m[1])}</p>`);
 
     const blocks = rawContent
       .slice(Math.max(0, firstIdx))
@@ -239,6 +246,7 @@ export function parseInterviewGuide(rawContent?: string): ParsedInterviewGuide |
       kind: 'experiences',
       title: titleMatch ? stripTags(titleMatch[1]) : 'Grounded Interview Experiences & Loop Transcripts',
       introHtml: introParagraphs.join(''),
+      blueprintHtml,
       counts: {
         total: items.length,
         selected: items.filter((e) => e.isSelected).length,
