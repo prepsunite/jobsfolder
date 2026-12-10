@@ -380,12 +380,67 @@ function QaInteractiveView({
   );
 }
 
+function decodeHtmlLabelEntities(raw: string): string {
+  return raw
+    .replace(/:$/, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .trim();
+}
+
+function splitBlueprintBullets(html: string): string[] {
+  const codeSlots: string[] = [];
+  const masked = html.replace(/<code>[\s\S]*?<\/code>/gi, (m) => {
+    codeSlots.push(m);
+    return `__CODE_${codeSlots.length - 1}__`;
+  });
+
+  // Prefer semicolon splitting if clauses were joined with `; `, otherwise split clean sentence boundaries
+  let parts = masked.split(/\s*;\s+(?:and\s+)?/i);
+  if (parts.length === 1) {
+    parts = masked.split(/(?<!e\.g|i\.e|etc|vs)\.\s+(?=[A-Z_])/);
+  }
+
+  return parts
+    .map((p) => p.trim().replace(/^and\s+/i, ''))
+    .filter((p) => p.length > 0)
+    .map((p) => {
+      const restored = p.replace(/__CODE_(\d+)__/g, (_, i) => codeSlots[Number(i)]);
+      return restored.replace(/^([a-z])/, (_, c: string) => c.toUpperCase());
+    });
+}
+
+function extractStackTokens(html: string, limit = 8): string[] {
+  const tokens: string[] = [];
+  const seen = new Set<string>();
+  const matches = html.matchAll(/<code>([\s\S]*?)<\/code>/gi);
+  for (const m of matches) {
+    const clean = decodeHtmlLabelEntities(m[1].replace(/<[^>]+>/g, '').trim());
+    if (!clean || clean.length > 26 || seen.has(clean.toLowerCase())) continue;
+    seen.add(clean.toLowerCase());
+    tokens.push(clean);
+    if (tokens.length >= limit) break;
+  }
+  return tokens;
+}
+
+const BLUEPRINT_PROSE_CLS =
+  'prose-p:my-0 prose-p:inline text-[13.5px] sm:text-[14px] leading-[1.65] ' +
+  'prose-code:bg-slate-100 dark:prose-code:bg-[#222222] ' +
+  'prose-code:text-[#0F172A] dark:prose-code:text-[#E2E8F0] ' +
+  'prose-code:border prose-code:border-slate-200/90 dark:prose-code:border-[#323232] ' +
+  'prose-code:font-mono prose-code:text-[12px] prose-code:font-semibold prose-code:px-1.5 prose-code:py-0.5';
+
 function ExperiencesInteractiveView({
   guide,
 }: {
   guide: Extract<ParsedInterviewGuide, { kind: 'experiences' }>;
 }) {
   const [outcomeFilter, setOutcomeFilter] = useState<'ALL' | 'SELECTED' | 'REJECTED'>('ALL');
+  const [blueprintOpen, setBlueprintOpen] = useState(true);
   const [expandedLoops, setExpandedLoops] = useState<Record<string, boolean>>(() => {
     const map: Record<string, boolean> = {};
     guide.items.forEach((it) => {
@@ -393,6 +448,27 @@ function ExperiencesInteractiveView({
     });
     return map;
   });
+
+  const blueprintSections = useMemo(() => {
+    const raw = guide.blueprintHtml || [];
+    const parsed = raw.map((tHtml) => {
+      const labelMatch = tHtml.match(/^<strong>([^<]+?):?<\/strong>\s*([\s\S]*)$/i);
+      const label = labelMatch ? decodeHtmlLabelEntities(labelMatch[1]) : 'Key Takeaway';
+      const bodyHtml = labelMatch ? labelMatch[2].trim() : tHtml;
+      return { label, bodyHtml };
+    });
+
+    const tech = parsed.find((x) => /tech stack|platform|language/i.test(x.label));
+    const coding = parsed.find((x) => /dsa|coding/i.test(x.label));
+    const core = parsed.find((x) => /core|system design|subject/i.test(x.label));
+    const eliminators = parsed.find((x) => /eliminator|trap|failure|mistake/i.test(x.label));
+    const checklist = parsed.find((x) => /checklist|prep|preparation/i.test(x.label));
+    const others = parsed.filter(
+      (x) => x !== tech && x !== coding && x !== core && x !== eliminators && x !== checklist,
+    );
+
+    return { tech, coding, core, eliminators, checklist, others, total: parsed.length };
+  }, [guide.blueprintHtml]);
 
   const filteredLoops = useMemo(() => {
     return guide.items.filter((exp: ParsedInterviewExperience) => {
@@ -454,97 +530,199 @@ function ExperiencesInteractiveView({
         </p>
       </div>
 
-      {/* Consolidated Company-Level Key Takeaways — Tech Stack & Interview Depth Blueprint */}
-      {guide.blueprintHtml && guide.blueprintHtml.length > 0 && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20 p-4 sm:p-5 space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs sm:text-[13px] font-display font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-              <Lightbulb className="w-4 h-4 shrink-0" />
-              <span>Key Takeaways — Tech Stack &amp; Interview Depth Blueprint</span>
+      {/* Consolidated Company-Level Pre-Interview Blueprint & Key Takeaways */}
+      {blueprintSections.total > 0 && (
+        <section className="rounded-2xl border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#141414] shadow-2xs overflow-hidden">
+          {/* Blueprint Header Bar */}
+          <div className="px-4 sm:px-6 py-4 bg-[#F8FAFC] dark:bg-[#181818] border-b border-slate-200 dark:border-[#242424] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/12 border border-amber-500/25 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                <Lightbulb className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              </div>
+              <div className="space-y-0.5">
+                <h3 className="font-display text-sm sm:text-[15px] font-extrabold text-[#121417] dark:text-white tracking-tight">
+                  Pre-Interview Blueprint &amp; Key Takeaways
+                </h3>
+                <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                  Required tech stack, coding &amp; CS depth, real round traps, and preparation checklist before you apply.
+                </p>
+              </div>
             </div>
-            <span className="text-[11px] font-mono text-amber-700/85 dark:text-amber-300/80">
-              What to Master Before Your Coding &amp; Interview Rounds
-            </span>
+
+            <button
+              type="button"
+              onClick={() => setBlueprintOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#2E2E2E] bg-white dark:bg-[#141414] text-xs font-display font-bold text-[#334155] dark:text-[#D4D4D8] hover:border-[#FD4A32] transition-colors cursor-pointer shrink-0"
+            >
+              {blueprintOpen ? (
+                <>
+                  <span>Hide Blueprint</span>
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </>
+              ) : (
+                <>
+                  <span>Show Blueprint</span>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </>
+              )}
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            {guide.blueprintHtml.map((tHtml, tIdx) => {
-              const labelMatch = tHtml.match(/^<strong>([^<]+?):?<\/strong>\s*([\s\S]*)$/i);
-              const rawLabel = labelMatch
-                ? labelMatch[1]
-                    .replace(/:$/, '')
-                    .replace(/&amp;/g, '&')
-                    .replace(/&lt;/g, '<')
-                    .replace(/&gt;/g, '>')
-                    .replace(/&quot;/g, '"')
-                    .trim()
-                : '';
-              const bodyHtml = labelMatch ? labelMatch[2].trim() : tHtml;
+          {blueprintOpen && (
+            <div className="divide-y divide-slate-200 dark:divide-[#242424]">
+              {/* Band 1: Recommended Tech Stack & Platforms */}
+              {blueprintSections.tech && (
+                <div className="p-4 sm:p-6 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-display font-extrabold uppercase tracking-wider text-violet-700 dark:text-violet-400">
+                      <Cpu className="w-4 h-4 shrink-0" />
+                      {blueprintSections.tech.label}
+                    </span>
+                  </div>
 
-              const isTech = /tech stack|platform|language/i.test(rawLabel);
-              const isDsa = /dsa|coding/i.test(rawLabel);
-              const isCore = /core|system design|subject/i.test(rawLabel);
-              const isTrap = /eliminator|trap|failure|mistake/i.test(rawLabel);
-              const isChecklist = /checklist|prep|preparation/i.test(rawLabel);
+                  {(() => {
+                    const tokens = extractStackTokens(blueprintSections.tech.bodyHtml);
+                    if (tokens.length === 0) return null;
+                    return (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {tokens.map((tok) => (
+                          <span
+                            key={tok}
+                            className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1F1F24] border border-slate-200/80 dark:border-[#2F2F37] font-mono text-[11.5px] font-semibold text-[#1E293B] dark:text-[#E2E8F0]"
+                          >
+                            {tok}
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  })()}
 
-              const cardTheme = isTech
-                ? 'md:col-span-2 border-violet-500/30 bg-white dark:bg-[#171520]'
-                : isDsa
-                  ? 'border-indigo-500/25 bg-white dark:bg-[#16161C]'
-                  : isCore
-                    ? 'border-sky-500/25 bg-white dark:bg-[#14181D]'
-                    : isTrap
-                      ? 'border-rose-500/25 bg-white dark:bg-[#1D1416]'
-                      : isChecklist
-                        ? 'border-emerald-500/25 bg-white dark:bg-[#131C18]'
-                        : 'border-amber-500/25 bg-white dark:bg-[#171614]';
-
-              const badgeTheme = isTech
-                ? 'text-violet-700 dark:text-violet-300 bg-violet-500/10'
-                : isDsa
-                  ? 'text-indigo-700 dark:text-indigo-300 bg-indigo-500/10'
-                  : isCore
-                    ? 'text-sky-700 dark:text-sky-300 bg-sky-500/10'
-                    : isTrap
-                      ? 'text-rose-700 dark:text-rose-300 bg-rose-500/10'
-                      : isChecklist
-                        ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10'
-                        : 'text-amber-800 dark:text-amber-300 bg-amber-500/10';
-
-              const IconComp = isTech
-                ? Cpu
-                : isDsa
-                  ? Code2
-                  : isCore
-                    ? Layers
-                    : isTrap
-                      ? ShieldAlert
-                      : isChecklist
-                        ? ListChecks
-                        : CheckCircle2;
-
-              return (
-                <div
-                  key={tIdx}
-                  className={`rounded-lg border p-3.5 sm:p-4 space-y-2 shadow-2xs ${cardTheme}`}
-                >
-                  {rawLabel && (
-                    <div className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-display font-bold uppercase tracking-wider ${badgeTheme}`}>
-                      <IconComp className="w-3.5 h-3.5 shrink-0" />
-                      <span>{rawLabel}</span>
-                    </div>
-                  )}
-                  <div className="min-w-0 text-xs sm:text-[13px] text-[#334155] dark:text-[#E4E4E7] leading-relaxed">
+                  <div className="text-[#334155] dark:text-[#D4D4D8]">
                     <ContentRenderer
-                      content={`<span>${bodyHtml}</span>`}
-                      className="prose-p:my-0 prose-p:inline text-xs sm:text-[13px]"
+                      content={`<span>${blueprintSections.tech.bodyHtml}</span>`}
+                      className={BLUEPRINT_PROSE_CLS}
                     />
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
+              )}
+
+              {/* Band 2: Coding Rounds & DSA Depth vs Interview Core CS & System Design */}
+              {(blueprintSections.coding || blueprintSections.core) && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-[#242424]">
+                  {blueprintSections.coding && (
+                    <div className="p-4 sm:p-6 space-y-3">
+                      <div className="flex items-center gap-2 text-xs font-display font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
+                        <Code2 className="w-4 h-4 shrink-0" />
+                        <span>{blueprintSections.coding.label}</span>
+                      </div>
+                      <ul className="space-y-2">
+                        {splitBlueprintBullets(blueprintSections.coding.bodyHtml).map((bullet, bIdx) => (
+                          <li key={bIdx} className="flex items-start gap-2.5 text-[#334155] dark:text-[#D4D4D8]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 mt-2.5" />
+                            <div className="min-w-0 flex-1">
+                              <ContentRenderer
+                                content={`<span>${bullet}</span>`}
+                                className={BLUEPRINT_PROSE_CLS}
+                              />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {blueprintSections.core && (
+                    <div className="p-4 sm:p-6 space-y-3">
+                      <div className="flex items-center gap-2 text-xs font-display font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-400">
+                        <Layers className="w-4 h-4 shrink-0" />
+                        <span>{blueprintSections.core.label}</span>
+                      </div>
+                      <ul className="space-y-2">
+                        {splitBlueprintBullets(blueprintSections.core.bodyHtml).map((bullet, bIdx) => (
+                          <li key={bIdx} className="flex items-start gap-2.5 text-[#334155] dark:text-[#D4D4D8]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0 mt-2.5" />
+                            <div className="min-w-0 flex-1">
+                              <ContentRenderer
+                                content={`<span>${bullet}</span>`}
+                                className={BLUEPRINT_PROSE_CLS}
+                              />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Band 3: Real Round Eliminators vs Pre-Interview Checklist */}
+              {(blueprintSections.eliminators || blueprintSections.checklist) && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-[#242424]">
+                  {blueprintSections.eliminators && (
+                    <div className="p-4 sm:p-6 space-y-3 bg-rose-50/35 dark:bg-rose-950/10">
+                      <div className="flex items-center gap-2 text-xs font-display font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+                        <ShieldAlert className="w-4 h-4 shrink-0" />
+                        <span>{blueprintSections.eliminators.label}</span>
+                      </div>
+                      <ul className="space-y-2">
+                        {splitBlueprintBullets(blueprintSections.eliminators.bodyHtml).map((bullet, bIdx) => (
+                          <li key={bIdx} className="flex items-start gap-2.5 text-[#334155] dark:text-[#E4E4E7]">
+                            <AlertCircle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0 mt-1" />
+                            <div className="min-w-0 flex-1">
+                              <ContentRenderer
+                                content={`<span>${bullet}</span>`}
+                                className={BLUEPRINT_PROSE_CLS}
+                              />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {blueprintSections.checklist && (
+                    <div className="p-4 sm:p-6 space-y-3 bg-emerald-50/35 dark:bg-emerald-950/10">
+                      <div className="flex items-center gap-2 text-xs font-display font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                        <ListChecks className="w-4 h-4 shrink-0" />
+                        <span>{blueprintSections.checklist.label}</span>
+                      </div>
+                      <ul className="space-y-2">
+                        {splitBlueprintBullets(blueprintSections.checklist.bodyHtml).map((bullet, bIdx) => (
+                          <li key={bIdx} className="flex items-start gap-2.5 text-[#334155] dark:text-[#E4E4E7]">
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-1" />
+                            <div className="min-w-0 flex-1">
+                              <ContentRenderer
+                                content={`<span>${bullet}</span>`}
+                                className={BLUEPRINT_PROSE_CLS}
+                              />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Fallback if any extra custom blueprint notes exist */}
+              {blueprintSections.others.length > 0 && (
+                <div className="p-4 sm:p-6 space-y-2.5">
+                  {blueprintSections.others.map((item, idx) => (
+                    <div key={idx} className="space-y-1">
+                      <p className="text-xs font-display font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
+                        {item.label}
+                      </p>
+                      <ContentRenderer
+                        content={`<span>${item.bodyHtml}</span>`}
+                        className={BLUEPRINT_PROSE_CLS}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
       )}
 
       {/* Loop Transcript Cards */}
