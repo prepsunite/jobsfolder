@@ -117,31 +117,31 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
-        "overview": "Tier-1 campus drive with strong emphasis on clean modular OOP under time pressure in Machine Coding, followed by rigorous graph/tree problem solving. Candidate had two backend internships involving Java Spring Boot and Redis.",
+        "overview": "Tier-1 campus drive prioritizing a runnable, extensible 90-minute Machine Coding build in Round 2, followed by rigorous graph/tree problem solving and an architectural Hiring Manager loop.",
         "rounds": [
           {
             "name": "Round 1 — Online Assessment (HackerRank)",
             "duration": "90 mins",
-            "summary": "3 Medium-Hard coding problems with strict partial-scoring hidden tests. Solving 2.5+ problems cleanly was required for shortlisting.",
+            "summary": "3 Medium-Hard coding problems with strict partial-scoring hidden test suites. Solving 2.5+ problems cleanly within optimal time complexity secured shortlisting.",
             "actualQuestions": [
               "Minimum range covering at least one element from K sorted seller lists",
-              "Minimum fountains required to cover corridor [0..N]",
+              "Minimum fountains required to cover corridor `[0..N]`",
               "Matrix shortest path with weighted portals (0-1 BFS)"
             ]
           },
           {
-            "name": "Round 2 — Machine Coding + Live Code Review",
+            "name": "Round 2 — Machine Coding + Live Code Review & Extension",
             "duration": "90 mins coding + 30 mins evaluation",
-            "summary": "Asked to build an executable console-driven Best-Selling Product Tracker with clean package separation and driver tests. During the 30-minute review, the interviewer added a return-rollback and blacklist twist live.",
+            "summary": "Built an executable console-driven Best-Selling Product Tracker with clean package separation (`model`, `repository`, `service`, `strategy`) and a working `Main` driver demonstrating Must-Have cases before touching bonus features. During the 30-minute review, the interviewer added a live return-rollback and blacklist twist.",
             "actualQuestions": [
-              "Implement Best-Selling Product Tracker with category Top-K and blacklist toggle",
-              "Live twist: support partial returns and prevent negative net units without breaking existing ranking invariants"
+              "Implement runnable Best-Selling Product Tracker with category Top-K and blacklist toggle",
+              "Live extension: support partial returns and prevent negative net units without breaking existing ranking invariants"
             ]
           },
           {
             "name": "Round 3 — Problem Solving & DSA",
             "duration": "60 mins",
-            "summary": "Two live coding problems typed in a shared IDE with full dry-runs on edge cases (skewed trees, negative cycles/weights).",
+            "summary": "Two live coding problems typed in a shared IDE with full manual dry-runs on edge cases (single-node, skewed trees, missing targets).",
             "actualQuestions": [
               "Clockwise perimeter traversal of a binary tree without duplicate leaf prints",
               "All nodes at distance K from a target node without building an external adjacency map"
@@ -150,7 +150,7 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 4 — Hiring Manager Round",
             "duration": "45 mins",
-            "summary": "Deep dive into internship cache invalidation bugs, SQL vs Redis choice in past project, and ownership scenarios.",
+            "summary": "Deep dive into internship cache invalidation bugs, SQL vs Redis tradeoffs in past projects, and ownership under production incidents.",
             "actualQuestions": [
               "Walk through the hardest production bug you debugged and what observability signal caught it",
               "How would you redesign your internship queue consumer if traffic spiked 10x overnight?"
@@ -158,9 +158,10 @@ export const BATCH_2_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "Keep your Machine Coding entities, repositories, and strategies in separate interfaces from minute one — the live twist always punishes tightly coupled maps.",
-          "Practice writing a runnable main() driver with positive, negative, and boundary test cases inside 90 minutes; incomplete code that does not compile fails automatically.",
-          "On Flipkart tree questions, always trace a 1-node tree, a left-skewed chain, and a missing target before claiming O(N) correctness."
+          "**DSA & Coding Depth Required:** LC Medium-Hard across OA and PS/DS (Heaps/K-way Merge, Greedy Intervals, 0-1 BFS, Binary Trees, Binary Search on Answer) targeting `O(N log K)` / `O(N)` bounds, plus a 90-minute local IDE runnable CLI Machine Coding build with zero compilation errors.",
+          "**Core Subjects & System Design Depth:** Clean OOP/SOLID layering (`Entity`, `Repository`, `Service`, `Strategy` interfaces) and LLD concurrency safety (`TreeSet` re-indexing, `ReentrantLock` / `ConcurrentHashMap`) are tested live; HLD focuses on project-level Redis caching, Kafka consumers, and SQL vs NoSQL choices.",
+          "**Real Round Eliminators & Traps:** Submitting uncompilable or partially broken Machine Coding, chasing Bonus requirements before finishing Must-Have workflows, or tightly coupling maps so the 30-minute live extension breaks existing ranking invariants.",
+          "**Pre-Interview Preparation Checklist:** Practice 4–5 timed 90-minute Machine Coding prompts (Flipkart Daily, Splitwise, Auction, Cab Booking) with a full `Main` test driver; rehearse tree edge-case dry-runs (1-node, skewed, missing target) and internship architecture metrics."
         ]
       },
       {
@@ -169,12 +170,12 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "Hackathon / Challenge Fast-Track",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
-        "overview": "Entered via the national Flipkart GRiD engineering challenge (MCQ + coding + prototype round), converted summer internship into an SDE-1 PPO after shipping a catalog indexing microservice optimization.",
+        "overview": "Entered via the national Flipkart GRiD engineering challenge (MCQ + coding + prototype submission), then converted the summer internship into an SDE-1 PPO through production PR reviews and a fresh concurrency LLD round.",
         "rounds": [
           {
             "name": "Stage 1 — GRiD Screening Quiz & Coding Assessment",
             "duration": "75 mins",
-            "summary": "CS fundamentals MCQs (OS, DBMS, OOP) plus two algorithmic coding questions focused on sliding window and greedy intervals.",
+            "summary": "Core CS fundamentals MCQs (OS, DBMS, OOP) paired with two algorithmic coding questions focused on sliding window bounds and greedy digit permutations.",
             "actualQuestions": [
               "Minimum window substring matching target frequency bounds",
               "Largest number strictly smaller than N with identical digit multiset"
@@ -183,26 +184,27 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Stage 2 — Technical Interview (Intern Selection)",
             "duration": "60 mins",
-            "summary": "Focused on DSA implementation speed, Java collections internals, and reasoning about project architecture from the hackathon submission.",
+            "summary": "Focused on live DSA implementation speed, Java Collections internals, and defending architectural choices from the hackathon prototype.",
             "actualQuestions": [
               "Print shortest path between two arbitrary nodes in a binary tree",
-              "Explain HashMap collision resolution and how equals/hashCode breaks if keys mutate"
+              "Explain `HashMap` collision resolution and how `equals`/`hashCode` breaks if keys mutate"
             ]
           },
           {
             "name": "Stage 3 — PPO Bar-Raiser & Manager Review",
             "duration": "60 mins",
-            "summary": "End-of-internship evaluation reviewing PR quality, latency benchmarks, and one fresh LLD/concurrency scenario.",
+            "summary": "End-of-internship evaluation reviewing production PR quality, p99 latency benchmarks, and a runnable LLD concurrency exercise with live extension.",
             "actualQuestions": [
-              "Design a thread-safe priority job scheduler with aging for catalog re-indexing tasks",
+              "Design a thread-safe priority job scheduler with aging and graceful `shutdown()` for catalog re-indexing tasks",
               "Defend why you chose asynchronous Kafka batching over synchronous REST retries in your intern project"
             ]
           }
         ],
         "takeaways": [
-          "Hackathon fast-track interviews heavily grill the architectural claims in your submission deck — never list a tech stack component you cannot explain down to failure modes.",
-          "During internship PPO reviews, quantify your impact (p99 latency reduction, memory saved, test coverage) with verifiable before/after metrics.",
-          "Be fluent in concurrency fundamentals (locks, thread pools, race conditions) even for intern-to-PPO loops."
+          "**DSA & Coding Depth Required:** LC Medium to Medium-Hard (Sliding Window, Greedy/Next-Permutation variants, Binary Tree LCA/path stitching) with clean `O(N)` implementations, paired with concurrency-safe LLD coding during PPO bar-raiser.",
+          "**Core Subjects & System Design Depth:** Deep Java internals (`HashMap` Java 8 treeification, `equals`/`hashCode`, `ReentrantLock` + `Condition`, `PriorityBlockingQueue`), OS/DBMS MCQs, and event-driven Kafka batching vs synchronous REST latency tradeoffs.",
+          "**Real Round Eliminators & Traps:** Listing buzzword components in a GRiD deck without understanding failure modes, failing to quantify internship impact (p99 latency, throughput, test coverage), or missing busy-wait / starvation bugs in scheduler LLD.",
+          "**Pre-Interview Preparation Checklist:** Audit every component of your hackathon/internship project down to retry policies and failure modes; implement a producer-consumer and priority scheduler using `ReentrantLock` and `Condition` without busy waiting."
         ]
       },
       {
@@ -211,40 +213,41 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Strong competitive programming profile cleared OA and DSA easily, but stumbled in the Machine Coding extension and concurrency discussion due to monolithic data structures and skipped validation.",
+        "overview": "Strong competitive programming profile cleared HirePro OA and PS/DS easily, but stumbled in the 120-minute Machine Coding live extension and concurrency follow-up due to monolithic nested maps and skipped validation.",
         "rounds": [
           {
             "name": "Round 1 — HirePro Online Assessment",
             "duration": "90 mins",
-            "summary": "Cleared all 3 questions within 65 minutes (strings, graph shortest path, interval DP).",
+            "summary": "Cleared all 3 coding questions within 65 minutes (strings, grid shortest path with obstacle budget, interval DP).",
             "actualQuestions": [
               "Minimum cost path in a weighted grid with obstacle removal budget",
               "Subarray partition minimizing maximum segment sum"
             ]
           },
           {
-            "name": "Round 2 — Machine Coding Round",
+            "name": "Round 2 — Machine Coding Round (Live Demo & Extension)",
             "duration": "120 mins",
-            "summary": "Built a Conference Room Allocation system in a single service file using nested HashMaps. Core booking worked, but adding recurring atomic bookings and alternative suggestions caused cascading bugs.",
+            "summary": "Built a Conference Room Allocation system in a single monolithic service file using nested `HashMap`s. Basic booking compiled, but the live extension for atomic 12-week recurring bookings and alternative slot suggestions introduced cascading state corruption.",
             "actualQuestions": [
-              "Design multi-building conference room booking with capacity matching",
-              "Live extension: atomic recurring weekly slots plus priority preemption"
+              "Design runnable multi-building conference room booking with capacity matching",
+              "Live extension: atomic recurring weekly slots (all-or-nothing) plus alternative time suggestions"
             ]
           },
           {
             "name": "Round 3 — DSA & CS Deep Dive",
             "duration": "60 mins",
-            "summary": "Solved the algorithmic question smoothly, then got probed on thread safety and JVM lock contention from the earlier Machine Coding submission.",
+            "summary": "Solved the grid + bitmask BFS problem smoothly, then got probed on why the earlier Machine Coding design would deadlock or double-book under concurrent callers.",
             "actualQuestions": [
               "Multi-checkpoint shortest walk on a grid (BFS + bitmask DP)",
-              "How would you eliminate race conditions if two concurrent callers book the last room simultaneously?"
+              "How would you eliminate race conditions and deadlocks when locking multiple rooms atomically?"
             ]
           }
         ],
         "takeaways": [
-          "Passing all OA test cases does not carry you through Flipkart if your Machine Coding lacks clean layering and graceful error handling.",
-          "Never skip input validation or edge-case driver tests (overlapping end==start boundaries, invalid room IDs) in Machine Coding.",
-          "Expect the interviewer to revisit your Machine Coding submission in subsequent rounds to test concurrency and extensibility."
+          "**DSA & Coding Depth Required:** LC Medium-Hard to Hard in OA/DSA (BFS with state/bitmask, Binary Search on Answer, Interval DP), plus runnable 90–120 minute IDE Machine Coding capable of absorbing mid-review feature extensions cleanly.",
+          "**Core Subjects & System Design Depth:** Strategy/Repository separation, half-open interval conflict detection (`TreeMap` `floorEntry`/`ceilingEntry`), and canonical lock ordering across multi-resource transactions to prevent deadlocks.",
+          "**Real Round Eliminators & Traps:** Assuming a 100% OA score carries you through Flipkart when Machine Coding is written in a monolithic file with nested maps, skipped `[start, end)` validation, and brittle coupling that snaps on live extensions.",
+          "**Pre-Interview Preparation Checklist:** Enforce strict package structure (`models`, `repo`, `strategy`, `service`, `exceptions`, `Main`) in every Machine Coding drill; always add boundary tests (`end == start`, invalid IDs, rollback on partial failure) in `Main`."
         ]
       }
     ]
@@ -367,12 +370,12 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
-        "overview": "High-bar on-campus loop centered on graph state-space search, DP, and a dedicated LLD/BPS system round testing database consistency and clean OOP.",
+        "overview": "High-bar on-campus loop driven by CodeSignal OA speed, live state-space Graph/DP coding on CodePair, a dedicated concurrency LLD/BPS round, and Geo-distributed system reasoning in the HM round.",
         "rounds": [
           {
             "name": "Round 1 — CodeSignal Online Assessment",
-            "duration": "90 mins",
-            "summary": "4 questions ramping from array simulation to two Hard DP/Graph problems. Scoring full test cases on 3.5+ problems secured shortlist.",
+            "duration": "70–90 mins",
+            "summary": "4 speed-calibrated questions ramping from array simulation to two Hard DP/Graph problems. Clearing full test cases on 3.5–4 problems quickly was critical to beat the CodeSignal cutoff.",
             "actualQuestions": [
               "Shortest path in city grid with timed road closures and EV battery constraint",
               "Maximum sum picking K elements from fronts of N queues",
@@ -382,35 +385,36 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 2 — DSA Technical Interview 1",
             "duration": "60 mins",
-            "summary": "Live coding in HackerRank CodePair. Interviewer expected working executable code and clean edge-case tests without hints.",
+            "summary": "Live executable coding in HackerRank CodePair. Interviewer expected optimal complexity and self-written edge-case assertions without hints.",
             "actualQuestions": [
               "Minimum initial battery to traverse a grid with negative and positive cells (Dungeon Game DP)",
               "Word Ladder II returning all shortest transformation sequences without MLE"
             ]
           },
           {
-            "name": "Round 3 — LLD / BPS System Design Round",
+            "name": "Round 3 — LLD / BPS Concurrency & Schema Round",
             "duration": "60 mins",
-            "summary": "Modeled an advance cab reservation system and walked through SQL schema + locking strategy to avoid double assignment.",
+            "summary": "Modeled a concurrent Cab Reservation & Fleet Utilization Engine with advance scheduling lockouts, then wrote the SQL schema and locking strategy to stop double-dispatch.",
             "actualQuestions": [
-              "Design a Cab Reservation & Fleet Utilization Allocation Engine",
-              "How do you prevent race conditions between two dispatchers booking the same driver?"
+              "Design a Cab Reservation & Fleet Utilization Allocation Engine supporting instant and advance rides",
+              "How do you prevent race conditions between two dispatchers locking the same driver concurrently?"
             ]
           },
           {
-            "name": "Round 4 — Hiring Manager Round",
+            "name": "Round 4 — Hiring Manager & Geo-Architecture Round",
             "duration": "45 mins",
-            "summary": "Evaluated ownership on past distributed projects, SQL vs NoSQL consistency reasoning, and incident debugging rigor.",
+            "summary": "Evaluated high-scale geospatial driver tracking tradeoffs (H3/QuadTree, Redis vs Postgres billing), Kafka event pipelines, and p99 incident triage.",
             "actualQuestions": [
-              "Explain why you chose Redis vs PostgreSQL for location tracking vs billing",
-              "Walk through how you would debug a sudden p99 spike after a deployment"
+              "Compare QuadTree vs H3 hexagonal cells and explain Redis vs PostgreSQL for live GPS pings vs trip billing",
+              "Walk through how you would debug a sudden p99 dispatch spike after a deployment"
             ]
           }
         ],
         "takeaways": [
-          "Practice interval DP and state-space Dijkstra/BFS (node + extra constraint dimension) — Uber OAs consistently test non-standard shortest paths.",
-          "In the BPS/LLD round, explicitly write out database schema constraints, indexes, and optimistic/pessimistic locking SQL rather than stopping at class diagrams.",
-          "Always verify CodePair code by writing small unit assertions in main() before handing back control to the interviewer."
+          "**DSA & Coding Depth Required:** LC Medium-Hard to Hard under severe CodeSignal OA time pressure (4 problems in 70–90 mins; `>= 3.5` solved cleanly), targeting Graphs/State-Space Dijkstra, Grid BFS, Intervals/Line Sweep, Tries, and Interval DP in executable CodePair.",
+          "**Core Subjects & System Design Depth:** Concurrency-safe LLD (driver state machines, `TreeMap` schedule lockouts, optimistic/pessimistic locks, Rate Limiter) plus Geo-distributed HLD concepts (H3 vs QuadTree/Geohash, Kafka surge windows, sharded location stores).",
+          "**Real Round Eliminators & Traps:** Dropping CodeSignal score due to slow pacing on Q1/Q2, hitting MLE on Word Ladder II, or stopping at passive OOP class diagrams in LLD without specifying SQL constraints, indexes, and race-condition locks.",
+          "**Pre-Interview Preparation Checklist:** Drill timed 70-minute 4-problem CodeSignal mocks; master multi-dimensional Dijkstra/BFS and Interval DP; practice writing runnable LLD with explicit concurrency locks and H3/QuadTree geospatial HLD comparisons."
         ]
       },
       {
@@ -419,12 +423,12 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "Hackathon / Challenge Fast-Track",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
-        "overview": "Selected via diversity coding challenge and technical interviews for a 10-week internship on rider pricing telemetry, converting to a full-time SDE-1 offer via final bar-raiser evaluation.",
+        "overview": "Selected via diversity coding challenge and technical interviews for a 10-week internship on rider pricing telemetry, converting to an SDE-1 offer via a production-spec design review and LLD state-machine round.",
         "rounds": [
           {
             "name": "Round 1 — HackerRank Screening Test",
             "duration": "75 mins",
-            "summary": "3 Medium-Hard DSA problems emphasizing prefix sums, sliding windows, and graph BFS.",
+            "summary": "3 Medium-Hard DSA problems emphasizing sliding window rate limiters, prefix sums, and multi-source grid BFS.",
             "actualQuestions": [
               "Sliding window rate limiter simulation over timestamp logs",
               "Multi-source BFS shortest distance to nearest charging hub"
@@ -433,7 +437,7 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 2 — Technical DSA + CS Core",
             "duration": "60 mins",
-            "summary": "Evaluated clean recursion/DP formulation alongside OS concurrency primitives.",
+            "summary": "Evaluated clean DP formulation alongside OS concurrency primitives and database locking semantics.",
             "actualQuestions": [
               "Maximize points across N queues picking K items from fronts",
               "Explain thread starvation, deadlocks, and how optimistic locking works in SQL"
@@ -442,17 +446,18 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 3 — PPO Final Engineering Review",
             "duration": "60 mins",
-            "summary": "Presented intern project design doc (Kafka consumer idempotency & observability dashboard) plus an LLD food-order state machine exercise.",
+            "summary": "Presented intern project design doc (Kafka consumer idempotency, surge window aggregation, observability) plus an LLD food-order state machine exercise.",
             "actualQuestions": [
-              "Design the state transitions and schema for a Food Delivery Order Engine",
+              "Design the state transitions, concurrency guards, and schema for a Food Delivery Order Engine",
               "What happens if your Kafka consumer crashes right after updating Postgres but before committing offset?"
             ]
           }
         ],
         "takeaways": [
-          "For intern PPO conversions, treat your intern design doc as a production system spec: explicitly document failure modes, DLQs, and idempotency.",
-          "Never jump straight to coding in DSA rounds — state brute-force complexity, identify the invariant (prefix sum / state DP), and get buy-in first.",
-          "Know how at-least-once message delivery interacts with database uniqueness constraints."
+          "**DSA & Coding Depth Required:** LC Medium-Hard (Sliding Window logs, Multi-source Grid BFS, Prefix Sum, Queue/Knapsack DP) with clean invariant explanation before typing executable code.",
+          "**Core Subjects & System Design Depth:** Explicit LLD state machines with optimistic `version` guards, OS concurrency (starvation, deadlocks), and streaming Kafka at-least-once delivery paired with DB idempotency keys.",
+          "**Real Round Eliminators & Traps:** Jumping straight into code without validating constraints, or presenting an intern project doc without documenting failure modes, DLQs, and duplicate-delivery reconciliation.",
+          "**Pre-Interview Preparation Checklist:** Structure every intern/project review around a formal design doc (SLAs, failure modes, Kafka offset/DB idempotency); rehearse multi-source BFS and interval/sliding-window implementations."
         ]
       },
       {
@@ -461,21 +466,21 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Referral-backed off-campus candidate cleared both DSA rounds with clean code, but stumbled in the LLD/BPS round on state-machine invariants and SQL vs NoSQL consistency justification.",
+        "overview": "Referral-backed off-campus candidate cleared both Graph/Interval/DP DSA rounds cleanly, but failed the deciding LLD & System Design round due to missing concurrency guards and weak geospatial vs transactional storage choices.",
         "rounds": [
           {
             "name": "Round 1 — DSA Technical Round",
             "duration": "60 mins",
-            "summary": "Solved dynamic MST road-addition query and interval scheduling cleanly in C++.",
+            "summary": "Solved dynamic MST edge-addition query and overlapping trip interval fleet-size calculation cleanly in C++.",
             "actualQuestions": [
               "Incremental MST update cost when proposing new weighted edges",
-              "Minimum fleet size needed for overlapping trip intervals"
+              "Minimum fleet size needed for overlapping trip intervals (Line Sweep / Min-Heap)"
             ]
           },
           {
             "name": "Round 2 — DSA Technical Round 2",
             "duration": "60 mins",
-            "summary": "Solved Burst Balloons interval DP with minor hint on boundary padding.",
+            "summary": "Solved Burst Balloons interval DP and directed weighted graph cycle detection with minor boundary hint.",
             "actualQuestions": [
               "Burst Balloons optimal coin maximization",
               "Detect cycle and shortest path in directed weighted graph"
@@ -484,17 +489,18 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 3 — LLD & System Design (Deciding Round)",
             "duration": "60 mins",
-            "summary": "Designed Food Delivery Order System classes quickly, but stored mutable menu prices via foreign key, missed idempotency keys on payment webhooks, and proposed Cassandra for financial settlement without explaining conflict resolution.",
+            "summary": "Sketched Food Delivery Order classes quickly, but referenced live mutable menu prices via foreign key, omitted idempotency keys on payment/courier transitions, and chose Cassandra for financial settlement without explaining quorum or geospatial H3 indexing for courier tracking.",
             "actualQuestions": [
-              "Design Food Delivery Order State & Schema",
-              "Justify SQL vs NoSQL choice for order ledger vs courier GPS pings"
+              "Design Food Delivery Order State & Concurrent Transition Schema",
+              "Justify SQL vs NoSQL + H3 geospatial indexing for order ledger vs live courier GPS pings"
             ]
           }
         ],
         "takeaways": [
-          "At Uber, the LLD/BPS round carries equal weight to DSA — pure CP prep without backend schema & consistency discipline gets rejected at the final hurdle.",
-          "Always snapshot immutable historical data (item price at checkout, tax rate) in order tables rather than referencing live mutable catalog rows.",
-          "Never pick NoSQL for transactional money/order state unless you can articulate exact quorum and conflict-resolution semantics."
+          "**DSA & Coding Depth Required:** LC Hard mastery on Graphs (MST, Dijkstra, cycle detection), Intervals/Line Sweep, and Interval DP in executable CodePair with zero memory/TLE mistakes.",
+          "**Core Subjects & System Design Depth:** Transactional ACID SQL schemas (immutable price snapshots, idempotent state transitions) vs high-write geospatial H3/in-memory stores + Kafka pipelines for 4-second GPS telemetry.",
+          "**Real Round Eliminators & Traps:** Treating Uber as a pure CP loop and failing the LLD/BPS design gate by referencing mutable catalog prices, skipping lock/idempotency guards, or misapplying NoSQL to financial state.",
+          "**Pre-Interview Preparation Checklist:** Practice designing full end-to-end order/ride state machines with SQL DDL + optimistic locks, and review Uber H3 geospatial indexing, surge smoothing, and Kafka dispatch pipelines."
         ]
       }
     ]
@@ -617,12 +623,12 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
-        "overview": "Intense 4-stage campus loop testing story-wrapped DSA in OA, full executable LLD in Machine Coding with a 30-minute concurrency grill, and deep DBMS/OS core knowledge.",
+        "overview": "Intense 4-stage campus loop testing story-wrapped DSA in OA, a runnable 90-minute Machine Coding round with a live concurrency/extension review, and deep DBMS/OS/networking core probing.",
         "rounds": [
           {
             "name": "Round 1 — Online Assessment",
             "duration": "90 mins",
-            "summary": "4 dense story-wrapped DSA questions (graph coloring, binary search on answer, interval DP, string backtracking).",
+            "summary": "4 dense story-wrapped DSA questions (graph coloring, binary search on answer, interval DP, string backtracking) requiring fast reduction to core constraints.",
             "actualQuestions": [
               "Split Array Largest Sum disguised as merchant settlement batching",
               "Minimum-cost M-Coloring of conflicting server nodes",
@@ -630,37 +636,38 @@ export const BATCH_2_INTERVIEWS = {
             ]
           },
           {
-            "name": "Round 2 — Machine Coding + Concurrency Probe",
-            "duration": "90 mins + 30 mins review",
-            "summary": "Implemented a Multilevel Cache (LRU/LFU tiers) with pluggable eviction policies and full unit tests. Review focused heavily on thread safety and O(1) LFU correctness.",
+            "name": "Round 2 — Runnable Machine Coding + Live Extension Review",
+            "duration": "90 mins coding + 30 mins review",
+            "summary": "Implemented a runnable Multilevel Cache (`LRU`/`LFU` tiers) with pluggable eviction policies and CLI driver tests. The 30-minute review introduced a live extension for key-level thread safety and TTL expiry without blocking independent reads.",
             "actualQuestions": [
-              "Build Multilevel Cache supporting configurable LRU/LFU per level",
-              "Review twist: How do you make get/put thread-safe without blocking reads across independent keys?"
+              "Build runnable Multilevel Cache supporting configurable `LRU`/`LFU` per tier",
+              "Live extension: add striped locking / per-key concurrency and TTL eviction without breaking `O(1)` LFU invariants"
             ]
           },
           {
             "name": "Round 3 — DSA & Core CS Deep Dive",
             "duration": "60 mins",
-            "summary": "One tricky data-structure design question plus rapid-fire DBMS indexing and OS isolation questions.",
+            "summary": "One `O(1)` data-structure design question plus rapid-fire DBMS indexing and OS isolation internals.",
             "actualQuestions": [
-              "Design O(1) inc/dec/getMaxKey/getMinKey structure (All O`one)",
+              "Design `O(1)` `inc`/`dec`/`getMaxKey`/`getMinKey` structure (`All O'one`)",
               "Compare B-Tree vs B+ Tree and explain InnoDB Next-Key locking for phantom reads"
             ]
           },
           {
-            "name": "Round 4 — Hiring Manager Round",
+            "name": "Round 4 — Hiring Manager & Architecture Round",
             "duration": "45 mins",
-            "summary": "Walked through past backend project architecture, TLS connection pooling, and handling payment timeouts idempotently.",
+            "summary": "Walked through past backend project architecture, TLS 1.3 connection pooling, and idempotent payment state machines under gateway timeouts.",
             "actualQuestions": [
               "How does HTTPS TLS 1.3 handshake work and why keep persistent downstream pools?",
-              "Describe a situation where you spotted a subtle race condition before production"
+              "Design idempotency keys and distributed locks for a payment state machine under network timeouts"
             ]
           }
         ],
         "takeaways": [
-          "PhonePe Machine Coding evaluations treat the 30-minute review as a design defense — anticipate concurrency, memory leaks, and extensibility questions.",
-          "Practice translating 3-paragraph PhonePe OA word problems quickly into bare mathematical constraints.",
-          "Know B+ Tree page mechanics, ACID isolation anomalies, and HTTP/TLS internals cold — Core CS is never skipped."
+          "**DSA & Coding Depth Required:** LC Medium-Hard across OA and live rounds (Graphs/TopoSort, Binary Search on Answer, Sliding Window, Priority Queue, `O(1)` DS design like All O'one/LFU), plus a runnable 90-minute local IDE Machine Coding build.",
+          "**Core Subjects & System Design Depth:** Deep thread-safe OOP/LLD (`ConcurrentHashMap`, striped `ReentrantLock`s, Strategy pattern), DBMS internals (B+ Trees, InnoDB Next-Key locks, ACID isolation), Networking (TLS 1.3, connection pooling), and payment idempotency/state machines.",
+          "**Real Round Eliminators & Traps:** Failing to parse long story-wrapped OA prompts fast, writing non-runnable Machine Coding, or collapsing during the 30-minute live review when asked to extend for thread safety or idempotent state transitions.",
+          "**Pre-Interview Preparation Checklist:** Drill timed 90-minute runnable Machine Coding prompts (Payment Gateway, Splitwise, Pendency System, Multilevel Cache) with unit/driver tests; revise InnoDB locking, B+ Trees, and payment idempotency state machines."
         ]
       },
       {
@@ -669,7 +676,7 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
-        "overview": "Converted a 2-month internship into a full-time offer by delivering an asynchronous settlement reconciliation job and passing the final technical bar-raiser.",
+        "overview": "Converted a 2-month internship into a full-time offer by shipping an idempotent settlement reconciliation worker and passing a runnable concurrency LLD + Core CS bar-raiser.",
         "rounds": [
           {
             "name": "Round 1 — Intern Hiring OA",
@@ -683,16 +690,16 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 2 — Intern Tech Interview",
             "duration": "60 mins",
-            "summary": "Live coding plus SQL query optimization and OS deadlock conditions.",
+            "summary": "Live coding of runnable Splitwise validation, SQL window query optimization, and OS deadlock conditions.",
             "actualQuestions": [
               "Find Nth highest distinct salary per department using window functions",
-              "Implement Splitwise equal and exact split validator cleanly in OOP"
+              "Implement Splitwise equal and exact split validator cleanly in OOP using integer paise"
             ]
           },
           {
             "name": "Round 3 — PPO Evaluation Loop",
             "duration": "60 mins",
-            "summary": "Code walkthrough of intern PRs, error recovery on partial DB writes, and one live LLD concurrency exercise.",
+            "summary": "Code walkthrough of intern PRs, idempotency on partial DB writes, and a live BookMyShow concurrency LLD exercise with TTL extension.",
             "actualQuestions": [
               "BookMyShow concurrent seat hold with TTL expiration and deadlock-free multi-seat lock",
               "How did you ensure idempotency in your settlement reconciliation retry worker?"
@@ -700,9 +707,10 @@ export const BATCH_2_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "Never use floating-point double/float for monetary splits in PhonePe LLD rounds — always convert to integer paise.",
-          "During internships, write clean integration tests and explicit failure metrics so your PPO panel sees production engineering maturity.",
-          "Sort lock IDs canonically whenever locking multiple entities (seats, accounts) simultaneously."
+          "**DSA & Coding Depth Required:** LC Medium to Medium-Hard (Interval DP, Greedy, Sliding Window, Priority Queue) plus clean modular OOP implementation in live interviews.",
+          "**Core Subjects & System Design Depth:** Monetary integer-paise invariants, canonical lock ordering for deadlock-free multi-seat/account locking, SQL window functions (`DENSE_RANK`), and idempotent async reconciliation retries.",
+          "**Real Round Eliminators & Traps:** Using floating-point `double`/`float` for monetary splits in fintech LLD, acquiring locks in arbitrary order (causing deadlocks), or lacking integration tests/metrics during internship PPO review.",
+          "**Pre-Interview Preparation Checklist:** Practice fintech LLD edge cases (integer paise rounding, remainder distribution, TTL seat locks) and review SQL window queries plus idempotent retry patterns."
         ]
       },
       {
@@ -711,40 +719,41 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Candidate passed OA and built a working single-threaded Splitwise CLI in Machine Coding, but failed the concurrency review and Core CS lock-contention questions.",
+        "overview": "Candidate cleared OA and demoed a working single-threaded Splitwise CLI in Machine Coding, but failed the live concurrency extension and Core CS database lock-contention questions.",
         "rounds": [
           {
             "name": "Round 1 — OA Screening",
             "duration": "90 mins",
-            "summary": "Solved 3 of 4 coding problems cleanly.",
+            "summary": "Solved 3 of 4 story-wrapped DSA problems cleanly within 90 minutes.",
             "actualQuestions": [
               "Split Array Largest Sum",
               "Shortest path in weighted grid"
             ]
           },
           {
-            "name": "Round 2 — Machine Coding",
+            "name": "Round 2 — Runnable Machine Coding & Live Extension",
             "duration": "90 mins + 30 mins review",
-            "summary": "Splitwise worked for happy paths, but used BigDecimal carelessly without remainder distribution and could not adapt to concurrent group updates during review.",
+            "summary": "Splitwise CLI compiled for single-threaded happy paths, but used `BigDecimal` without remainder allocation and could not safely support the live extension for concurrent group expense updates.",
             "actualQuestions": [
-              "Design Splitwise with minimum cash-flow settlement",
-              "Review probe: How would you prevent stale balance reads when two group members log expenses simultaneously?"
+              "Design runnable Splitwise CLI with minimum cash-flow settlement",
+              "Live extension: prevent stale balance reads when two group members log expenses simultaneously"
             ]
           },
           {
-            "name": "Round 3 — Tech + Core CS",
+            "name": "Round 3 — Tech + Core CS (Elimination)",
             "duration": "60 mins",
-            "summary": "Struggled explaining B+ tree secondary index lookup overhead and how ReentrantReadWriteLock avoids starvation.",
+            "summary": "Struggled explaining B+ tree secondary index lookup overhead and how `ReentrantReadWriteLock` prevents writer starvation under contention.",
             "actualQuestions": [
               "Why does InnoDB use B+ Trees over Hash Indexes for range queries?",
-              "Explain lock contention fixes in high-throughput Java services"
+              "Explain lock contention fixes (`ConcurrentHashMap`, striped locks, optimistic CAS) in high-throughput Java services"
             ]
           }
         ],
         "takeaways": [
-          "A working single-threaded demo is only half of PhonePe Machine Coding; rehearse thread-safety upgrades (locks, atomics, version fields) before the review.",
-          "Do not overlook penny-rounding invariants in fintech LLD prompts.",
-          "Revise B+ tree internals, MVCC, and Java concurrency primitives thoroughly even for SDE-1 roles."
+          "**DSA & Coding Depth Required:** LC Medium-Hard (Binary Search on Answer, Weighted Graph Shortest Path) plus 90-minute runnable OOP Machine Coding that cleanly handles edge cases and live concurrency extensions.",
+          "**Core Subjects & System Design Depth:** Java concurrency (`ConcurrentHashMap`, `ReentrantReadWriteLock`, CAS/version fields), integer-paise split accuracy, and DBMS internals (InnoDB B+ Tree clustered vs secondary indexes, MVCC).",
+          "**Real Round Eliminators & Traps:** Treating a single-threaded Machine Coding demo as sufficient while failing live thread-safety extensions, dropping penny/paise rounding remainders, or blanking on B+ Tree / lock-contention internals.",
+          "**Pre-Interview Preparation Checklist:** Always build thread-safety hooks (`ConcurrentHashMap`, per-group locks, version fields) into your Machine Coding service layer, and revise InnoDB B+ Tree internals and Java lock-striping."
         ]
       }
     ]
@@ -867,12 +876,12 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
-        "overview": "Comprehensive 4-round campus loop balancing HackerEarth OA (coding + CS MCQs), backend SQL/DSA screening, 90-minute Machine Coding, and an architecture-heavy HM deep dive.",
+        "overview": "Comprehensive 4-round campus loop balancing HackerEarth OA (coding + CS MCQs), backend SQL/DSA screening, a runnable 90-minute Machine Coding round with live filter extensions, and a webhook/idempotency HM deep dive.",
         "rounds": [
           {
             "name": "Round 1 — HackerEarth Online Assessment",
             "duration": "90 mins",
-            "summary": "3 coding problems plus 15 MCQs covering DBMS isolation levels, HTTP status codes, OS virtual memory, and SQL indexing.",
+            "summary": "3 coding problems plus 15 Core CS MCQs covering DBMS isolation levels, HTTP status codes, OS virtual memory, and SQL indexing.",
             "actualQuestions": [
               "Longest substring with at most K distinct characters",
               "Graph bipartition check returning an odd cycle on failure",
@@ -889,27 +898,29 @@ export const BATCH_2_INTERVIEWS = {
             ]
           },
           {
-            "name": "Round 3 — Machine Coding / LLD",
+            "name": "Round 3 — Runnable Machine Coding / LLD + Live Extension",
             "duration": "90 mins",
-            "summary": "Built an In-Memory Relational Store supporting schema constraints, secondary indexes, and WHERE filters with clean test coverage.",
+            "summary": "Built a runnable In-Memory Relational Store supporting schema constraints, secondary indexes, and `WHERE` filters with clean driver tests; extended live to support compound `AND`/`OR` predicates and rollback on constraint failure.",
             "actualQuestions": [
-              "Implement In-Memory Relational Store with INT/VARCHAR validation, Hash/Tree indexes, and filtered SELECT"
+              "Implement runnable In-Memory Relational Store with `INT`/`VARCHAR` validation, Hash/Tree indexes, and filtered `SELECT`",
+              "Live extension: add compound predicate filtering without dirty index updates on failed inserts"
             ]
           },
           {
-            "name": "Round 4 — Hiring Manager Deep Dive",
+            "name": "Round 4 — Hiring Manager Architecture Deep Dive",
             "duration": "50 mins",
-            "summary": "Grilled every component of resume projects, asked how to isolate slow merchant webhooks from healthy ones, and probed ownership tradeoffs.",
+            "summary": "Grilled resume project failure modes, merchant webhook bulkheads, Redis queues, and composite index tuning on 200M-row MySQL tables.",
             "actualQuestions": [
-              "Design a Multi-Channel Failover Webhook Router with noisy-neighbor bulkheads",
+              "Design a Multi-Channel Failover Webhook Router with noisy-neighbor bulkheads and Redis retry queues",
               "How would you tune a slow composite query on a 200M-row transactions table?"
             ]
           }
         ],
         "takeaways": [
-          "Razorpay pays equal attention to CS/Backend fundamentals (idempotency, SQL index ordering, REST error semantics) and DSA — never treat OA MCQs lightly.",
-          "In Machine Coding, keep schema validation atomic before mutating indexes so failed inserts never leave dirty index pointers.",
-          "In the HM round, prepare to defend every box on your project architecture diagram down to retry policies and database constraints."
+          "**DSA & Coding Depth Required:** LC Medium to Medium-Hard (Sliding Window, Trees, Graph Bipartition/Cycles, Intervals) plus a 90-minute runnable Machine Coding round (In-Memory DB, Splitwise, Logger, Webhook Retry) built for live predicate/rule extensions.",
+          "**Core Subjects & System Design Depth:** Heavy backend pragmatism — REST webhook retries, Idempotency keys, Rate Limiting, MySQL composite index ordering & isolation levels, Redis retry queues, and atomic index/table mutation in LLD.",
+          "**Real Round Eliminators & Traps:** Treating OA CS MCQs lightly, mutating secondary indexes before validating constraints in Machine Coding (leaving corrupt pointers), or failing to defend retry/isolation failure modes in resume architecture boxes.",
+          "**Pre-Interview Preparation Checklist:** Practice runnable In-Memory DB and Payment Webhook Retry Machine Coding with extensible filter interfaces; drill MySQL `EXPLAIN` composite indexing, idempotency table schemas, and transaction isolation."
         ]
       },
       {
@@ -918,39 +929,41 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Waitlisted -> Offer",
-        "overview": "Experienced-fresher/off-campus loop testing practical LLD permission hierarchies, edit-distance DP, and database anomaly troubleshooting. Waitlisted briefly before final team match offer.",
+        "overview": "Off-campus backend loop testing practical runnable LLD permission hierarchies with live edge-case extensions, space-optimized DP, MVCC anomaly debugging, and webhook HMAC security.",
         "rounds": [
           {
             "name": "Round 1 — Technical Coding & CS",
             "duration": "60 mins",
-            "summary": "Implemented space-optimized Edit Distance and discussed PostgreSQL MVCC write skew.",
+            "summary": "Implemented space-optimized Edit Distance and diagnosed PostgreSQL MVCC write skew vs MySQL InnoDB locking.",
             "actualQuestions": [
-              "Edit Distance in O(min(M, N)) space",
-              "Explain how Repeatable Read handles phantom reads in Postgres vs MySQL InnoDB"
+              "Edit Distance in `O(min(M, N))` space",
+              "Explain how `REPEATABLE READ` handles phantom reads in Postgres vs MySQL InnoDB"
             ]
           },
           {
-            "name": "Round 2 — LLD & Machine Coding",
+            "name": "Round 2 — Runnable LLD & Machine Coding",
             "duration": "75 mins",
-            "summary": "Built a Document Permission Service handling inheritance, explicit deny overrides, and cycle prevention on folder moves.",
+            "summary": "Built a runnable Document Permission Service handling inheritance, explicit deny overrides, and cycle prevention on folder moves, then extended live for group-role precedence.",
             "actualQuestions": [
-              "Design Hierarchical Document Permission Service supporting READ/EDIT/ADMIN and moveNode"
+              "Design runnable Hierarchical Document Permission Service supporting `READ`/`EDIT`/`ADMIN` and `moveNode`",
+              "Live extension: support `EXPLICIT_DENY` overrides across multi-group memberships"
             ]
           },
           {
             "name": "Round 3 — Hiring Manager Architecture Probe",
             "duration": "45 mins",
-            "summary": "Discussed webhook HMAC verification, dead-letter triage, and how to handle downstream timeout uncertainty.",
+            "summary": "Discussed HMAC webhook signature verification, replay attack timestamp windows, dead-letter triage, and timeout uncertainty.",
             "actualQuestions": [
               "How do you verify webhook authenticity and stop replay attacks?",
-              "Walk through an outage or bug where you had to balance speed against audit correctness"
+              "Walk through an outage or bug where you balanced release speed against financial audit correctness"
             ]
           }
         ],
         "takeaways": [
-          "In permission-tree LLD problems, explicitly handle EXPLICIT_DENY vs missing-ACL so revoking inherited access actually blocks the user.",
-          "Practice O(min(M, N)) DP space optimization; interviewers routinely ask to drop 2D tables to 1D.",
-          "Understand HMAC raw-body signing and timestamp windows for webhook security questions."
+          "**DSA & Coding Depth Required:** LC Medium (Strings/Hashing, 1D space-optimized DP, Trees/Cycle detection) combined with a 75–90 minute runnable LLD build featuring clean driver tests and live rule extensions.",
+          "**Core Subjects & System Design Depth:** PostgreSQL vs MySQL InnoDB MVCC isolation semantics (write skew, phantom reads), HMAC raw-body webhook security + replay windows, and clean hierarchical ACL evaluation.",
+          "**Real Round Eliminators & Traps:** Conflating missing-ACL with `EXPLICIT_DENY` in permission-tree LLD (allowing revoked inherited access to leak), failing `O(min(M, N))` DP space reduction, or ignoring raw-body HMAC verification nuances.",
+          "**Pre-Interview Preparation Checklist:** Implement runnable tree/ACL and webhook-retry LLD problems with `Main` test suites; review Postgres vs InnoDB `REPEATABLE READ` anomalies and REST webhook security."
         ]
       },
       {
@@ -959,39 +972,40 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Strong competitive coder cleared OA and Machine Coding cleanly, but failed the HM Technical Deep Dive due to shaky answers on SQL composite index selectivity and API concurrency.",
+        "overview": "Strong competitive coder cleared HackerEarth OA and runnable Notification Router Machine Coding cleanly, but failed the HM Technical Deep Dive due to TOCTOU balance-deduction bugs and misordered MySQL composite indexes.",
         "rounds": [
           {
             "name": "Round 1 — HackerEarth OA",
             "duration": "90 mins",
-            "summary": "Solved all 3 coding problems in 55 minutes; scraped by on DBMS MCQs.",
+            "summary": "Solved all 3 coding problems in 55 minutes; scraped by on DBMS/Backend MCQs.",
             "actualQuestions": [
               "Merge K sorted streams with deduplication",
               "Longest substring with at most K distinct chars"
             ]
           },
           {
-            "name": "Round 2 — Machine Coding",
+            "name": "Round 2 — Runnable Machine Coding",
             "duration": "75 mins",
-            "summary": "Implemented Notification Router with vendor fallback cleanly in Java.",
+            "summary": "Implemented a runnable Notification Router with vendor fallback and live circuit-breaker threshold extension cleanly in Java.",
             "actualQuestions": [
-              "Build multi-channel notification failover router with circuit breaker"
+              "Build runnable multi-channel notification failover router with live circuit-breaker extension"
             ]
           },
           {
-            "name": "Round 3 — HM Technical Deep Dive",
+            "name": "Round 3 — HM Technical Deep Dive (Elimination)",
             "duration": "45 mins",
-            "summary": "Recommended SELECT-then-UPDATE in application code for balance deduction without recognizing TOCTOU race, and ordered composite index with created_at range first.",
+            "summary": "Proposed `SELECT`-then-`UPDATE` in application code for balance deduction without recognizing the TOCTOU race condition, and placed the `created_at` range column first in a composite index.",
             "actualQuestions": [
               "How do you prevent double spending under concurrent REST requests?",
-              "Order columns in a composite index for (merchant_id, status, created_at range)"
+              "Order columns in a composite index for `(merchant_id, status, created_at range)`"
             ]
           }
         ],
         "takeaways": [
-          "At Razorpay, application-level read-check-write without DB atomic guards or unique constraints is an instant red flag in fintech backend rounds.",
-          "Memorize the Equality-Before-Range composite index rule and test yourself on EXPLAIN scan types.",
-          "Prepare concrete failure-mode stories for every REST API project on your resume."
+          "**DSA & Coding Depth Required:** LC Medium (Sliding Window, Merge K Sorted Streams, Hashing) plus 75–90 minute runnable SOLID Machine Coding that stays clean under live failover/circuit-breaker twists.",
+          "**Core Subjects & System Design Depth:** Atomic DB conditional updates (`UPDATE ... WHERE balance >= ?`), idempotency keys, and the MySQL Equality-Before-Range composite index rule (`(merchant_id, status, created_at)`).",
+          "**Real Round Eliminators & Traps:** Recommending application-level read-check-write (`SELECT` then `UPDATE`) for financial balances in a fintech interview, or ordering a range column ahead of equality filters in a composite index.",
+          "**Pre-Interview Preparation Checklist:** Audit every backend project for TOCTOU races and missing unique constraints; drill MySQL composite index selectivity and `EXPLAIN` plan analysis before the HM round."
         ]
       }
     ]
@@ -1114,14 +1128,14 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
-        "overview": "Focused 4-round campus process featuring a Golang/Java friendly OA, solid DSA screening, an extensible Driver Allocation Machine Coding round, and an infrastructure-oriented HM round.",
+        "overview": "Focused 4-round campus process featuring a Golang/Java-friendly OA, edge-case-heavy DSA screening, a runnable 90-minute SOLID Machine Coding round with live strategy extensions, and an infrastructure-focused HM round.",
         "rounds": [
           {
             "name": "Round 1 — HackerRank Online Assessment",
             "duration": "90 mins",
-            "summary": "3 coding questions (DP, greedy matrix, linked list). Clean edge-case coverage on all 3 cleared the bar.",
+            "summary": "3 coding questions (DP, greedy matrix, linked list) where complete edge-case coverage secured shortlist.",
             "actualQuestions": [
-              "Count binary strings without consecutive 1s (large N modulo 10^9+7)",
+              "Count binary strings without consecutive 1s (large N modulo `10^9+7`)",
               "Add two forward-order linked lists without reversing inputs",
               "Row with maximum 1s in sorted binary matrix"
             ]
@@ -1129,34 +1143,36 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 2 — Technical DSA Round",
             "duration": "60 mins",
-            "summary": "Live coding in Java. Interviewer pushed hard on missing-node edge cases in tree LCA and optimizing Cherry Pickup from 4D to 3D DP.",
+            "summary": "Live coding in Java. Interviewer probed missing-node edge cases in tree LCA and compressing Cherry Pickup from 4D to 3D DP.",
             "actualQuestions": [
-              "Lowest Common Ancestor in a binary tree when p or q may not exist",
+              "Lowest Common Ancestor in a binary tree when `p` or `q` may not exist",
               "Two-pass grid DP collecting positive/negative rewards (Cherry Pickup)"
             ]
           },
           {
-            "name": "Round 3 — Machine Coding Round",
+            "name": "Round 3 — Runnable Machine Coding + Live Extension",
             "duration": "90 mins",
-            "summary": "Designed a Delivery Partner Allocation Engine with spatial grid buckets, rating/distance Strategy scoring, and atomic assignment.",
+            "summary": "Built a runnable Delivery Partner Allocation Engine using Strategy interfaces, spatial buckets, and driver tests; extended live to add order batching and surge priority weights without modifying core dispatch orchestration.",
             "actualQuestions": [
-              "Implement Delivery Partner Allocation service with proximity, rating, and batching strategies"
+              "Implement runnable Delivery Partner Allocation service with proximity and rating strategies",
+              "Live extension: plug in multi-order batching strategy without altering existing dispatcher code"
             ]
           },
           {
             "name": "Round 4 — Hiring Manager & Core CS",
             "duration": "45 mins",
-            "summary": "Walked through full DNS-to-service request lifecycle, JVM volatile/G1GC tuning, and past distributed caching work.",
+            "summary": "Walked through end-to-end DNS-to-service request lifecycle, order matching/async queues, and JVM `volatile`/G1GC tuning.",
             "actualQuestions": [
               "Trace DNS -> TCP -> Load Balancer -> Service; compare Round Robin vs Least Connections",
-              "Explain volatile happens-before visibility vs AtomicInteger"
+              "Explain `volatile` happens-before visibility vs `AtomicInteger`"
             ]
           }
         ],
         "takeaways": [
-          "Swiggy loves clean, extensible Strategy/Observer patterns in Machine Coding — write interfaces before concrete implementations.",
-          "Never blindly recite LeetCode 5-line LCA; verify how missing nodes behave when interviewer tests edge inputs.",
-          "Brush up on end-to-end networking (DNS, TCP/TLS, LB algorithms) and JVM GC/memory visibility before your HM round."
+          "**DSA & Coding Depth Required:** LC Medium to Medium-Hard (3D Grid DP, Binary Trees with edge guards, Linked Lists, Matrix search) plus a 90–120 minute runnable SOLID OOP Machine Coding build extensible to new live rules.",
+          "**Core Subjects & System Design Depth:** Interface-first SOLID design (Strategy/Observer), order-matching & async queue HLD, L4/L7 networking (DNS, TCP/TLS, LB algorithms), and JVM concurrency/G1GC internals.",
+          "**Real Round Eliminators & Traps:** Tight coupling in Machine Coding that forces a rewrite during the live extension, blindly reciting 5-line LeetCode LCA without checking missing nodes, or superficial networking/GC answers in HM.",
+          "**Pre-Interview Preparation Checklist:** Practice 90-minute runnable SOLID Machine Coding (Food Delivery, Restaurant Inventory, Task Scheduler) with pluggable interfaces; review missing-node tree checks and end-to-end HTTP/LB request tracing."
         ]
       },
       {
@@ -1165,7 +1181,7 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
-        "overview": "Converted a 2-month backend internship (building dark-store inventory threshold alerts in Java/Kafka) into a full-time SDE-1 offer via final design + DSA bar-raiser.",
+        "overview": "Converted a 2-month Instamart backend internship (dark-store inventory threshold alerts in Java/Kafka) into an SDE-1 offer via a final runnable Calendar Machine Coding + DB optimization bar-raiser.",
         "rounds": [
           {
             "name": "Round 1 — Intern Online Assessment",
@@ -1173,7 +1189,7 @@ export const BATCH_2_INTERVIEWS = {
             "summary": "3 coding questions in Java/Golang covering in-place matrix transforms and sorted two-pointer deduplication.",
             "actualQuestions": [
               "In-place 90-degree clockwise matrix rotation",
-              "3-Sum unique triplets without HashSet overhead"
+              "3-Sum unique triplets without `HashSet` overhead"
             ]
           },
           {
@@ -1188,17 +1204,18 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 3 — PPO Final Technical Review",
             "duration": "60 mins",
-            "summary": "Reviewed internship service PRs, partial-index optimization on Postgres orders table, plus a live Calendar Availability Machine Coding problem.",
+            "summary": "Reviewed internship service PRs, partial-index optimization on Postgres orders table, plus a runnable Calendar Availability Machine Coding prompt with live recurring-slot extension.",
             "actualQuestions": [
-              "Design Calendar Meeting & Common Free-Slot Manager",
+              "Design runnable Calendar Meeting & Common Free-Slot Manager with live recurring-slot extension",
               "How would a partial Postgres index reduce write amplification on active orders?"
             ]
           }
         ],
         "takeaways": [
-          "In Calendar/Booking LLD rounds, remember interval merging for common free slots and UTC normalization.",
-          "For PPO conversion, connect every optimization you shipped during internship directly to DB query plans or p95 latency metrics.",
-          "Validate cycle invariants early in graph-like board games (Snake & Ladder)."
+          "**DSA & Coding Depth Required:** LC Medium (In-place Matrix, Two Pointers, Graph Cycle validation, Interval Merging) plus clean runnable OOP/LLD coding that handles live feature extensions gracefully.",
+          "**Core Subjects & System Design Depth:** Interval merging and UTC normalization in scheduling LLD, Postgres partial/composite indexing (`EXPLAIN` plans), and async Kafka alert pipelines from internship work.",
+          "**Real Round Eliminators & Traps:** Missing infinite-loop cycle validation in board-game LLD, forgetting timezone/boundary edge cases in calendar slot merging, or failing to tie internship PRs to concrete DB/latency metrics.",
+          "**Pre-Interview Preparation Checklist:** Document every internship optimization with `EXPLAIN ANALYZE` or p95 before/after numbers; drill interval merging and runnable SOLID OOP scheduling problems."
         ]
       },
       {
@@ -1207,7 +1224,7 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Cleared OA and DSA R1 smoothly, implemented a solid Splitwise Machine Coding solution, but fell short in HM Core CS due to shallow understanding of Load Balancing and JVM memory visibility.",
+        "overview": "Cleared OA and DSA R1 smoothly, implemented a runnable Splitwise Machine Coding solution with live extension, but fell short in HM Core CS due to Java memory-visibility misconceptions and shallow load-balancing reasoning.",
         "rounds": [
           {
             "name": "Round 1 — DSA Screening",
@@ -1215,31 +1232,32 @@ export const BATCH_2_INTERVIEWS = {
             "summary": "Solved forward linked-list addition and sorted binary matrix row-max-1s cleanly.",
             "actualQuestions": [
               "Add two numbers in linked lists without reversing",
-              "Row with maximum 1s in O(R + C)"
+              "Row with maximum 1s in `O(R + C)`"
             ]
           },
           {
-            "name": "Round 2 — Machine Coding",
+            "name": "Round 2 — Runnable Machine Coding",
             "duration": "90 mins",
-            "summary": "Built Splitwise service cleanly with paise rounding and greedy debt simplification.",
+            "summary": "Built a runnable Splitwise service cleanly with paise rounding, greedy debt simplification, and live support for `PERCENT` split validation.",
             "actualQuestions": [
-              "Implement Splitwise with EQUAL/EXACT/PERCENT splits and debt simplification"
+              "Implement runnable Splitwise with `EQUAL`/`EXACT`/`PERCENT` splits, debt simplification, and live validation twist"
             ]
           },
           {
-            "name": "Round 3 — HM & Core CS",
+            "name": "Round 3 — HM & Core CS (Elimination)",
             "duration": "45 mins",
-            "summary": "Confused volatile atomicity (claimed volatile makes count++ thread-safe) and could not explain why Round Robin degrades when backend pod response times are skewed.",
+            "summary": "Claimed `volatile` makes `count++` thread-safe in Java and could not explain why Round Robin degrades when backend pod latencies are skewed.",
             "actualQuestions": [
-              "Does volatile make count++ atomic in Java? Why or why not?",
+              "Does `volatile` make `count++` atomic in Java? Why or why not?",
               "Compare Round Robin vs Least Connections under heterogeneous request latency"
             ]
           }
         ],
         "takeaways": [
-          "Never conflate volatile memory visibility with read-modify-write atomicity in JVM interviews.",
-          "Swiggy HM rounds weigh practical distributed-systems fundamentals (LB algorithms, WAL, GC pauses) heavily alongside behavioral fit.",
-          "Practice explaining how L4/L7 load balancers react to slow or degraded downstream pods."
+          "**DSA & Coding Depth Required:** LC Medium (Linked Lists, Sorted Matrix Two-Pointer, Greedy Graph simplification) plus a 90-minute runnable SOLID OOP Machine Coding round resilient to live extensions.",
+          "**Core Subjects & System Design Depth:** JVM Memory Model (`volatile` visibility vs `AtomicInteger`/CAS atomicity, G1GC pauses), L4/L7 Load Balancing (Round Robin vs Least Connections under slow pods), and WAL/async queue tradeoffs.",
+          "**Real Round Eliminators & Traps:** Conflating `volatile` visibility with read-modify-write atomicity, or assuming Swiggy's HM round is pure behavioral while failing distributed-systems/LB fundamentals.",
+          "**Pre-Interview Preparation Checklist:** Revise JVM JMM (`volatile`, `synchronized`, `AtomicInteger`, happens-before) and trace how load balancers, circuit breakers, and async queues behave when one downstream pod degrades."
         ]
       }
     ]
@@ -1362,41 +1380,43 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Balanced campus loop testing HackerRank DP + SQL MCQs in OA, followed by two technical interviews heavily testing SQL execution plans/joins alongside LeetCode Medium-Hard DSA and clean LLD.",
+        "overview": "Balanced campus loop pairing a time-pressured HackerRank OA (DP + SQL MCQs) with two technical rounds heavily probing SQL execution plans, window functions, concurrency, payment security, and modular LLD.",
         "rounds": [
           {
             "name": "Round 1 — HackerRank Online Assessment",
             "duration": "90 mins",
-            "summary": "2 coding questions plus 12 technical MCQs (SQL joins, DBMS normal forms, C++/Java output snippets).",
+            "summary": "2 coding problems plus 12 technical MCQs (SQL joins, DBMS normal forms, C++/Java concurrency & output snippets) where high speed and zero edge-case misses were required.",
             "actualQuestions": [
-              "Coloring an N×3 grid with 3 colors modulo 10^9+7",
+              "Coloring an `N x 3` grid with 3 colors modulo `10^9+7`",
               "Case-insensitive first repeated word with multi-delimiter cleanup"
             ]
           },
           {
             "name": "Round 2 — Technical Round 1 (DSA + Heavy SQL)",
             "duration": "60 mins",
-            "summary": "Solved rotated array search quickly, then spent 30 minutes debugging broken SQL queries and designing window functions.",
+            "summary": "Solved rotated array search quickly in CodePair, then spent 30 minutes debugging broken SQL joins and writing window-function aggregations.",
             "actualQuestions": [
               "Search in Rotated Sorted Array with and without duplicates",
-              "Fix a broken LEFT JOIN + COUNT(*) query with WHERE filter bug",
-              "Write a rolling 3-transaction sum and DENSE_RANK top-3 query"
+              "Fix a broken `LEFT JOIN` + `COUNT(*)` query with a `WHERE` filter bug",
+              "Write a rolling 3-transaction sum and `DENSE_RANK` top-3 query"
             ]
           },
           {
-            "name": "Round 3 — Technical / LLD & Manager Round",
+            "name": "Round 3 — Technical / LLD, Security & Manager Round",
             "duration": "60 mins",
-            "summary": "Implemented In-Memory File System with quota propagation and discussed SARGable SQL index optimization.",
+            "summary": "Implemented In-Memory File System with thread-safe quota propagation, rewrote non-SARGable SQL predicates, and discussed OAuth2/JWT/TLS payment idempotency.",
             "actualQuestions": [
-              "Design In-Memory File & Folder Hierarchy with quota enforcement",
-              "Why does YEAR(created_at) = 2025 defeat B-tree indexes and how do you rewrite it?"
+              "Design In-Memory File & Folder Hierarchy with thread-safe quota enforcement",
+              "Why does `YEAR(created_at) = 2025` defeat B-tree indexes and how do you rewrite it?",
+              "How do OAuth2/JWT, TLS, and idempotency keys secure payment API retries?"
             ]
           }
         ],
         "takeaways": [
-          "PayPal weighs SQL depth far more heavily than most product peers — master window functions, LEFT JOIN NULL traps, and EXPLAIN SARGability.",
-          "For HackerRank DP grids like N×3 coloring, look immediately for row-state symmetry compression.",
-          "Clarify edge-case definitions (like \"first repeated word\" order) before writing code."
+          "**DSA & Coding Depth Required:** LC Medium-Hard across HackerRank OA and CodePair (State-Compressed DP, Graphs/BFS, Intervals, Rotated Binary Search, String Parsing, LRU Cache) with strict edge-case handling and clean modular code.",
+          "**Core Subjects & System Design Depth:** Heavy SQL mastery (`LEFT JOIN`, Window Functions `DENSE_RANK`/`LAG`, SARGable predicates, ACID, Sharding), Java concurrency/OOP LLD, and Payment Security/API Design (OAuth2, JWT, TLS, Idempotency).",
+          "**Real Round Eliminators & Traps:** Treating PayPal like pure LeetCode and failing SQL `LEFT JOIN` filtering bugs, non-SARGable `YEAR()` index killers, or sloppy unmodularized CodePair implementations.",
+          "**Pre-Interview Preparation Checklist:** Practice writing Window Functions (`DENSE_RANK`, rolling frames) and fixing broken `LEFT JOIN` queries without an engine; review OAuth2/JWT/TLS payment security and SARGable indexing."
         ]
       },
       {
@@ -1405,12 +1425,12 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "PPO Converted",
-        "overview": "Entered via campus internship selection (DSA + Sudoku LLD), shipped a latency-profiling and query-caching module during the summer, and converted via manager + peer panel review.",
+        "overview": "Entered via campus internship selection (DSA + Sudoku LLD + ACID SQL), shipped a query-caching and Java thread-pool profiling module during the summer, and converted via manager + peer panel review.",
         "rounds": [
           {
             "name": "Round 1 — Intern Selection Coding & Tech",
             "duration": "60 mins",
-            "summary": "Focused on clean interval merging, XOR bit tricks, and basic DBMS ACID properties.",
+            "summary": "Focused on clean interval merging, XOR bit tricks, SQL joins, and DBMS ACID isolation properties.",
             "actualQuestions": [
               "Merge overlapping intervals and find max concurrent meetings",
               "Find two unique numbers when every other element appears twice"
@@ -1419,7 +1439,7 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 2 — Intern LLD + Manager Review",
             "duration": "45 mins",
-            "summary": "Designed Sudoku Validator/Solver cleanly and answered behavioral ownership questions.",
+            "summary": "Designed a clean Sudoku Validator/Solver with bitmask state and discussed Java concurrency + behavioral ownership.",
             "actualQuestions": [
               "Implement Sudoku solver using bitmasks and explain MRV heuristic"
             ]
@@ -1427,16 +1447,17 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 3 — End-of-Internship PPO Panel",
             "duration": "60 mins",
-            "summary": "Evaluated production PR quality, unit/integration test coverage, and Top-K scoreboard caching tradeoffs.",
+            "summary": "Evaluated production PR quality, integration test coverage, SQL query plan tuning, and Top-K concurrent scoreboard caching tradeoffs.",
             "actualQuestions": [
-              "Design a real-time Top-K merchant scoreboard with sliding window caching"
+              "Design a thread-safe real-time Top-K merchant scoreboard with sliding window caching"
             ]
           }
         ],
         "takeaways": [
-          "Bitmask optimizations in constraint problems like Sudoku instantly signal strong algorithmic polish.",
-          "During PayPal internships, invest early in clean integration tests and SQL query plan verification on staging DBs.",
-          "Practice explaining tradeoffs between exact TreeSet indexes and approximate sketches for high-cardinality metrics."
+          "**DSA & Coding Depth Required:** LC Medium (Intervals, Bit Manipulation, Backtracking with bitmask pruning, Heap/TreeSet Top-K) written cleanly in HackerRank/CodePair.",
+          "**Core Subjects & System Design Depth:** DBMS ACID & SQL query plan tuning, Java concurrency (`ConcurrentHashMap`, thread pools) in internship services, and exact `TreeSet` vs sliding-window cache tradeoffs.",
+          "**Real Round Eliminators & Traps:** Brute-forcing constraint problems without bitmask/pruning optimizations, skipping SQL `EXPLAIN` verification on staging DBs during internship, or weak thread-safety reasoning on shared caches.",
+          "**Pre-Interview Preparation Checklist:** Drill bitmask backtracking and interval merging; during internships, validate every new SQL query with `EXPLAIN` and write automated integration tests for concurrent cache paths."
         ]
       },
       {
@@ -1445,12 +1466,12 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Cleared OA and solved DSA problems cleanly, but failed Round 2 due to missing SQL LEFT JOIN NULL-logic traps and failing to fix non-SARGable queries.",
+        "overview": "Cleared HackerRank OA speed gate and solved CodePair DSA problems cleanly, but was eliminated in Round 3 due to SQL three-valued NULL traps, non-SARGable queries, and weak transaction-isolation answers.",
         "rounds": [
           {
             "name": "Round 1 — HackerRank OA",
             "duration": "90 mins",
-            "summary": "Cleared K-frogs simulation and disjoint-charset partitioning.",
+            "summary": "Cleared K-frogs simulation and disjoint-charset partitioning within 60 minutes.",
             "actualQuestions": [
               "Minimum simultaneous frogs croaking",
               "Split string into disjoint-character partitions"
@@ -1459,7 +1480,7 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 2 — DSA Technical Interview",
             "duration": "60 mins",
-            "summary": "Solved overlapping intervals and rotated array search cleanly in Java.",
+            "summary": "Solved overlapping settlement intervals and rotated array search cleanly in Java.",
             "actualQuestions": [
               "Merge intersecting merchant settlement intervals",
               "Search in rotated sorted array with duplicates"
@@ -1468,17 +1489,18 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 3 — SQL & Backend Deep Dive (Elimination)",
             "duration": "60 mins",
-            "summary": "Got tripped up by NOT IN with NULL values, WHERE on right-joined table, and correlated subquery complexity.",
+            "summary": "Tripped on `NOT IN` with `NULL` values, filtering a `LEFT JOIN` right-table column in `WHERE`, and failing to rewrite correlated subqueries into CTEs/window functions.",
             "actualQuestions": [
-              "Why does NOT IN return 0 rows when subquery contains a single NULL?",
-              "Optimize a slow query using YEAR(created_at) and HAVING on non-aggregated column"
+              "Why does `NOT IN` return 0 rows when a subquery contains a single `NULL`?",
+              "Optimize a slow query using `YEAR(created_at)` and `HAVING` on a non-aggregated column"
             ]
           }
         ],
         "takeaways": [
-          "Do not treat SQL as an afterthought when interviewing at PayPal — weak SQL causes direct rejection even after acing DSA.",
-          "Practice rewriting correlated subqueries into CTEs/window functions and always check NULL three-valued logic.",
-          "Know the exact difference between WHERE and HAVING in logical execution order."
+          "**DSA & Coding Depth Required:** LC Medium to Medium-Hard (Greedy Intervals, String Partitioning, Binary Search) solved rapidly on HackerRank OA and CodePair.",
+          "**Core Subjects & System Design Depth:** Three-valued SQL `NULL` logic (`NOT IN` vs `NOT EXISTS`), `WHERE` vs `HAVING` execution order, CTE/window rewrites, SARGable index ranges, and ACID isolation/sharding.",
+          "**Real Round Eliminators & Traps:** Assuming DSA alone clears PayPal — SQL optimization traps (`NOT IN` with `NULL`, `LEFT JOIN` + `WHERE` turning into `INNER JOIN`, non-SARGable functions) trigger immediate rejection.",
+          "**Pre-Interview Preparation Checklist:** Practice rewriting correlated subqueries into CTEs + window functions; memorize SQL logical execution order (`FROM/JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY`) and `NULL` traps."
         ]
       }
     ]
@@ -1601,50 +1623,51 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "Hackathon / Challenge Fast-Track",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
-        "overview": "Fast-track national campus drive on Unstop featuring rapid 25-minute MCQs under AI proctoring, high-accuracy coding, and 3 interview rounds covering graphs, Java internals, and TinyURL HLD.",
+        "overview": "Fast-track national campus drive on Unstop featuring a high-speed 25-minute AI-proctored MCQ sprint, strict proctored coding, and 3 interview rounds probing graphs, deep Java/Spring internals, concurrency, and TinyURL HLD.",
         "rounds": [
           {
-            "name": "Round 1 — Rapid CS & Output MCQ Quiz (Unstop)",
+            "name": "Round 1 — Rapid AI-Proctored CS & Output MCQ Quiz (Unstop)",
             "duration": "25 mins",
-            "summary": "25 tight MCQs on Java inheritance/field shadowing, SQL joins, OS scheduling, and pointer outputs. Speed and zero guesswork were critical.",
+            "summary": "25 high-speed MCQs under strict webcam/tab AI proctoring covering Java inheritance/field shadowing, SQL joins, OS scheduling, and pointer outputs (1 min per question).",
             "actualQuestions": [
-              "Java Parent p = new Child() field shadowing vs method overriding output",
-              "try-finally primitive return override vs object mutation output"
+              "Java `Parent p = new Child()` field shadowing vs method overriding output",
+              "`try-finally` primitive return override vs object mutation output"
             ]
           },
           {
-            "name": "Round 2 — Proctored Coding Assessment",
+            "name": "Round 2 — AI-Proctored Coding Assessment",
             "duration": "60 mins",
-            "summary": "2 algorithmic coding questions under strict webcam/tab monitoring. Both needed full hidden test-case passes.",
+            "summary": "2 algorithmic coding questions under strict webcam, eye-tracking, and tab-switch proctoring. Full hidden test-case passes at speed were required.",
             "actualQuestions": [
               "Minimum-cost package distribution using virtual depot node + DSU MST",
               "Algebraic expression simplification with nested brackets and sign flips"
             ]
           },
           {
-            "name": "Round 3 — Technical DSA + Core Java",
+            "name": "Round 3 — Technical DSA + Deep Core Java",
             "duration": "60 mins",
-            "summary": "Solved Burning Tree wave sequence and grilled deeply on HashMap Java 8 treeification and immutable class design.",
+            "summary": "Solved Burning Tree wave sequence and grilled deeply on Java 8 `HashMap` treeification, `ConcurrentHashMap`, Streams, and immutable class design.",
             "actualQuestions": [
               "Minimum time to burn binary tree and print burn waves",
-              "Design truly immutable Java class wrapping a mutable HashMap",
-              "Explain HashMap hash perturbation and MIN_TREEIFY_CAPACITY = 64"
+              "Design a truly immutable Java class wrapping a mutable `HashMap`",
+              "Explain `HashMap` hash perturbation and `MIN_TREEIFY_CAPACITY = 64`"
             ]
           },
           {
             "name": "Round 4 — Design + Managerial Round",
             "duration": "50 mins",
-            "summary": "Walked through TinyURL HLD (301 vs 302, token range service, Redis caching) plus behavioral reliability scenarios.",
+            "summary": "Walked through TinyURL / Checkout HLD (`301` vs `302`, token range service, Redis caching) plus concurrency Double-Checked Locking and reliability scenarios.",
             "actualQuestions": [
-              "Design TinyURL for 100M daily redirects",
-              "Explain Double-Checked Locking Singleton and why volatile is mandatory"
+              "Design TinyURL for 100M daily redirects with click analytics",
+              "Explain Double-Checked Locking Singleton and why `volatile` is mandatory"
             ]
           }
         ],
         "takeaways": [
-          "SparkPlug Round 1 is a 1-minute-per-question sprint — drill Java output tracing, finally blocks, and SQL predicates beforehand.",
-          "Walmart Core Java questioning goes deep into JDK internals (HashMap treeification thresholds, defensive deep copies, volatile barriers).",
-          "For HLD rounds like TinyURL, proactively discuss 301 vs 302 analytics implications and hot-key caching."
+          "**DSA & Coding Depth Required:** LC Medium to Medium-Hard under strict AI-proctored OA speed (25 MCQs in 25 mins + 2 full-pass coding Qs in 60 mins: DSU/MST, Trees, Stack expression parsing, DP).",
+          "**Core Subjects & System Design Depth:** Deep Java & Spring Boot internals (`HashMap` treeification, `ConcurrentHashMap`, Streams, JVM memory, `volatile` JMM barriers, immutable defensive copies), SQL joins, and high-scale Inventory/TinyURL HLD.",
+          "**Real Round Eliminators & Traps:** Triggering AI-proctoring flags (tab switches, looking away, external monitors), running out of time on the 1-min/question MCQ sprint, or shallow Java concurrency / `volatile` answers.",
+          "**Pre-Interview Preparation Checklist:** Ensure a quiet, clean single-screen desk for AI proctoring; drill 1-minute Java output MCQs, `HashMap`/`ConcurrentHashMap` source mechanics, and high-scale caching/redirect HLD."
         ]
       },
       {
@@ -1653,40 +1676,41 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Standard campus hiring drive emphasizing bitonic/rotated binary search, tree views, thread coordination, and clean SQL join debugging.",
+        "overview": "Standard campus hiring drive featuring a strict AI-proctored HackerEarth/Unstop OA followed by live coding on binary search/trees, Java thread coordination, and retail SQL join debugging.",
         "rounds": [
           {
-            "name": "Round 1 — Campus Online Assessment",
+            "name": "Round 1 — AI-Proctored Campus Online Assessment",
             "duration": "75 mins",
-            "summary": "20 CS MCQs + 2 coding problems (bitonic search and tree view).",
+            "summary": "20 rapid Core CS/Java MCQs + 2 LC Medium coding problems under strict browser-lock and webcam proctoring.",
             "actualQuestions": [
-              "Search target in bitonic array in O(log N)",
+              "Search target in bitonic array in `O(log N)`",
               "Top View of Binary Tree without depth-ordering bug"
             ]
           },
           {
-            "name": "Round 2 — Technical Interview",
+            "name": "Round 2 — Technical Interview (DSA, Concurrency & SQL)",
             "duration": "60 mins",
-            "summary": "Coded Top View via BFS, fixed a cross-join SQL bug, and implemented CountDownLatch worker synchronization.",
+            "summary": "Coded Top View via BFS, fixed a retail cross-join SQL cardinality bug, and wrote `CountDownLatch` / `CompletableFuture` parallel worker synchronization.",
             "actualQuestions": [
               "Why does naive DFS fail on Top View of Binary Tree?",
-              "Coordinate 4 parallel worker threads before running final aggregation",
-              "Diagnose cross-join cardinality explosion in retail SQL query"
+              "Coordinate 4 parallel worker threads using `CountDownLatch` before running final aggregation",
+              "Diagnose cross-join cardinality explosion in a retail inventory SQL query"
             ]
           },
           {
-            "name": "Round 3 — Hiring Manager Round",
+            "name": "Round 3 — Hiring Manager & Zero-Downtime DB Round",
             "duration": "45 mins",
-            "summary": "Discussed internship projects, expand-contract zero-downtime DB migrations, and conflict resolution.",
+            "summary": "Discussed Spring Boot service projects, expand-contract zero-downtime DB migrations, and cross-team ownership.",
             "actualQuestions": [
-              "How do you rename or split a database column with zero downtime?"
+              "How do you rename or split a production database column with zero downtime?"
             ]
           }
         ],
         "takeaways": [
-          "Always explain why BFS guarantees correct Top View ordering over naive DFS before coding.",
-          "Be comfortable writing multi-threaded coordination code (CountDownLatch, CompletableFuture) without syntax blunders.",
-          "Frame past project work around reliability, metrics, and backward compatibility."
+          "**DSA & Coding Depth Required:** LC Medium (Bitonic/Rotated Binary Search, Binary Tree Views/Traversals, Arrays, DP) solved cleanly and fast inside proctored OA timers.",
+          "**Core Subjects & System Design Depth:** Practical Java concurrency (`CountDownLatch`, `CompletableFuture`, `ExecutorService`), Spring Boot / JVM memory basics, SQL join debugging, and expand-contract DB migrations.",
+          "**Real Round Eliminators & Traps:** Coding Top View with naive DFS without tracking depth (breaking on deeper left branches), syntax blunders in live Java thread coordination, or failing to spot SQL join fan-out.",
+          "**Pre-Interview Preparation Checklist:** Practice live `CountDownLatch` / `CompletableFuture` coordination snippets without autocomplete, verify BFS depth rules on tree views, and revise SQL join cardinality + zero-downtime migrations."
         ]
       },
       {
@@ -1695,40 +1719,41 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Cleared Unstop MCQ + Coding and solved DSA tree questions cleanly, but missed key Core Java memory-model and HLD caching details in the final technical/design round.",
+        "overview": "Cleared AI-proctored Unstop MCQ + Coding and solved Burning Tree cleanly, but stumbled on deep Java immutability, JVM instruction-reordering (`volatile`), and HLD HTTP caching semantics in the final round.",
         "rounds": [
           {
-            "name": "Round 1 — Unstop MCQ + Coding",
+            "name": "Round 1 — Unstop AI-Proctored MCQ + Coding",
             "duration": "85 mins",
-            "summary": "Passed all coding test cases on expression simplification and rotated array pivot.",
+            "summary": "Passed all coding test cases on nested bracket simplification and rotated array pivot within the proctored window.",
             "actualQuestions": [
               "Nested bracket algebraic simplification",
               "Pivot in rotated sorted array with duplicates"
             ]
           },
           {
-            "name": "Round 2 — Technical Interview",
+            "name": "Round 2 — Technical Interview (DSA + Java Internals)",
             "duration": "60 mins",
-            "summary": "Solved Burning Tree cleanly; struggled explaining why HashMap mutating keys leak memory and returned shallow copy in Immutable class.",
+            "summary": "Solved Burning Tree cleanly; struggled explaining why mutating `HashMap` keys causes memory leaks and returned only a shallow copy in an Immutable class.",
             "actualQuestions": [
-              "Immutable class holding HashMap<String, List<String>>",
+              "Design an immutable Java class holding `HashMap<String, List<String>>`",
               "Burning tree from target node"
             ]
           },
           {
             "name": "Round 3 — Design & Managerial (Elimination)",
             "duration": "50 mins",
-            "summary": "Omitted volatile in Double-Checked Locking Singleton and could not explain instruction reordering, plus suggested HTTP 301 for TinyURL despite requiring live click analytics.",
+            "summary": "Omitted `volatile` in Double-Checked Locking Singleton without knowing CPU/JIT instruction reordering, and picked HTTP `301` for TinyURL despite requiring live click analytics.",
             "actualQuestions": [
-              "Thread-safe Double-Checked Locking Singleton",
-              "TinyURL HLD with click analytics and expiration"
+              "Thread-safe Double-Checked Locking Singleton and JMM reordering",
+              "TinyURL HLD with click analytics and link expiration"
             ]
           }
         ],
         "takeaways": [
-          "Never skip nested defensive copies when designing immutable classes holding collections of mutable objects.",
-          "Know exact CPU/JIT instruction-reordering reasons behind volatile in Double-Checked Locking.",
-          "Remember 301 browser caching bypasses analytics servers — pick 302/307 whenever click tracking is required."
+          "**DSA & Coding Depth Required:** LC Medium (Trees/BFS, Binary Search, Stack parsing) under fast AI-proctored OA constraints.",
+          "**Core Subjects & System Design Depth:** Deep Java immutability (nested deep copies), JMM instruction reordering (`volatile` in DCL Singleton), `HashMap` key mutation hazards, and HTTP `301` vs `302` caching in high-scale HLD.",
+          "**Real Round Eliminators & Traps:** Writing shallow copies for nested mutable collections in Java immutability questions, omitting `volatile` in DCL Singleton, or choosing HTTP `301` when click analytics require `302`/`307`.",
+          "**Pre-Interview Preparation Checklist:** Drill deep defensive copying of nested collections (`Map<String, List<T>>`), JMM happens-before / reordering rules, and HTTP status code tradeoffs in HLD."
         ]
       }
     ]
@@ -1851,42 +1876,42 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
-        "overview": "Full-day 4-round Zoho campus marathon: tricky no-compiler C/aptitude Round 1, 2.5-hour no-stdlib DSA Round 2, 3.5-hour progressive Railway Reservation console app in Round 3, and Technical HR with puzzles.",
+        "overview": "Classic full-day 4-round Zoho campus marathon: non-MCQ C pointer & aptitude Round 1, 2.5-hour zero-stdlib DSA Round 2, 3.5-hour progressive Railway Reservation console app in Round 3, and Technical HR with puzzles.",
         "rounds": [
           {
-            "name": "Round 1 — Written Aptitude & C Output Tracing",
+            "name": "Round 1 — Written Aptitude & C/Java Output Tracing",
             "duration": "60 mins",
-            "summary": "20 fill-in-the-blank quant/logical questions plus 15 C pointer/static-recursion output snippets (no multiple choice!).",
+            "summary": "20 fill-in-the-blank quant/logical questions plus 15 C pointer/static-recursion output snippets (no multiple-choice guessing!).",
             "actualQuestions": [
               "Static local variable inside recursive C function unwinding",
-              "2D array pointer decay and short-circuit ++/-- precedence"
+              "2D array pointer decay and short-circuit `++`/`--` precedence"
             ]
           },
           {
-            "name": "Round 2 — Manual DSA Coding (Zero Stdlib)",
+            "name": "Round 2 — Manual DSA Coding (Zero Built-in Libraries)",
             "duration": "150 mins",
-            "summary": "5 progressive problems solved one-on-one in C/Java without Arrays.sort, HashMap, or String.split. Evaluator tested edge cases live after each problem.",
+            "summary": "5 progressive problems solved one-on-one in C/Java with strictly NO built-in collections/helpers (`Arrays.sort`, `HashMap`, `String.split`, C++ STL). Evaluator tested edge cases live after each problem.",
             "actualQuestions": [
-              "Run-length string expansion a1b10 handling 0 counts",
-              "Sort odd positions descending and even positions ascending in-place",
-              "First non-repeating character in stream using manual doubly linked list",
+              "Run-length string expansion `a1b10` handling 0 counts",
+              "Sort odd positions descending and even positions ascending in-place without `Arrays.sort`",
+              "First non-repeating character in stream using a manual doubly linked list",
               "Rectangular spiral matrix traversal"
             ]
           },
           {
-            "name": "Round 3 — Progressive Console App (Railway Reservation)",
+            "name": "Round 3 — Progressive 3.5h Console Mini-App (Railway Reservation)",
             "duration": "210 mins",
-            "summary": "Built full menu-driven Railway Ticket Booking system with 63 CNF, 18 RAC, 10 WL slots, senior lower-berth priority, and cascading RAC/WL promotions. Survived 2 live twists.",
+            "summary": "Built a complete menu-driven Railway Ticket Booking console app (63 CNF, 18 RAC, 10 WL slots, senior lower-berth priority, cascading RAC/WL promotions) and survived 2 live feature extensions.",
             "actualQuestions": [
-              "Implement Railway Reservation with CNF/RAC/WL and auto-promotion on cancellation",
+              "Implement Railway Reservation Console App with CNF/RAC/WL and auto-promotion on cancellation",
               "Live twist 1: Add infant tracking (no berth consumed, parent gets lower berth priority)",
               "Live twist 2: Support partial passenger cancellation inside a multi-passenger PNR"
             ]
           },
           {
-            "name": "Round 4 — Technical HR & Puzzles",
+            "name": "Round 4 — Technical HR & Logic Puzzles",
             "duration": "45 mins",
-            "summary": "Reviewed Round 3 design decisions, solved 25 horses & 3 bulbs puzzles, and discussed long-term engineering growth.",
+            "summary": "Reviewed Round 3 object design decisions, solved classic logic puzzles, and discussed long-term product engineering fit.",
             "actualQuestions": [
               "25 horses 5 lanes minimum races for top 3",
               "3 switches 3 bulbs in closed room",
@@ -1895,9 +1920,10 @@ export const BATCH_2_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "Train explicitly WITHOUT stdlib helpers (write your own QuickSort/HeapSort, linked lists, and string parsers) — Round 2 disqualifies anyone reaching for Collections.sort.",
-          "In Round 3, invest the first 15 minutes designing clean POJOs and helper methods; Zoho evaluators ALWAYS drop 2–3 live twists onto your console app.",
-          "Round 1 has no negative-marking MCQ guessing — practice manual C pointer tracing and quant fill-in-the-blanks."
+          "**DSA & Coding Depth Required:** LC Easy-Med to Medium solved strictly WITHOUT built-in libraries/collections in Round 2 (manual sorting, manual linked lists, character-array parsing), followed by a 2–4 hour progressive Console Mini-App in Round 3.",
+          "**Core Subjects & System Design Depth:** Clean OOP domain modeling (`Passenger`, `Ticket`, `Berth`, `BookingManager`), C pointer/static/memory tracing in Round 1, file/DB state persistence reasoning, and classic algorithmic puzzles.",
+          "**Real Round Eliminators & Traps:** Calling `Collections.sort` / `Arrays.sort` / `HashMap` / C++ STL in Round 2 (instant disqualification), failing non-MCQ C output tracing in Round 1, or writing spaghetti procedural code in Round 3 that breaks on live twists.",
+          "**Pre-Interview Preparation Checklist:** Practice implementing QuickSort, custom HashMaps/LinkedLists, and string tokenizers from scratch; build Railway Reservation, Taxi Booking, and Call Center console apps cleanly under a 3-hour timer, and revise classic puzzles (25 horses, 3 bulbs, burning ropes)."
         ]
       },
       {
@@ -1906,41 +1932,51 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Off-campus pool drive following the classic Zoho multi-round format with Taxi Booking console app in Round 3 and string/matrix algorithms in Round 2.",
+        "overview": "Off-campus pool drive following Zoho's 4-round funnel: manual pointer/quant screening, No-Stdlib coding in Round 2, a 3-hour Taxi Booking console mini-app in Round 3, and Technical HR puzzles in Round 4.",
         "rounds": [
           {
             "name": "Round 1 — Written Screening",
             "duration": "60 mins",
-            "summary": "Quantitative puzzles + Java/C loop and recursion tracing.",
+            "summary": "Fill-in-the-blank quantitative puzzles + Java/C loop, pointer, and recursion tracing.",
             "actualQuestions": [
               "Time/work and ratio fill-in-the-blanks",
               "Recursive string-reversal pointer output"
             ]
           },
           {
-            "name": "Round 2 — DSA Without Collections",
+            "name": "Round 2 — Manual DSA Without Collections/Stdlib",
             "duration": "120 mins",
-            "summary": "Solved 4 problems cleanly using raw arrays and custom node classes.",
+            "summary": "Solved 4 string/matrix/tree problems cleanly using raw arrays, manual sorting, and custom node classes without `java.util` collections or STL.",
             "actualQuestions": [
-              "Merge overlapping intervals without Arrays.sort",
-              "Validate BST handling Integer.MIN_VALUE and Integer.MAX_VALUE safely",
-              "KMP substring search without String.indexOf"
+              "Merge overlapping intervals without `Arrays.sort` or `ArrayList`",
+              "Validate BST handling `Integer.MIN_VALUE` and `Integer.MAX_VALUE` safely",
+              "KMP substring search without `String.indexOf`"
             ]
           },
           {
-            "name": "Round 3 — Console App (Taxi Booking)",
+            "name": "Round 3 — Progressive Console Mini-App (Taxi Booking)",
             "duration": "180 mins",
-            "summary": "Implemented Ola/Uber console clone with distance + lowest-earnings tie-breaking and dynamic trip history printing.",
+            "summary": "Implemented Call-Taxi Booking across points A..F with distance + lowest-earnings tie-breaking, dynamic trip history printing, and a live cancellation-penalty twist.",
             "actualQuestions": [
-              "Design Taxi Booking across points A..F with nearest + lowest-earnings tie breaker",
+              "Design Taxi Booking Console App across points A..F with nearest + lowest-earnings tie breaker",
               "Live twist: add cancellation penalty and print per-taxi earnings summary"
+            ]
+          },
+          {
+            "name": "Round 4 — Technical HR & Puzzles",
+            "duration": "40 mins",
+            "summary": "Walked through Taxi Booking tie-breaking edge cases, solved classic rope/coin puzzles, and discussed role expectations.",
+            "actualQuestions": [
+              "Measure 45 minutes using two non-uniform 60-minute burning ropes",
+              "8 identical-looking coins with 1 heavier coin — minimum weighings on a balance scale"
             ]
           }
         ],
         "takeaways": [
-          "Read Taxi Booking / Railway Booking fare and tie-breaking rules carefully — Zoho evaluators verify exact rupee/time outputs on sample bookings.",
-          "Keep console display logic completely separate from booking state mutations.",
-          "Always test Integer.MIN_VALUE / empty string / single-element edge cases before calling the evaluator over."
+          "**DSA & Coding Depth Required:** Raw-array DSA in Round 2 with ZERO standard library helpers (manual merge sort, raw `char[]` KMP, custom tree/list structs) and a 3-hour progressive Console Mini-App in Round 3.",
+          "**Core Subjects & System Design Depth:** Separating console I/O from domain state (`Taxi`, `Booking`, `FareCalculator`), boundary safety (`Integer.MIN_VALUE`, empty inputs), and structured logical puzzle deduction in Round 4.",
+          "**Real Round Eliminators & Traps:** Reaching for `ArrayList`/`String.split`/`indexOf` in Round 2, misreading exact rupee/time tie-breaking rules in Taxi Booking, or mixing `Scanner` I/O directly inside state-mutation loops.",
+          "**Pre-Interview Preparation Checklist:** Solve 20 classic Zoho Round 2 matrix/string problems using only `char[]` and `int[]`; practice building Call Taxi Booking with clean domain models and revise burning-rope / coin-weighing puzzles."
         ]
       },
       {
@@ -1948,8 +1984,8 @@ export const BATCH_2_INTERVIEWS = {
         "cycle": "2024–2025 Hiring Cycle",
         "driveType": "On-Campus",
         "difficulty": "Hard",
-        "verdict": "Rejected in Final Loop",
-        "overview": "Cleared Round 1 and Round 2 cleanly, built basic Railway Booking in Round 3 using parallel primitive arrays, but could not cleanly support cascading PNR partial-cancellation twist without corrupting berth counters.",
+        "verdict": "Rejected in Round 3",
+        "overview": "Cleared Round 1 pointer tracing and Round 2 zero-stdlib coding cleanly, built basic Railway Booking in Round 3 using parallel primitive arrays, but failed the progressive PNR partial-cancellation twist when array indices drifted out of sync.",
         "rounds": [
           {
             "name": "Round 1 — Written Aptitude & C Output Tracing",
@@ -1963,26 +1999,27 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 2 — Manual DSA Coding (Zero Stdlib)",
             "duration": "150 mins",
-            "summary": "Solved 4 out of 5 manual DSA problems including diagonal matrix and string expansion cleanly.",
+            "summary": "Solved 4 out of 5 manual DSA problems including diagonal zig-zag matrix and string expansion cleanly with raw loops.",
             "actualQuestions": [
-              "String expansion a1b10",
-              "Diagonal zig-zag matrix traversal"
+              "String expansion `a1b10` using raw character buffers",
+              "Diagonal zig-zag matrix traversal without helper containers"
             ]
           },
           {
-            "name": "Round 3 — Progressive Console App (Elimination)",
+            "name": "Round 3 — Progressive 3.5h Console Mini-App (Elimination)",
             "duration": "200 mins",
-            "summary": "Stored passengers across disconnected parallel arrays (names[], ages[], berths[]) instead of Ticket/Passenger objects. When the evaluator added PNR partial cancellation + RAC promotion, indices drifted out of sync.",
+            "summary": "Stored passengers across disconnected parallel arrays (`names[]`, `ages[]`, `berths[]`) instead of `Ticket`/`Passenger` objects. When the evaluator added PNR partial cancellation + cascading RAC promotion, indices drifted out of sync.",
             "actualQuestions": [
-              "Build Railway Ticket Reservation with CNF/RAC/WL",
-              "Live extension: Cancel single passenger from multi-passenger PNR and promote RAC"
+              "Build Railway Ticket Reservation Console App with CNF/RAC/WL",
+              "Live extension: Cancel single passenger from multi-passenger PNR and cascade-promote RAC -> CNF and WL -> RAC"
             ]
           }
         ],
         "takeaways": [
-          "Never use parallel primitive arrays in Zoho Round 3 — model proper objects (Passenger, Ticket, Berth) with clear IDs.",
-          "Test cascading state updates (Cancel CNF -> Promote RAC -> Promote WL) immediately after writing them.",
-          "Leave clean hooks for adding attributes to Ticket/Booking without refactoring 200 lines of Scanner boilerplate."
+          "**DSA & Coding Depth Required:** Pure-loop matrix/string manipulation without stdlib in Round 2, plus building a maintainable 3+ hour multi-stage Console Mini-App in Round 3 that survives incremental live extensions.",
+          "**Core Subjects & System Design Depth:** Object-oriented entity modeling (`Ticket`, `Passenger`, `BerthAllocator`, `QueueManager`), strict state-transition consistency, and C memory/pointer execution tracing.",
+          "**Real Round Eliminators & Traps:** Using parallel primitive arrays (`names[]`, `ages[]`, `berths[]`) or monolithic `main()` boilerplate in Round 3 — the moment Zoho drops Requirement #2/#3, parallel arrays corrupt berth counters.",
+          "**Pre-Interview Preparation Checklist:** Never write parallel arrays in Zoho Round 3; spend the first 15 minutes sketching `Entity` classes and `BookingService` methods, and test cascading Cancel -> RAC -> WL promotions immediately."
         ]
       }
     ]
@@ -2105,14 +2142,14 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Structured 5-round EPAM Java engineering drive: MyAnatomy screening, Java-only coding test, Group Discussion, deep Core Java + DSA live round, and Managerial/HR wrap-up.",
+        "overview": "Structured 4-round EPAM Java engineering drive: language-locked MyAnatomy Java OA, collaborative Group Discussion, deep zero-IDE Core Java 8 + SOLID + DSA live round, and Managerial/HR engineering quality wrap-up.",
         "rounds": [
           {
-            "name": "Round 1 — MyAnatomy Screening & Java-Only Coding",
+            "name": "Round 1 — MyAnatomy Screening & Language-Locked Java OA",
             "duration": "120 mins",
-            "summary": "Cleared aptitude/Core CS screening followed by 15 tricky Core Java MCQs and 3 Medium-Hard Java-only coding problems.",
+            "summary": "Cleared aptitude/Core CS screening followed by 15 tricky Core Java MCQs and 3 Medium-Hard Java-locked coding problems (Python/C++ disabled).",
             "actualQuestions": [
-              "In-place duplicate detection in [1..N] array",
+              "In-place duplicate detection in `[1..N]` array",
               "Longest substring without repeating characters",
               "Clockwise spiral matrix traversal"
             ]
@@ -2120,34 +2157,35 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 2 — Group Discussion",
             "duration": "25 mins",
-            "summary": "Evaluated collaborative communication on a tech-impact topic (\"AI code assistants vs foundational engineering rigor\"). Balanced listening and structured summary stood out.",
+            "summary": "Evaluated collaborative communication on a tech-impact topic (\"AI code assistants vs foundational engineering rigor\"). Balanced listening and structured synthesis stood out.",
             "actualQuestions": [
               "Group topic: Balancing AI developer velocity with code quality and security ownership"
             ]
           },
           {
-            "name": "Round 3 — Live Java, OOP & DSA Technical Round",
+            "name": "Round 3 — Zero-IDE Live Java 8, SOLID & DSA Technical Round",
             "duration": "75 mins",
-            "summary": "Deep Core Java probe (HashMap internals, Abstract vs Interface diamond rules, volatile vs AtomicInteger) plus implementing Thread-Safe LRU Cache and Floyd Cycle proof.",
+            "summary": "Coded in a restricted zero-autocomplete editor: implemented a Thread-Safe LRU Cache without `LinkedHashMap`, refactored a method using Java 8 Streams (`groupingBy`/`flatMap`) + SOLID patterns, and drilled `ConcurrentHashMap` and `CompletableFuture` internals.",
             "actualQuestions": [
-              "Implement LRU Cache from scratch without LinkedHashMap",
+              "Implement Thread-Safe LRU Cache from scratch without `LinkedHashMap` in a plain editor",
               "Prove Floyd Cycle entry-point formula",
-              "Compare ConcurrentHashMap Java 8 bucket locking vs CopyOnWriteArrayList"
+              "Compare Java 8 `ConcurrentHashMap` CAS/synchronized bucket locking vs `CopyOnWriteArrayList` and `CompletableFuture` chaining"
             ]
           },
           {
-            "name": "Round 4 — Managerial & HR Round",
+            "name": "Round 4 — Managerial, Spring Boot & SQL Round",
             "duration": "35 mins",
-            "summary": "Discussed JUnit/Mockito testing habits, SOLID principles in capstone project, and relocation/client flexibility.",
+            "summary": "Discussed JUnit/Mockito testing habits, SOLID principles and Spring Boot DI in capstone projects, SQL joins/indexes, and client delivery readiness.",
             "actualQuestions": [
-              "How do you structure unit tests for external API dependencies?"
+              "How do you structure JUnit/Mockito unit tests for external API dependencies and verify SQL query indexes?"
             ]
           }
         ],
         "takeaways": [
-          "EPAM enforces Java-only execution in Round 2 and drills JDK internals deeply in Round 4 — know HashMap, ConcurrentHashMap, Abstract vs Interface, and Exceptions cold.",
-          "In the Group Discussion, never interrupt peers aggressively; structured synthesis and respectful engagement pass reliably.",
-          "Practice implementing LRU Cache and Coin Change cleanly in pure Java without IDE autocomplete."
+          "**DSA & Coding Depth Required:** LC Medium in a strictly language-locked (Java) OA and restricted zero-IDE live editor (Sliding Window, Spiral Matrix, Floyd Cycle, custom LRU Cache without `LinkedHashMap`, Java 8 Stream pipelines).",
+          "**Core Subjects & System Design Depth:** Deep JDK 8+ internals (`HashMap` treeify threshold, `equals`/`hashCode`, Streams, `CompletableFuture`, `volatile`, `ConcurrentHashMap`), SOLID principles, Design Patterns (Singleton/Factory/Strategy), Spring Boot, and SQL Joins/Indexes.",
+          "**Real Round Eliminators & Traps:** Relying on IDE autocomplete for Java 8 Streams/Collections in Round 3, aggressive interrupting during Group Discussion, or giving superficial textbook OOP definitions without SOLID code examples.",
+          "**Pre-Interview Preparation Checklist:** Practice writing Java 8 Streams (`Collectors.groupingBy`, `flatMap`), `CompletableFuture`, and custom LRU Cache in a plain text editor without autocomplete; prepare concrete SOLID & JUnit/Mockito examples."
         ]
       },
       {
@@ -2156,40 +2194,41 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Off-campus Java drive emphasizing SOLID architecture, multi-threading, grid BFS safety, and exception-suppression details.",
+        "overview": "Off-campus Java drive emphasizing language-locked OA execution, zero-IDE debugging/refactoring with Java 8 Streams and SOLID, exception-suppression internals, and SQL query tuning.",
         "rounds": [
           {
-            "name": "Round 1 — Java Online Assessment",
+            "name": "Round 1 — Language-Locked Java Online Assessment",
             "duration": "90 mins",
-            "summary": "Core Java MCQs + 2 coding tasks (Number of Islands and Coin Change).",
+            "summary": "Core Java 8 MCQs + 2 Java-only coding tasks (Number of Islands and Coin Change).",
             "actualQuestions": [
-              "Number of Islands iterative BFS avoiding StackOverflow",
+              "Number of Islands iterative BFS avoiding `StackOverflowError`",
               "Coin Change minimum coins and combinations"
             ]
           },
           {
-            "name": "Round 2 — Live Technical Interview",
+            "name": "Round 2 — Zero-IDE Live Technical & Debugging Interview",
             "duration": "60 mins",
-            "summary": "Walked through ArrayList vs LinkedList CPU cache locality, try-with-resources suppressed exceptions, and rotated 90-degree matrix in-place.",
+            "summary": "Debugged broken Java 8 Stream & `try-with-resources` code in a plain editor, compared `ArrayList` vs `LinkedList` CPU cache locality, refactored an `if-else` block using Strategy/SOLID, and rotated an `N x N` matrix in-place.",
             "actualQuestions": [
-              "Why does ArrayList beat LinkedList in practice despite O(1) node unlink?",
-              "What happens when both try and AutoCloseable.close() throw exceptions?",
-              "Rotate N×N matrix 90 degrees clockwise in O(1) space"
+              "Why does `ArrayList` beat `LinkedList` in practice despite `O(1)` node unlink?",
+              "What happens when both `try` and `AutoCloseable.close()` throw exceptions?",
+              "Rotate `N x N` matrix 90 degrees clockwise in `O(1)` space and refactor billing rules with Java 8 Streams"
             ]
           },
           {
-            "name": "Round 3 — Delivery Manager & HR",
+            "name": "Round 3 — Delivery Manager, SQL & HR",
             "duration": "40 mins",
-            "summary": "Assessed Agile sprint collaboration, code review etiquette, and project ownership.",
+            "summary": "Assessed Agile sprint collaboration, SQL `JOIN`/index fundamentals, Spring Boot layering, and peer code-review etiquette.",
             "actualQuestions": [
-              "How do you respond to critical feedback during a peer code review?"
+              "How do you respond to critical feedback during a peer code review and prevent N+1 SQL queries in Spring Boot?"
             ]
           }
         ],
         "takeaways": [
-          "Know modern Java nuances (Cleaner vs deprecated finalize, try-with-resources getSuppressed, Java 8 interface default conflict rules).",
-          "Mention JVM stack-overflow risk and enqueue-time visited marking when solving grid BFS/DFS problems.",
-          "Connect OOP answers to concrete SOLID examples from your own repositories."
+          "**DSA & Coding Depth Required:** LC Medium in Java-only OA and zero-IDE live interviews (Iterative Grid BFS, Coin Change DP, In-place Matrix transforms, Stream debugging & refactoring).",
+          "**Core Subjects & System Design Depth:** Modern Java nuances (`Cleaner` vs `finalize`, `try-with-resources` `getSuppressed()`, Java 8 default interface conflicts, CPU cache locality), SOLID Design Patterns, Spring Boot, and SQL Joins/N+1 prevention.",
+          "**Real Round Eliminators & Traps:** Writing recursive DFS on large grids without noting `StackOverflowError`, blanking on Java 8 `Streams`/exception internals in a no-IDE editor, or vague SOLID answers disconnected from real code.",
+          "**Pre-Interview Preparation Checklist:** Drill live debugging of Java Stream/exception snippets without an IDE; revise CPU cache locality (`ArrayList` vs `LinkedList`), Spring Boot N+1 fixes, and SOLID refactoring examples."
         ]
       },
       {
@@ -2197,16 +2236,16 @@ export const BATCH_2_INTERVIEWS = {
         "cycle": "2024–2025 Hiring Cycle",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
-        "verdict": "Rejected in Final Loop",
-        "overview": "Cleared MyAnatomy, Java coding, and Group Discussion, but failed Round 4 due to swapping Coin Change loop order and weak ConcurrentHashMap/volatile internals.",
+        "verdict": "Rejected in Round 3",
+        "overview": "Cleared MyAnatomy Java-locked coding and Group Discussion, but failed the Round 3 zero-IDE Java & DSA technical round due to swapping Coin Change loop order and outdated Java 7 `ConcurrentHashMap` internals.",
         "rounds": [
           {
-            "name": "Round 1 — MyAnatomy & Java Coding Screen",
+            "name": "Round 1 — MyAnatomy & Language-Locked Java Screen",
             "duration": "90 mins",
-            "summary": "Cleared aptitude/CS MCQs and solved Java coding tasks (Two Sum, Spiral Matrix).",
+            "summary": "Cleared aptitude/CS MCQs and solved Java-only coding tasks (Two Sum, Spiral Matrix).",
             "actualQuestions": [
-              "Two Sum and Spiral Matrix",
-              "Core Java exception & collection MCQs"
+              "Two Sum and Spiral Matrix in Java",
+              "Core Java exception, Streams & collection MCQs"
             ]
           },
           {
@@ -2218,20 +2257,21 @@ export const BATCH_2_INTERVIEWS = {
             ]
           },
           {
-            "name": "Round 3 — Live Java & DSA Technical (Elimination)",
+            "name": "Round 3 — Zero-IDE Java & DSA Technical (Elimination)",
             "duration": "60 mins",
-            "summary": "Wrote permutation loop order instead of combination loop order in Coin Change, could not explain why volatile count++ loses updates, and believed Java 8 ConcurrentHashMap still uses 16 fixed Segments.",
+            "summary": "Wrote permutation loop order instead of combination loop order in Coin Change without testing a small trace, could not explain why `volatile count++` loses updates, and believed Java 8 `ConcurrentHashMap` still uses 16 fixed `Segment` locks.",
             "actualQuestions": [
               "Coin Change distinct combinations",
-              "How does Java 8 ConcurrentHashMap synchronize concurrent puts?",
-              "Why is volatile insufficient for count++?"
+              "How does Java 8 `ConcurrentHashMap` synchronize concurrent `put()` calls?",
+              "Why is `volatile` insufficient for `count++`?"
             ]
           }
         ],
         "takeaways": [
-          "Memorize and verify the Coin Change loop-order distinction (coins outer = combinations, amount outer = permutations) on a small trace like coins=[1,2], amount=3.",
-          "Update Java concurrency knowledge to Java 8+ (CAS + synchronized bucket head, not Java 7 Segments).",
-          "Be ready to prove why algorithms work mathematically (Floyd cycle, DP transitions) during live Round 4 probes."
+          "**DSA & Coding Depth Required:** LC Medium in Java-only OA and zero-IDE Round 3 (Two Sum, Matrix, Coin Change DP, Floyd Cycle) where manual trace verification is mandatory without compiler hints.",
+          "**Core Subjects & System Design Depth:** Java 8+ concurrency (`ConcurrentHashMap` CAS + `synchronized` bin head, `volatile` vs `AtomicInteger`, `CompletableFuture`), JDK `HashMap` treeification, SOLID, and SQL Joins/Indexes.",
+          "**Real Round Eliminators & Traps:** Swapping Coin Change loop order without hand-tracing `coins=[1,2], amount=3`, quoting outdated Java 7 `Segment` locking for `ConcurrentHashMap`, or relying on IDE autocomplete for Stream/Collection APIs.",
+          "**Pre-Interview Preparation Checklist:** Always hand-trace DP loops on tiny inputs before submitting in a plain editor; update concurrency notes to Java 8+ (`CAS + synchronized` buckets) and drill `HashMap` / `CompletableFuture` internals."
         ]
       }
     ]
@@ -2354,31 +2394,31 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Clean 4-stage campus loop combining a HackerRank coding + Java/Cloud MCQ OA, a hands-on Java + SQL + DSA live interview, an Agile/Schema/OS Managerial round, and Values HR.",
+        "overview": "Clean 4-stage campus loop combining a HackerRank OA (`Programmer String` + Java/SQL MCQs), a live Pair-Programming & Code Refactoring round (Java 8 Streams, SOLID, SQL), an Agile/Schema Managerial round, and Values HR.",
         "rounds": [
           {
             "name": "Round 1 — HackerRank Online Assessment",
             "duration": "90 mins",
-            "summary": "2 Medium-Hard coding problems plus 15 MCQs covering Java 8 streams, SQL joins, and cloud/CI-CD basics.",
+            "summary": "2 Medium-Hard coding problems plus 15 MCQs covering Java 8 Streams, SQL joins, and cloud/CI-CD basics.",
             "actualQuestions": [
               "Programmer String — maximize gap between two disjoint target anagrams",
               "Count subarrays with exactly K distinct integers"
             ]
           },
           {
-            "name": "Round 2 — Technical Interview (Java + SQL + DSA)",
+            "name": "Round 2 — Pair Programming, Java 8 Refactoring & SQL Round",
             "duration": "60 mins",
-            "summary": "Live-coded Dijkstra shortest path and stream flatMap pipelines, then debugged HashMap equals/hashCode breaks and wrote rolling 7-day SQL window aggregates.",
+            "summary": "Paired with the interviewer in a plain/restricted editor to refactor procedural order-filtering code into clean SOLID Strategy classes + Java 8 `Stream.flatMap` pipelines, debugged `HashMap` `equals`/`hashCode` failures, coded Dijkstra, and wrote rolling 7-day SQL window aggregates.",
             "actualQuestions": [
-              "Implement Dijkstra using PriorityQueue and explain negative-edge failure counterexample",
-              "Contrast Stream map vs flatMap and parallelStream shared-state pitfalls",
-              "Write SQL rolling 7-day cumulative spend per customer using RANGE INTERVAL"
+              "Refactor procedural discount logic into SOLID + Java 8 `map`/`flatMap` pipelines and explain `parallelStream` shared-state pitfalls",
+              "Implement Dijkstra using `PriorityQueue` and explain negative-edge failure counterexample",
+              "Write SQL rolling 7-day cumulative spend per customer using `RANGE INTERVAL`"
             ]
           },
           {
-            "name": "Round 3 — Managerial Technical Round",
+            "name": "Round 3 — Managerial Technical & Microservices Round",
             "duration": "45 mins",
-            "summary": "Walked through database normalization (1NF to BCNF), Coffman deadlock avoidance, CI/CD Canary rollbacks, and Agile sprint scope negotiation.",
+            "summary": "Walked through database normalization (1NF to BCNF), Coffman deadlock avoidance, Microservices CI/CD Canary rollbacks, and Agile/Scrum sprint scope negotiation.",
             "actualQuestions": [
               "Normalize an e-commerce order table from 1NF to BCNF and justify when to denormalize price snapshots",
               "Compare Blue-Green vs Canary deployments with DB migration rollback safety"
@@ -2387,16 +2427,17 @@ export const BATCH_2_INTERVIEWS = {
           {
             "name": "Round 4 — Values HR Round",
             "duration": "30 mins",
-            "summary": "Evaluated teamwork, client empathy, handling constructive disagreement, and adaptability across tech stacks.",
+            "summary": "Evaluated client empathy, pair-programming openness, handling constructive disagreement, and adaptability across tech stacks.",
             "actualQuestions": [
               "Tell me about a time you handled conflicting feedback or mid-sprint requirement changes"
             ]
           }
         ],
         "takeaways": [
-          "Publicis Sapient OA almost always tests \"Programmer String\" or sliding-window anagram/distinct-K patterns — verify letter multiplicities programmatically.",
-          "Prepare Java 8 functional interfaces, Streams (map vs flatMap), and HashMap internals thoroughly for the live Technical Round.",
-          "Managerial Tech rounds truly test Agile/Scrum, CI/CD, SQL normalization, and OS/CN fundamentals — do not treat them as purely behavioral."
+          "**DSA & Coding Depth Required:** LC Medium (`Programmer String` anagram gap, Sliding Window `exactly K`, Dijkstra) in HackerRank OA, plus live Pair Programming / Code Refactoring writing clean Java 8 Streams and SOLID classes without heavy IDE crutches.",
+          "**Core Subjects & System Design Depth:** Java 8 Streams (`map` vs `flatMap`, `parallelStream` hazards), SOLID & Design Patterns, SQL (`JOIN`, Window `RANGE INTERVAL`, ACID, 1NF–BCNF), Microservices CI/CD (Canary/Blue-Green), and Agile/Scrum collaboration.",
+          "**Real Round Eliminators & Traps:** Writing procedural scripts instead of clean OOP/Streams during Pair Programming, ignoring edge-case/unit-test thinking while pairing, or treating the Managerial Tech round as pure behavioral without SQL/CI-CD depth.",
+          "**Pre-Interview Preparation Checklist:** Master `Programmer String` and `atMost(K) - atMost(K-1)` sliding-window templates; practice refactoring procedural Java loops into Java 8 Streams + SOLID Strategy classes while narrating test cases aloud."
         ]
       },
       {
@@ -2405,31 +2446,31 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Waitlisted -> Offer",
-        "overview": "Off-campus drive focusing on Java concurrency, SQL window aggregates, and pragmatic Agile engineering judgment. Placed on brief waitlist before final cohort confirmation.",
+        "overview": "Off-campus drive pairing HackerRank/AMCAT screening with a live Pair Programming & debugging round (Producer-Consumer, Java 8 lambdas, SQL aggregation) and an Engineering Manager Microservices/Agile deep dive.",
         "rounds": [
           {
             "name": "Round 1 — AMCAT / HackerRank Screening",
             "duration": "75 mins",
-            "summary": "Coding problems on sliding window + graph traversal plus CS/Java MCQs.",
+            "summary": "Coding problems on sliding window + graph traversal alongside Java 8/SQL/Core CS MCQs.",
             "actualQuestions": [
               "Subarrays with exactly K distinct elements",
               "Shortest path on weighted directed graph"
             ]
           },
           {
-            "name": "Round 2 — Java & SQL Technical Round",
+            "name": "Round 2 — Pair Programming: Java Concurrency, Streams & SQL",
             "duration": "60 mins",
-            "summary": "Implemented Producer-Consumer bounded queue using synchronized/wait/notifyAll and explained why effectively final variables are enforced for lambdas.",
+            "summary": "Paired live to debug and fix a broken Producer-Consumer bounded queue (`synchronized`/`wait`/`notifyAll`), explained `effectively final` lambda rules, and wrote `GROUP BY`/`HAVING` SQL queries.",
             "actualQuestions": [
-              "Write bounded Producer-Consumer and explain while vs if on wait()",
-              "Why must local variables captured by Java lambdas be effectively final?",
-              "SQL GROUP BY + HAVING query filtering active 30-day high-value accounts"
+              "Debug and fix bounded Producer-Consumer explaining `while` vs `if` on `wait()`",
+              "Why must local variables captured by Java 8 lambdas be effectively final?",
+              "Write SQL `GROUP BY` + `HAVING` query filtering active 30-day high-value accounts"
             ]
           },
           {
-            "name": "Round 3 — Engineering Manager & Values",
+            "name": "Round 3 — Engineering Manager & Agile Values",
             "duration": "45 mins",
-            "summary": "Discussed TCP congestion control, TLB page faults, CI/CD artifact immutability, and blameless post-mortems.",
+            "summary": "Discussed TCP congestion control, TLB page faults, CI/CD immutable artifacts, Microservices boundaries, and blameless post-mortems.",
             "actualQuestions": [
               "Explain TCP Slow Start vs Congestion Avoidance",
               "How do you negotiate technical debt reduction inside an Agile client sprint?"
@@ -2437,9 +2478,10 @@ export const BATCH_2_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "In multithreading coding questions, proactively explain spurious wakeups and why wait() belongs inside a while loop.",
-          "Know SQL window functions with RANGE BETWEEN INTERVAL for time-series rolling queries.",
-          "Be ready to connect CI/CD practices (SAST scans, immutable SHA tags, expand-contract DB migrations) to real project workflows."
+          "**DSA & Coding Depth Required:** LC Medium (Sliding Window, Shortest Path) in OA plus collaborative live Pair Programming & Debugging in restricted/plain editors with proactive test-case enumeration.",
+          "**Core Subjects & System Design Depth:** Java multithreading (`wait()`/`notifyAll()` spurious-wakeup `while` guards, lambda variable capture), Java 8 Streams/SOLID, SQL `GROUP BY`/`HAVING`/Window queries, OS/CN fundamentals, and Agile CI/CD.",
+          "**Real Round Eliminators & Traps:** Defensive or silent behavior during live Pair Programming, missing `while`-loop spurious-wakeup checks in Producer-Consumer debugging, or weak `GROUP BY`/`HAVING` SQL semantics.",
+          "**Pre-Interview Preparation Checklist:** Rehearse debugging multi-threaded Java snippets (`wait`/`notifyAll`, `ConcurrentHashMap`) aloud as a pair programmer; drill SQL `GROUP BY`/`HAVING` + Window functions and CI/CD expand-contract migrations."
         ]
       },
       {
@@ -2448,40 +2490,41 @@ export const BATCH_2_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Cleared OA cleanly on sliding window and graph problems, but stumbled in the Technical & Managerial rounds on Java 8 Stream mechanics, BCNF normalization, and wait/notify synchronization.",
+        "overview": "Cleared HackerRank OA on `Programmer String` and Dijkstra, but fell short across Round 2 Pair Programming and Round 3 Managerial Debrief due to procedural Java code, `flatMap` confusion, `wait/notify` bugs, and shallow BCNF/rollback answers.",
         "rounds": [
           {
             "name": "Round 1 — HackerRank OA",
             "duration": "90 mins",
-            "summary": "Solved Programmer String and Dijkstra cleanly.",
+            "summary": "Solved `Programmer String` and Dijkstra cleanly within 60 minutes.",
             "actualQuestions": [
               "Programmer String anagram gap",
               "Dijkstra shortest path"
             ]
           },
           {
-            "name": "Round 2 — Live Java + SQL + DSA (Elimination)",
+            "name": "Round 2 — Live Pair Programming: Java + SQL + Refactoring",
             "duration": "60 mins",
-            "summary": "Confused map vs flatMap return types, used if instead of while around wait() in Producer-Consumer (and notify() instead of notifyAll()).",
+            "summary": "Wrote procedural nested loops instead of clean SOLID/Streams (`map` vs `flatMap` return-type errors without IDE autocomplete), and used `if` instead of `while` around `wait()` with `notify()` instead of `notifyAll()`.",
             "actualQuestions": [
-              "Flatten nested order line items with Java Streams",
-              "Implement wait/notify Producer-Consumer"
+              "Flatten nested order line items with Java 8 Streams and SOLID interfaces",
+              "Implement and test `wait`/`notify` Producer-Consumer"
             ]
           },
           {
-            "name": "Round 3 — Managerial Technical Debrief",
+            "name": "Round 3 — Managerial Technical Debrief (Elimination)",
             "duration": "40 mins",
-            "summary": "Could not articulate why 3NF differs from BCNF or explain Blue-Green vs Canary DB migration rollback safety.",
+            "summary": "Could not articulate why 3NF differs from BCNF with a table example or explain Blue-Green vs Canary DB migration rollback safety.",
             "actualQuestions": [
               "Explain 3NF vs BCNF with an example",
-              "How do you roll back a release safely if it includes a database schema migration?"
+              "How do you roll back a Microservices release safely if it includes a database schema migration?"
             ]
           }
         ],
         "takeaways": [
-          "Never treat Java 8 Streams or Functional Interfaces as syntax trivia — practice live transformations (flatMap, Collectors.groupingBy) without IDE hints.",
-          "Always check Producer-Consumer edge cases (while loop guard, notifyAll or separate Condition variables).",
-          "Prepare concrete schema examples for 1NF, 2NF, 3NF, and BCNF rather than vague definitions."
+          "**DSA & Coding Depth Required:** LC Medium (`Programmer String`, Dijkstra) in OA, followed by zero-IDE / restricted-editor Pair Programming requiring fluent Java 8 Streams (`flatMap`, `groupingBy`) and SOLID refactoring.",
+          "**Core Subjects & System Design Depth:** Java 8 functional pipelines, SOLID/Design Patterns, thread-safe `while`-guarded `wait`/`notifyAll`, DBMS 1NF–BCNF normalization + ACID, and Microservices Canary/expand-contract rollback patterns.",
+          "**Real Round Eliminators & Traps:** Writing procedural scripts instead of modular SOLID/Streams during pairing, relying on IDE autocomplete for `flatMap` signatures, missing `while`/`notifyAll` edge cases, or vague BCNF/DB-rollback answers.",
+          "**Pre-Interview Preparation Checklist:** Practice writing `flatMap` and `Collectors.groupingBy` pipelines in a plain editor without IDE assistance; prepare concrete 3NF vs BCNF schema examples and zero-downtime DB migration rollback plans."
         ]
       }
     ]

@@ -112,37 +112,37 @@ export const BATCH_5_INTERVIEWS = {
     ],
     "experiences": [
       {
-        "trackLabel": "On-Campus TCS NQT — Prime Track (Java Full-Stack & Concurrency Focus)",
+        "trackLabel": "On-Campus TCS NQT — Prime Track (Java Full-Stack, Live OA Dry-Run & Concurrency)",
         "cycle": "2025–2026 Hiring Cycle",
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
-        "overview": "Cleared TCS NQT Integrated Test (Foundation + Advanced Quant/LR + 2 Advanced Coding problems solving 1 full and 1 partial with edge cases). Shortlisted directly for the Prime panel (9 LPA band), which ran a unified 50-minute TR+MR+HR interview led by a Principal Architect and Delivery Manager.",
+        "overview": "Cleared TCS NQT Integrated Test (Foundation + Advanced Quant/LR + 2 coding problems: 1 Easy-Med and 1 Med-Hard solved with optimal bounds). Shortlisted directly for the Prime panel (9 LPA band), which ran a unified 50-minute TR+MR+HR interview featuring live dry-run & optimization of the candidate's NQT code and ~40% deep-dive into the Spring Boot capstone.",
         "rounds": [
           {
             "name": "TCS NQT Integrated Online Assessment",
             "duration": "190 mins",
-            "summary": "Strict non-revisitable section timers in Foundation (Numerical, Verbal, Reasoning) followed by Advanced Quant/Reasoning and 2 coding questions in 90 minutes.",
+            "summary": "Strict non-revisitable section timers in Foundation (Numerical, Verbal, Reasoning) followed by Advanced Quant/Reasoning and 2 coding questions (1 Easy-Med + 1 Med-Hard) in 90 minutes.",
             "actualQuestions": [
-              "Count distinct subarrays whose product is strictly less than K using sliding window with overflow guards.",
+              "Count distinct subarrays whose product is strictly less than K using sliding window with 64-bit overflow guards.",
               "Compress mixed-case run-length encoded sensor strings and decode nested multiplier brackets."
             ]
           },
           {
             "name": "Unified TR + MR Technical Deep-Dive",
             "duration": "35 mins",
-            "summary": "Two technical panelists bypassed basic syntax and immediately grilled Java memory internals, HashMap concurrency, SQL execution plans, and the candidate's Spring Boot capstone.",
+            "summary": "Panelists began by pulling up the candidate's NQT submission for a live dry-run and space/time optimization check, then grilled Java memory internals, SQL normalization/queries, and ~40% of the round on Spring Boot capstone production trade-offs.",
             "actualQuestions": [
-              "Why does ConcurrentHashMap disallow null keys while HashMap permits one null key? Explain Java 8 bucket synchronization.",
-              "Write SQL to detect duplicate user emails and delete older duplicate rows keeping only the lowest primary key.",
-              "Given an AVL-balanced BST where two nodes were swapped, identify and repair them in O(1) extra space.",
-              "Cross-exam on capstone JWT authentication: how do you invalidate a stolen token before expiration?"
+              "Dry-run your NQT sliding-window product subarray code on `K <= 1` and zero-element edge cases, and prove why it stays `O(N)` time / `O(1)` space.",
+              "Why does `ConcurrentHashMap` disallow null keys while `HashMap` permits one null key? Explain Java 8 CAS + `synchronized` bucket locking.",
+              "Write SQL to detect duplicate user emails and delete older duplicate rows keeping only the lowest primary key, then explain 3NF vs BCNF.",
+              "Capstone cross-exam (40% weight): How do you invalidate a stolen stateless JWT before expiration and size HikariCP pools under load?"
             ]
           },
           {
             "name": "Managerial & HR Alignment Segment",
             "duration": "15 mins",
-            "summary": "Evaluated decision-making under UAT pressure, willingness to learn mainframe/cloud modernization stacks, and relocation readiness.",
+            "summary": "Evaluated decision-making under UAT pressure, willingness to learn enterprise modernization stacks, and pan-India relocation readiness.",
             "actualQuestions": [
               "Your microservice latency spikes 4x only in staging under load—walk through your root-cause checklist.",
               "Are you open to UK/US overlap shifts and relocating to Chennai, Pune, or Bengaluru?"
@@ -150,9 +150,10 @@ export const BATCH_5_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "Prime panels expect production reasoning on your resume projects—be ready to defend HikariCP pool sizes, JWT revocation, and DB indexes.",
-          "Practice solving both NQT Advanced Coding questions cleanly; clearing all public plus hidden corner cases (empty input, negative numbers, overflow) separates Prime from Digital shortlists.",
-          "Prepare Java 8 internals (Integer cache, ConcurrentHashMap, TimSort comparator contracts) rather than textbook OOP definitions."
+          "**DSA & Coding Depth Required:** TCS NQT coding has 2 problems (1 Easy-Med + 1 Med-Hard covering Sliding Window, Arrays, Matrix, String Parsing, Greedy/Sorting). Solving 1+ qualifies for Digital, while 2 optimal solutions passing hidden corner cases unlock Prime; expect live dry-running and optimization of your own NQT code in TR.",
+          "**Core Subjects & System Design Depth:** Prime panels spend up to 40% of the interview grilling resume project architecture (JWT revocation, HikariCP sizing, DB indexing, SQL vs NoSQL) alongside Java 8 internals (`ConcurrentHashMap`, `HashMap`, `IntegerCache`), SQL Normalization (1NF–BCNF), Joins/Subqueries, and OS/CN fundamentals.",
+          "**Real Round Eliminators & Traps:** Hardcoding NQT sample inputs, failing to dry-run or optimize your own OA code live when challenged by the panel, or giving superficial answers on resume project bottlenecks downgrades Prime candidates to Digital or rejects them.",
+          "**Pre-Interview Preparation Checklist:** Practice both NQT coding problems under strict 90-minute clocks with zero-input/negative/overflow guards, rehearse a 2-minute production-grade defense of every capstone API and schema table, and revise SQL deduplication, BCNF, and `ConcurrentHashMap`."
         ]
       },
       {
@@ -161,12 +162,12 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Solved 1.5 coding problems in NQT Advanced Coding (100% on string/array sliding window, 7/12 test cases on graph traversal) and received a Digital interview call. Panel focused heavily on clean C++/Java coding on paper, SQL joins/normalization, and OOP fundamentals.",
+        "overview": "Solved 1.5 coding problems in NQT Advanced Coding (100% on Easy-Med matrix/array manipulation, 7/12 test cases on Med-Hard BFS grid path) and received a Digital interview call. Panel focused on live OA code optimization, Linked List/Queue coding on paper, SQL joins/normalization, and OOP fundamentals.",
         "rounds": [
           {
             "name": "TCS NQT Cognitive + Advanced Coding",
             "duration": "190 mins",
-            "summary": "Time management in Advanced Quant proved tight; solved Easy-Medium string array problem cleanly and passed basic cases on BFS grid shortest path.",
+            "summary": "Time management in Advanced Quant proved tight; solved the Easy-Med matrix rotation cleanly and passed partial cases on BFS grid shortest path.",
             "actualQuestions": [
               "Rotate a matrix 90 degrees clockwise in-place and print spiral boundary order.",
               "Shortest path in an unweighted grid with obstacles (BFS)."
@@ -175,28 +176,29 @@ export const BATCH_5_INTERVIEWS = {
           {
             "name": "Digital Panel — Technical + Managerial",
             "duration": "35 mins",
-            "summary": "Friendly yet thorough check on Linked List cycles, Circular Queue design, SQL aggregation differences, and REST API error codes.",
+            "summary": "Thorough walkthrough optimizing the candidate's OA BFS grid code, followed by Linked List cycle detection, Circular Queue design, SQL DML/DDL/Normalization, and REST status codes.",
             "actualQuestions": [
-              "Implement a Circular Queue using arrays and explain how you distinguish full from empty.",
-              "Explain Floyd's cycle detection proof and remove the loop without extra memory.",
-              "Difference between DELETE, TRUNCATE, and DROP with rollback behavior; WHERE vs HAVING execution order.",
-              "Explain 401 vs 403 HTTP status codes and how you handled validation errors in your React + Node project."
+              "Walk through your OA matrix rotation step-by-step and explain how you would optimize BFS memory on a large sparse grid.",
+              "Implement a Circular Queue using arrays and explain Floyd's cycle detection proof to unlink a loop in `O(1)` space.",
+              "Difference between `DELETE`, `TRUNCATE`, and `DROP` with rollback behavior; `WHERE` vs `HAVING` execution order and 3NF decomposition.",
+              "Explain `401` vs `403` HTTP status codes and how you handled validation errors in your React + Node project."
             ]
           },
           {
             "name": "HR Verification Segment",
             "duration": "10 mins",
-            "summary": "Verified academic gap explanations, service agreement terms, and location flexibility.",
+            "summary": "Verified academic gap explanations, service agreement terms, and pan-India location flexibility.",
             "actualQuestions": [
               "Why is there a dip in your 4th-semester CGPA and how did you recover?",
-              "Confirm willingness for background verification, service bond, and pan-India posting."
+              "Confirm willingness for background verification, service agreement, and pan-India posting."
             ]
           }
         ],
         "takeaways": [
-          "Even if you target Digital, write clean modular code with boundary checks—dry-running edge cases on paper earns strong TR scores.",
-          "Never guess on SQL DDL vs DML rollback semantics; state engine-specific behavior clearly.",
-          "Keep a crisp 90-second architecture pitch for your main capstone project covering frontend, backend API, and DB schema."
+          "**DSA & Coding Depth Required:** Ninja/Digital shortlists hinge on clearing NQT Cognitive cutoffs plus 1 to 1.5 coding questions (Easy-Med Matrix, Arrays, Strings, Circular Queue, Linked List cycle, basic BFS). Expect paper/editor dry-runs and time/space optimization probes on your OA code.",
+          "**Core Subjects & System Design Depth:** Strong command of OOP pillars, DBMS Normalization (1NF–3NF), SQL Joins (`LEFT` vs `INNER`), `GROUP BY`/`HAVING`, `DELETE` vs `TRUNCATE` vs `DROP`, OS process/thread basics, and a clean 90-second capstone walkthrough (frontend, REST API, DB schema).",
+          "**Real Round Eliminators & Traps:** Neglecting Foundation/Advanced Quant section timers before coding even opens, guessing SQL DDL vs DML rollback semantics, or failing to trace pointer/index boundaries when asked to dry-run your own OA submission.",
+          "**Pre-Interview Preparation Checklist:** Drill NQT Foundation speed math alongside Matrix/String/BFS coding, review SQL execution order and normalization anomalies, and prepare concise explanations for any academic dips or project design choices."
         ]
       },
       {
@@ -205,12 +207,12 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Waitlisted -> Offer",
-        "overview": "Candidate scored in the top NQT bracket and entered a Prime-tier panel, struggled on multi-threaded concurrency and 3NF vs BCNF normalization probes, and was downgraded from Prime to a Digital offer after strong DSA and HR composure.",
+        "overview": "Candidate scored in the top NQT bracket and entered a Prime-tier panel, defended OA DP code well, but struggled on JDBC wallet concurrency, BCNF anomalies, and deep project scaling probes—resulting in a downgrade from Prime to a Digital offer after strong DSA and HR composure.",
         "rounds": [
           {
             "name": "TCS NQT National Qualifier",
             "duration": "190 mins",
-            "summary": "Cleared all test cases on string compression and dynamic programming coin change variant.",
+            "summary": "Cleared all test cases on string compression (Easy-Med) and coin change DP variant (Med-Hard).",
             "actualQuestions": [
               "Run-length compression preserving case and handling multi-digit frequencies.",
               "Minimum coins to reach target sum with constrained denominations."
@@ -219,11 +221,12 @@ export const BATCH_5_INTERVIEWS = {
           {
             "name": "High-Bar Prime Technical Evaluation",
             "duration": "45 mins",
-            "summary": "Panelist pushed hard on multi-threading, JVM internals, and database normalization edge cases beyond surface definitions.",
+            "summary": "Verified DP tabulation optimization on the OA problem, then pushed hard on multi-threading, JVM internals, BCNF edge cases, and capstone concurrency.",
             "actualQuestions": [
-              "Explain why static methods cannot be overridden in Java and predict output on an inheritance snippet.",
-              "Give a concrete table that is in 3NF but fails BCNF and show the insertion anomaly.",
-              "How would you prevent two threads from double-spending a wallet balance in JDBC? (Candidate missed SELECT FOR UPDATE / optimistic locking versioning)."
+              "Convert your OA coin-change memoization into 1D bottom-up DP and trace an unreachable-target test case.",
+              "Explain why `static` methods cannot be overridden in Java and predict output on an inheritance snippet.",
+              "Give a concrete table that is in 3NF but fails BCNF and demonstrate the update/insertion anomaly.",
+              "How would you prevent two threads from double-spending a wallet balance in JDBC? (Candidate missed `SELECT ... FOR UPDATE` / optimistic version columns)."
             ]
           },
           {
@@ -237,9 +240,10 @@ export const BATCH_5_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "TCS Prime panels routinely probe concurrency (pessimistic vs optimistic DB locking, ConcurrentHashMap) and BCNF anomalies.",
-          "Admitting knowledge gaps honestly instead of bluffing often preserves a Digital offer instead of an outright rejection.",
-          "Every project claim on your resume (especially microservices or Docker) is fair game for deep architectural questioning."
+          "**DSA & Coding Depth Required:** Top-bracket Prime interviews require solving both NQT coding problems (including Med-Hard DP/Greedy/Graphs) and defending space-optimized bottom-up transitions live without IDE hints.",
+          "**Core Subjects & System Design Depth:** Prime evaluators probe DBMS concurrency control (`SELECT ... FOR UPDATE` pessimistic locking vs optimistic `@Version`), 3NF vs BCNF overlapping candidate keys, SQL vs NoSQL trade-offs, JVM static hiding vs `vtable` dispatch, and up to 40% capstone architecture depth.",
+          "**Real Round Eliminators & Traps:** Bluffing when cornered on BCNF or database transaction race conditions triggers outright rejection, whereas candidly acknowledging gaps while showing solid DSA/Core CS preserves a Digital downgrade offer.",
+          "**Pre-Interview Preparation Checklist:** Practice converting recursive DP to 1D tabulation, build a concrete 3NF-not-BCNF schema example, and revise pessimistic vs optimistic DB locking and capstone failure modes."
         ]
       }
     ]
@@ -362,69 +366,72 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "Hackathon / Challenge Fast-Track",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
-        "overview": "Qualified through the 3-hour HackWithInfy coding round (solved Easy + Medium completely and passed 85% cases on the Hard Bitmask DP problem), followed by an onsite Wingspan proctored coding verification and a 45-minute Specialist Programmer technical interview.",
+        "overview": "Qualified through the 3-hour HackWithInfy coding round (3 Med-Hard problems solving 2.8/3), cleared the mandatory 40-minute Wingspan live proctored coding verification right before interviews, and converted the Specialist Programmer (SP) offer in a 45-minute technical + architecture panel.",
         "rounds": [
           {
             "name": "HackWithInfy Online Coding Round",
             "duration": "180 mins",
-            "summary": "3 problems escalating sharply from greedy string manipulation to tree DP and prime-factor bitmask DP.",
+            "summary": "3 Med-Hard problems escalating from greedy binary string balancing to Tree DP and Prime-Factor Bitmask DP.",
             "actualQuestions": [
               "Greedy minimum operations to balance alternating binary strings.",
-              "Longest path in a tree where adjacent nodes share GCD > 1 (Tree DP + prime factorization).",
+              "Longest path in a tree where adjacent nodes share `GCD > 1` (Tree DP + prime factorization).",
               "Minimum subset size whose LCM equals the global array LCM (Prime Sieve + Bitmask DP)."
             ]
           },
           {
-            "name": "Surprise Onsite Proctored Coding Check (Wingspan)",
+            "name": "Wingspan Live Coding Verification Round",
             "duration": "40 mins",
-            "summary": "Conducted prior to interviews to confirm OA authenticity; 1 Medium-Hard graph problem solved on live IDE.",
+            "summary": "Mandatory 25–40 minute proctored live coding check on Infosys Wingspan right before the interview to verify OA authenticity under strict timer pressure.",
             "actualQuestions": [
-              "Minimum fuel cost to steer a ship across a grid with directional currents (0-1 BFS)."
+              "Minimum fuel cost to steer a ship across a directional grid (`0-1 BFS` / Multi-state Dijkstra)."
             ]
           },
           {
-            "name": "SP Technical + Architecture Interview",
+            "name": "SP Technical + Core CS & Architecture Interview",
             "duration": "45 mins",
-            "summary": "Deep dive into graph complexity, SQL rank edge cases, Redis/Kafka system design, and JVM GC internals.",
+            "summary": "Defended OA and Wingspan complexity proofs, followed by SQL rank edge cases, OOP/OS/CN core checks, and a Redis/Kafka microservice design.",
             "actualQuestions": [
-              "Write SQL for Nth highest distinct salary returning NULL when fewer than N distinct salaries exist.",
-              "Design a scalable notification/order pipeline using Kafka partitions and Redis caching.",
-              "Explain G1GC stop-the-world pauses and how you resolved N+1 queries in your backend project."
+              "Prove why `0-1 BFS` runs in `O(R*C)` and defend the bitmask state reduction of your HackWithInfy LCM problem.",
+              "Write SQL for Nth highest distinct salary returning `NULL` when fewer than N distinct salaries exist, and explain ACID + B+ Tree indexing.",
+              "Contrast OS Process vs Thread context switches, TCP congestion control, and G1GC stop-the-world pauses.",
+              "Design a scalable notification/order pipeline using Kafka partitions and Redis caching while fixing N+1 queries."
             ]
           }
         ],
         "takeaways": [
-          "Do not relax after clearing HackWithInfy OA—Infosys enforces a surprise 30–40 min proctored coding filter on campus before interviews.",
-          "Practice Bitmask DP, 0-1 BFS, and Prime Sieve optimizations; SP OA Hard problems routinely combine number theory with DP.",
-          "Prepare at least one solid microservice system design (Redis + Kafka + DB indexing) alongside core DSA."
+          "**DSA & Coding Depth Required:** SP-tier OA features 3 Med-Hard/Hard problems (DP, Bitmask DP, Graphs/0-1 BFS, Trees, Sliding Window, Number Theory); solving 2+ locks SP interviews, followed immediately by a timed **25–40 min Wingspan Live Coding Round** on a fresh Medium-Hard graph/DP task.",
+          "**Core Subjects & System Design Depth:** Expect rigorous algorithmic time/space complexity defense alongside SQL (`DENSE_RANK`, Joins, `GROUP BY`, Normalization, ACID), OOP pillars, OS context switching/deadlocks, CN TCP/HTTP, and one scalable Kafka/Redis backend design.",
+          "**Real Round Eliminators & Traps:** Dropping guard after HackWithInfy OA and crumbling under the 25–40 minute Wingspan live compiler clock—or failing to prove Big-O complexity bounds on your own OA/Wingspan code—eliminates SP candidates immediately.",
+          "**Pre-Interview Preparation Checklist:** Drill Bitmask DP, Tree DP, `0-1 BFS`, and Prime Sieve problems with fast I/O, simulate 35-minute blind coding sessions to mimic Wingspan, and prepare crisp complexity proofs plus SQL/OS/CN/system design notes."
         ]
       },
       {
-        "trackLabel": "On-Campus Specialist Programmer Upgrade Drive — DSE Offer",
+        "trackLabel": "On-Campus SP/DSE Upgrade Drive — Digital Specialist Engineer (DSE) Offer",
         "cycle": "2024–2025 Hiring Cycle",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Candidate targeted SP via campus upgrade assessment, solved 2 of 3 coding problems cleanly (missed final optimization on Hard DP), interviewed with a mixed SP/DSE panel, and secured the Digital Specialist Engineer (DSE) offer.",
+        "overview": "Candidate targeted SP via campus upgrade assessment (3 Med-Hard coding problems), solved 2 cleanly (timed out on Hard Bitmask TSP), passed the 30-minute Wingspan live coding verification, and secured the Digital Specialist Engineer (DSE) offer after defending complexity, OOP/OS/CN, and SQL.",
         "rounds": [
           {
-            "name": "Campus Advantage Coding Test",
+            "name": "Campus Advantage Coding Test (SE/DSE/SP)",
             "duration": "180 mins",
-            "summary": "3 coding questions with zero MCQs; strict partial-scoring test suites rewarding fast I/O and O(N) solutions.",
+            "summary": "3 Med-Hard coding questions with zero MCQs; partial-scoring suites rewarding fast I/O and optimal `O(N)`/`O(N log N)` solutions.",
             "actualQuestions": [
               "Next lexicographical permutation strictly greater than given number string.",
               "Sliding window maximum across streaming sensor array using monotonic deque.",
-              "Traveling salesperson variant with prerequisite node bitmasks (timed out on large N)."
+              "Traveling salesperson variant with prerequisite node bitmasks (timed out on large `N`)."
             ]
           },
           {
-            "name": "DSE Technical Interview",
-            "duration": "35 mins",
-            "summary": "Live coding of a medium array/stack problem on screen, DBMS isolation levels, and project REST API review.",
+            "name": "Wingspan Live Coding Check + DSE Technical Interview",
+            "duration": "55 mins (25m Wingspan + 30m Panel)",
+            "summary": "25-minute Wingspan live coding task (monotonic stack) followed immediately by complexity defense, DBMS/SQL, OOP/OS/CN probing, and REST project review.",
             "actualQuestions": [
-              "Implement Next Greater Element circularly using a monotonic stack.",
-              "Compare Clustered vs Non-Clustered indexes and explain Dirty Read vs Phantom Read.",
-              "Explain how your React + Spring Boot project handles pagination and race conditions."
+              "Wingspan Live Coding: Implement Next Greater Element circularly using a monotonic stack in `O(N)`.",
+              "Compare Clustered vs Non-Clustered indexes, Normalization (1NF–3NF), and Dirty Read vs Phantom Read.",
+              "Explain OOP runtime polymorphism (`vtable`), OS deadlocks/paging, and TCP 3-way handshake vs UDP.",
+              "How does your React + Spring Boot project handle pagination and concurrent checkout race conditions?"
             ]
           },
           {
@@ -438,9 +445,10 @@ export const BATCH_5_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "Even if the third OA question looks daunting, locking 100% test cases on Q1 and Q2 reliably secures a DSE shortlist.",
-          "In the technical round, write clean dry-runnable code and explicitly state time/space bounds before coding.",
-          "Know SQL window functions (DENSE_RANK vs RANK) and ACID isolation phenomena cold."
+          "**DSA & Coding Depth Required:** Advantage OA tests 3 Med-Hard problems (1–1.5 full passes target DSE, 2+ target SP) across Greedy, Sliding Window, Monotonic Stack/Deque, Trees, and Bitmask DP, paired with a **25–40 min Wingspan Live Coding** filter right before/during the interview.",
+          "**Core Subjects & System Design Depth:** DSE panels expect solid complexity defense (`O(N)` vs `O(N^2)`), OOPs pillars, DBMS Normalization/ACID/Clustered Indexes, SQL Joins & `GROUP BY`, OS deadlocks/paging, CN TCP/UDP, and clean REST API pagination/race-condition handling.",
+          "**Real Round Eliminators & Traps:** Attempting brute-force `O(N^2)` solutions that pass sample cases but TLE on `N=10^5` hidden suites, freezing during the 25-minute Wingspan live compiler check, or failing basic SQL/OS/CN cross-questions.",
+          "**Pre-Interview Preparation Checklist:** Lock down Monotonic Stack/Deque, Sliding Window, and Next Permutation in `O(N)` time, practice coding cleanly on a plain browser IDE in 25 minutes, and revise SQL `DENSE_RANK`/Joins, ACID isolation levels, and OS/CN basics."
         ]
       },
       {
@@ -449,21 +457,21 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Cleared the 3-hour coding OA and surprise DP verification, but struggled in the SP final interview when asked to optimize a naive recursive solution into bottom-up DP and defend database concurrency choices on a resume project.",
+        "overview": "Cleared the 3-hour coding OA (2.5/3) and the 35-minute Wingspan live coding verification, but was rejected in the SP final interview after failing to convert memoized recursion into rolling-array DP, missing complexity/OS/CN follow-ups, and giving vague answers on DB deadlocks.",
         "rounds": [
           {
             "name": "Off-Campus SP Coding OA",
             "duration": "180 mins",
-            "summary": "Solved 2.5/3 problems including multi-source BFS and string DP.",
+            "summary": "Solved 2.5/3 Med-Hard problems including multi-source BFS and palindromic DP.",
             "actualQuestions": [
               "Multi-source BFS fire spread across a matrix with blocked walls.",
               "Minimum cost to partition string into palindromic substrings."
             ]
           },
           {
-            "name": "Onsite Proctored Verification",
+            "name": "Wingspan Proctored Live Coding Verification",
             "duration": "35 mins",
-            "summary": "Passed single medium-hard graph question validating OA performance.",
+            "summary": "Passed single medium-hard graph question on live Wingspan compiler prior to panel.",
             "actualQuestions": [
               "Detect cycle in a directed graph and output topological ordering using Kahn's algorithm."
             ]
@@ -471,18 +479,19 @@ export const BATCH_5_INTERVIEWS = {
           {
             "name": "SP Final Technical Interview",
             "duration": "40 mins",
-            "summary": "Fumbled live conversion of memoized recursion to space-optimized DP and gave vague answers on Redis stampede protection and DB deadlocks.",
+            "summary": "Fumbled live conversion of memoized recursion to space-optimized DP, missed OS thrashing/TCP flow control questions, and gave vague answers on Redis stampede and SQL deadlocks.",
             "actualQuestions": [
-              "Optimize 2D DP knapsack/grid path down to 1D rolling array without corrupting transitions.",
-              "How does your backend prevent cache stampede when a popular key expires at peak traffic?",
-              "Explain how deadlocks occur in SQL transactions and how wait-for graphs resolve them."
+              "Optimize 2D DP knapsack/grid path down to a 1D rolling array without corrupting iteration direction.",
+              "Explain how deadlocks occur in SQL transactions (`Wait-for Graph`) and contrast OS Paging vs Segmentation.",
+              "How does your backend prevent cache stampede when a popular key expires at peak traffic?"
             ]
           }
         ],
         "takeaways": [
-          "For SP, writing memoized recursion is often not enough—interviewers ask for bottom-up tabulation and rolling-array space compression.",
-          "Never drop buzzwords like \"Redis caching\" or \"Microservices\" on your resume unless you can trace stampede control, TTL jitter, and failure modes.",
-          "Practice explaining SQL execution internals (indexes, locks, deadlocks) with concrete table scenarios."
+          "**DSA & Coding Depth Required:** SP-level coding requires not just passing the 3-problem OA and 25–40m Wingspan graph/DP verification, but also defending exact time/space complexity and optimizing top-down memoization to 1D bottom-up DP live.",
+          "**Core Subjects & System Design Depth:** Beyond DSA, SP panels rigorously probe OS memory management (Paging, Thrashing), CN (TCP vs UDP, HTTP/HTTPS), DBMS deadlocks/MVCC, SQL `GROUP BY`/Joins, and production project claims (Redis TTL jitter, cache stampede).",
+          "**Real Round Eliminators & Traps:** Writing recursive memoization without knowing how to eliminate stack/2D space overhead, or listing buzzwords like Redis/Microservices on your resume without being able to explain cache stampede or SQL deadlock resolution.",
+          "**Pre-Interview Preparation Checklist:** Practice converting 2D DP tables to 1D rolling arrays (paying attention to forward vs reverse inner loops), review SQL lock wait-for graphs and normalization, and audit every resume buzzword for failure modes."
         ]
       }
     ]
@@ -605,42 +614,44 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Cleared the Elite/Turbo OA (Quant/Verbal/LR + 20-min essay + both coding problems solved cleanly) and qualified for the 6.5 LPA Turbo Business Discussion. The single 40-minute combined interview tested live matrix coding, Java String/OOP internals, SQL joins, and ethical scenario judgment.",
+        "overview": "Cleared the Elite/Turbo OA (Aptitude + 20-min Essay + Pseudocode output tracing + 2 Easy-Med coding problems solved cleanly) and qualified for the 6.5 LPA Turbo Business Discussion. The 40-minute combined panel tested live string/matrix coding, Java String/OOP internals, OS Process vs Thread, SQL 2nd highest salary/Joins, and relocation flexibility.",
         "rounds": [
           {
-            "name": "Wipro Online Assessment + Essay",
+            "name": "Wipro Online Assessment + Essay + Pseudocode",
             "duration": "128 mins",
-            "summary": "Aptitude/Verbal/LR section followed by a 200-word essay (punctuation and coherent structure mattered) and 2 coding problems in 60 minutes.",
+            "summary": "Quant/Verbal/LR, tricky loop/operator-precedence pseudocode tracing, a 200-word essay, and 2 Easy-Med coding problems in 60 minutes.",
             "actualQuestions": [
-              "Print an R x C matrix in clockwise spiral order without extra matrix allocation.",
-              "Count prime numbers in a range using Sieve optimization."
+              "Trace nested loop and bitwise/operator-precedence pseudocode snippets predicting exact output.",
+              "Print an `R x C` matrix in clockwise spiral order without extra matrix allocation.",
+              "Count prime numbers in a range using Sieve of Eratosthenes."
             ]
           },
           {
             "name": "Business Discussion — Technical Probe",
             "duration": "28 mins",
-            "summary": "Interviewer shared screen for live Java logic tracing and deep OOP/SQL questioning.",
+            "summary": "Interviewer shared screen for live string/array logic, Java String/OOP internals, OS Process vs Thread, and SQL queries.",
             "actualQuestions": [
-              "Reverse words in a char array in-place removing extra spaces.",
-              "Why is String immutable in Java, and what happens inside String Pool on new String(\"hello\")?",
-              "How does Java resolve two interfaces having the same default method signature?",
-              "Write a query for 2nd highest salary and explain why WHERE filters break LEFT JOINs."
+              "Reverse words in a char array in-place (or check palindrome) removing extra spaces.",
+              "Why is `String` immutable in Java, and how does Java resolve two interfaces with the same `default` method?",
+              "Contrast OS Process vs Thread (shared vs private memory) and explain Deadlock.",
+              "Write SQL for the 2nd highest distinct salary and explain why `WHERE` filters break `LEFT JOIN`s."
             ]
           },
           {
-            "name": "Business Discussion — HR & Integrity Check",
+            "name": "Business Discussion — HR & Relocation Check",
             "duration": "12 mins",
-            "summary": "Seamless transition from technical to situational ethics, relocation, and service agreement confirmation.",
+            "summary": "Seamless transition from technical to situational ethics, shift/relocation flexibility, and service agreement confirmation.",
             "actualQuestions": [
               "If a lead asks you to mark an untested module as verified to hit a deadline, what do you do?",
-              "Are you open to 24/7 rotational support projects if initial onboarding requires it?"
+              "Are you open to pan-India relocation and 24/7 rotational support shifts if initial onboarding requires it?"
             ]
           }
         ],
         "takeaways": [
-          "Do not neglect the 20-minute essay—write 3 clean paragraphs (intro, balanced body, conclusion) with zero spelling/grammar errors.",
-          "Turbo interviews dig into Java internals (String Pool, equals/hashCode, default methods) rather than just textbook definitions.",
-          "Be ready to write bug-free SQL queries handling NULLs and ties without syntax aids."
+          "**DSA & Coding Depth Required:** Elite/Turbo OAs combine **Pseudocode Output Tracing** (loops, bitwise, precedence) with 2 Easy-Med coding tasks (Matrix Spiral, Primes/Sieve, Array Rotation, String Reverse/Palindrome). Live Business Discussions frequently test string/palindrome logic on screen.",
+          "**Core Subjects & System Design Depth:** Expect Core OOPs (interfaces, diamond/default methods, immutability, String Pool), SQL (`2nd highest salary`, `INNER`/`LEFT JOIN`, `DELETE` vs `TRUNCATE`), and OS fundamentals (Process vs Thread, Deadlocks) plus clear project walkthroughs.",
+          "**Real Round Eliminators & Traps:** Failing tricky loop/precedence pseudocode MCQs, writing messy unpunctuated essays, writing `2nd highest salary` SQL that breaks on duplicates/NULLs, or giving rigid/hesitant HR answers on relocation and rotational shifts.",
+          "**Pre-Interview Preparation Checklist:** Practice 30+ C/pseudocode loop & precedence tracing questions, write 3-paragraph 200-word essays with zero typos, and master `DENSE_RANK()`/`MAX()` 2nd-highest salary SQL plus string/palindrome edge cases."
         ]
       },
       {
@@ -649,41 +660,43 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
-        "overview": "Solved 1.5/2 coding problems in Elite NTH and cleared a 30-minute Business Discussion focused heavily on OOP design, Exception handling, SQL DML/DDL commands, and final-year project walk-through.",
+        "overview": "Solved 1.5/2 Easy-Med coding problems in Elite NTH and cleared a 30-minute Business Discussion focused on OOP design, Exception handling, OS Process vs Thread, SQL 2nd highest salary/Joins, and relocation flexibility.",
         "rounds": [
           {
-            "name": "Elite NTH Aptitude & Essay Assessment",
+            "name": "Elite NTH Aptitude, Pseudocode & Essay Assessment",
             "duration": "68 mins",
-            "summary": "Quant, Logical Reasoning, Verbal English, followed by a 20-minute structured essay on remote work productivity.",
+            "summary": "Quant, Logical Reasoning, Verbal English, pseudocode loop tracing, and a 20-minute structured essay.",
             "actualQuestions": [
-              "Essay (200 words): Productivity and collaboration tradeoffs in hybrid engineering teams."
+              "Essay (200 words): Productivity and collaboration trade-offs in hybrid engineering teams.",
+              "Predict output of C-style pseudocode involving pre/post-increment inside `while` loops."
             ]
           },
           {
             "name": "Elite NTH Coding Section",
             "duration": "60 mins",
-            "summary": "2 coding problems testing in-place array rotations and single-pass character frequency structures.",
+            "summary": "2 Easy-Med coding problems testing in-place array rotations and character frequency structures.",
             "actualQuestions": [
-              "Rotate array elements by K positions in-place using reversal.",
-              "Find first non-repeating character in a stream/string."
+              "Rotate array elements by `K` positions in-place using array reversal.",
+              "Find first non-repeating character in a string."
             ]
           },
           {
             "name": "Combined Business Discussion (Technical + HR)",
             "duration": "30 mins",
-            "summary": "Evaluated clarity across Core Java OOP, exception blocks, SQL normalization, project contribution, and relocation/shift flexibility.",
+            "summary": "Evaluated Core Java OOP, exception blocks, OS Process vs Thread, SQL Joins/2nd highest salary, capstone role, and relocation readiness.",
             "actualQuestions": [
-              "Explain JDK vs JRE vs JVM and when finally does NOT execute.",
-              "Difference between Checked and Unchecked exceptions with examples from your project.",
-              "Contrast DELETE, TRUNCATE, and DROP; find duplicate emails in a Users table.",
-              "Explain your role in your final-year project and what happens when your backend DB goes down."
+              "Explain JDK vs JRE vs JVM, Checked vs Unchecked exceptions, and when `finally` does NOT execute.",
+              "Contrast OS Process vs Thread and explain CPU context switching.",
+              "Write SQL for 2nd highest salary and contrast `INNER JOIN` vs `LEFT JOIN` + `DELETE` vs `TRUNCATE`.",
+              "Explain your final-year project architecture and confirm pan-India relocation & shift flexibility."
             ]
           }
         ],
         "takeaways": [
-          "In combined Business Discussions, communication clarity and structured explanations weigh as heavily as raw syntax.",
-          "Know exact rules of try-catch-finally return overrides and checked vs unchecked exception tradeoffs.",
-          "Keep your project walkthrough concrete—mention exact APIs, database tables, and one bug you resolved."
+          "**DSA & Coding Depth Required:** Elite NTH tests 2 Easy-Med problems (Array Rotation, First Non-Repeating Character, Reverse String/Palindrome) plus **Pseudocode Output Tracing**; solving 1.5–2 cleanly puts you in strong contention.",
+          "**Core Subjects & System Design Depth:** Focuses heavily on OOP pillars, Java exceptions (`try-catch-finally`, checked vs unchecked), OS Process vs Thread, and SQL (`2nd highest salary`, Joins, `DELETE`/`TRUNCATE`/`DROP`) plus concrete capstone tables/APIs.",
+          "**Real Round Eliminators & Traps:** Silly off-by-one errors in pseudocode loop tracing, forgetting `K % N` normalization in array rotation, or sounding unwilling to relocate/work flexible shifts during the combined HR segment.",
+          "**Pre-Interview Preparation Checklist:** Drill pseudocode increment/precedence tracing, practice reversing strings/arrays without library shortcuts, and prepare crisp answers for Process vs Thread, SQL Joins/2nd highest salary, and relocation."
         ]
       },
       {
@@ -692,41 +705,42 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
-        "overview": "Targeted specifically for B.Sc/BCA graduates combining full-time engineering work with a sponsored M.Tech degree. Assessment tested aptitude, communication essay, basic C/Java logic, and long-term commitment to the 4-year bond/study cycle.",
+        "overview": "Targeted specifically for B.Sc/BCA graduates combining full-time engineering work with a sponsored M.Tech degree. Assessment tested aptitude, 20-min essay, pseudocode tracing, live prime/palindrome logic, SQL Joins/2nd highest salary basics, OS Process vs Thread, and 60-month work-study/relocation commitment.",
         "rounds": [
           {
-            "name": "WILP Online Aptitude & Written Communication",
+            "name": "WILP Online Aptitude, Essay & Pseudocode Tracing",
             "duration": "80 mins",
-            "summary": "Logical reasoning, quantitative math, verbal grammar, and a 20-minute structured essay without coding round.",
+            "summary": "Logical reasoning, quantitative math, verbal grammar, pseudocode loop/pointer tracing, and a 20-minute structured essay.",
             "actualQuestions": [
               "Essay prompt: Impact of automation and cloud tools on entry-level software quality.",
-              "Output tracing on C loops, pointers, and basic SQL queries."
+              "Output tracing on C loops, operator precedence, and basic SQL queries."
             ]
           },
           {
             "name": "WILP Technical Evaluation",
             "duration": "20 mins",
-            "summary": "Tested foundational programming logic, OOP pillars, and DBMS basics.",
+            "summary": "Tested live basic programming logic, OOP pillars, OS Process vs Thread, and SQL Joins/salary queries.",
             "actualQuestions": [
-              "Write pseudocode/C code to check prime numbers efficiently up to sqrt(N) and compute GCD.",
-              "Contrast Stack vs Heap memory and Overloading vs Overriding.",
-              "Explain Primary Key vs Foreign Key and basic INNER vs LEFT JOIN."
+              "Write code to reverse a string/check palindrome and verify prime numbers up to `sqrt(N)`.",
+              "Contrast Stack vs Heap memory, Process vs Thread, and Overloading vs Overriding.",
+              "Explain Primary Key vs Foreign Key, `INNER` vs `LEFT JOIN`, and logic for 2nd highest salary."
             ]
           },
           {
             "name": "WILP HR & Program Commitment Round",
             "duration": "15 mins",
-            "summary": "Strict verification of 60-month / program service agreement understanding and juggling weekend M.Tech study with client deliverables.",
+            "summary": "Strict verification of the multi-year service agreement, relocation flexibility, and juggling weekend M.Tech study with client deliverables.",
             "actualQuestions": [
               "How will you manage weekend M.Tech classes alongside weekday project deadlines?",
-              "Are you and your family comfortable with the multi-year service agreement and relocation?"
+              "Are you and your family comfortable with the 60-month service agreement, shifts, and pan-India relocation?"
             ]
           }
         ],
         "takeaways": [
-          "WILP HR evaluators strictly filter out candidates who sound hesitant about the multi-year work-study commitment.",
-          "Even without a heavy coding round in the OA, technical panelists ask you to write clean prime/GCD/string logic live.",
-          "Be crisp on C/Java memory basics (stack vs heap) and core SQL joins."
+          "**DSA & Coding Depth Required:** WILP omits heavy CP rounds in OA in favor of Aptitude, Essay, and Pseudocode tracing, but technical panelists still ask live Easy coding (Prime check, GCD, String Reverse, Palindrome).",
+          "**Core Subjects & System Design Depth:** Tests foundational C/Java memory (Stack vs Heap), OOP (Overloading vs Overriding), OS (Process vs Thread), and core SQL (Keys, `INNER`/`LEFT JOIN`, 2nd highest salary concept).",
+          "**Real Round Eliminators & Traps:** Hesitating on the 60-month work-study service agreement or pan-India relocation during HR, or failing basic pseudocode operator-precedence tracing in the online test.",
+          "**Pre-Interview Preparation Checklist:** Practice live Prime/GCD/Palindrome functions without syntax aids, revise Process vs Thread and basic SQL Joins, and align clearly on WILP's multi-year study + relocation commitment."
         ]
       }
     ]
@@ -849,32 +863,32 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Cleared the HackerRank/AMCAT-style OA featuring Aptitude, C/Java output tracing, OS/SQL MCQs, and 2 coding problems. Followed by a 40-minute Technical Interview heavily probing OS deadlocks, C pointers, private constructors, and SQL normalization, then a crisp 15-minute HR round.",
+        "overview": "Cleared the OA featuring Aptitude, Pseudocode & Core CS MCQs, and 2 Easy-Med coding problems. Followed by a 40-minute Technical Interview probing OS deadlocks, C pointers, OOP/Singleton, SQL Joins/`GROUP BY`/Normalization, CN OSI layers, and capstone defense, plus a 15-minute HR round.",
         "rounds": [
           {
             "name": "HCLTech Online Assessment",
             "duration": "95 mins",
-            "summary": "Timed sections covering Quant, Logical, Verbal, CS/C output tracing MCQs, and 2 coding questions.",
+            "summary": "Timed sections covering Quant, Logical, Verbal, Pseudocode/Core CS MCQs (C pointers, OS, SQL), and 2 Easy-Med coding questions.",
             "actualQuestions": [
-              "Search target in a row-and-column sorted 2D matrix efficiently.",
-              "Predict output of C pointer arithmetic + static local variable recursion snippets."
+              "Search target in a row-and-column sorted 2D matrix efficiently (`O(R + C)`).",
+              "Predict output of C pointer arithmetic, operator precedence, and `static` local variable recursion snippets."
             ]
           },
           {
             "name": "Technical Interview",
             "duration": "40 mins",
-            "summary": "Balanced mix of Core OS, Java internals, live binary search edge-case coding, and database normalization.",
+            "summary": "Balanced check on Core OOPs/Java internals, live array/string coding, OS deadlocks, CN OSI model, SQL Joins/Normalization, and capstone walkthrough.",
             "actualQuestions": [
-              "Explain why JVM is platform-dependent while Java bytecode is platform-independent; describe JIT role.",
-              "Implement Singleton with a private constructor and explain why volatile is mandatory in DCL.",
-              "Contrast Semaphore vs Mutex and list all 4 Coffman deadlock conditions.",
-              "Normalize a multi-valued Student-Course table through 1NF, 2NF, and 3NF."
+              "Explain OOP polymorphism, why JVM is platform-dependent, and implement Singleton with `volatile` DCL.",
+              "Contrast Semaphore vs Mutex, list all 4 Coffman deadlock conditions, and trace TCP/UDP across OSI layers.",
+              "Normalize a Student-Course table to 3NF and write a `LEFT JOIN` + `GROUP BY` query counting enrollments per course.",
+              "Walk through your capstone database schema and how you debugged a production/API failure."
             ]
           },
           {
             "name": "HR Verification Round",
             "duration": "15 mins",
-            "summary": "Checked service bond acceptance, shift/relocation readiness (Noida, Chennai, Bengaluru), and team conflict stories.",
+            "summary": "Checked service agreement acceptance, shift/relocation readiness (Noida, Chennai, Bengaluru), and team conflict stories.",
             "actualQuestions": [
               "Tell me about a time you disagreed with your project partner on tech stack choice.",
               "Are you flexible across development, testing, or cloud support assignments?"
@@ -882,9 +896,10 @@ export const BATCH_5_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "Brush up C storage classes (static, extern) and pointer output tracing—HCLTech OAs frequently test C quirks even if you code in Java.",
-          "For OS questions, always pair definitions with real mechanisms (e.g., Mutex ownership + Priority Inversion, TLB + Page Fault flow).",
-          "Practice rotated binary search and 2D matrix staircase search with boundary edge cases."
+          "**DSA & Coding Depth Required:** OA includes 2 Easy-Med coding tasks (2D Matrix Staircase Search, Arrays, Strings, Linked List basics) alongside **Pseudocode & Core CS MCQs** (C pointers, `static`, operator precedence).",
+          "**Core Subjects & System Design Depth:** High focus on OOPs (Polymorphism, Singleton/Java internals), SQL (Joins, `GROUP BY`, 1NF–3NF Normalization), OS (4 Coffman deadlock conditions, Mutex vs Semaphore), CN (OSI 7 layers, TCP vs UDP), and clear capstone walkthroughs.",
+          "**Real Round Eliminators & Traps:** Making silly operator-precedence or pointer errors in pseudocode MCQs, failing basic SQL `JOIN` + `GROUP BY` queries live, or memorizing OS definitions without explaining mechanisms.",
+          "**Pre-Interview Preparation Checklist:** Practice 25+ C/pseudocode pointer & precedence traces, drill `JOIN` + `GROUP BY` + 3NF SQL queries, and prepare concise mechanism-level answers for Deadlocks, OSI layers, and your capstone."
         ]
       },
       {
@@ -893,25 +908,26 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
-        "overview": "Off-campus drive on CoCubes platform with 1 coding question (iterative island count / BFS) and strong MCQ weightage on DBMS and OS. Technical panel focused heavily on SQL queries, Java exception precedence, and Spring/REST project debugging.",
+        "overview": "Off-campus drive on CoCubes/Mettl platform featuring Aptitude, Pseudocode/CS MCQs, and 2 Easy-Med coding questions (grid BFS + string frequency). Technical panel focused heavily on SQL Joins/`GROUP BY`/window ties, OOPs, OS scheduling/deadlocks, and capstone explanation.",
         "rounds": [
           {
             "name": "CoCubes Online Screening",
             "duration": "90 mins",
-            "summary": "Aptitude + Technical MCQs (OS scheduling, SQL joins) + 1 medium grid coding task.",
+            "summary": "Aptitude + Pseudocode & Technical MCQs (OS scheduling, SQL joins) + 2 Easy-Med coding tasks.",
             "actualQuestions": [
-              "Count distinct islands in a binary grid without hitting recursion stack overflow."
+              "Count distinct islands in a binary grid using iterative BFS to avoid recursion stack overflow.",
+              "Check if two strings are rotations/anagrams in `O(N)` time."
             ]
           },
           {
             "name": "Technical Panel Interview",
             "duration": "35 mins",
-            "summary": "Live SQL query writing on screen share and Java exception + OOP runtime polymorphism checks.",
+            "summary": "Live SQL query writing on screen share, Java exception/OOP checks, OS scheduling/deadlocks, CN OSI basics, and capstone defense.",
             "actualQuestions": [
-              "Write a SQL query to find top 3 salaries per department handling ties cleanly.",
-              "Trace return values when both try and finally contain return statements.",
-              "Explain how Convoy Effect occurs in FCFS and how Round Robin quantum sizing affects throughput.",
-              "Walk through your project's slow-query debugging strategy."
+              "Write SQL using `JOIN` and `GROUP BY`/`DENSE_RANK()` to find top 3 salaries per department handling ties.",
+              "Trace return values when both `try` and `finally` contain `return` statements, and explain runtime polymorphism.",
+              "Explain Convoy Effect in FCFS, OS Deadlocks, and differences between OSI Transport and Network layers.",
+              "Walk through your capstone's slow-query debugging strategy."
             ]
           },
           {
@@ -925,9 +941,10 @@ export const BATCH_5_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "Don't underestimate MCQs—OS scheduling (Convoy Effect, Belady's Anomaly) and SQL execution order carry high elimination weight.",
-          "Practice iterative BFS/DFS on grids; 1000x1000 test cases break naive recursion.",
-          "Prepare concrete explanations for project architecture rather than reciting framework buzzwords."
+          "**DSA & Coding Depth Required:** Expect 2 Easy-Med problems (Iterative Grid BFS, Anagrams/Strings, Arrays/Linked List basics) plus tricky Pseudocode and CS MCQs in the CoCubes/Mettl OA.",
+          "**Core Subjects & System Design Depth:** Technical panels probe SQL (`JOIN`, `GROUP BY`, `DENSE_RANK`, Normalization), Java OOPs/Exceptions (`try-finally` overrides), OS (FCFS Convoy Effect, Round Robin, Deadlocks), CN OSI model, and capstone debugging.",
+          "**Real Round Eliminators & Traps:** Underestimating Pseudocode/Core CS MCQs before coding, hitting stack overflow with naive recursive DFS on `1000x1000` grids, or stumbling on live SQL `JOIN` + `GROUP BY` queries.",
+          "**Pre-Interview Preparation Checklist:** Practice iterative BFS/DFS and string/array basics, review SQL Joins + `GROUP BY` + 3NF, and revise OS scheduling/deadlocks and OSI layer responsibilities."
         ]
       },
       {
@@ -936,21 +953,21 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Passed the OA comfortably via strong Quant and coding, but struggled during the Technical Interview when pushed past surface definitions on OS virtual memory, binary search duplicates, and SQL correlated subqueries.",
+        "overview": "Passed Aptitude, Pseudocode MCQs, and both Easy-Med OA coding tasks comfortably, but was rejected in the Technical Interview after failing rotated binary search with duplicates, OS Page Fault/Deadlock mechanics, and SQL `NOT IN` NULL traps.",
         "rounds": [
           {
-            "name": "Online Assessment — Aptitude & CS MCQs",
+            "name": "Online Assessment — Aptitude, Pseudocode & CS MCQs",
             "duration": "50 mins",
-            "summary": "Cleared Quant, Verbal, Reasoning, and OS/SQL/C output tracing MCQs comfortably.",
+            "summary": "Cleared Quant, Verbal, Reasoning, Pseudocode precedence/pointer tracing, and OS/SQL MCQs comfortably.",
             "actualQuestions": [
-              "Trace C static local variable recursion and pointer arithmetic output.",
+              "Trace C `static` local variable recursion and pointer arithmetic output.",
               "CPU scheduling Convoy Effect and SQL join filtering MCQs."
             ]
           },
           {
             "name": "Online Assessment — Coding Section",
             "duration": "45 mins",
-            "summary": "Passed full test cases on both array/string coding questions.",
+            "summary": "Passed full test cases on both Easy-Med array/string coding questions.",
             "actualQuestions": [
               "Find pivot in rotated sorted array (distinct values).",
               "Check balanced parentheses with multiple bracket types."
@@ -959,19 +976,20 @@ export const BATCH_5_INTERVIEWS = {
           {
             "name": "Technical Interview (Eliminatory)",
             "duration": "35 mins",
-            "summary": "Interviewer escalated from standard questions into edge cases: candidate failed rotated search with duplicates, could not explain Page Fault handling steps, and confused Mutex with Binary Semaphore.",
+            "summary": "Interviewer escalated from standard questions into edge cases: candidate failed rotated search with duplicates, could not explain Page Fault/Deadlock steps, and tripped on SQL NULL subqueries.",
             "actualQuestions": [
-              "Modify your OA rotated binary search to handle duplicate elements and state worst-case time complexity.",
-              "Trace step-by-step what the OS and MMU do during a Page Fault.",
-              "Why does `NOT IN (SELECT ...)` return empty if the subquery contains a NULL?",
+              "Modify your OA rotated binary search to handle duplicate elements and state worst-case complexity.",
+              "Trace step-by-step what the OS and MMU do during a Page Fault, and explain Deadlock prevention.",
+              "Why does `NOT IN (SELECT ...)` return empty if the subquery contains a `NULL`, and how do you rewrite it with `LEFT JOIN`?",
               "Difference between Process and Thread context switches regarding TLB and memory."
             ]
           }
         ],
         "takeaways": [
-          "HCLTech panelists routinely take your OA coding problem and add an edge-case twist (like duplicates or overflow) in the interview.",
-          "Memorizing one-line definitions for Deadlock, Paging, and Semaphore is risky—walk through the mechanism step by step.",
-          "Always test SQL edge cases mentally for NULL values in joins and subqueries."
+          "**DSA & Coding Depth Required:** Passing both Easy-Med OA coding questions (Rotated Search, Brackets, Strings/Linked Lists) gets you to TR, where interviewers frequently take your OA submission and add a tricky edge-case twist.",
+          "**Core Subjects & System Design Depth:** Panelists expect mechanism-level answers on OS (Page Fault flow, Deadlocks, Process vs Thread TLB impact), SQL (Joins, `GROUP BY`, `NULL` traps in `NOT IN`, Normalization), OOPs, CN OSI layers, and capstone defense.",
+          "**Real Round Eliminators & Traps:** Reciting one-line textbook definitions for Deadlock/Paging without explaining step-by-step hardware/OS flow, or overlooking `NULL` semantics in SQL Joins and `NOT IN` subqueries.",
+          "**Pre-Interview Preparation Checklist:** Revisit your OA solutions with duplicate/empty edge cases, practice rewriting `NOT IN` queries safely with `LEFT JOIN`/`NOT EXISTS`, and rehearse OS Page Fault and Deadlock mechanisms."
         ]
       }
     ]
@@ -1094,20 +1112,20 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Survived every eliminatory filter of the sequential Capgemini Exceller funnel: Pseudocode & CS MCQs, 220-word Essay (with strict backspace discipline), Gamified Cognitive Suite, Higher-Tier 2-question Coding Round, and a 35-minute Java/Spring Boot + SQL Technical/HR interview.",
+        "overview": "Cleared every sequential eliminatory stage of the Capgemini Exceller funnel: Technical MCQs & Tricky Pseudocode, AI Communication Test (plus Essay), Gamified Cognitive Suite, Higher-Tier 2-question Coding Round (Python restricted—solved in Java), and a 35-minute OOP/SQL/Capstone Technical + HR interview.",
         "rounds": [
           {
-            "name": "Sequential OA: Pseudocode, CS MCQs & Essay",
-            "duration": "65 mins",
-            "summary": "Instant elimination between sub-rounds. 15 bitwise/recursion pseudocode questions, 10 OS/DBMS/CN MCQs, and a 220-word essay where excessive backspacing/rewriting hurts score.",
+            "name": "Stage 1 & 2: Tricky Pseudocode/Tech MCQs + AI Communication & Essay",
+            "duration": "75 mins",
+            "summary": "Instant elimination per stage: 15 bitwise/recursion pseudocode questions + 10 OS/DBMS/CN MCQs, followed by an automated AI Communication (spoken/listening) & Essay check.",
             "actualQuestions": [
-              "Trace Euclidean modulo recursion paired with XOR and right-shift operators.",
-              "Identify output of nested loop pre/post-increment expressions.",
-              "Essay: Balancing rapid AI adoption with ethical data privacy in enterprise software."
+              "Trace Euclidean modulo recursion paired with XOR (`^`) and right-shift (`>>`) operators.",
+              "Identify output of nested loop pre/post-increment expressions and operator-precedence traps.",
+              "AI Communication + Essay: Listen-and-repeat sentences plus 220-word essay on ethical enterprise AI."
             ]
           },
           {
-            "name": "Gamified Cognitive & Psychometric Suite",
+            "name": "Stage 3: Gamified Cognitive & Psychometric Suite",
             "duration": "35 mins",
             "summary": "Switch Challenge (operator permutation sequences), Digit Challenge, Motion Challenge (sliding block clearances), and Grid Challenge (spatial symmetry memory).",
             "actualQuestions": [
@@ -1116,29 +1134,30 @@ export const BATCH_5_INTERVIEWS = {
             ]
           },
           {
-            "name": "Exceller Higher-Tier Coding Round",
+            "name": "Stage 4: Exceller Higher-Tier Coding Round (C/C++/Java Only)",
             "duration": "45 mins",
-            "summary": "Unlocked after strong gamified/OA scores; 2 coding questions determining higher-package eligibility.",
+            "summary": "Unlocked after strong Pseudocode/Gamified/Communication scores; Python was restricted in this drive, requiring 2 Easy-Med problems solved in Java/C++.",
             "actualQuestions": [
-              "Group anagrams from an array of strings efficiently without sorting every string.",
+              "Group anagrams from an array of strings efficiently using character-count frequency keys.",
               "Reverse a singly linked list in-place (iterative + edge-case null checks)."
             ]
           },
           {
-            "name": "Technical + HR Panel Interview",
+            "name": "Stage 5: Technical + HR Panel Interview",
             "duration": "35 mins",
-            "summary": "Deep cross-exam on Java exception propagation, SQL anti-joins, Spring Boot N+1 queries, and relocation readiness.",
+            "summary": "Conversational deep-dive on Array vs Linked List, OOPs/Java exceptions, SQL anti-joins, Spring Boot capstone, and relocation readiness.",
             "actualQuestions": [
-              "Trace try-with-resources suppressed exceptions when close() fails.",
-              "Write SQL to list departments having zero employees and explain LEFT JOIN vs NOT EXISTS.",
-              "How did you fix N+1 lazy loading and React search race conditions in your capstone?"
+              "Compare Array vs Linked List memory/cache behavior and trace `try-with-resources` suppressed exceptions.",
+              "Write SQL to list departments having zero employees and explain `LEFT JOIN` vs `NOT EXISTS`.",
+              "Walk through your capstone: how did you fix N+1 lazy loading and React search race conditions?"
             ]
           }
         ],
         "takeaways": [
-          "Think out your essay outline for 60 seconds before typing—Capgemini's essay evaluator flags erratic backspace bursts and typos.",
-          "In Gamified rounds, accuracy beats frantic guessing; learn Switch Challenge input-to-output permutation patterns beforehand.",
-          "Solving both Higher-Tier coding questions cleanly unlocks the elevated compensation band before the interview even starts."
+          "**DSA & Coding Depth Required:** Exceller Higher-Tier requires solving 2 Easy-Med coding problems (Anagrams, Linked List reversal, Frequency Maps, Strings) in **C, C++, or Java—Python is restricted in several drives!** Coding only unlocks after surviving Pseudocode, AI Communication, and Gamified filters.",
+          "**Core Subjects & System Design Depth:** Strong Pseudocode tracing (bitwise shifts, recursion, precedence) + CS MCQs (OS/DBMS/CN) in OA; conversational Tech+HR probes Array vs Linked List, OOPs pillars/exceptions, SQL Joins/`GROUP BY`/anti-joins, and capstone walkthrough.",
+          "**Real Round Eliminators & Traps:** Over 60% of candidates drop out in Tricky Pseudocode, Gamified Aptitude, or the AI Communication test before coding even opens—and Python-only coders get caught off-guard when Python is disabled in the coding compiler.",
+          "**Pre-Interview Preparation Checklist:** Practice 40+ bitwise/recursion pseudocode traces, rehearse Switch/Motion/Grid cognitive games, ensure you can code Arrays/Strings/Linked Lists fluently in Java or C++, and test your mic in a quiet room for AI Communication."
         ]
       },
       {
@@ -1147,83 +1166,85 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
-        "overview": "Cleared Pseudocode, Essay, and Gamified rounds, solved 1 full coding problem in the coding filter, and converted the standard Exceller offer via solid Core Java, OOP, and SQL fundamentals.",
+        "overview": "Cleared Tricky Pseudocode, AI Communication/Essay, and Gamified rounds, solved 1+ coding problem in C++, and converted the standard Exceller offer via solid Array vs Linked List, OOPs, SQL, and project fundamentals.",
         "rounds": [
           {
-            "name": "Eliminatory Aptitude, Pseudocode & Essay",
-            "duration": "65 mins",
-            "summary": "Heavy emphasis on C-style bitwise operators, recursion outputs, and networking/DBMS MCQs.",
+            "name": "Eliminatory Pseudocode, CS MCQs & AI Communication",
+            "duration": "75 mins",
+            "summary": "Heavy emphasis on C-style bitwise operators, recursion outputs, networking/DBMS MCQs, and spoken/written English fluency.",
             "actualQuestions": [
               "Operator precedence trap comparing `==` against `&` and `^`.",
-              "TCP 3-way handshake and DNS resolution order MCQs."
+              "TCP 3-way handshake and DNS resolution order MCQs + AI spoken sentence repetition."
             ]
           },
           {
             "name": "Gamified Suite + Coding Round",
             "duration": "80 mins",
-            "summary": "Cleared 4 cognitive mini-games and solved string character frequency + matrix boundary problem.",
+            "summary": "Cleared 4 cognitive mini-games and solved string frequency + 3-way array partitioning in C++ (Python unavailable).",
             "actualQuestions": [
               "Count and print characters sorted by frequency with lexicographical tie-breaker.",
-              "3-way Dutch National Flag array partitioning."
+              "3-way Dutch National Flag array partitioning in `O(N)` time / `O(1)` space."
             ]
           },
           {
             "name": "Combined Technical & HR Interview",
             "duration": "25 mins",
-            "summary": "Evaluated OOP constructor chaining, SQL DELETE vs TRUNCATE, and capstone role.",
+            "summary": "Conversational assessment of Array vs Linked List, OOP constructor chaining, SQL `DELETE` vs `TRUNCATE`, and capstone role.",
             "actualQuestions": [
-              "Why is calling an overridable method inside a Java constructor dangerous?",
-              "Contrast DELETE, TRUNCATE, and DROP with Foreign Key cascade behavior.",
-              "Willingness to work on cloud/testing/SAP tracks and relocate across India."
+              "Compare Array vs Linked List and explain why calling an overridable method inside a constructor is dangerous.",
+              "Contrast `DELETE`, `TRUNCATE`, and `DROP` with Foreign Key cascade behavior, plus basic `INNER`/`LEFT JOIN`.",
+              "Walk through your capstone project and confirm willingness to relocate across India."
             ]
           }
         ],
         "takeaways": [
-          "Practice 30–40 bitwise and recursive pseudocode tracing problems; Round 1 eliminates a huge fraction of applicants before coding even begins.",
-          "Keep your capstone project explanation crisp—know every database table and API endpoint you built.",
-          "Stay calm during the Motion/Grid games; skipping an impossible 12-move puzzle early preserves accuracy on easier levels."
+          "**DSA & Coding Depth Required:** Standard Exceller requires surviving the sequential Pseudocode + Gamified + AI Communication funnel and solving 1–2 Easy-Med problems (Frequency Counting, Dutch National Flag, Strings) in C/C++/Java (when Python is restricted).",
+          "**Core Subjects & System Design Depth:** Interviewers favor clear, conversational explanations of Array vs Linked List, OOPs (Polymorphism, Constructor chaining), SQL (`JOIN`, `DELETE` vs `TRUNCATE` vs `DROP`), and end-to-end capstone walkthroughs.",
+          "**Real Round Eliminators & Traps:** Treating the Gamified Motion/Grid rounds or AI Communication test casually, making operator-precedence mistakes (`==` vs `&`) in Pseudocode, or failing to write basic C++/Java syntax when Python is disabled.",
+          "**Pre-Interview Preparation Checklist:** Master C-style bitwise & precedence rules, practice Grid/Motion/Switch cognitive puzzles, prepare C++/Java `HashMap`/`unordered_map` templates, and rehearse a crisp 2-minute capstone summary."
         ]
       },
       {
-        "trackLabel": "Off-Campus Capgemini Exceller — Eliminated at Gamified / Coding Boundary",
+        "trackLabel": "Off-Campus Capgemini Exceller — Eliminated at Coding / Technical Boundary",
         "cycle": "2025–2026 Hiring Cycle",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Cleared Pseudocode and Essay easily, scraped through the Gamified Suite, solved 1.2/2 coding problems, but stumbled in the Technical Interview on Spring Boot transactional boundaries, SQL window/grouping queries, and linked list pointer edge cases.",
+        "overview": "Cleared Tricky Pseudocode, AI Communication, and Gamified Suite, solved 1.2/2 coding problems in Java (after switching from restricted Python), and was eliminated in the Technical Interview on Linked List pointer edge cases, SQL `WHERE` vs `HAVING`, and React+Spring CORS preflights.",
         "rounds": [
           {
-            "name": "OA + Gamified Screening",
-            "duration": "100 mins",
-            "summary": "Passed sequential pseudocode and cognitive suite without major issues.",
+            "name": "Pseudocode, AI Communication & Gamified Screening",
+            "duration": "110 mins",
+            "summary": "Passed sequential pseudocode, AI spoken/essay check, and cognitive suite cleanly.",
             "actualQuestions": [
               "Bitwise shift & recursion stack tracing.",
-              "Switch and Motion cognitive challenges."
+              "Switch and Motion cognitive challenges + AI Communication repetition."
             ]
           },
           {
-            "name": "Coding Assessment",
+            "name": "Coding Assessment (Python Restricted)",
             "duration": "45 mins",
-            "summary": "Solved character frequency problem fully; timed out on K-group linked list reversal.",
+            "summary": "Had to switch to Java due to language restriction; solved character frequency fully and timed out on K-group linked list reversal.",
             "actualQuestions": [
-              "Reverse linked list in groups of K leaving trailing partial group intact."
+              "Reverse linked list in groups of `K` leaving trailing partial group intact."
             ]
           },
           {
             "name": "Technical Panel Interview",
             "duration": "30 mins",
-            "summary": "Could not trace recursive linked list reversal on paper, confused WHERE vs HAVING on SQL payroll query, and gave vague answers on CORS preflight in their React+Spring project.",
+            "summary": "Could not trace recursive linked list reversal cleanly, confused `WHERE` vs `HAVING` on SQL payroll query, and gave vague answers on CORS preflight in their React+Spring capstone.",
             "actualQuestions": [
               "Write recursive linked list reversal and explain what happens if `head.next = null` is omitted.",
-              "Filter interns before summing payroll per department > 500k using WHERE and HAVING properly.",
-              "Why does browser CORS fire an OPTIONS request before your POST /login call?"
+              "Filter interns before summing payroll per department > 500k using `WHERE` and `HAVING` properly.",
+              "Explain Array vs Linked List and why browser CORS fires an `OPTIONS` preflight before `POST /login`."
             ]
           }
         ],
         "takeaways": [
-          "Never skip tracing base cases and pointer nulling when coding linked list problems without an IDE.",
-          "If your resume says React + Spring Boot, be prepared to explain CORS preflights, `@Transactional` boundaries, and SQL queries.",
-          "Revisit SQL execution order (`WHERE` before `GROUP BY`, `HAVING` after) until it is second nature."
+          "**DSA & Coding Depth Required:** Always stay fluent in C++/Java alongside Python because Exceller coding rounds restrict Python in several drives; expect Easy-Med Strings, Frequency Maps, and Linked List pointer manipulation.",
+          "**Core Subjects & System Design Depth:** Tech+HR interviews test Linked List vs Array trade-offs, OOPs, SQL aggregation (`WHERE` vs `HAVING`, Joins), and full-stack capstone mechanics (CORS preflights, `@Transactional` boundaries).",
+          "**Real Round Eliminators & Traps:** Being forced into an unfamiliar C++/Java syntax mid-test when Python is locked out, omitting `head.next = null` cycle-breaking in Linked List reversal, or misplacing row filters in `HAVING` instead of `WHERE`.",
+          "**Pre-Interview Preparation Checklist:** Practice coding Linked List reversal and HashMap frequency problems in Java/C++ without autocomplete, review SQL `WHERE` vs `HAVING` execution order, and understand every HTTP/CORS flow in your capstone."
         ]
       }
     ]
@@ -1346,7 +1367,7 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Cleared R1 Aptitude/Essay, scored above the SuperCoder threshold in R2 (CS MCQs + 2 coding questions + psychometric), passed the automated spoken English check, and cleared a 40-minute Technical + HR loop focused on series optimization, OOP hierarchy, SQL self-joins, and project bottlenecks.",
+        "overview": "Cleared R1 Aptitude/Essay, scored above the SuperCoder threshold in R2 (CS MCQs + 2 coding questions + psychometric), passed the disqualifying automated English/SVAR communication gate, and cleared a 40-minute TR+HR loop covering OOP (`Diamond Problem`, Java Pillars), SQL (`JOIN`, `DENSE_RANK`, ACID, Indexes), and project walkthrough.",
         "rounds": [
           {
             "name": "R1 Aptitude, Verbal & Essay",
@@ -1359,28 +1380,29 @@ export const BATCH_5_INTERVIEWS = {
           {
             "name": "R2 SuperCoder Technical Assessment + Psychometric",
             "duration": "90 mins",
-            "summary": "Technical MCQs (OS/DBMS/OOP) + 2 coding problems + behavioral consistency questionnaire.",
+            "summary": "Technical MCQs (OS/DBMS/OOP) + 2 Easy-Med coding problems + behavioral consistency questionnaire.",
             "actualQuestions": [
-              "Generate Nth term of interleaved exponential series modulo 10^9 + 7 in O(1) space.",
+              "Generate Nth term of interleaved exponential series modulo `10^9 + 7` in `O(1)` space.",
               "Print concentric numeric matrix pattern without 2D array allocation."
             ]
           },
           {
-            "name": "R3 Automated Spoken English + Technical/HR Loop",
+            "name": "R3 Disqualifying Spoken English Gate + Technical/HR Loop",
             "duration": "55 mins",
-            "summary": "15-minute automated listen-and-repeat/extempore voice round followed by a 40-minute combined TR+HR video panel.",
+            "summary": "15-minute automated listen-and-repeat/extempore communication gate followed by a 40-minute combined TR+HR panel.",
             "actualQuestions": [
-              "Design a class hierarchy showing constructor chaining and runtime polymorphism.",
-              "Write SQL self-join to find employees earning more than their manager.",
-              "Explain keyset vs offset pagination bottleneck in your web project.",
+              "Explain the OOP Diamond Problem in C++ vs Java interfaces and demonstrate runtime polymorphism.",
+              "Write SQL self-join + `DENSE_RANK()` to rank top earners per team, and explain ACID properties & B+ Tree Indexes.",
+              "Walk through your capstone's keyset vs offset pagination bottleneck.",
               "Confirm readiness for 2-year service agreement and rotational shifts."
             ]
           }
         ],
         "takeaways": [
-          "Never use floating-point Math.pow() in SuperCoder series problems—use integer modular arithmetic.",
-          "Take R3 Automated Spoken English seriously in a quiet room with a clear mic; voice clarity eliminates good coders.",
-          "Know SQL self-joins, DENSE_RANK(), and your own project bottlenecks inside out."
+          "**DSA & Coding Depth Required:** SuperCoder demands 100% pass rates on 2 Easy-Med coding problems (Modular Math Series, Matrix Patterns, Arrays/Strings) using integer arithmetic without floating-point precision loss.",
+          "**Core Subjects & System Design Depth:** Technical panels probe OOP Pillars & the **Diamond Problem** (virtual inheritance / Java default interface disambiguation), SQL (`JOIN`, `DENSE_RANK`, ACID, Indexes), OS/CN basics, and end-to-end project bottlenecks.",
+          "**Real Round Eliminators & Traps:** Failing the disqualifying R3 English/SVAR spoken communication gate due to background noise/pauses, using `Math.pow()` floating-point math on modular series, or stumbling on SQL `JOIN`/ACID follow-ups.",
+          "**Pre-Interview Preparation Checklist:** Use a quiet room and wired headset for the English/SVAR gate, drill modular integer math & matrix loops, and review OOP Diamond Problem, SQL `JOIN` + `DENSE_RANK()` + ACID + Indexes, and your project walkthrough."
         ]
       },
       {
@@ -1389,25 +1411,25 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
-        "overview": "Solved 1.5/2 coding problems in R2 and converted the standard engineering track through strong OOP fundamentals, basic DSA logic, and confident HR alignment.",
+        "overview": "Solved 1.5/2 coding problems in R2, cleared the disqualifying English communication gate, and converted the standard engineering offer via strong OOP pillars/Diamond Problem knowledge, SQL JOINs/ACID/Indexes, and confident project defense.",
         "rounds": [
           {
             "name": "R1 & R2 Online Screening",
             "duration": "150 mins",
-            "summary": "Cleared R1 aptitude/essay and R2 CS MCQs + 1 full coding problem (palindrome ignoring punctuation in O(1) space).",
+            "summary": "Cleared R1 aptitude/essay and R2 CS MCQs + 1 full Easy-Med coding problem (alphanumeric palindrome in `O(1)` space).",
             "actualQuestions": [
-              "Check alphanumeric palindrome ignoring case in O(1) space.",
-              "Compute factorial of N <= 100 avoiding 64-bit overflow."
+              "Check alphanumeric palindrome ignoring case in `O(1)` space.",
+              "Compute factorial of `N <= 100` avoiding 64-bit overflow."
             ]
           },
           {
-            "name": "R3 Spoken English + Technical Panel",
+            "name": "R3 Spoken English Gate + Technical Panel",
             "duration": "45 mins",
-            "summary": "15m automated English check + 30m TR covering OOP pillars, array pair-sum duplicates, and SQL JOINs.",
+            "summary": "15m disqualifying automated English check + 30m TR covering OOP pillars/Diamond Problem, array pair-sum, SQL JOINs/ACID/Indexes, and project walkthrough.",
             "actualQuestions": [
-              "Count pairs summing to K with duplicate values in O(N).",
-              "Difference between Shallow Copy and Deep Copy with a mutable list example.",
-              "Compare INNER, LEFT, and RIGHT JOIN with NULL key behavior."
+              "Count pairs summing to `K` with duplicate values in `O(N)` and check anagram/Armstrong logic.",
+              "Explain the 4 OOP Pillars, Diamond Problem, and Shallow vs Deep Copy with a mutable list example.",
+              "Compare `INNER`, `LEFT`, and `RIGHT JOIN` with `NULL` keys, and explain ACID + why Indexes speed up reads."
             ]
           },
           {
@@ -1421,9 +1443,10 @@ export const BATCH_5_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "For SuperCoder vs Regular, getting 100% on both R2 coding problems is key—practice O(1) space simulation and matrix math.",
-          "Do not overthink psychometric questions; stay consistent across repeated scenario prompts.",
-          "Be ready to explain Shallow vs Deep Copy and basic GC leaks cleanly."
+          "**DSA & Coding Depth Required:** 1–2 Easy-Med problems (Strings, Anagrams, Palindromes, Arrays, Prime/Armstrong math, BigInteger factorials) in OA, plus live `O(N)` array pair-sum or string coding in TR.",
+          "**Core Subjects & System Design Depth:** Expect Core OOP (4 Pillars, Diamond Problem, Shallow vs Deep Copy), SQL (`JOIN` with NULLs, `GROUP BY`, `DENSE_RANK`, ACID, Indexes), OS/CN basics, and a structured capstone project walkthrough.",
+          "**Real Round Eliminators & Traps:** Inconsistent psychometric answers, weak spoken English clarity in the disqualifying R3 communication gate, or failing basic SQL `JOIN`/ACID/Index follow-up questions.",
+          "**Pre-Interview Preparation Checklist:** Rehearse 60-second spoken extempores clearly, write `O(N)` pair-sum/anagram code without an IDE, and revise OOP Diamond Problem, SQL Joins/ACID/Indexes, and your project architecture."
         ]
       },
       {
@@ -1432,21 +1455,21 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Cleared R1 and R2 coding cleanly, barely scraped past the spoken English cutoff due to noisy audio/hesitation, and got rejected in TR after failing to explain SQL GROUP BY rules, XOR swap aliasing, and project REST status codes.",
+        "overview": "Cleared R1 and R2 coding cleanly, barely scraped past the disqualifying spoken English gate due to noisy audio/hesitation, and was rejected in TR after failing SQL `GROUP BY`/ACID/Index rules, OOP Diamond Problem follow-ups, and REST status codes.",
         "rounds": [
           {
             "name": "R1 & R2 Assessments",
             "duration": "150 mins",
-            "summary": "Solved both coding questions cleanly using Java BigInteger and two-pointer logic.",
+            "summary": "Solved both Easy-Med coding questions cleanly using Java `BigInteger` and HashMap/two-pointer logic.",
             "actualQuestions": [
               "Subarray zero-sum detection with negative integers.",
               "Large factorial digit sum calculation."
             ]
           },
           {
-            "name": "R3 Automated Spoken English",
+            "name": "R3 Disqualifying Automated Spoken English",
             "duration": "15 mins",
-            "summary": "Background noise and rushed repetition lowered automated pronunciation/fluency score.",
+            "summary": "Background noise and rushed repetition lowered automated pronunciation/fluency score near the cutoff.",
             "actualQuestions": [
               "Listen & repeat sentences + 60-second extempore topic on remote collaboration."
             ]
@@ -1454,18 +1477,19 @@ export const BATCH_5_INTERVIEWS = {
           {
             "name": "Technical Panel Interview",
             "duration": "30 mins",
-            "summary": "Struggled when probed on SQL aggregation errors, REST idempotency, and OS thrashing.",
+            "summary": "Struggled when probed on strict SQL `GROUP BY`/ACID/Indexes, Diamond Problem resolution, and project REST idempotency.",
             "actualQuestions": [
-              "Why does `SELECT name, dept_id, MAX(salary) FROM Emp GROUP BY dept_id` fail in strict SQL?",
-              "Explain why `PUT` is idempotent while `POST` is not, and contrast 401 vs 403.",
-              "What happens when you XOR-swap `arr[i]` and `arr[j]` when `i == j`?"
+              "Why does `SELECT name, dept_id, MAX(salary) FROM Emp GROUP BY dept_id` fail in strict SQL, and how would you use `DENSE_RANK()` instead?",
+              "Explain ACID Atomicity vs Isolation and how Java resolves the Diamond Problem in interfaces.",
+              "Explain why `PUT` is idempotent while `POST` is not, and contrast `401` vs `403`."
             ]
           }
         ],
         "takeaways": [
-          "Always take automated AI voice tests on a wired headset in a silent room—pausing mid-sentence or background static triggers fails.",
-          "Passing coding OAs does not carry you through TR if SQL and Core CS answers are shaky.",
-          "Review REST HTTP idempotency and strict `GROUP BY` semantics before any backend-oriented TR."
+          "**DSA & Coding Depth Required:** Solving 2 Easy-Med OA problems (Negative-integer Subarray Sum, BigInteger math, Strings/Arrays) gets you to R3, where TR still checks aliasing/edge-case logic (`XOR` swap when `i == j`).",
+          "**Core Subjects & System Design Depth:** Heavy TR weight on strict SQL (`GROUP BY`, `DENSE_RANK`, `JOIN`, ACID, Indexes), OOP Pillars & Diamond Problem, REST idempotency/HTTP codes, and project tech-stack defense.",
+          "**Real Round Eliminators & Traps:** Taking the automated English/SVAR communication test with background static/hesitations (instant disqualification if failed), or treating TR casually after coding OA and bombing SQL `GROUP BY`/ACID.",
+          "**Pre-Interview Preparation Checklist:** Secure a quiet room + wired mic for the voice gate, drill strict SQL `GROUP BY` and `DENSE_RANK()` queries, and prepare concise explanations of ACID, Indexes, Diamond Problem, and capstone REST APIs."
         ]
       }
     ]
@@ -1583,31 +1607,31 @@ export const BATCH_5_INTERVIEWS = {
     ],
     "experiences": [
       {
-        "trackLabel": "On-Campus LTIMindtree — Edge Track (Java 8, HashMap & SQL Deep-Dive)",
+        "trackLabel": "On-Campus LTIMindtree — Edge Track (SVAR + Java 8, HashMap & SQL Deep-Dive)",
         "cycle": "2025–2026 Hiring Cycle",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Cleared the OA (Quant/LR, Bitwise Pseudocode, CS MCQs, 2 Coding Qs) and excelled in a 40-minute live screen-share Technical Interview dominated by Java HashMap internals, Java 8 Streams, and complex SQL diff queries, followed by a smooth 15-minute HR call.",
+        "overview": "Cleared the OA (Aptitude, Core CS MCQs, 2 Easy-Med coding Qs) and the disqualifying **SVAR/Versant English Test**, then excelled in a 40-minute live Technical Interview covering Java `HashMap` internals, OOP Diamond Problem, SQL Joins/`DENSE_RANK`/Triggers/Indexes, OS scheduling, and project defense.",
         "rounds": [
           {
-            "name": "LTIMindtree Online Assessment",
-            "duration": "110 mins",
-            "summary": "Timed sections with tricky bitwise pseudocode, DBMS/OS MCQs, and 2 medium coding tasks.",
+            "name": "LTIMindtree OA + Disqualifying SVAR/Versant English Test",
+            "duration": "130 mins",
+            "summary": "110-min OA (Aptitude, Bitwise pseudocode, CS MCQs, 2 Easy-Med coding tasks) followed by a mandatory 20-min SVAR/Versant pronunciation & listening gate.",
             "actualQuestions": [
-              "Word frequency Top-K ranking with lexicographical tie-breakers.",
-              "Trace bitwise shift + mask pseudocode snippets."
+              "Word frequency Top-K map ranking with lexicographical tie-breakers.",
+              "Trace bitwise shift + mask pseudocode snippets and pass SVAR sentence repetition/listening prompts."
             ]
           },
           {
             "name": "Live Screen-Share Technical Interview",
             "duration": "40 mins",
-            "summary": "Coded live on notepad/IDE with continuous deep dives into Collections, Streams, and SQL.",
+            "summary": "Coded live on shared editor with continuous deep dives into Collections, OOP Diamond Problem, SQL Triggers/Indexes/`DENSE_RANK`, OS scheduling, and project architecture.",
             "actualQuestions": [
-              "Walk through Java 8 HashMap put(), hash spreading, resize bit-check, and treeification threshold.",
-              "Write a Java 8 Stream grouping employees by department and picking the max earner.",
-              "Write SQL to reconcile mismatched/missing rows between TableA and TableB, plus delete duplicate emails.",
-              "Find 2nd largest distinct element in one pass handling all-equal and negative cases."
+              "Walk through Java 8 `HashMap` `put()`, hash spreading, resize bit-check, and treeification threshold; contrast OOP Diamond Problem in C++ vs Java.",
+              "Reverse a singly linked list or find 2nd largest distinct element in one pass handling all-equal/negative cases.",
+              "Write SQL using `JOIN` + `DENSE_RANK()` to pick top earners, reconcile mismatched tables, and explain SQL Triggers vs Indexes.",
+              "Compare OS CPU Scheduling algorithms (Round Robin vs SJF starvation) and walk through your capstone architecture."
             ]
           },
           {
@@ -1621,9 +1645,10 @@ export const BATCH_5_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "LTIMindtree Java panels go unusually deep on HashMap internals (8 threshold, 0.75 load factor, bit-shift resize)—do not settle for shallow definitions.",
-          "Practice live Java 8 Stream pipelines (`groupingBy`, `maxBy`, `flatMap`) without IDE autocomplete.",
-          "Prepare SQL reconciliation, deduplication CTEs, and `DENSE_RANK()` thoroughly."
+          "**DSA & Coding Depth Required:** Expect 1–3 Easy-Med problems in OA and live screen-share coding in TR focusing on Arrays, Strings, Frequency Maps, and Linked List reversal—always handle empty/all-equal/negative edge cases.",
+          "**Core Subjects & System Design Depth:** Unusually deep Java & SQL probing: `HashMap` internals, Java 8 Streams, OOP pillars & **Diamond Problem**, SQL Joins, `DENSE_RANK`, Triggers, Indexes, Normalization, OS Scheduling, and thorough resume project defense.",
+          "**Real Round Eliminators & Traps:** Failing the **SVAR/Versant English Test** disqualifies candidates regardless of OA coding score; in TR, shallow `HashMap` definitions or failing live SQL Joins/Normalization eliminates fast.",
+          "**Pre-Interview Preparation Checklist:** Practice SVAR/Versant pronunciation and active listening in a quiet space, master SQL (`JOIN`, `DENSE_RANK`, Triggers, Indexes, 3NF), and rehearse Frequency Maps, Linked List reversal, OOP Diamond Problem, and OS scheduling."
         ]
       },
       {
@@ -1632,26 +1657,26 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
-        "overview": "Cleared the OA with 1.5/2 coding problems and strong CS MCQ scores, then converted the Ignite role through clean OOP explanations, live pattern/array coding, and solid SQL fundamentals.",
+        "overview": "Cleared the OA (1.5/2 coding + CS MCQs) and the disqualifying SVAR/Versant spoken English gate, then converted the Ignite role through clean OOP pillars & Diamond Problem explanations, Linked List/Array coding, SQL `DENSE_RANK`/Joins/Triggers, OS Scheduling, and project defense.",
         "rounds": [
           {
-            "name": "Online Assessment",
-            "duration": "110 mins",
-            "summary": "Aptitude, Bitwise pseudocode, OS/CN/DBMS MCQs, plus 2 coding questions.",
+            "name": "Online Assessment + SVAR/Versant Communication Gate",
+            "duration": "130 mins",
+            "summary": "Aptitude, Bitwise pseudocode, OS/CN/DBMS MCQs, 2 Easy-Med coding questions, plus the disqualifying 20-minute SVAR/Versant English test.",
             "actualQuestions": [
-              "Count second largest element in array in single pass.",
-              "Matrix boundary traversal."
+              "Find 2nd largest element and frequency map of characters in a single pass.",
+              "SVAR/Versant: Clear sentence reading, audio repetition, and spontaneous 45-second speaking."
             ]
           },
           {
             "name": "Technical Interview",
             "duration": "30 mins",
-            "summary": "Tested Core Java OOP, ArrayList vs LinkedList memory tradeoffs, and standard SQL queries.",
+            "summary": "Tested Core Java OOP (pillars + Diamond Problem), Linked List reversal, OS Scheduling, SQL (`DENSE_RANK`, Joins, Triggers, Indexes), and capstone schema.",
             "actualQuestions": [
-              "Why does ArrayList beat LinkedList in practice despite O(N) shifts?",
-              "Demonstrate field hiding vs method overriding with a Parent/Child snippet.",
-              "Explain DELETE vs TRUNCATE vs DROP and write Nth highest salary using DENSE_RANK().",
-              "Describe your capstone DB schema and API endpoints."
+              "Explain OOP 4 Pillars and how Java interfaces resolve the Diamond Problem; contrast `ArrayList` vs `LinkedList` cache locality.",
+              "Write code to reverse a Linked List iteratively and verify edge cases.",
+              "Write Nth highest salary using `DENSE_RANK()`, contrast `DELETE` vs `TRUNCATE`, and explain SQL Triggers vs Indexes.",
+              "Explain OS Round Robin vs Priority Scheduling (aging) and walk through your capstone DB schema."
             ]
           },
           {
@@ -1664,9 +1689,10 @@ export const BATCH_5_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "Even for standard Ignite tracks, live screen-share coding requires explaining edge cases out loud before typing.",
-          "Review ArrayList vs LinkedList cache locality and Collection fail-fast iterators.",
-          "Keep SQL fundamentals sharp—LTIMindtree interviewers almost always ask at least 2 live SQL queries."
+          "**DSA & Coding Depth Required:** Easy-Med Array/String frequency maps, matrix traversal, and Linked List reversal; live screen-share coding requires explaining edge cases out loud before typing.",
+          "**Core Subjects & System Design Depth:** Solid coverage of OOP Pillars & **Diamond Problem**, `ArrayList` vs `LinkedList`, SQL (`JOIN`, `DENSE_RANK`, Triggers, Indexes, Normalization), OS CPU Scheduling, and project DB/API defense.",
+          "**Real Round Eliminators & Traps:** Neglecting SVAR/Versant English pronunciation/listening (which acts as an automatic disqualification gate), or bombing live SQL Joins/Normalization queries in TR.",
+          "**Pre-Interview Preparation Checklist:** Drill SVAR/Versant reading and listen-and-repeat clarity, practice iterative Linked List reversal and Frequency Maps, and review OOP Diamond Problem, SQL Triggers/Indexes/`DENSE_RANK`, and OS scheduling."
         ]
       },
       {
@@ -1675,7 +1701,7 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Passed the OA cleanly, but was eliminated in the 35-minute Technical Round after failing live Stream coding, giving incorrect answers on HashMap collisions, and missing why an SQL index might be skipped.",
+        "overview": "Passed OA and SVAR/Versant English cleanly, but was eliminated in the 35-minute Technical Round after failing live Stream/Frequency coding, missing `HashMap` collision/Diamond Problem rules, and failing SQL index selectivity and duplicate deletion queries.",
         "rounds": [
           {
             "name": "Off-Campus OA — Aptitude, Pseudocode & CS MCQs",
@@ -1683,34 +1709,35 @@ export const BATCH_5_INTERVIEWS = {
             "summary": "Cleared Quant/LR, bitwise pseudocode tracing, and DBMS/OS/CN fundamentals.",
             "actualQuestions": [
               "Bitwise shift & operator precedence output tracing.",
-              "Internal vs External fragmentation and TCP rwnd vs cwnd MCQs."
+              "OS CPU Scheduling / fragmentation and TCP `rwnd` vs `cwnd` MCQs."
             ]
           },
           {
-            "name": "Off-Campus OA — Coding Section",
-            "duration": "45 mins",
-            "summary": "Solved both array/matrix and string coding questions cleanly.",
+            "name": "Coding Assessment + SVAR/Versant English Gate",
+            "duration": "65 mins",
+            "summary": "Solved both Easy-Med array/matrix and string coding questions and passed the SVAR/Versant voice cutoff.",
             "actualQuestions": [
-              "Rotate outer ring of a matrix by K positions.",
-              "Check anagram pairs across strings."
+              "Rotate outer ring of a matrix by `K` positions and check anagram frequency maps.",
+              "SVAR/Versant listening comprehension and spoken repetition."
             ]
           },
           {
             "name": "Technical Interview (Eliminatory)",
             "duration": "35 mins",
-            "summary": "Struggled with Java 8 syntax without IDE assistance, missed HashMap treeification, and couldn't write duplicate-row deletion SQL.",
+            "summary": "Struggled with Java 8 syntax without IDE assistance, missed `HashMap` treeification & Diamond Problem default method rules, and couldn't write SQL deduplication or explain index skipping.",
             "actualQuestions": [
-              "Why can a lambda only capture effectively final local variables?",
-              "Explain what happens in HashMap when 10 keys hash to the exact same bucket.",
-              "Write SQL to delete duplicate rows keeping the latest timestamp.",
-              "Why does `WHERE YEAR(order_date) = 2025` skip your index on `order_date`?"
+              "Why can a lambda only capture effectively final locals, and how does Java handle the Diamond Problem with default interface methods?",
+              "Explain what happens in `HashMap` when 10 keys hash to the exact same bucket.",
+              "Write SQL to delete duplicate rows keeping the latest timestamp, and explain SQL Triggers.",
+              "Why does `WHERE YEAR(order_date) = 2025` skip your B-Tree index on `order_date`?"
             ]
           }
         ],
         "takeaways": [
-          "Do not claim Java 8 Streams or Spring Boot on your resume if you cannot write basic Stream collectors on a blank editor.",
-          "Know both how indexes work and why optimizers skip them (selectivity, functions on indexed columns).",
-          "Practice Producer-Consumer (`wait`/`notifyAll` inside `while`) and Spring singleton thread-safety."
+          "**DSA & Coding Depth Required:** Passing the 1–3 Easy-Med OA coding questions and SVAR English gate only gets you to TR, where you must still write clean Array/String/Frequency Map or Stream code in a blank editor without IDE autocomplete.",
+          "**Core Subjects & System Design Depth:** Expect deep probes into OOP Diamond Problem, `HashMap` treeification, SQL (`JOIN`, `DENSE_RANK`, Triggers, Indexes and non-sargable predicate traps like `YEAR(col)`), OS Scheduling, and project claims.",
+          "**Real Round Eliminators & Traps:** Claiming Java 8 Streams or Spring Boot on your resume without being able to code basic pipelines/lambdas live, or knowing SQL index definitions without knowing why functions on indexed columns disable them.",
+          "**Pre-Interview Preparation Checklist:** Practice blank-editor Java 8 / Frequency Map / Linked List coding, review sargable SQL index queries + Triggers + `DENSE_RANK`, and prepare clear explanations of the Diamond Problem and OS scheduling."
         ]
       }
     ]
@@ -1833,34 +1860,34 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Cleared all 4 stages cleanly: 60q/60m speed-intensive OA + 2 coding problems, Mettl AI Voice & Extempore, a 35-minute live-coding Technical Interview, and a 20-minute Executive Committee (EC) / HR round.",
+        "overview": "Cleared all 4 stages cleanly: 60q/60m speed-intensive Aptitude + Core CS/Pseudocode OA + 2 Easy-Med coding problems, Versant/SVAR-style Mettl AI Communication gate, a 35-minute Technical Interview (String/Number math, OOPs, SQL `GROUP BY`/Joins/Keys, OS/CN basics, project defense), and a 20-minute EC/HR round.",
         "rounds": [
           {
             "name": "R1 Speed Aptitude + Pseudocode + Coding",
             "duration": "90 mins",
-            "summary": "60 Aptitude/CS/Pseudocode MCQs in 60 minutes (high time crunch) followed by 2 coding problems in 30 minutes.",
+            "summary": "60 Aptitude/Core CS/Pseudocode MCQs in 60 minutes (high time crunch) followed by 2 Easy-Med coding problems in 30 minutes.",
             "actualQuestions": [
               "Deduplicate sorted array in-place allowing at most 2 copies.",
               "Reverse string letters while keeping punctuation fixed in place."
             ]
           },
           {
-            "name": "R2 Mettl AI Communication Round",
+            "name": "R2 Versant / Mettl AI Communication Round",
             "duration": "20 mins",
-            "summary": "Automated evaluation of sentence repetition, pronunciation, grammar fill-ins, and a 60-second extempore.",
+            "summary": "Disqualifying automated evaluation of sentence repetition, pronunciation, listening comprehension, and a 60-second extempore.",
             "actualQuestions": [
-              "Extempore (60s): Smart work vs Hard work in modern software engineering."
+              "Listen-and-repeat drills + Extempore (60s): Smart work vs Hard work in modern software engineering."
             ]
           },
           {
             "name": "R3 Technical Interview",
             "duration": "35 mins",
-            "summary": "Live OOP modeling in Java, Collections concurrency traps, Fibonacci optimization, and SQL aggregate filtering.",
+            "summary": "Live String/Number math & OOP coding, Collections concurrency traps, SQL `GROUP BY`/Joins/Keys, OS/CN basics, and capstone explanation.",
             "actualQuestions": [
-              "Write a polymorphic Employee payroll hierarchy live on screen.",
-              "Optimize recursive Fibonacci and compute F(N) in O(1) space.",
-              "Explain ConcurrentModificationException and contrast removeIf() vs Iterator.remove().",
-              "Write SQL to find cities with > 100k completed-order revenue and >= 3 distinct customers."
+              "Write a polymorphic Employee payroll hierarchy live on screen and explain OOP 4 pillars.",
+              "Optimize recursive Fibonacci / number-math logic down to `O(1)` space.",
+              "Explain `ConcurrentModificationException`, OS Deadlock vs Process/Thread, and TCP vs HTTP basics.",
+              "Write SQL using `JOIN` + `GROUP BY` + `HAVING` to find cities with `> 100k` revenue and `>= 3` distinct customers."
             ]
           },
           {
@@ -1874,9 +1901,10 @@ export const BATCH_5_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "R1 gives barely 1 minute per question across 60 MCQs—skip sluggish puzzles immediately and sweep quick CS/pseudocode first.",
-          "Practice speaking fluently for 60 seconds without \"um/uh\" pauses for the Mettl AI extempore.",
-          "Prepare live OOP coding + Collections internals + SQL WHERE/HAVING filtering for R3."
+          "**DSA & Coding Depth Required:** R1 gives 60 Aptitude/Pseudocode/CS MCQs in 60 minutes plus 2 Easy-Med coding tasks (Strings, Arrays, Number Math/Fibonacci); R3 tests live String/Number math optimization (`O(1)` space) and clean OOP classes.",
+          "**Core Subjects & System Design Depth:** Technical panels check OOP pillars, Java Collections (`ConcurrentModificationException`), SQL (`GROUP BY`, `HAVING`, Joins, Primary/Foreign/Unique Keys), OS/CN basics (Deadlocks, TCP vs UDP, HTTP), and your capstone architecture.",
+          "**Real Round Eliminators & Traps:** Getting bogged down in slow quant puzzles during the 60q/60m speed crunch, or failing the **Versant/SVAR/Mettl AI spoken English gate** due to fillers (`um/uh`), choppy pacing, or mic noise.",
+          "**Pre-Interview Preparation Checklist:** Practice sweeping fast CS/pseudocode MCQs before long quant puzzles, rehearse 60-second extempores cleanly into a wired mic, and revise String/Number math coding, SQL `GROUP BY` + Joins, and OS/CN basics."
         ]
       },
       {
@@ -1885,26 +1913,26 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
-        "overview": "Cleared R1 OA (solved 1.5/2 coding) and R2 AI Communication, followed by a practical 30-minute Technical Round focused on StringBuilder, exception `throw` vs `throws`, and Primary/Unique/Foreign keys.",
+        "overview": "Cleared R1 OA (1.5/2 Easy-Med coding + Pseudocode/CS MCQs) and R2 Versant/Mettl AI Communication gate, followed by a practical 30-minute Technical Round covering String/Number coding, OOPs, SQL Keys/Joins/`GROUP BY`, OS/CN basics, and capstone explanation.",
         "rounds": [
           {
-            "name": "R1 OA & R2 Mettl Communication",
+            "name": "R1 OA & R2 Versant / Mettl Communication",
             "duration": "110 mins",
-            "summary": "Balanced aptitude + 1 complete coding solution (string reversal) + strong AI pronunciation/grammar pass.",
+            "summary": "Aptitude + Pseudocode MCQs + 1 complete Easy-Med coding solution (string reversal/palindrome) + disqualifying AI pronunciation/listening pass.",
             "actualQuestions": [
-              "Reverse a string without library helpers and check palindrome.",
-              "Extempore: Importance of teamwork in agile sprints."
+              "Reverse a string without library helpers and check palindrome / Armstrong number.",
+              "Extempore & Listen-Repeat: Importance of teamwork in agile sprints."
             ]
           },
           {
             "name": "R3 Technical Interview",
             "duration": "30 mins",
-            "summary": "Assessed Java runtime concepts, SQL constraints, and capstone walk-through.",
+            "summary": "Assessed OOPs/Java runtime concepts, SQL Keys/Joins/`GROUP BY`, OS/CN fundamentals, and capstone walk-through.",
             "actualQuestions": [
-              "Compare String, StringBuilder, and StringBuffer under loop concatenation.",
-              "Difference between throw and throws; why avoid `throws Exception`?",
-              "Contrast Primary Key, Unique Key, and Foreign Key with NULL behavior.",
-              "How does ETag caching work in REST APIs?"
+              "Compare `String`, `StringBuilder`, and `StringBuffer`, and explain `throw` vs `throws`.",
+              "Contrast Primary Key, Unique Key, and Foreign Key with `NULL` behavior, and write a basic `JOIN` + `GROUP BY` query.",
+              "Explain OS Process vs Thread and CN OSI layers / ETag HTTP caching in REST APIs.",
+              "Walk through your capstone database tables and your individual contribution."
             ]
           },
           {
@@ -1917,9 +1945,10 @@ export const BATCH_5_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "Mettl AI Communication is strictly eliminatory—use a noise-canceling mic and speak clearly at steady pace.",
-          "Know Collection interfaces (`List`, `Set`, `Map`) and exact SQL key/constraint rules.",
-          "Keep EC/HR answers concise, honest, and grounded in real project experiences."
+          "**DSA & Coding Depth Required:** 2 Easy-Med problems in OA (String Reversal, Palindromes, Number Math like Armstrong/Prime) and live String/Number math coding without built-in reverse helpers in R3.",
+          "**Core Subjects & System Design Depth:** Evaluates OOP pillars, `String` vs `StringBuilder`, SQL Keys (`PK`/`UK`/`FK`), `JOIN` + `GROUP BY`, basic OS (Process vs Thread) & CN (HTTP/OSI), and clear capstone project explanation.",
+          "**Real Round Eliminators & Traps:** Failing the **Versant/SVAR/Mettl Communication Test** (automatic elimination), using `str.reverse()` shortcuts when asked for manual pointer swaps, or confusing SQL `Unique` vs `Primary` key `NULL` rules.",
+          "**Pre-Interview Preparation Checklist:** Use a noise-canceling wired headset and steady cadence for the communication round, code manual two-pointer string/number problems, and revise SQL Keys/`GROUP BY`/Joins, OOPs, and your project."
         ]
       },
       {
@@ -1928,19 +1957,19 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Cleared R1 and R2 Mettl Communication comfortably, but failed R3 after writing O(2^N) recursive Fibonacci without optimizing, failing to explain `ArrayList` removal during loops, and confusing `WHERE` vs `HAVING`.",
+        "overview": "Cleared R1 Speed OA and R2 Versant/Mettl Communication comfortably, but failed R3 after writing `O(2^N)` recursive Fibonacci without optimizing, failing `ArrayList` safe removal, confusing `WHERE` vs `HAVING`, and giving shaky OS/CN/project answers.",
         "rounds": [
           {
             "name": "R1 Speed OA (Aptitude, Pseudocode & Coding)",
             "duration": "90 mins",
-            "summary": "Cleared speed MCQs and solved 1 full + 1 partial coding task.",
+            "summary": "Cleared speed MCQs and solved 1 full + 1 partial Easy-Med coding task.",
             "actualQuestions": [
-              "Minimum subarray sum >= S (positive numbers).",
+              "Minimum subarray sum `>= S` (positive numbers).",
               "In-place string reversal without built-in helpers."
             ]
           },
           {
-            "name": "R2 Mettl AI Communication Assessment",
+            "name": "R2 Versant / Mettl AI Communication Assessment",
             "duration": "20 mins",
             "summary": "Passed automated pronunciation, sentence repetition, and 1-minute extempore evaluation.",
             "actualQuestions": [
@@ -1950,19 +1979,20 @@ export const BATCH_5_INTERVIEWS = {
           {
             "name": "R3 Technical Interview (Eliminatory)",
             "duration": "30 mins",
-            "summary": "Panelist pressed on complexity optimization, Java exceptions, and SQL aggregation; candidate fumbled multiple follow-ups.",
+            "summary": "Panelist pressed on complexity optimization, OOP/Collections, SQL `GROUP BY`/`HAVING`, OS/CN basics, and capstone role; candidate fumbled follow-ups.",
             "actualQuestions": [
-              "Why is naive recursive Fibonacci O(2^N), and how do you bring it down to O(1) space?",
+              "Why is naive recursive Fibonacci `O(2^N)`, and how do you bring it down to `O(N)` time / `O(1)` space?",
               "Demonstrate what happens when you call `list.remove()` inside a for-each loop and fix it safely.",
-              "Why did you use `HAVING status = 'COMPLETED'` instead of `WHERE` in your SQL query?",
-              "What is the difference between `COUNT(*)` and `COUNT(col)` with NULLs?"
+              "Why did you use `HAVING status = 'COMPLETED'` instead of `WHERE` in your SQL query, and what is `COUNT(*)` vs `COUNT(col)`?",
+              "Explain TCP 3-way handshake vs UDP and walk through your capstone authentication flow."
             ]
           }
         ],
         "takeaways": [
-          "Always state time/space complexity immediately and know how to transition recursive solutions to iterative DP.",
-          "Review `ConcurrentModificationException` and safe removal idioms (`removeIf`, `Iterator.remove`).",
-          "Never place row-level non-aggregated filters inside `HAVING`—always filter rows early in `WHERE`."
+          "**DSA & Coding Depth Required:** Must pair Easy-Med String/Number math solutions with immediate Big-O analysis and iterative `O(1)` space optimization (like Fibonacci or two-pointer arrays).",
+          "**Core Subjects & System Design Depth:** R3 probes OOPs/Collections (`ConcurrentModificationException`), SQL (`WHERE` vs `HAVING`, `COUNT` NULL rules, Joins, Keys), OS/CN basics (TCP vs UDP), and honest ownership of your resume capstone.",
+          "**Real Round Eliminators & Traps:** Passing the Versant/Mettl spoken English gate only to bomb R3 by leaving `O(2^N)` recursion unoptimized, filtering non-aggregated rows inside `HAVING`, or failing basic project/OOP follow-ups.",
+          "**Pre-Interview Preparation Checklist:** Always convert naive recursion to iterative `O(1)` space loops, practice `Iterator.remove()`/`removeIf()`, master SQL `WHERE` vs `HAVING` + `GROUP BY` + Joins, and rehearse TCP/OS basics."
         ]
       }
     ]
@@ -2085,34 +2115,34 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Cleared R1 AMCAT/CoCubes OA (Aptitude + Pseudocode + 2 coding problems), passed the strict eliminatory R2 SVAR voice test, cleared a 35-minute video Technical Interview probing Kadane, Linked List cycle removal, Java concurrency, and SQL edge cases, and converted the offer in HR.",
+        "overview": "Cleared R1 AMCAT/CoCubes OA (Aptitude + Verbal + Logical + 2 Easy-Med coding Qs), passed the disqualifying R2 SVAR voice test, cleared a 35-minute Technical Interview probing Linear DSA (Stack/Queue/LL cycle), SQL Joins/ACID/Stored Procedures, OOPs/OS/CN, and project defense, and converted in HR.",
         "rounds": [
           {
             "name": "R1 AMCAT / CoCubes Online Assessment",
             "duration": "105 mins",
-            "summary": "Timed sections covering Quant, Logical, Verbal, pseudocode tracing, and 2 coding tasks.",
+            "summary": "Timed sections covering Quant, Logical, Verbal, pseudocode tracing, and 2 Easy-Med coding tasks (Arrays/Strings/Math).",
             "actualQuestions": [
               "Kadane's maximum subarray sum handling all-negative arrays.",
-              "Single-loop bidirectional array partitioning of evens and odds."
+              "Compute GCD/LCM of array pairs and partition evens/odds in one loop."
             ]
           },
           {
-            "name": "R2 SVAR / Versant Voice Assessment",
+            "name": "R2 SVAR / Communication Voice Assessment",
             "duration": "20 mins",
-            "summary": "Automated AI phone/browser assessment reading sentences, repeating audio prompts, sentence builds, and short spoken topics.",
+            "summary": "Disqualifying automated AI assessment reading sentences, repeating audio prompts, sentence builds, and short spoken topics.",
             "actualQuestions": [
-              "Repeat spoken sentences verbatim and deliver 45-second response on favorite project."
+              "Repeat spoken sentences verbatim and deliver 45-second response on your favorite project."
             ]
           },
           {
             "name": "R3 Video Technical Interview",
             "duration": "35 mins",
-            "summary": "Focused on DSA edge cases, Core Java collections/GC, SQL joins with zero-order handling, and Agile workflow.",
+            "summary": "Focused on Linear DSA (Linked List/Stack/Queue), Core Java/OOPs, SQL Joins/ACID/Stored Procedures, OS/CN basics, and project defense.",
             "actualQuestions": [
-              "Detect and remove a cycle in a singly linked list even if tail loops back to head.",
-              "Contrast HashMap, Hashtable, and ConcurrentHashMap on locking and null safety.",
-              "Write SQL returning customers with total successful payments < $500 including zero-order customers.",
-              "Explain Error vs Exception and try-catch-finally return override traps."
+              "Detect and remove a cycle in a singly linked list, and implement a Queue using two Stacks.",
+              "Contrast `HashMap`, `Hashtable`, and `ConcurrentHashMap`, plus OOPs Polymorphism and `try-catch-finally` return traps.",
+              "Write SQL using `LEFT JOIN` + `COALESCE` for customers with `< $500` spend (including zero orders) and explain ACID + Stored Procedures.",
+              "Explain OS Deadlock vs Starvation, HTTP vs HTTPS (TLS), and defend your capstone architecture."
             ]
           },
           {
@@ -2125,9 +2155,10 @@ export const BATCH_5_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "R2 SVAR eliminates a surprising number of strong coders—find a quiet room, use a clear wired mic, and speak steadily without long silences.",
-          "Always verify all-negative and single-node edge cases on Kadane and Linked List cycle problems.",
-          "Know SQL `COALESCE(SUM(...), 0)` with `LEFT JOIN` + `CASE` inside `SUM` rather than filtering right tables in `WHERE`."
+          "**DSA & Coding Depth Required:** AMCAT/CoCubes OA tests 1–2 Easy-Med problems (Arrays, Strings, Kadane, GCD/LCM), while TR focuses on Linear DSA (Linked List cycle/reversal, Stack, Queue using 2 Stacks) with clean boundary checks.",
+          "**Core Subjects & System Design Depth:** Expect strong questioning on SQL (`LEFT JOIN`, `COALESCE`, ACID properties, Stored Procedures), OOPs/Java (`HashMap` vs `ConcurrentHashMap`, exceptions), OS/CN basics (Deadlocks, HTTP/TLS), and capstone project defense.",
+          "**Real Round Eliminators & Traps:** **SVAR Spoken English** disqualifies strong coders who mumble, pause too long, or test in noisy rooms; in TR, filtering `LEFT JOIN` right-table columns inside `WHERE` or missing all-negative Kadane cases triggers rejection.",
+          "**Pre-Interview Preparation Checklist:** Run SVAR practice prompts in a silent room with a wired headset, drill Stack/Queue/Linked List & GCD/LCM code, and revise SQL `LEFT JOIN` + `COALESCE` + ACID + Stored Procedures."
         ]
       },
       {
@@ -2136,26 +2167,26 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
-        "overview": "Cleared AMCAT coding + SVAR voice check and converted the offer in a 30-minute video Technical Interview emphasizing Binary Tree BFS, Java Strings/ArrayList, 3NF normalization, and Agile Scrum concepts.",
+        "overview": "Cleared AMCAT coding (Arrays/Strings/GCD) + SVAR voice check and converted the offer in a 30-minute Video Technical Interview emphasizing Stack/Queue/Tree BFS, OOPs/Collections, SQL Joins/ACID/Stored Procedures, OS/CN, and project defense.",
         "rounds": [
           {
             "name": "R1 OA & R2 SVAR Screening",
             "duration": "120 mins",
-            "summary": "Solved 1.5 coding tasks cleanly and achieved high SVAR fluency score.",
+            "summary": "Solved 1.5 Easy-Med coding tasks (Strings & GCD/LCM) cleanly and achieved high SVAR fluency score.",
             "actualQuestions": [
-              "Level order traversal of binary tree.",
-              "Array frequency counting."
+              "Compute GCD/LCM of two numbers via Euclidean algorithm and count character frequencies.",
+              "SVAR sentence reading, audio repetition, and 45-second spoken topic."
             ]
           },
           {
             "name": "R3 Technical Interview",
             "duration": "30 mins",
-            "summary": "Evaluated tree BFS coding, Core Java collections/strings, 1NF–3NF normalization, and Agile Scrum basics.",
+            "summary": "Evaluated Linear/BFS DSA, OOPs/Java collections, SQL Joins/ACID/Stored Procedures/3NF, OS/CN, and capstone Agile workflow.",
             "actualQuestions": [
-              "Implement zigzag level-order traversal using a queue.",
-              "Why does StringBuffer still fail compound thread-safety checks, and when to use ArrayList vs LinkedList?",
-              "Normalize an OrderLine table to 3NF explaining all 3 update anomalies.",
-              "Walk through Agile Scrum ceremonies and how you fix a P1 regression bug."
+              "Implement Queue / Zigzag level-order traversal using a Queue and contrast Stack vs Queue.",
+              "Why does `StringBuffer` still fail compound thread-safety checks, and when to use `ArrayList` vs `LinkedList`?",
+              "Normalize an `OrderLine` table to 3NF, explain ACID + Stored Procedures vs Functions, and write an `INNER` vs `LEFT JOIN`.",
+              "Explain OS Process vs Thread, TCP vs UDP, and walk through your capstone's P1 bug fix."
             ]
           },
           {
@@ -2168,9 +2199,10 @@ export const BATCH_5_INTERVIEWS = {
           }
         ],
         "takeaways": [
-          "Mphasis TR interviewers like practical Agile SDLC questions alongside Java and SQL.",
-          "Be crisp on 1NF–3NF update/insert/delete anomalies using concrete tables.",
-          "Keep explanations of `ArrayList` vs `LinkedList` grounded in memory and cache locality."
+          "**DSA & Coding Depth Required:** Easy-Med OA (Arrays, Strings, Euclidean GCD/LCM) plus TR focus on Linear DSA (Stack, Queue, Linked List) and basic BFS traversal.",
+          "**Core Subjects & System Design Depth:** Balanced assessment across OOPs (`ArrayList` vs `LinkedList`, Polymorphism), SQL (3NF Normalization, Joins, ACID, Stored Procedures), OS/CN (Process vs Thread, TCP vs UDP), Agile Scrum, and capstone defense.",
+          "**Real Round Eliminators & Traps:** Poor spoken English fluency in SVAR, or shaky defense of your own resume project's database tables and tech stack during R3.",
+          "**Pre-Interview Preparation Checklist:** Speak clearly and steadily in SVAR, practice Stack/Queue/Linked List & GCD/LCM implementations, and review SQL Joins/ACID/Stored Procedures alongside OS/CN basics."
         ]
       },
       {
@@ -2179,15 +2211,15 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Cleared R1 coding cleanly, scraped past R2 SVAR, but lost out in R3 Technical Interview after missing Kadane's all-negative initialization, failing to explain GC reachability, and confusing `DELETE` vs `TRUNCATE` vs `DROP` rollback behavior.",
+        "overview": "Cleared R1 AMCAT coding cleanly, barely scraped past R2 SVAR, and lost out in R3 Technical Interview after missing Kadane's all-negative initialization, failing Stack/Linked List pointer tracing, and confusing SQL ACID/Stored Procedures and OS Stack vs Heap.",
         "rounds": [
           {
             "name": "R1 Online Assessment",
             "duration": "105 mins",
-            "summary": "Passed aptitude and solved basic array/string problems.",
+            "summary": "Passed aptitude/verbal/logical and solved basic Easy-Med array/string problems.",
             "actualQuestions": [
-              "Find duplicate element in array.",
-              "Check balanced brackets."
+              "Find duplicate element in array and compute LCM of array.",
+              "Check balanced brackets using a Stack."
             ]
           },
           {
@@ -2201,19 +2233,20 @@ export const BATCH_5_INTERVIEWS = {
           {
             "name": "R3 Video Technical Interview",
             "duration": "30 mins",
-            "summary": "Struggled on circular Kadane, finally return traps, and OS Stack vs Heap differences.",
+            "summary": "Struggled on all-negative Kadane, Linked List/Stack pointers, SQL Stored Procedures/ACID, and OS Stack vs Heap memory.",
             "actualQuestions": [
-              "Fix your Kadane code for `[-5, -2, -8]` and extend to circular array.",
-              "What happens when both `catch` and `finally` throw exceptions?",
-              "How does JVM know an unreachable cyclic pair of objects is garbage?",
-              "Compare Stack vs Heap memory allocation and failure modes."
+              "Fix your Kadane code for `[-5, -2, -8]` and trace reversing a Stack using recursion.",
+              "What happens when both `catch` and `finally` throw exceptions, and how does JVM GC Reachability work?",
+              "Contrast SQL `DELETE` vs `TRUNCATE` vs `DROP`, explain ACID Isolation, and compare Stored Procedures vs Views.",
+              "Compare OS Stack vs Heap memory allocation and failure modes, plus TCP 3-way handshake."
             ]
           }
         ],
         "takeaways": [
-          "Never initialize `maxSum = 0` in Kadane—always initialize from `nums[0]`.",
-          "Prepare JVM GC Reachability (GC Roots vs Reference Counting) cleanly.",
-          "Practice `try-catch-finally` exception masking and `initCause()` chaining before Java interviews."
+          "**DSA & Coding Depth Required:** Even Easy-Med problems (Kadane, Balanced Brackets with Stack, Linked List, GCD/LCM) require rigorous boundary handling (`nums[0]` initialization for all-negative arrays, empty inputs).",
+          "**Core Subjects & System Design Depth:** R3 expects solid Core Java (GC Reachability, `try-catch-finally`), SQL (Joins, ACID, Stored Procedures, DDL vs DML), OS (Stack vs Heap, Deadlocks), CN (TCP handshake), and project defense.",
+          "**Real Round Eliminators & Traps:** Mumbled/rushed SVAR audio scoring near the cutoff leaves zero margin in TR, where initializing `maxSum = 0` in Kadane or confusing SQL ACID/Stored Procedures ends the loop.",
+          "**Pre-Interview Preparation Checklist:** Slow down and enunciate clearly on SVAR audio prompts, test every array/stack solution on negative/empty cases, and review SQL ACID, Stored Procedures, Joins, and OS Stack vs Heap."
         ]
       }
     ]
@@ -2336,50 +2369,51 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
-        "overview": "Cleared SHL/AMCAT OA (Aptitude + Core CS MCQs + 2 coding Qs), completed the 5-week Martian project mentorship track building a full-stack REST + SQL service, and cleared back-to-back L1 and L2 SmartMeet live technical interviews.",
+        "overview": "Cleared SHL/AMCAT OA (Aptitude + Core CS MCQs + 2 Easy-Med coding Qs), completed the 5-week Martian mentored full-stack project, and converted the PPO via rigorous L1 + L2 SmartMeet interviews probing Two-Pointer/HashMap/LL/Tree coding, OS Context Switching/PCB/Deadlock/Paging, DBMS ACID/Concurrency (2 users updating same row), and SQL `JOIN`+`GROUP BY`.",
         "rounds": [
           {
             "name": "SHL / AMCAT Online Screening",
             "duration": "95 mins",
-            "summary": "Aptitude, OS/CN/DBMS/OOP MCQs, and 2 coding problems (array zero-packing + sliding window string).",
+            "summary": "Aptitude, rigorous OS/CN/DBMS/OOP MCQs, and 2 Easy-Med coding problems (plus optional advanced coding section for higher tier).",
             "actualQuestions": [
-              "Move all zeros to end preserving relative order with minimal writes.",
-              "Find all anagram start indices of pattern P inside text S."
+              "Move all zeros to end preserving relative order (`Two-Pointer`) and Two Sum / Longest Substring Without Repeating Characters.",
+              "Find all anagram start indices of pattern `P` inside text `S`."
             ]
           },
           {
             "name": "4–6 Week Martian Mentored Project Training",
             "duration": "5 weeks",
-            "summary": "Evaluated weekly on Git commits, REST API cleanliness, SQL schema design, and mentor sprint reviews.",
+            "summary": "Evaluated weekly on Git commits, clean SOLID code, REST API architecture, SQL schema design, and mentor sprint reviews.",
             "actualQuestions": [
               "Sprint Checkpoint: Decouple monolithic controller logic into service/repository layers with DTO validation."
             ]
           },
           {
-            "name": "L1 SmartMeet Live Coding & Core Java Interview",
+            "name": "L1 SmartMeet Live Coding & Core OS/Java Interview",
             "duration": "45 mins",
-            "summary": "Heavy live coding on SmartMeet IDE plus deep probing on Java Reflection, String immutability, and WhatsApp chat data structure modeling.",
+            "summary": "Clean whiteboard/IDE coding (Two-Pointer/HashMap+DLL/Trees) paired with deep OS (Context Switching, PCB, Deadlock, Paging) and OOP/Java Reflection probing.",
             "actualQuestions": [
-              "Sort integers by count of distinct prime factors ascending, then sum of prime factors ascending.",
-              "Model WhatsApp recent chats supporting O(1) move-to-top using HashMap + Doubly Linked List.",
-              "Explain Java Reflection API internals, `final`/`finally`/`finalize`, and Aggregation vs Composition."
+              "Sort integers by distinct prime factor count/sum, and model WhatsApp recent chats (`HashMap` + `Doubly Linked List` in `O(1)`).",
+              "Trace OS Context Switching step-by-step: what is saved in the PCB (Process Control Block), and how does Paging + TLB work?",
+              "List the 4 Deadlock conditions and explain Java Reflection, `final`/`finally`/`finalize`, and OOP Aggregation vs Composition."
             ]
           },
           {
-            "name": "L2 SmartMeet Schema Design, CS & Cloud Scaling Interview",
+            "name": "L2 SmartMeet DBMS Concurrency, Schema & Cloud Interview",
             "duration": "45 mins",
-            "summary": "Live ER modeling + SQL querying, OSI MAC vs IP packet trace, and scaling a single-VM app to 50k concurrent users.",
+            "summary": "Live ER modeling + SQL `JOIN`+`GROUP BY`, concurrent row-update ACID/locking defense on the Martian project, and CN/cloud scaling.",
             "actualQuestions": [
-              "Design a Library ER schema separating logical Books from physical BookCopies and write overdue SQL queries.",
-              "Trace ARP + MAC + IP addressing across a router hop from LAN A to LAN B.",
-              "How do you scale your Martian capstone from 50 to 50,000 concurrent users?"
+              "Design a Library ER schema separating `Books` from `BookCopies`, and write SQL `JOIN` + `GROUP BY` queries for overdue counts.",
+              "Concurrency probe: Two users click checkout on the last book copy simultaneously (updating the same DB row)—how do ACID locks/versioning prevent double booking?",
+              "Trace ARP + MAC + IP addressing across a router hop and scale your Martian app to 50k users."
             ]
           }
         ],
         "takeaways": [
-          "Take Martian weekly sprint checkpoints seriously—L1/L2 interviewers pull directly from your Martian project repository.",
-          "Practice custom multi-key comparators with prime factorization (`spf` sieve) and HashMap+DLL designs (WhatsApp/LRU).",
-          "Expect live ER schema drawing + SQL query writing in L2 alongside CN (MAC/IP/OSI) and cloud scaling."
+          "**DSA & Coding Depth Required:** Clean-code bar spanning Two-Pointer, Sliding Window (`Longest Substring Without Repeating`), HashMap (`Two Sum`, HashMap+DLL), Cycle in Linked List, and Binary Trees/basic DP (higher tier adds Optional Adv Coding).",
+          "**Core Subjects & System Design Depth:** One of the most rigorous Core CS bars in Batch 5: **OS** (Context Switching, PCB, Deadlock, Paging/TLB), **DBMS** (ACID transactions, pessimistic/optimistic concurrency when 2 users update the same row, `JOIN` + `GROUP BY` SQL, ER modeling), and **OOP/CN**.",
+          "**Real Round Eliminators & Traps:** Treating Persistent like a syntax-only interview and ignoring OS Context Switching/PCB/Paging or DBMS concurrency mechanics (failing the '2 users updating the same row' probe), or writing sloppy unmodular live code.",
+          "**Pre-Interview Preparation Checklist:** Master `Two Sum`, `Longest Substring Without Repeating`, Linked List Cycle, and Tree traversals with clean edge cases; deeply revise OS (PCB, Context Switch, Deadlock, Paging) and DBMS (ACID, row locks, `JOIN` + `GROUP BY`)."
         ]
       },
       {
@@ -2388,42 +2422,43 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Strong OA score fast-tracked into direct L1 and L2 interviews. Panelists emphasized clean tree/linked list coding, ACID locking tradeoffs, and OS thread/deadlock fundamentals.",
+        "overview": "Strong OA score (2 Easy-Med + Optional Advanced Coding tier) fast-tracked directly into L1 and L2 SmartMeet interviews. Panelists emphasized clean Tree/Linked List/Sliding Window coding, OS Context Switching/PCB/Paging/Deadlock, DBMS ACID/row-update concurrency, and SQL `JOIN`+`GROUP BY`.",
         "rounds": [
           {
-            "name": "Online Assessment",
-            "duration": "95 mins",
-            "summary": "Cleared all CS MCQs and both coding questions (in-place array partition + tree traversal).",
+            "name": "Online Assessment (Standard + Optional Advanced Coding)",
+            "duration": "110 mins",
+            "summary": "Cleared Core CS MCQs, 2 Easy-Med coding questions, and solved 1 problem in the optional advanced coding tier (Trees/DP).",
             "actualQuestions": [
-              "Reconstruct binary tree from Preorder and Inorder arrays.",
-              "Move zeros to end in O(1) extra space."
+              "Longest Substring Without Repeating Characters (`O(N)` Sliding Window + HashMap).",
+              "Reconstruct binary tree from Preorder and Inorder arrays / Cycle in Linked List."
             ]
           },
           {
             "name": "L1 Technical Interview",
             "duration": "40 mins",
-            "summary": "Live coding of tree boundary traversal, Core Java Strings/Exceptions, and Linked List reversal.",
+            "summary": "Live clean coding of Tree boundary traversal & Linked List cycle, plus deep OS (Context Switch, PCB, Paging, Deadlock) and OOPs.",
             "actualQuestions": [
-              "Print anti-clockwise boundary traversal of a binary tree.",
-              "Why is char[] safer than String for raw passwords before hashing?",
-              "Contrast `final`, `finally`, and `finalize` (and `Cleaner` replacement)."
+              "Print anti-clockwise boundary traversal of a binary tree and detect/remove a cycle in a Linked List.",
+              "Explain what the OS kernel stores inside a PCB during a Context Switch and how Paging avoids external fragmentation.",
+              "Why is `char[]` safer than `String` for passwords, and how do OOP Abstraction and Encapsulation differ?"
             ]
           },
           {
             "name": "L2 Technical + HR Interview",
             "duration": "40 mins",
-            "summary": "Database locking, normalization through BCNF, OS processes vs threads, and behavioral alignment.",
+            "summary": "DBMS ACID transactions, concurrent row-update locking, SQL `JOIN`+`GROUP BY`, and relocation alignment.",
             "actualQuestions": [
-              "Compare Optimistic vs Pessimistic locking for concurrent library book checkout.",
-              "Design an Employee-Department-Project schema and query top earners using GROUP BY/HAVING.",
+              "Two users update the same inventory/account row concurrently—compare `SELECT ... FOR UPDATE` vs Optimistic Locking under ACID.",
+              "Design an Employee-Department-Project schema and write SQL `JOIN` + `GROUP BY` + `HAVING` queries.",
               "Confirm Pune/Nagpur/Goa/Hyderabad relocation flexibility."
             ]
           }
         ],
         "takeaways": [
-          "Persistent values engineering depth over buzzwords—be ready to justify every SQL table and Java collection you choose.",
-          "Know both `Books` vs `BookCopies` style entity normalization and concurrency-safe checkout locking.",
-          "Review OS deadlocks, processes vs threads, and OSI MAC vs IP thoroughly."
+          "**DSA & Coding Depth Required:** OA tests 2 Easy-Med problems + an Optional Advanced Coding tier (Trees, basic DP, Sliding Window, Linked List Cycle, Two Sum); L1 expects clean, bug-free Tree/LL whiteboard code.",
+          "**Core Subjects & System Design Depth:** Heavy focus on OS internals (**Context Switching**, **PCB**, **Deadlocks**, **Paging**), DBMS (**ACID**, transaction isolation, concurrent same-row update locking, `JOIN` + `GROUP BY` SQL), and OOP design hygiene.",
+          "**Real Round Eliminators & Traps:** Writing messy code without null/empty-tree guards in L1, or failing to explain PCB contents, paging address translation, or ACID transaction concurrency in L2.",
+          "**Pre-Interview Preparation Checklist:** Practice clean-code Tree/LL/Sliding Window implementations, draw PCB & Paging memory diagrams until fluent, and prepare concrete `SELECT ... FOR UPDATE` vs `@Version` answers for concurrent row updates."
         ]
       },
       {
@@ -2432,41 +2467,42 @@ export const BATCH_5_INTERVIEWS = {
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Cleared OA and L1 (solved custom prime-factor sort with minor hints), but failed L2 due to sloppy ER schema modeling (merged physical copy state onto logical book table), missing index implications of `LIKE '%abc'`, and shallow answers on cloud connection pooling.",
+        "overview": "Cleared OA and L1 (solved Two-Pointer/Prime-factor sort and answered OS Paging basics), but failed L2 due to sloppy ER schema modeling, failing the concurrent row-update ACID probe, missing `LIKE '%abc'` B-Tree index rules, and weak OS Context Switching/Deadlock answers.",
         "rounds": [
           {
             "name": "SHL / AMCAT Online Assessment",
             "duration": "95 mins",
-            "summary": "Passed aptitude, CS MCQs, and both coding questions cleanly.",
+            "summary": "Passed aptitude, Core CS MCQs, and both Easy-Med coding questions cleanly.",
             "actualQuestions": [
-              "Move zeros to the end preserving non-zero order.",
-              "Sliding window substring anagram indices."
+              "Two Sum with duplicate indices handling and move zeros to end.",
+              "Longest Substring Without Repeating Characters."
             ]
           },
           {
-            "name": "L1 SmartMeet Live Coding & Core Java",
+            "name": "L1 SmartMeet Live Coding & Core CS",
             "duration": "40 mins",
-            "summary": "Solved prime-factor sorting in L1 after optimizing trial division inside comparator, and answered Reflection basics.",
+            "summary": "Solved prime-factor sorting after removing trial division inside comparator, and answered basic OOP/Java Reflection.",
             "actualQuestions": [
-              "Sort numbers by prime factor count/sum.",
-              "Explain Java Reflection and `setAccessible(true)`."
+              "Sort numbers by prime factor count/sum using precomputed SPF tuples.",
+              "Explain Java Reflection, OOP pillars, and OS Paging vs Virtual Memory."
             ]
           },
           {
-            "name": "L2 Architecture, DB & CS Round (Eliminatory)",
+            "name": "L2 Architecture, DBMS Concurrency & OS Round (Eliminatory)",
             "duration": "40 mins",
-            "summary": "Struggled with live Library schema normalization, SQL `LIKE` indexing, and scaling DB connections across 100 pods.",
+            "summary": "Struggled on Library ER normalization, ACID concurrency (2 users updating same row), SQL `JOIN`+`GROUP BY` + `LIKE` indexing, and OS Context Switching PCB steps.",
             "actualQuestions": [
-              "Your Library schema stores `borrowed_by_member_id` on the `Books` table—what breaks when you own 4 copies of \"Clean Code\"?",
-              "Why does `LIKE '%clean%'` disable a standard B-Tree index while `LIKE 'clean%'` uses it?",
-              "What happens to PostgreSQL when 100 auto-scaled containers each open a 50-connection Hikari pool?"
+              "Your `Books` table holds `borrowed_by_member_id`—what breaks with 4 copies, and how do ACID locks handle 2 users updating the same copy row?",
+              "Why does `LIKE '%clean%'` disable a B-Tree index, and write a `JOIN` + `GROUP BY` query for active borrowers?",
+              "What exact CPU registers/pointers move into the PCB during an OS Context Switch, and how do Deadlock avoidance (Banker's) vs detection differ?"
             ]
           }
         ],
         "takeaways": [
-          "Never recompute prime factorization inside a comparator callback—precompute tuples before `Arrays.sort`/`Collections.sort`.",
-          "In live ER modeling, always distinguish abstract catalog items (`Books`, `Products`) from physical/transactional instances (`BookCopies`, `OrderItems`).",
-          "Understand cloud database bottlenecks (connection pools, read replicas, async queues) before L2."
+          "**DSA & Coding Depth Required:** Must write clean, optimal code in L1 (avoiding `O(N log N * sqrt(V))` work inside comparators) across Two-Pointer, HashMap, Linked List Cycle, and Trees.",
+          "**Core Subjects & System Design Depth:** L2 ruthlessly evaluates DBMS (ER normalization separating logical entities from physical rows, ACID concurrency for 2 users updating the same row, `JOIN`+`GROUP BY`, B-Tree `LIKE` prefix indexing) and OS (PCB, Context Switch, Deadlock, Paging).",
+          "**Real Round Eliminators & Traps:** Merging physical transactional state onto catalog tables in ER modeling, blanking out on concurrent row-update ACID locking, or failing OS Context Switch / PCB internals.",
+          "**Pre-Interview Preparation Checklist:** Precompute sort keys outside comparators, practice separating Catalog vs Copy/Item tables in ER design, and master OS (PCB/Context Switch/Paging/Deadlock) + DBMS ACID concurrency."
         ]
       }
     ]
@@ -2584,142 +2620,134 @@ export const BATCH_5_INTERVIEWS = {
     ],
     "experiences": [
       {
-        "trackLabel": "Virtusa NeuralHack — Power Coder Track + Virtual Hackathon Offer",
+        "trackLabel": "Virtusa Power Coder Track (~6.5 LPA via HirePro / NeuralHack)",
         "cycle": "2025–2026 Hiring Cycle",
         "driveType": "Hackathon / Challenge Fast-Track",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
-        "overview": "Qualified into the Power Coder bracket in R1 OA (solved 5/6 coding problems + CS/Java/SQL MCQs), cleared two deep Java/Spring Boot/JPA technical interviews, and built a working Spring Boot + JWT + React prototype in the Virtual Hackathon finale.",
+        "overview": "Qualified into the Power Coder (~6.5 LPA) tier via HirePro OA (Aptitude/CS/Pseudocode MCQs with negative marking + 3 Harder coding problems across Trees, Graphs, and DP), cleared GD/Tech grilling on Java `HashMap` vs `HashSet` internals, Live Schema SQL Joins/Nth Salary, OOPs, HTTP/ACID/OS, and Spring/JPA.",
         "rounds": [
           {
-            "name": "R1 NeuralHack Online Assessment (Power Coder)",
+            "name": "R1 HirePro OA — Negative-Marking MCQs, Pseudocode & Power Coder DSA",
             "duration": "120 mins",
-            "summary": "Java/SQL/Spring MCQs followed by 6 coding questions spanning easy arrays up to bracket balancing and sliding windows.",
+            "summary": "Aptitude, Core CS & Pseudocode MCQs (carrying -0.25 negative marking) followed by 3 Harder Power Coder problems on Trees, Graphs, and DP.",
             "actualQuestions": [
-              "Minimum bracket reversals to balance `{}` expression in O(1) space.",
-              "Push zeros to end preserving relative order; Kadane max subarray.",
-              "Count pairs with exact difference K handling duplicates and K=0."
+              "Compute Binary Tree maximum path sum / diameter and lowest common ancestor.",
+              "Shortest path / connected components in a weighted graph (Dijkstra / BFS).",
+              "1D/2D Dynamic Programming optimization (House Robber / Knapsack variant) + bitwise pseudocode tracing."
             ]
           },
           {
-            "name": "R2 Technical Interview 1 (Core Java 8 + SQL + DSA)",
+            "name": "R2 Technical Interview (Java Internals, Live Schema SQL & Core CS)",
+            "duration": "45 mins",
+            "summary": "Rapid grilling on Java `HashMap` vs `HashSet` internals, Live Schema SQL Joins/Nth Salary, OOPs, HTTP/ACID/OS, and Spring/JPA if listed on resume.",
+            "actualQuestions": [
+              "Explain how `HashSet` uses `HashMap` internally (`PRESENT` dummy object), hash collision treeification, and `equals`/`hashCode` contracts.",
+              "Given a live `Orders(id, cust_id, amount)` + `Customers(id, name)` schema, write SQL Joins for top spenders and 2nd/Nth highest salary.",
+              "Contrast HTTP `GET`/`POST`/`PUT`/status codes, DBMS ACID isolation levels, OS Deadlocks/Threads, and Spring `OncePerRequestFilter` / `@Transactional`."
+            ]
+          },
+          {
+            "name": "R3 Group Discussion / Managerial & HR Round",
             "duration": "40 mins",
-            "summary": "Live coding of Java 8 Streams duplicate-key Map merge, HashMap vs TreeMap comparator bugs, and SQL procedures/2nd salary.",
+            "summary": "Structured GD/MR scenario on enterprise cloud delivery trade-offs followed by location readiness (Chennai, Hyderabad, Pune, Bengaluru).",
             "actualQuestions": [
-              "Convert List<Order> to Map<CustId, Order> keeping highest amount via Streams.",
-              "Why does TreeMap keyed by salary overwrite distinct employees, and how do you handle checked exceptions in lambdas?",
-              "Contrast Stored Procedures vs Functions and write 2nd highest salary."
-            ]
-          },
-          {
-            "name": "R2 Technical Interview 2 (Spring Boot, JWT & JPA)",
-            "duration": "40 mins",
-            "summary": "Deep dive into Spring Security FilterChain, Constructor Injection, `@RestControllerAdvice`, and `@EmbeddedId` composite keys.",
-            "actualQuestions": [
-              "Trace a Bearer JWT request through `OncePerRequestFilter` and `SecurityContextHolder`.",
-              "Implement `@Embeddable` / `@EmbeddedId` composite key on a CourseEnrollment entity.",
-              "Why does `@Transactional(REQUIRES_NEW)` fail on `this.method()` self-invocation?"
-            ]
-          },
-          {
-            "name": "R3 Virtual Hackathon Finale + HR",
-            "duration": "6 hours",
-            "summary": "Built a full-stack RBAC ticketing backend with React frontend, global validation error handling, and clean ER schema; presented live architecture demo to panel.",
-            "actualQuestions": [
-              "Live Demo Q&A: How did you prevent SQL N+1 queries and secure admin endpoints with Spring Security?"
+              "GD/MR: Monolith vs Microservices migration trade-offs for a banking client under a 6-month deadline.",
+              "Confirm training commitment and pan-India relocation flexibility."
             ]
           }
         ],
         "takeaways": [
-          "NeuralHack Power Coder interviews test real Spring Boot + JPA + JWT engineering—know `OncePerRequestFilter`, `@RestControllerAdvice`, and `@EmbeddedId` cold.",
-          "Practice Java 8 `Collectors.toMap` 3-argument merge functions and `Optional.orElse` vs `orElseGet` differences.",
-          "In the Virtual Hackathon, ship a rock-solid end-to-end vertical slice with clean DTO validation and Seed data rather than buggy half-built features."
+          "**DSA & Coding Depth Required:** Virtusa splits into **Coder (~5 LPA: 4 Easy-Med Qs)** and **Power Coder (~6.5 LPA: 3 Harder Trees/Graphs/DP Qs)** on HirePro, plus Pseudocode tracing; solving Trees/Graphs/DP cleanly unlocks Power Coder.",
+          "**Core Subjects & System Design Depth:** Rapid language/library grilling on Java **`HashMap` vs `HashSet` internals**, Streams (`Collectors.toMap`), OOPs, **Live Schema SQL** (`JOIN`s, Nth highest salary), **HTTP/ACID/OS**, and Spring Boot/JPA if on your resume.",
+          "**Real Round Eliminators & Traps:** Guessing blindly on HirePro MCQs where **negative marking** is active, failing live schema SQL queries written from scratch, or knowing `HashSet` API methods without knowing it wraps a backing `HashMap`.",
+          "**Pre-Interview Preparation Checklist:** Skip uncertain MCQs under negative marking, drill Trees/Graphs/DP + Pseudocode for Power Coder, and master `HashMap`/`HashSet` internals, Live Schema SQL Joins/Nth Salary, and HTTP/ACID/OS."
         ]
       },
       {
-        "trackLabel": "Virtusa NeuralHack — Coder Track (Java Full-Stack Offer)",
+        "trackLabel": "Virtusa Coder Track (~5 LPA via HirePro)",
         "cycle": "2024–2025 Hiring Cycle",
-        "driveType": "Hackathon / Challenge Fast-Track",
+        "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
-        "overview": "Cleared R1 OA in the Coder tier (solved 4/6 coding problems cleanly), passed a single 45-minute combined Java/Spring/SQL Technical Interview, and finalized offer in HR.",
+        "overview": "Cleared HirePro OA in the Coder (~5 LPA) tier (Aptitude/CS/Pseudocode MCQs + 4 Easy-Med coding problems), passed a 45-minute Technical Interview covering Java `HashMap` vs `HashSet` internals, OOPs, Live Schema SQL Joins/Nth Salary, HTTP/ACID/OS, and finalized in GD/HR.",
         "rounds": [
           {
-            "name": "R1 NeuralHack OA",
+            "name": "R1 HirePro Coder Assessment",
             "duration": "120 mins",
-            "summary": "Solved 4/6 coding problems (anagrams, push zeros, pair sum, Kadane) plus strong Core Java & SQL MCQ score.",
+            "summary": "Aptitude, Java/SQL/OS MCQs, Pseudocode output tracing, and 4 Easy-Med coding questions (Strings, Arrays, Stacks).",
             "actualQuestions": [
-              "Check anagrams in O(N) time and O(1) space.",
-              "Push all zeros to end of array preserving order."
+              "Check anagrams in `O(N)` time and push all zeros to the end preserving relative order.",
+              "Kadane maximum subarray sum and minimum bracket reversals using Stack/counters."
             ]
           },
           {
-            "name": "R2 Technical Interview (Java, Spring & SQL)",
+            "name": "R2 Technical Interview (Java, Live Schema SQL & Core CS)",
             "duration": "45 mins",
-            "summary": "Evaluated OOP, Streams, Spring Boot DI, SQL joins/triggers, and live coding.",
+            "summary": "Rapid grilling on Java `HashMap` vs `HashSet`/`TreeMap`, OOPs, Live Schema SQL Joins/Nth Salary, HTTP/ACID/OS, and Spring Boot DI.",
             "actualQuestions": [
-              "Explain IoC Container and why Constructor Injection is preferred over Field Injection.",
-              "Write Java 8 Stream to filter and group objects, explaining `Optional` best practices.",
-              "Contrast `HashMap` vs `TreeMap` and explain `BEFORE` vs `AFTER` SQL triggers.",
-              "Live code minimum bracket reversals or balanced parentheses check."
+              "Compare `HashMap` vs `HashSet` vs `TreeMap` internals and why Constructor Injection beats Field Injection in Spring.",
+              "Write Live Schema SQL Joins and 2nd/Nth highest salary handling ties (`DENSE_RANK()`) and `NULL`s.",
+              "Explain OOP 4 pillars, HTTP statelessness/HTTPS TLS, DBMS ACID properties, and OS Process vs Thread.",
+              "Live code balanced parentheses or frequency count without syntax aids."
             ]
           },
           {
-            "name": "HR Discussion",
-            "duration": "15 mins",
-            "summary": "Assessed location readiness (Chennai, Hyderabad, Pune, Bengaluru) and training commitment.",
+            "name": "Optional GD / HR Discussion",
+            "duration": "20 mins",
+            "summary": "Assessed communication clarity, team conflict handling, and location readiness (Chennai, Hyderabad, Pune, Bengaluru).",
             "actualQuestions": [
               "Tell me about a tough deadline in your Java project and how you coordinated with teammates."
             ]
           }
         ],
         "takeaways": [
-          "Solving 4+ OA problems cleanly puts you comfortably into Coder interviews; hitting 5–6 unlocks Power Coder.",
-          "Even in Coder tier, Spring Boot DI (`@Service`, `@RestControllerAdvice`) and JPA entity relationships are heavily tested.",
-          "Review SQL Stored Procedures, Triggers, and 2nd highest salary edge cases."
+          "**DSA & Coding Depth Required:** HirePro Coder (~5 LPA) evaluates 4 Easy-Med coding problems (Anagrams, Push Zeros, Kadane, Balanced Brackets) plus Pseudocode tracing; solving 3–4 cleanly qualifies for Coder interviews.",
+          "**Core Subjects & System Design Depth:** Heavy focus on Java **`HashMap` vs `HashSet` internals**, OOPs, **Live Schema SQL** (Joins, Nth highest salary, Triggers/Procedures), **HTTP/ACID/OS**, and Spring DI/JPA basics if listed.",
+          "**Real Round Eliminators & Traps:** Losing OA marks to MCQ negative marking (when enabled), stumbling during rapid-fire `HashMap`/`HashSet` internals, or writing broken SQL Joins against an unfamiliar live schema.",
+          "**Pre-Interview Preparation Checklist:** Practice 4 Easy-Med Array/String/Stack problems under 60-minute timers, review `HashMap` vs `HashSet` backing implementation, and drill Live Schema SQL (`JOIN`, `DENSE_RANK`) plus HTTP/ACID/OS."
         ]
       },
       {
-        "trackLabel": "On-Campus Virtusa Drive — Rejected at R2 Spring/JPA Round (Key Lessons)",
+        "trackLabel": "On-Campus Virtusa Drive — Rejected at Negative-Marking OA / R2 Internals Round",
         "cycle": "2025–2026 Hiring Cycle",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
-        "overview": "Cleared R1 OA easily via strong DSA scores, but stumbled in R2 when asked to build Spring Boot global exception handling, trace JWT filter execution, and explain JPA `@EmbeddedId` vs `@IdClass` composite keys.",
+        "overview": "Narrowly survived negative-marking HirePro MCQs and solved Coder-tier DSA problems, but was eliminated in R2 after failing rapid Java `HashMap`/`HashSet`/Streams internals, Live Schema SQL Joins/Nth salary, HTTP/ACID/OS, and Spring/JPA composite key probes.",
         "rounds": [
           {
-            "name": "R1 NeuralHack MCQs (Java, Spring & SQL)",
+            "name": "R1 HirePro MCQs & Pseudocode (Negative Marking)",
             "duration": "45 mins",
-            "summary": "Cleared Core Java, OOP, and SQL objective screening questions.",
+            "summary": "Core Java, OOP, SQL, and Pseudocode MCQs; aggressive guessing dropped MCQ buffer near cutoff.",
             "actualQuestions": [
-              "Spring Bean scopes, SQL triggers vs stored procedures, and Java 8 Optional MCQs."
+              "Pseudocode loop/bitwise tracing, SQL triggers vs procedures, and Java `HashSet` / `Optional` MCQs."
             ]
           },
           {
-            "name": "R1 NeuralHack Coding Assessment",
+            "name": "R1 HirePro Coder Assessment",
             "duration": "75 mins",
-            "summary": "Solved 4.5/6 coding problems including bracket reversals and sliding windows.",
+            "summary": "Solved 3.5/4 Easy-Med coding problems including bracket reversals and sliding windows.",
             "actualQuestions": [
-              "Minimum bracket reversals without stack.",
-              "Two-sum / pair-sum variants."
+              "Minimum bracket reversals without stack and pair-sum with difference `K`."
             ]
           },
           {
-            "name": "R2 Java Full Stack Technical Interview (Eliminatory)",
+            "name": "R2 Rapid Technical Grilling (Eliminatory)",
             "duration": "40 mins",
-            "summary": "Strong on pure DSA, yet failed Java 8 `Collectors.toMap` duplicate key handling, Spring Security JWT filter chain order, and JPA composite keys.",
+            "summary": "Strong on pure DSA, yet failed Java `HashMap` vs `HashSet` internals, `Collectors.toMap` duplicate keys, Live Schema SQL Nth salary, HTTP/ACID/OS, and JPA `@EmbeddedId`.",
             "actualQuestions": [
-              "Your `Collectors.toMap()` threw IllegalStateException on duplicate keys—fix it live.",
-              "Where does `OncePerRequestFilter` run relative to `DispatcherServlet`, and why do we disable CSRF with Bearer JWTs?",
-              "How do you map a composite primary key in JPA using `@EmbeddedId` and why are `equals`/`hashCode` mandatory?",
-              "Explain why `CompletableFuture.supplyAsync()` without an executor can starve `parallelStream()`."
+              "How does `HashSet.add()` reject duplicates internally, and fix this `Collectors.toMap()` `IllegalStateException` on duplicate keys.",
+              "Write a Live Schema SQL query joining `Employees` and `Departments` for the 3rd highest salary per department.",
+              "Contrast HTTP `401` vs `403`, DBMS ACID Isolation, OS Deadlock, and explain why `@EmbeddedId` requires `equals`/`hashCode`."
             ]
           }
         ],
         "takeaways": [
-          "Virtusa NeuralHack specifically targets Java Full Stack readiness—DSA alone will not carry R2 if Spring Boot, Security, and JPA knowledge is missing.",
-          "Practice writing `@RestControllerAdvice` and `@Embedded`/`@Embeddable` code snippets from memory.",
-          "Master Java 8 Stream collectors (`toMap` with merge function, `groupingBy`) and `Optional` idioms before interviewing."
+          "**DSA & Coding Depth Required:** Strong Easy-Med Coder DSA (3–4 problems) or Power Coder (Trees/Graphs/DP) cannot rescue you if R1 MCQ negative marking cuts your score or R2 rapid language grilling fails.",
+          "**Core Subjects & System Design Depth:** R2 aggressively tests Java internals (`HashMap` vs `HashSet`, `Collectors.toMap` merge function, `equals`/`hashCode`), **Live Schema SQL** (multi-table `JOIN` + `DENSE_RANK`), **HTTP/ACID/OS**, and Spring/JPA if on your resume.",
+          "**Real Round Eliminators & Traps:** Guessing uncertain MCQs under negative marking, treating R2 like a pure DSA round while ignoring `HashMap`/`HashSet` internals and Live Schema SQL, or omitting `equals`/`hashCode` on JPA composite keys.",
+          "**Pre-Interview Preparation Checklist:** Skip low-confidence MCQs in negative-marking HirePro drives, rehearse `HashMap` vs `HashSet` internals and Stream `toMap` 3-arg merges, and practice Live Schema SQL Joins + Nth Salary + HTTP/ACID/OS."
         ]
       }
     ]

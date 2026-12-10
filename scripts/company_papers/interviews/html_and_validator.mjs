@@ -10,7 +10,15 @@ function escapeHtml(str = '') {
 
 function formatTextWithInlineCode(str = '') {
   const escaped = escapeHtml(str);
-  return escaped.replace(/`([^`\n]+?)`/g, '<code>$1</code>');
+  return escaped
+    .split(/(`[^`\n]+?`)/g)
+    .map((part) => {
+      if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
+        return `<code>${part.slice(1, -1)}</code>`;
+      }
+      return part.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>');
+    })
+    .join('');
 }
 
 function convertBackticksInHtml(html = '') {
@@ -225,8 +233,21 @@ export function validateCompanyPack(slug, companyName, pack) {
         }
       }
     }
-    if (!Array.isArray(e.takeaways) || e.takeaways.length < 2) {
-      errors.push(`${slug} exp[${i}]: expected >= 2 takeaways`);
+    if (!Array.isArray(e.takeaways) || e.takeaways.length < 4) {
+      errors.push(`${slug} exp[${i}]: expected >= 4 structured takeaways`);
+    } else {
+      const requiredPrefixes = [
+        /\*\*DSA\s*&\s*Coding Depth Required:\*\*/i,
+        /\*\*Core Subjects\s*&\s*System Design Depth:\*\*/i,
+        /\*\*Real Round Eliminators\s*&\s*Traps:\*\*/i,
+        /\*\*Pre-Interview Preparation Checklist:\*\*/i,
+      ];
+      for (const [ti, re] of requiredPrefixes.entries()) {
+        const val = String(e.takeaways[ti] || '');
+        if (!re.test(val) || val.length < 70) {
+          errors.push(`${slug} exp[${i}].takeaways[${ti}]: must use structured prefix and >= 70 chars`);
+        }
+      }
     }
   }
 
