@@ -428,11 +428,7 @@ function extractStackTokens(html: string, limit = 8): string[] {
 }
 
 const BLUEPRINT_PROSE_CLS =
-  'prose-p:my-0 prose-p:inline text-[13.5px] sm:text-[14px] leading-[1.65] ' +
-  'prose-code:bg-slate-100 dark:prose-code:bg-[#222222] ' +
-  'prose-code:text-[#0F172A] dark:prose-code:text-[#E2E8F0] ' +
-  'prose-code:border prose-code:border-slate-200/90 dark:prose-code:border-[#323232] ' +
-  'prose-code:font-mono prose-code:text-[12px] prose-code:font-semibold prose-code:px-1.5 prose-code:py-0.5';
+  'prose-p:my-0 prose-p:inline text-[13.5px] sm:text-[14px] leading-[1.65]';
 
 function ExperiencesInteractiveView({
   guide,

@@ -206,8 +206,9 @@ export default function ContentRenderer({
     'prose-blockquote:border-l-4 prose-blockquote:border-[#FD4A32] dark:prose-blockquote:border-[#FD4A32] ' +
     'prose-pre:bg-[#0F172A] prose-pre:text-slate-100 prose-pre:border prose-pre:border-slate-700/60 prose-pre:rounded-lg prose-pre:p-3.5 ' +
     '[&_pre_code]:bg-transparent [&_pre_code]:border-0 [&_pre_code]:text-slate-100 [&_pre_code]:p-0 ' +
-    'prose-code:text-emerald-700 dark:prose-code:text-emerald-300 ' +
-    'prose-code:bg-emerald-500/10 dark:prose-code:bg-emerald-500/15 prose-code:border prose-code:border-emerald-500/25 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-mono prose-code:text-[12px] ' +
+    'prose-code:before:content-none prose-code:after:content-none ' +
+    'prose-code:text-[#1E293B] dark:prose-code:text-[#E2E8F0] prose-code:font-medium ' +
+    'prose-code:bg-slate-100/90 dark:prose-code:bg-[#23252C] prose-code:border prose-code:border-slate-200/80 dark:prose-code:border-[#32353E] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-mono prose-code:text-[0.875em] ' +
     'text-[#1f1b17] dark:text-[#e3e3e3] ' +
     className;
 
