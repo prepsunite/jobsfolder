@@ -286,12 +286,20 @@ export default function ExperiencesPage() {
             </span>
           </div>
           <p className="text-xs text-[#868E96] dark:text-[#A1A1AA] font-sans mt-0.5">
-            Real placement drive transcripts and round-by-round interview experiences from placed students
+            Real candidate experiences shared by the community and verified by Admin before publishing.
           </p>
         </div>
 
         {/* Action CTAs */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 font-display font-bold text-xs uppercase tracking-wider hover:bg-amber-500/15 transition-colors"
+            >
+              <span>Admin Moderation Queue</span>
+            </Link>
+          )}
           <button
             onClick={() => setShowAddModal(true)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FD4A32] hover:bg-[#E0351D] text-black font-display font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer shadow-xs"
@@ -378,9 +386,37 @@ export default function ExperiencesPage() {
           <LogoLoader size="md" />
         </div>
       ) : filteredExperiences.length === 0 ? (
-        <div className="p-12 text-center rounded-xl border border-[#E9ECEF] dark:border-[#17181F] bg-white dark:bg-[#0D0E12] text-[#868E96] dark:text-[#71717A] space-y-2">
-          <p className="text-sm font-semibold">No interview experiences found.</p>
-          <p className="text-xs">Try adjusting your filters or be the first to submit a transcript!</p>
+        <div className="p-8 sm:p-12 text-center rounded-xl border border-[#E9ECEF] dark:border-[#17181F] bg-white dark:bg-[#0D0E12] space-y-4">
+          <div className="w-12 h-12 rounded-xl bg-[#FD4A32]/10 border border-[#FD4A32]/20 text-[#FD4A32] flex items-center justify-center mx-auto">
+            <Layers className="w-6 h-6" />
+          </div>
+          <div className="space-y-1.5 max-w-md mx-auto">
+            <h3 className="text-base font-display font-extrabold text-[#121417] dark:text-white">
+              {searchTerm || verdictFilter !== 'ALL' || driveTypeFilter !== 'ALL'
+                ? 'No Matching Experiences Found'
+                : 'Be the First to Share a Real Interview Experience'}
+            </h3>
+            <p className="text-xs text-[#868E96] dark:text-[#A1A1AA] leading-relaxed">
+              {searchTerm || verdictFilter !== 'ALL' || driveTypeFilter !== 'ALL'
+                ? 'Try clearing your search or filter selections, or contribute your own drive report.'
+                : 'Community submissions go through Admin review to keep transcripts genuine. Share yours below or explore our verified 51-company blueprints.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#FD4A32] hover:bg-[#E0351D] text-black font-display font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer shadow-xs"
+            >
+              <PlusCircle className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>Share Your Experience</span>
+            </button>
+            <Link
+              to="/companies"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E9ECEF] dark:border-[#242424] bg-[#F8F9FA] dark:bg-[#141414] text-xs font-display font-bold uppercase tracking-wider text-[#121417] dark:text-white hover:border-[#FD4A32] transition-colors"
+            >
+              <span>Explore Company Blueprints</span>
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="space-y-4">
@@ -563,7 +599,11 @@ export default function ExperiencesPage() {
       <AddExperienceModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
-        onSuccess={() => queryClient.invalidateQueries({ queryKey: ['live-experiences'] })}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ['live-experiences'] });
+          queryClient.invalidateQueries({ queryKey: ['admin-experiences'] });
+          queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+        }}
       />
 
       {/* ✏️ Extracted Edit Experience Modal */}
@@ -571,7 +611,11 @@ export default function ExperiencesPage() {
         experience={editingExp}
         isOpen={!!editingExp}
         onClose={() => setEditingExp(null)}
-        onSuccess={() => queryClient.invalidateQueries({ queryKey: ['live-experiences'] })}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ['live-experiences'] });
+          queryClient.invalidateQueries({ queryKey: ['admin-experiences'] });
+          queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+        }}
       />
     </div>
   );

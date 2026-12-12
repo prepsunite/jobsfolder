@@ -1311,10 +1311,10 @@ export default function DashboardPage() {
               </div>
 
               <Link
-                to="/companies"
+                to="/experiences"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-display font-bold uppercase tracking-wider bg-[#121417] dark:bg-white text-white dark:text-black hover:bg-[#FD4A32] dark:hover:bg-[#FD4A32] dark:hover:text-white transition-all shadow-xs"
               >
-                <span>Explore Companies &amp; Old Papers</span>
+                <span>Browse Interview Experiences</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>

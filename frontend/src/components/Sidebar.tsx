@@ -197,6 +197,7 @@ export default function Sidebar({ isOpen = false, onClose, collegeName, collegeC
     { name: 'Mock Exams', href: '/student/exams', icon: GraduationCap, badge: isAdmin ? 'STUDIO' : 'CRT' },
     { name: 'Companies & Exams', href: '/companies', icon: Building2 },
     { name: 'Exam Papers', href: '/questions', icon: BookOpen },
+    { name: 'Experiences', href: '/experiences', icon: Layers },
     { name: 'Jobs & Internships', href: '/jobs', icon: Briefcase },
   ];
 

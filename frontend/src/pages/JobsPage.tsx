@@ -1208,15 +1208,15 @@ function JobDetailPane({
             </Link>
 
             <Link
-              to="/companies"
+              to="/experiences"
               className="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-[#202020] border border-[#E9ECEF] dark:border-[#2A2A2A] hover:border-[#FD4A32]/40 dark:hover:border-[#FD4A32]/40 hover:bg-[#FD4A32]/[0.02] hover:shadow-xs transition-all group"
             >
               <div className="min-w-0">
                 <span className="text-[11px] font-bold text-[#121417] dark:text-white block truncate group-hover:text-[#FD4A32] transition-colors">
-                  Company Papers &amp; Loops
+                  Interview Archive
                 </span>
                 <span className="text-[10px] text-[#868E96] block truncate">
-                  Real Interview &amp; OA Sets
+                  Real Drive Insights
                 </span>
               </div>
               <ArrowRight className="w-4 h-4 text-[#868E96] group-hover:text-[#FD4A32] group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />

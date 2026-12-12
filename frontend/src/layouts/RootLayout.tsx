@@ -266,6 +266,7 @@ export default function RootLayout() {
                 <Link to="/aptitude/arithmetic-aptitude" className="pub-footer-col-link">Aptitude Practice</Link>
                 <Link to="/interview-prep" className="pub-footer-col-link">Interview Prep</Link>
                 <Link to="/jobs" className="pub-footer-col-link">Fresher Jobs</Link>
+                <Link to="/experiences" className="pub-footer-col-link">Interview Experiences</Link>
               </div>
             </div>
 

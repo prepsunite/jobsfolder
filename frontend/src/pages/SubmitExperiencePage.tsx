@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { experienceService } from '@/services/experience.service';
 import { companyService } from '@/services/company.service';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,6 +9,7 @@ import type { QuestionDifficulty } from '@/types/question';
 
 export default function SubmitExperiencePage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
 
@@ -17,6 +18,8 @@ export default function SubmitExperiencePage() {
   const [college, setCollege] = useState('');
   const [year, setYear] = useState<number>(2026);
   const [difficulty, setDifficulty] = useState<QuestionDifficulty>('MEDIUM');
+  const [verdict, setVerdict] = useState<'SELECTED' | 'REJECTED' | 'WAITLISTED'>('SELECTED');
+  const [driveType, setDriveType] = useState<'ON_CAMPUS' | 'OFF_CAMPUS' | 'POOL_CAMPUS'>('ON_CAMPUS');
   const [content, setContent] = useState('');
   const [tips, setTips] = useState('');
   const [resourcesUsed, setResourcesUsed] = useState('');
@@ -40,6 +43,9 @@ export default function SubmitExperiencePage() {
   const submitMutation = useMutation({
     mutationFn: experienceService.submitExperience,
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['live-experiences'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-experiences'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
       setSubmittedSuccess(true);
       setTimeout(() => {
         navigate('/experiences');
@@ -75,6 +81,8 @@ export default function SubmitExperiencePage() {
       college: college.trim(),
       year: Number(year),
       difficulty,
+      verdict,
+      driveType,
       content: content.trim(),
       tips: tips.trim(),
       resourcesUsed: resourcesUsed.trim(),
@@ -207,6 +215,34 @@ export default function SubmitExperiencePage() {
                   {d}
                 </button>
               ))}
+            </div>
+          </div>
+
+          {/* Verdict & Drive Type */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label className="text-[9px] font-display font-bold uppercase tracking-wider text-[#868E96] dark:text-[#555555] block">Outcome / Verdict</label>
+              <select
+                value={verdict}
+                onChange={(e) => setVerdict(e.target.value as any)}
+                className="w-full bg-[#F8F9FA] dark:bg-[#0C0C0C] border border-[#E9ECEF] dark:border-[#242424] text-[#121417] dark:text-[#FFFFFF] rounded-md px-3 py-2 text-xs focus:outline-none focus:border-[#121417] dark:focus:border-[#444444] font-sans"
+              >
+                <option value="SELECTED">Selected / Offer</option>
+                <option value="REJECTED">Rejected</option>
+                <option value="WAITLISTED">Waitlisted</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[9px] font-display font-bold uppercase tracking-wider text-[#868E96] dark:text-[#555555] block">Drive Mode</label>
+              <select
+                value={driveType}
+                onChange={(e) => setDriveType(e.target.value as any)}
+                className="w-full bg-[#F8F9FA] dark:bg-[#0C0C0C] border border-[#E9ECEF] dark:border-[#242424] text-[#121417] dark:text-[#FFFFFF] rounded-md px-3 py-2 text-xs focus:outline-none focus:border-[#121417] dark:focus:border-[#444444] font-sans"
+              >
+                <option value="ON_CAMPUS">On-Campus</option>
+                <option value="OFF_CAMPUS">Off-Campus</option>
+                <option value="POOL_CAMPUS">Pool / Hackathon</option>
+              </select>
             </div>
           </div>
 
