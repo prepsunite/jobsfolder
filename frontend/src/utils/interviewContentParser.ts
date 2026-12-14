@@ -183,7 +183,7 @@ export function parseInterviewGuide(rawContent?: string): ParsedInterviewGuide |
       const driveType = spans[1] || 'On-Campus';
       const rawDiff = spans[2] || 'Difficulty: Medium-Hard';
       const difficulty = rawDiff.replace(/^Difficulty:\s*/i, '').trim();
-      const cycle = spans[3] || '2025–2026 Hiring Cycle';
+      const cycle = (spans[3] || '').replace(/\b202[0-9](?:[–\-]202[0-9])?\s*/g, '').trim();
 
       const h3Match = block.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i);
       const rawH3 = h3Match ? stripTags(h3Match[1]) : `Loop Report ${String(i + 1).padStart(2, '0')}`;

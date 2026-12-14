@@ -1,7 +1,7 @@
 export const BATCH_4_PATTERNS = [
   {
     slug: 'nvidia',
-    badge: 'NVIDIA Systems & Deep Tech 2026',
+    badge: 'NVIDIA Systems & Deep Tech',
     title: 'NVIDIA Campus Recruitment (Systems Software / Hardware) — C, OS & Architecture Pattern',
     overview:
       'NVIDIA’s campus OA (HackerRank / CodeSignal, 60–90 mins) diverges sharply from generic SaaS tests by probing low-level C/C++ pointers, memory allocation, bitwise masking, volatile/static qualifiers, OS synchronization, and Computer Architecture (caches & pipelining) alongside 2–3 Coding/Debugging tasks.',
@@ -53,7 +53,7 @@ export const BATCH_4_PATTERNS = [
   },
   {
     slug: 'qualcomm',
-    badge: 'Qualcomm Core Tech OA 2026',
+    badge: 'Qualcomm Core Tech OA',
     title: 'Qualcomm Campus Hiring (SWE / Embedded / VLSI) — Section-Timed OA Pattern',
     overview:
       'Qualcomm runs a strictly section-timed 90–120 minute campus assessment (~50–65 total items) via HackerRank or HirePro, splitting across Quantitative/Logical Aptitude (15–20 Qs), C Programming & Pointers (15–20 Qs), Branch Technical (OS/CN/DBMS vs. Digital/VLSI), and 1–3 Coding tasks.',
@@ -106,7 +106,7 @@ export const BATCH_4_PATTERNS = [
   },
   {
     slug: 'razorpay',
-    badge: 'Razorpay FinTech SDE 2026',
+    badge: 'Razorpay FinTech SDE',
     title: 'Razorpay SDE-1 Hiring — HackerEarth OA & Decisive Machine Coding (LLD) Pattern',
     overview:
       'Razorpay’s campus/SDE-1 pipeline opens with a 90-minute (up to 120m) HackerEarth OA containing 10–15 GATE-caliber Core CS MCQs and 2–3 Easy-to-Hard DSA problems, leading directly into Razorpay’s signature 90–120 minute live Machine Coding (LLD) elimination round.',
@@ -158,7 +158,7 @@ export const BATCH_4_PATTERNS = [
   },
   {
     slug: 'salesforce',
-    badge: 'Salesforce Futureforce AMTS 2026',
+    badge: 'Salesforce Futureforce AMTS',
     title: 'Salesforce Futureforce (AMTS) — HackerRank OA & Coding / LLD Loop Pattern',
     overview:
       'Salesforce recruits Associate Members of Technical Staff (AMTS) via Futureforce using a strictly proctored 70–90 minute HackerRank OA (commonly 90 minutes for 2–3 LeetCode Medium-to-Hard coding problems, or 10–15 CS MCQs + 2 Coding in hybrid college pools), expecting near-100% hidden test pass rates.',
@@ -209,7 +209,7 @@ export const BATCH_4_PATTERNS = [
   },
   {
     slug: 'samsung',
-    badge: 'Samsung SWC R&D 2026',
+    badge: 'Samsung SWC R&D',
     title: 'Samsung R&D (SRIB / SSIR) SWC Advanced Test — 3-Hour No-STL & 50/50 Test Case Pattern',
     overview:
       'Samsung R&D conducts one of India’s most distinctive campus exams: the 3-hour Software Competency (SWC) Advanced Coding Test consisting of a single deep Backtracking / BFS / DFS / Grid Simulation problem (~50 hidden test cases, all 50 must pass, submission cap ~10 tries, and STRICT No-STL / No-Collections restriction).',
@@ -258,7 +258,7 @@ export const BATCH_4_PATTERNS = [
   },
   {
     slug: 'servicenow',
-    badge: 'ServiceNow Associate SWE 2026',
+    badge: 'ServiceNow Associate SWE',
     title: 'ServiceNow Campus SWE — HackerRank 2 DSA + 1 SQL / CS MCQ Pattern',
     overview:
       'ServiceNow hires Associate Software Engineers (ASE / New Grad / Intern) through a 60–105 minute proctored HackerRank OA (commonly 90–105 mins), typically pairing 2 Medium-to-Hard DSA Coding challenges with 1 practical SQL query problem (or 10–15 Core CS MCQs in alternate slots).',
@@ -310,7 +310,7 @@ export const BATCH_4_PATTERNS = [
   },
   {
     slug: 'uber',
-    badge: 'Uber CodeSignal GCA 2026',
+    badge: 'Uber CodeSignal GCA',
     title: 'Uber SDE-1, UberSTAR & She++ — CodeSignal GCA (70-Min, 4 Questions, 200–600 Scale)',
     overview:
       'Uber relies heavily on CodeSignal’s General Coding Assessment (GCA) for SDE-1, UberSTAR, and She++ campus hiring: 4 progressive coding problems (Easy → Hard) in strictly 70 minutes, scored from 200 to 600 where competitive Uber shortlists typically demand ~570–600.',
@@ -362,7 +362,7 @@ export const BATCH_4_PATTERNS = [
   },
   {
     slug: 'walmart',
-    badge: 'Walmart CodeHers & SparkPlug 2026',
+    badge: 'Walmart CodeHers & SparkPlug',
     title: 'Walmart Global Tech (SparkPlug & CodeHers) — HackerEarth MCQs + 90-Min Coding OA Pattern',
     overview:
       'Walmart Global Tech recruits campus SWEs and interns via SparkPlug and CodeHers (often hosted on HackerEarth or Unstop), enforcing an elimination-style MCQ filter (~25 mins for 8–30 Java/OOP/OS/DBMS questions with ~60%+ sectional cutoff) alongside a 90-minute 2-problem Medium–Hard coding stage.',
@@ -414,7 +414,7 @@ export const BATCH_4_PATTERNS = [
   },
   {
     slug: 'zoho',
-    badge: 'Zoho Rounds 1–3 Pattern 2026',
+    badge: 'Zoho Rounds 1–3 Pattern',
     title: 'Zoho Corporation — 5-Round Practical C Output, Short Coding & Console App Design Pattern',
     overview:
       'Zoho runs one of India’s most hands-on, library-free campus hiring pipelines without relying on rote MCQ portals: Round 1 (Quantitative Aptitude + tricky C Pointer/Output MCQs, 60–90m), Round 2 (3–6 String/Matrix/Array short coding programs), Round 3 (1–3 hr Advanced Modular Console App Design like Taxi Booking or Railway Reservation), followed by Technical & HR panels.',

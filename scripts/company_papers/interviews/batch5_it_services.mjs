@@ -120,7 +120,7 @@ export const BATCH_5_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus TCS NQT — Prime Track (Java Full-Stack, Live OA Dry-Run & Concurrency)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -159,7 +159,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus TCS NQT — Digital Track (DSA + SQL + Project Cross-Exam)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -198,7 +198,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus NQT Priority Drive — Prime Downgrade to Digital Offer",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Waitlisted -> Offer",
@@ -358,7 +358,7 @@ export const BATCH_5_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "HackWithInfy / Advantage OA — Specialist Programmer (SP) Offer",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Hackathon / Challenge Fast-Track",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -397,7 +397,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus SP/DSE Upgrade Drive — Digital Specialist Engineer (DSE) Offer",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -437,7 +437,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus SP Drive — Rejected in Final Round (Key Lessons)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -595,7 +595,7 @@ export const BATCH_5_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Wipro Turbo — Combined Business Discussion (Technical + HR)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -635,7 +635,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Wipro Elite NTH — Standard SDE Track",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
@@ -674,7 +674,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "Wipro WILP (Work Integrated Learning Program) — BCA/B.Sc Track",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
@@ -833,7 +833,7 @@ export const BATCH_5_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus HCLTech Graduate Engineer Trainee (GET) — Core CS & Java/C Track",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -872,7 +872,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus HCLTech First Careers / GET Drive — Full-Stack Java & SQL",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
@@ -911,7 +911,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus HCLTech Drive — Rejected at Technical Round (Key Lessons)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -1071,7 +1071,7 @@ export const BATCH_5_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Capgemini Exceller — Higher-Tier Coding Offer (7.5 LPA Band)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1119,7 +1119,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Capgemini Exceller — Standard Analyst Offer",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
@@ -1157,7 +1157,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Capgemini Exceller — Eliminated at Coding / Technical Boundary",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -1315,7 +1315,7 @@ export const BATCH_5_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Tech Mahindra — SuperCoder Track (Elevated Package)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1353,7 +1353,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Tech Mahindra — Regular SDE Offer",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
@@ -1391,7 +1391,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus SuperCoder Drive — Eliminated at R3 Voice / TR Calibration",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -1549,7 +1549,7 @@ export const BATCH_5_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus LTIMindtree — Edge Track (SVAR + Java 8, HashMap & SQL Deep-Dive)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1588,7 +1588,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus LTIMindtree — Ignite Track (SDE Entry)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
@@ -1626,7 +1626,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus LTIMindtree Drive — Rejected in Technical Round (Key Lessons)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -1786,7 +1786,7 @@ export const BATCH_5_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Hexaware — PGET (Premier Graduate Engineer Trainee) Offer",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1833,7 +1833,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Hexaware — GET Standard Offer",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
@@ -1871,7 +1871,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Hexaware Drive — Rejected in R3 Technical Round",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -2030,7 +2030,7 @@ export const BATCH_5_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Mphasis — Software Engineer (Java/DSA + SQL Track)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -2076,7 +2076,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Mphasis Drive — Associate Software Engineer Offer",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
@@ -2114,7 +2114,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Mphasis Drive — Rejected at SVAR / Final Calibration (Key Lessons)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -2273,7 +2273,7 @@ export const BATCH_5_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "Persistent Systems — Martian Internship to PPO Conversion (L1 + L2 SmartMeet)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
@@ -2320,7 +2320,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Persistent Systems — Direct L1/L2 Software Engineer Offer",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -2359,7 +2359,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Persistent Drive — Rejected at L2 Interview (Key Lessons)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -2518,7 +2518,7 @@ export const BATCH_5_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "Virtusa Power Coder Track (~6.5 LPA via HirePro / NeuralHack)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Hackathon / Challenge Fast-Track",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -2557,7 +2557,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "Virtusa Coder Track (~5 LPA via HirePro)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -2595,7 +2595,7 @@ export const BATCH_5_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Virtusa Drive — Rejected at Negative-Marking OA / R2 Internals Round",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",

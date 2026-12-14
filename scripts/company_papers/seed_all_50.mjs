@@ -142,7 +142,7 @@ async function main() {
         company_id: ciscoId,
         company_slug: 'cisco',
         name: 'Cisco Systems Campus & Cloud Placement Paper 2026',
-        badge: 'Cisco OA 2026',
+        badge: 'Cisco OA',
         content: '### About Cisco Systems Recruitment Process\n\nAccess verified Cisco OA networking, systems, and algorithmic coding questions with 4 test cases and Java/Python solutions.',
         old_papers: '### Cisco Systems Verified Placement Papers & Coding Archive\n\nAccess 50 verified Cisco OA & interview coding questions with 4 test cases and Java/Python solutions.',
         price: 99,

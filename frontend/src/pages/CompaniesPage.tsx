@@ -48,7 +48,7 @@ export default function CompaniesPage() {
         headquarters: c.headquarters || 'India & Global',
         website: c.website,
         logoUrl: c.logoUrl,
-        examsList: [`${c.name} Placement Papers 2026`],
+        examsList: [`${c.name} Placement Papers`],
         isActive: c.isActive,
         isHidden: c.isHidden,
         createdAt: c.createdAt,

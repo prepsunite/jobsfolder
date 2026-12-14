@@ -120,7 +120,7 @@ export const BATCH_2_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus SDE-1 (Supply Chain & Fulfilment Track)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -167,7 +167,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Flipkart GRiD Software Track -> Summer Intern PPO",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Hackathon / Challenge Fast-Track",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
@@ -204,7 +204,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus SDE-1 Drive (Catalog & Search)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -362,7 +362,7 @@ export const BATCH_2_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus SDE-1 (Core Mobility & Dispatch)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -409,7 +409,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Uber She++ / Summer Intern -> PPO Conversion",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Hackathon / Challenge Fast-Track",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
@@ -446,7 +446,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus SDE-1 (Uber Eats Platform)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -604,7 +604,7 @@ export const BATCH_2_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Software Engineer (Payments Core)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -651,7 +651,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Summer Intern -> Full-Time PPO (Merchant App Backend)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
@@ -688,7 +688,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus SDE-1 Drive (Consumer Platform)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -846,7 +846,7 @@ export const BATCH_2_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus SDE-1 (Payments Gateway & Checkout)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -893,7 +893,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Backend Engineer Drive (Banking & RazorpayX)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Waitlisted -> Offer",
@@ -930,7 +930,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus SDE-1 (Merchant Risk & Settlement)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -1087,7 +1087,7 @@ export const BATCH_2_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus SDE-1 (Delivery Logistics & ETA)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -1134,7 +1134,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Summer Intern -> PPO Conversion (Instamart Fulfillment)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
@@ -1171,7 +1171,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Backend Drive (Consumer Search & Feed)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -1328,7 +1328,7 @@ export const BATCH_2_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Software Engineer (Risk & Checkout SQL Platform)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1367,7 +1367,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Summer Intern -> PPO Conversion (Core Payments API)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "PPO Converted",
@@ -1402,7 +1402,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus SE-1 Drive (Merchant Onboarding)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -1560,7 +1560,7 @@ export const BATCH_2_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "Walmart SparkPlug Campus Challenge -> SDE Track",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Hackathon / Challenge Fast-Track",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -1607,7 +1607,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus SDE-1 (Walmart Global Tech — Supply Chain)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1644,7 +1644,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus SparkPlug Drive (Core Retail Platform)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -1802,7 +1802,7 @@ export const BATCH_2_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Software Developer (Zoho CRM Core)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -1852,7 +1852,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Pool Drive (Zoho Desk)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1899,7 +1899,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Software Developer Drive",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Round 3",
@@ -2057,7 +2057,7 @@ export const BATCH_2_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Junior Software Engineer (Java Cloud Engineering)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -2103,7 +2103,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Junior Java Engineer (Banking Client Delivery)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -2140,7 +2140,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Drive (Enterprise Java Track)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Round 3",
@@ -2298,7 +2298,7 @@ export const BATCH_2_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus ASDE-1 (Digital Commerce & Cloud)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -2344,7 +2344,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus ASDE Drive (Java Microservices & Data)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Waitlisted -> Offer",
@@ -2382,7 +2382,7 @@ export const BATCH_2_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus ASDE-1 Drive",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",

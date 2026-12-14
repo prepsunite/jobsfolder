@@ -120,7 +120,7 @@ export const BATCH_4_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Associate Software Engineer (Embedded & AUTOSAR Track)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -158,7 +158,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Embedded Firmware Engineer (Mobility Solutions)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -195,7 +195,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Software Engineer (Post-Mortem — Reject in Tech Round)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -354,7 +354,7 @@ export const BATCH_4_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Software-Defined Vehicle (SDV) & Embedded Trainee",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -391,7 +391,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Automotive Firmware Engineer (EV Powertrain)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -428,7 +428,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Embedded Track (Post-Mortem — Reject in Technical Panel)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -586,7 +586,7 @@ export const BATCH_4_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Engineer (Embedded, DBMS & Media/Automotive Track)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -625,7 +625,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Systems & Software Engineer (Automotive / Medical)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -662,7 +662,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Engineer Track (Post-Mortem — Reject in Technical Round)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -820,7 +820,7 @@ export const BATCH_4_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Advanced Associate Software Engineer (AASE Track)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -865,7 +865,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Packaged App Development Associate (PADA)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
@@ -901,7 +901,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus ASE/AASE Track (Post-Mortem — Reject in Final Interview)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -1057,7 +1057,7 @@ export const BATCH_4_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Analyst Trainee (Deloitte NLA — Technology & Transformation)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1094,7 +1094,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Advisory & Consulting Tech Analyst",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1131,7 +1131,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus NLA Drive (Post-Mortem — Reject in Combined Interview)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -1288,7 +1288,7 @@ export const BATCH_4_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus GDS Technology Consulting Analyst (Data & Software Track)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1333,7 +1333,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Assurance & Technology Risk Associate",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1369,7 +1369,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus GDS Drive (Post-Mortem — Reject in Technical Round)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -1525,7 +1525,7 @@ export const BATCH_4_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus KGS Data & Technology Analyst (SQL & Engineering Track)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1562,7 +1562,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus KGS Risk, Security & Data Analytics Analyst",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1597,7 +1597,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Data & Risk Track (Post-Mortem — Reject in Technical Interview)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -1753,7 +1753,7 @@ export const BATCH_4_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Technology Consulting Associate (PwC India AC)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1791,7 +1791,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Cloud & Data Engineering Analyst (PwC AC)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1827,7 +1827,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus PwC AC Drive (Post-Mortem — Reject in Partner/Guesstimate Round)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -1984,7 +1984,7 @@ export const BATCH_4_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Associate System Engineer (IBM ASE Track)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -2022,7 +2022,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus IBM CIC Software Developer",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -2058,7 +2058,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus ASE Drive (Post-Mortem — Reject in R2/Interview Pipeline)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -2215,7 +2215,7 @@ export const BATCH_4_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus GenC Pro / GenC Next (Java Full-Stack Cluster)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -2253,7 +2253,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus GenC / GenC Elevate Developer Drive",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
@@ -2289,7 +2289,7 @@ export const BATCH_4_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus GenC Next Drive (Post-Mortem — Downgraded / Reject in Tech Round)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",

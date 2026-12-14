@@ -1,7 +1,7 @@
 export const BATCH_1_PATTERNS = [
   {
     slug: 'tcs',
-    badge: 'Official NQT Pattern 2026',
+    badge: 'Official NQT Pattern',
     title: 'TCS NQT (Ninja / Digital / Prime) — Official Recruitment Process & Exam Pattern',
     overview:
       'Tata Consultancy Services conducts the integrated TCS National Qualifier Test (NQT) at authorized TCS iON centers. A single two-part test (Foundation + Advanced) maps freshers to Ninja, Digital, and Prime offers based on overall and sectional scores.',
@@ -60,7 +60,7 @@ export const BATCH_1_PATTERNS = [
   },
   {
     slug: 'accenture',
-    badge: 'Accenture ASE / AASE 2026',
+    badge: 'Accenture ASE / AASE',
     title: 'Accenture Campus Recruitment — Latest Exam Pattern & Selection Process',
     overview:
       'Accenture evaluates engineering freshers across behavioral traits, cognitive agility, core CS technical MCQs, 3-problem coding (Backend + SQL + Frontend), and AI-scored English communication before combined Technical + HR interviews.',
@@ -120,7 +120,7 @@ export const BATCH_1_PATTERNS = [
   },
   {
     slug: 'infosys',
-    badge: 'Infosys SE & SP/DSE 2026',
+    badge: 'Infosys SE & SP/DSE',
     title: 'Infosys Campus Recruitment — Systems Engineer (SE) vs. DSE & Specialist Programmer (SP)',
     overview:
       'Infosys runs two completely distinct assessment tracks: an aptitude-and-pseudocode online exam for Systems Engineer (SE) (~100 mins with strict section locks), and a 3-hour pure coding round for Digital Specialist Engineer (DSE) & Specialist Programmer (SP / HackWithInfy).',
@@ -176,7 +176,7 @@ export const BATCH_1_PATTERNS = [
   },
   {
     slug: 'cognizant',
-    badge: 'Cognizant GenC / Pro / Next 2026',
+    badge: 'Cognizant GenC / Pro / Next',
     title: 'Cognizant GenC, GenC Pro & GenC Next — Hiring Process & Skill-Cluster Pattern',
     overview:
       'Cognizant evaluates candidates through a unified multi-stage funnel spanning Communication, Aptitude/Game-Based Reasoning, and Skill-Cluster Technical Assessments (Cluster 1: Java + SQL + Web, Cluster 2: Python + SQL + Cloud, or Cluster 3: C#), mapping final offers to GenC, GenC Pro, or GenC Next.',
@@ -235,7 +235,7 @@ export const BATCH_1_PATTERNS = [
   },
   {
     slug: 'capgemini',
-    badge: 'Capgemini Exceller 2026',
+    badge: 'Capgemini Exceller',
     title: 'Capgemini Exceller Campus Hiring — Latest Assessment Pattern & Game-Based Modules',
     overview:
       'Capgemini conducts its campus hiring through the Exceller framework (hosted via Superset/CoCubes), replacing traditional math tests with Pseudocode/Tech MCQs, English Communication, Game-Based Cognitive Challenges, Coding, and Behavioral Profiling.',
@@ -292,7 +292,7 @@ export const BATCH_1_PATTERNS = [
   },
   {
     slug: 'wipro',
-    badge: 'Wipro Elite NTH & Turbo 2026',
+    badge: 'Wipro Elite NTH & Turbo',
     title: 'Wipro Elite NTH & Turbo Hiring — Assessment Pattern, Essay & Coding Rounds',
     overview:
       'Wipro uses its Elite National Talent Hunt (NTH) assessment (hosted on AMCAT/Superset) to recruit Project Engineers and upgrade top coders to the higher-paying Wipro Turbo track.',
@@ -343,7 +343,7 @@ export const BATCH_1_PATTERNS = [
   },
   {
     slug: 'hcltech',
-    badge: 'HCLTech GET Campus 2026',
+    badge: 'HCLTech GET Campus',
     title: 'HCLTech Campus Hiring & First Careers — Latest Online Test & Interview Pattern',
     overview:
       'HCLTech conducts fresher engineering assessments (such as Graduate Engineer Trainee drives) via CoCubes/AMCAT, pairing strict 1-minute-per-question aptitude modules with CS Fundamentals MCQs and 1–2 coding tasks for development tracks.',
@@ -396,7 +396,7 @@ export const BATCH_1_PATTERNS = [
   },
   {
     slug: 'tech-mahindra',
-    badge: 'Tech Mahindra SuperCoder 2026',
+    badge: 'Tech Mahindra SuperCoder',
     title: 'Tech Mahindra ASE & SuperCoder — Multi-Round Assessment & Coding Pattern',
     overview:
       'Tech Mahindra follows a strict multi-round elimination pipeline hosted on AMCAT/Wheebox/SHL: Round 1 (Aptitude + Story/Essay Writing), Round 2 (Technical MCQs + Automata/Coding + Psychometric), Round 3 (AI Spoken English), and optional SuperCoder coding tracks.',
@@ -450,7 +450,7 @@ export const BATCH_1_PATTERNS = [
   },
   {
     slug: 'ltimindtree',
-    badge: 'LTIMindtree GET 2026',
+    badge: 'LTIMindtree GET',
     title: 'LTIMindtree Graduate Engineer Trainee (GET) — OA & AI Interview Pattern',
     overview:
       'LTIMindtree operates one of the stricter IT-services fresher pipelines via WeCP / AMCAT, pairing a 120–130 minute multi-section Online Assessment (with Spoken English & Core CS depth) with an automated AI Bot Interview before live technical panels.',
@@ -506,7 +506,7 @@ export const BATCH_1_PATTERNS = [
   },
   {
     slug: 'hexaware',
-    badge: 'Hexaware GET & PGET 2026',
+    badge: 'Hexaware GET & PGET',
     title: 'Hexaware Technologies — GET vs. PGET (Premier GET) Campus Exam Pattern',
     overview:
       'Hexaware recruits freshers across two distinct tiers via Superset (CoCubes/Mettl): Graduate Engineer Trainee (GET ~₹4 LPA) and Premier Graduate Engineer Trainee (PGET ~₹6 LPA), where PGET candidates must clear an additional hands-on Coding section before advancing to the SpeechX test.',

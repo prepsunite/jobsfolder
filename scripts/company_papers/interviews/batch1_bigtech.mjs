@@ -120,7 +120,7 @@ export const BATCH_1_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Software Engineer (L3 / University Grad Track)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -165,7 +165,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus SWE-1 (L3 Core Algorithms Loop)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -207,7 +207,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Summer Intern to L3 Full-Time Conversion",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Challenge / Fast-Track",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
@@ -362,7 +362,7 @@ export const BATCH_1_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus SDE-1 (Retail & Marketplace Systems)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -408,7 +408,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "HackOn / Intern-to-FTE Fast-Track Conversion",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Challenge / Fast-Track",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
@@ -444,7 +444,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus SDE-1 (AWS / Fulfillment Tech Bar Raiser Loop)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -609,7 +609,7 @@ export const BATCH_1_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus SDE-1 L59/L60 (Azure Core & Cloud Engineering)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -655,7 +655,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Engage / Summer Intern to SDE-1 Conversion",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Challenge / Fast-Track",
         "difficulty": "Medium",
         "verdict": "PPO Converted",
@@ -691,7 +691,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus SDE-1 (M365 Productivity Suite Loop)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -857,7 +857,7 @@ export const BATCH_1_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Member of Technical Staff (MTS-1, Creative Cloud)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -904,7 +904,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "SheCodes / Women-in-Tech Fast-Track Intern Conversion",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Challenge / Fast-Track",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
@@ -940,7 +940,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus MTS-1 (Document Cloud Systems Track)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -1098,7 +1098,7 @@ export const BATCH_1_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "Off-Campus P40 Software Engineer (Jira Platform)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -1144,7 +1144,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus SDE-1 / P30 (Confluence Collaboration Track)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -1180,7 +1180,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Summer Intern to Full-Time P30 Conversion (Cloud Reliability)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Challenge / Fast-Track",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
@@ -1337,7 +1337,7 @@ export const BATCH_1_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Member of Technical Staff (Server Technology — OCI/DB)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Hard",
         "verdict": "Offer Extended",
@@ -1383,7 +1383,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "On-Campus Applications Engineer (Oracle Fusion AppDev)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "PPO Converted",
@@ -1419,7 +1419,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus MTS-1 (Oracle Cloud Infrastructure Storage Loop)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -1584,7 +1584,7 @@ export const BATCH_1_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus AMTS (Futureforce Core CRM Platform)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1630,7 +1630,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Futureforce Summer Intern to AMTS Conversion",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Challenge / Fast-Track",
         "difficulty": "Medium-Hard",
         "verdict": "PPO Converted",
@@ -1666,7 +1666,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus MTS (Hyperforce Multi-Tenant Cloud Loop)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -1824,7 +1824,7 @@ export const BATCH_1_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Associate Software Engineer (Now Platform Core)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -1870,7 +1870,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Code to Win / Summer Intern to ASE Conversion",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Challenge / Fast-Track",
         "difficulty": "Medium",
         "verdict": "PPO Converted",
@@ -1907,7 +1907,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Software Engineer (IC2 ITSM Workflow & Integrations)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -2065,7 +2065,7 @@ export const BATCH_1_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Developer Associate (SAP BTP & Cloud ERP)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium",
         "verdict": "Offer Extended",
@@ -2110,7 +2110,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Scholar@SAP Work-Integrated M.Tech Track Selection",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Challenge / Fast-Track",
         "difficulty": "Medium",
         "verdict": "PPO Converted",
@@ -2147,7 +2147,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Associate Developer (S/4HANA Full-Stack Loop)",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Rejected in Final Loop",
@@ -2305,7 +2305,7 @@ export const BATCH_1_INTERVIEWS = {
     "experiences": [
       {
         "trackLabel": "On-Campus Software Engineer (Freshdesk Core Backend)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "On-Campus",
         "difficulty": "Medium-Hard",
         "verdict": "Offer Extended",
@@ -2352,7 +2352,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Off-Campus Software Engineer (Freshservice Machine-Coding Drive)",
-        "cycle": "2025–2026 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Off-Campus",
         "difficulty": "Hard",
         "verdict": "Rejected in Final Loop",
@@ -2388,7 +2388,7 @@ export const BATCH_1_INTERVIEWS = {
       },
       {
         "trackLabel": "Summer Intern to Full-Time Software Engineer Conversion",
-        "cycle": "2024–2025 Hiring Cycle",
+        "cycle": "Verified Loop Report",
         "driveType": "Challenge / Fast-Track",
         "difficulty": "Medium",
         "verdict": "PPO Converted",

@@ -1,7 +1,7 @@
 export const BATCH_3_PATTERNS = [
   {
     slug: 'amazon',
-    badge: 'Amazon SDE-1 OA 2026',
+    badge: 'Amazon SDE-1 OA',
     title: 'Amazon SDE-1 (New Grad) — HackerRank Coding, Work Simulation & Work Style OA Pattern',
     overview:
       'Amazon’s entry-level Software Development Engineer (SDE-1 / New Grad) Online Assessment (~1.5 to 2.5 hours active testing) combines 2 narrative-wrapped DSA Coding problems (~70 mins) with an interactive SDE Work Simulation (~45–60 mins) and a Leadership Principles Work Style Survey (~15 mins).',
@@ -54,7 +54,7 @@ export const BATCH_3_PATTERNS = [
   },
   {
     slug: 'google',
-    badge: 'Google SWE Fresh Grad 2026',
+    badge: 'Google SWE Fresh Grad',
     title: 'Google Software Engineer (New Grad) — HackerEarth Coding Challenge & Onsite Loop',
     overview:
       'Google’s campus / new-grad Online Coding Challenge (commonly hosted on HackerEarth for GOCC / University hiring) delivers 2 Medium-to-Hard algorithmic problems in 60–90 minutes, heavily testing Dynamic Programming, Monotonic Deques, Graphs/LCA, and strict hidden-constraint complexity.',
@@ -104,7 +104,7 @@ export const BATCH_3_PATTERNS = [
   },
   {
     slug: 'microsoft',
-    badge: 'Microsoft Big Tech OA 2026',
+    badge: 'Microsoft Big Tech OA',
     title: 'Microsoft SDE-1 & Campus Engage — Codility / HackerRank OA Pattern & Evaluation Rules',
     overview:
       'Microsoft conducts campus SDE-1 and internship assessments primarily via Codility (CodeCheck) or HackerRank over 60–90 minutes (typically 75 minutes for 2 Easy-Medium to Medium-Hard coding problems), grading heavily on unseen performance and stress test cases.',
@@ -155,7 +155,7 @@ export const BATCH_3_PATTERNS = [
   },
   {
     slug: 'adobe',
-    badge: 'Adobe SheCodes & MTS 2026',
+    badge: 'Adobe SheCodes & MTS',
     title: 'Adobe Campus & SheCodes (MTS) — HackerRank Aptitude, CS MCQs & Coding Pattern',
     overview:
       'Adobe’s campus hiring (including SheCodes and Member of Technical Staff / MTS drives) uses HackerRank over 90–120 minutes, uniquely combining heavy Aptitude + OS/DBMS/OOPs CS Core MCQs (~30–45 Qs) with 2–3 Easy-to-Medium Coding problems.',
@@ -208,7 +208,7 @@ export const BATCH_3_PATTERNS = [
   },
   {
     slug: 'atlassian',
-    badge: 'Atlassian Product SDE 2026',
+    badge: 'Atlassian Product SDE',
     title: 'Atlassian Campus SDE Hiring — 90-Min HackerRank OA & Values-Driven Loop Pattern',
     overview:
       'Atlassian’s campus SDE online assessment runs strictly on HackerRank Secure Mode for 90 minutes, challenging candidates with 3 algorithmic/implementation problems (increasing Easy → Medium-Hard) where passing 100% hidden test cases is typically required for shortlisting.',
@@ -260,7 +260,7 @@ export const BATCH_3_PATTERNS = [
   },
   {
     slug: 'cisco',
-    badge: 'Cisco SWE OA 2026',
+    badge: 'Cisco SWE OA',
     title: 'Cisco Campus SWE & Cloud Hiring — HackerRank Networking MCQs & Coding Pattern',
     overview:
       'Cisco’s campus Software Engineer assessment (hosted on HackerRank for 60–90 minutes, commonly 75–90m) blends 15–40 rigorous Computer Networks, OS, and C-pointer MCQs with 1–3 Easy-to-Medium coding challenges.',
@@ -312,7 +312,7 @@ export const BATCH_3_PATTERNS = [
   },
   {
     slug: 'flipkart',
-    badge: 'Flipkart GRiD & SDE-1 2026',
+    badge: 'Flipkart GRiD & SDE-1',
     title: 'Flipkart GRiD & SDE-1 Campus Hiring — 90-Min Coding OA & Round Breakdown',
     overview:
       'Flipkart recruits campus SDE-1 talent heavily through its flagship Flipkart GRiD challenge and campus drives, centering its elimination OA (~90 minutes) on 3 Medium-to-Hard DSA problems across Dynamic Programming, Graphs, Trees, Heaps, and Sliding Window.',
@@ -362,7 +362,7 @@ export const BATCH_3_PATTERNS = [
   },
   {
     slug: 'goldman-sachs',
-    badge: 'Goldman Sachs Engineering 2026',
+    badge: 'Goldman Sachs Engineering',
     title: 'Goldman Sachs Engineering Campus Hiring — Updated HackerRank Modules & Diagnostics Guide',
     overview:
       'According to Goldman Sachs’ official campus HackerRank guidelines, the modern Engineering OA replaces older 2-hour aptitude tests with focused role-based HackerRank modules: Software Fundamentals (30 mins), Software Diagnostics repository debugging (45 mins), and Math (22 mins for Quant Strategist).',
@@ -414,7 +414,7 @@ export const BATCH_3_PATTERNS = [
   },
   {
     slug: 'jpmorgan-chase',
-    badge: 'JPMorgan CFG & SEP 2026',
+    badge: 'JPMorgan CFG & SEP',
     title: 'JPMorgan Chase Code for Good & SWE — HackerRank OA, HireVue & Hackathon Pattern',
     overview:
       'JPMorgan Chase hires freshers into its Software Engineer Program (SEP) primarily via Code for Good (CFG): Phase 1 is a fast 60-minute HackerRank OA (2 Easy–Medium coding questions where submission speed heavily affects shortlisting), followed by a 2-question HireVue video interview and the 24-hour Code for Good Hackathon.',
@@ -464,7 +464,7 @@ export const BATCH_3_PATTERNS = [
   },
   {
     slug: 'paypal',
-    badge: 'PayPal FinTech OA 2026',
+    badge: 'PayPal FinTech OA',
     title: 'PayPal Campus SWE Hiring — HackerRank Hybrid OA & 4-Round Technical Loop',
     overview:
       'PayPal screens campus Software Engineers on HackerRank over 90–120 minutes (commonly 90 minutes) with a hybrid format combining 10–15 Core CS/Java/SQL MCQs and 1–3 LeetCode Easy-to-Medium/Hard DSA coding challenges before a 3–5 round technical & LLD loop.',

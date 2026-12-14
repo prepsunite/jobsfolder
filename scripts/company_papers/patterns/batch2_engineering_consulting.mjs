@@ -1,7 +1,7 @@
 export const BATCH_2_PATTERNS = [
   {
     slug: 'ibm',
-    badge: 'IBM ASE & Cognify 2026',
+    badge: 'IBM ASE & Cognify',
     title: 'IBM Associate System Engineer (ASE) — HackerRank Coding, Cognify & Learning Agility Pattern',
     overview:
       'IBM’s fresher recruitment process for Associate System Engineer (ASE) pairs HackerRank algorithmic coding with interactive Cognitive Ability games (IPAT / Cognify), a fast 10-minute English test, and a Learning Agility psychometric module.',
@@ -54,7 +54,7 @@ export const BATCH_2_PATTERNS = [
   },
   {
     slug: 'mphasis',
-    badge: 'Mphasis AMCAT & SVAR 2026',
+    badge: 'Mphasis AMCAT & SVAR',
     title: 'Mphasis Campus Recruitment — AMCAT Online Test & SVAR Voice Assessment Pattern',
     overview:
       'Mphasis conducts its fresher hiring via the AMCAT/SHL platform (~120–165 mins covering Quant, Logical, Verbal, Computer Programming MCQs, plus Coding in dev drives), followed by a mandatory elimination SVAR Spoken English assessment.',
@@ -107,7 +107,7 @@ export const BATCH_2_PATTERNS = [
   },
   {
     slug: 'persistent-systems',
-    badge: 'Persistent Martian & Campus 2026',
+    badge: 'Persistent Martian & Campus',
     title: 'Persistent Systems & Martian Program — Core CS, SQL & Coding Exam Pattern',
     overview:
       'Persistent Systems emphasizes Computer Science core engineering depth far more than typical service firms. Hosted on HackerRank, Mettl, or AMCAT (90–120 mins), the OA filters into campus hires or the 4–6 week Persistent Martian internship-to-hire track.',
@@ -162,7 +162,7 @@ export const BATCH_2_PATTERNS = [
   },
   {
     slug: 'virtusa',
-    badge: 'Virtusa NeuralHack & ASE 2026',
+    badge: 'Virtusa NeuralHack & ASE',
     title: 'Virtusa NeuralHack & Campus Assessment — Regular Coder vs. Power Coder Pattern',
     overview:
       'Virtusa recruits Associate Software Engineers via HackerRank (often through campus drives and the NeuralHack hackathon funnel), grading candidates across CS Fundamentals, Pseudocode, practical SQL queries, and Java/Python/C++ coding into Regular Coder or Power Coder bands.',
@@ -216,7 +216,7 @@ export const BATCH_2_PATTERNS = [
   },
   {
     slug: 'tata-elxsi',
-    badge: 'Tata Elxsi Campus 2026',
+    badge: 'Tata Elxsi Campus',
     title: 'Tata Elxsi Campus Recruitment — Software vs. Embedded Systems Exam Pattern',
     overview:
       'Tata Elxsi conducts fresher drives via TCS iON, HirePro, or MeritTrac over 90–120 minutes, uniquely branching its Technical Core MCQs between Software (C/C++/Java pointers, DSA, OS, SQL) and Embedded Systems (Embedded C, Digital Electronics, Microcontrollers, Signals).',
@@ -270,7 +270,7 @@ export const BATCH_2_PATTERNS = [
   },
   {
     slug: 'kpit',
-    badge: 'KPIT Nova & Embedded 2026',
+    badge: 'KPIT Nova & Embedded',
     title: 'KPIT Technologies & Nova — Automotive Software, C/Embedded & Coding Pattern',
     overview:
       'KPIT specializes in software-defined vehicles, EV powertrains, ADAS, and AUTOSAR. Its Mercer Mettl / Aon campus OA (90 mins to 3 hrs) branches between CSE/IT and ECE/EEE circuit tracks, placing extraordinary emphasis on C pointers, bitwise operations, volatile/static storage qualifiers, and RTOS/Embedded fundamentals.',
@@ -324,7 +324,7 @@ export const BATCH_2_PATTERNS = [
   },
   {
     slug: 'deloitte',
-    badge: 'Deloitte NLA 2026',
+    badge: 'Deloitte NLA',
     title: 'Deloitte NLA (National Level Assessment) — Test Pattern, Coding & Versant/JAM Guide',
     overview:
       'Deloitte recruits Analysts and Associate Analysts across Consulting, Risk, Audit Analytics, and Technology via the Deloitte National Level Assessment (NLA), typically hosted on HirePro (~90 minutes combining ~65 MCQs and 2 Coding questions), followed by JAM / Versant checks and interviews.',
@@ -376,7 +376,7 @@ export const BATCH_2_PATTERNS = [
   },
   {
     slug: 'ey',
-    badge: 'EY GDS Campus 2026',
+    badge: 'EY GDS Campus',
     title: 'EY GDS India Campus Recruitment — SHL / HirePro Exam Pattern & Tech Interview Guide',
     overview:
       'EY GDS (Global Delivery Services) India hires Technology Analysts and Associate Software Engineers via SHL (AMCAT), HirePro, or CoCubes using strictly section-timed assessments with no backtracking, paired with 2–3 coding questions for tech profiles and client-centric interviews.',
@@ -431,7 +431,7 @@ export const BATCH_2_PATTERNS = [
   },
   {
     slug: 'oracle',
-    badge: 'Oracle Server Tech & OCI 2026',
+    badge: 'Oracle Server Tech & OCI',
     title: 'Oracle Campus Recruitment (ASE / MTS / Server Tech) — HackerRank OA & SQL/API Pattern',
     overview:
       'Oracle conducts its campus screening on HackerRank over 90–105 minutes, uniquely combining 1–2 DSA Coding problems with 1 dedicated SQL Query challenge, 1 REST/JSON API Integration task (in Server Tech / GBU tracks), and 10–15 rigorous Core CS Fundamentals MCQs.',
@@ -485,7 +485,7 @@ export const BATCH_2_PATTERNS = [
   },
   {
     slug: 'sap-labs',
-    badge: 'SAP Scholar & Dev 2026',
+    badge: 'SAP Scholar & Dev',
     title: 'SAP Labs (Scholar@SAP & Associate Developer) — HackerRank OA & CS Pattern',
     overview:
       'SAP Labs recruits freshers for Associate Developer and Scholar@SAP tracks using a focused 60–75 minute (up to 90 min) proctored HackerRank Online Assessment combining 10–15 high-weight Core CS / output MCQs with 2 LeetCode Easy-to-Medium Coding problems.',

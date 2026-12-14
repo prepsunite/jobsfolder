@@ -131,7 +131,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
   const companyName = currentCompanyStoreItem.name;
 
   useSeo({
-    title: `${companyName} Placement Papers, Drive Syllabus & Solutions 2026`,
+    title: `${companyName} Placement Papers, Drive Syllabus & Solutions`,
     description: `Master ${companyName} campus recruitment with real memory-based OA questions, interview transcripts, and round patterns on MockFolder.`,
     image: currentCompanyStoreItem.logoUrl || '/og-image.png',
   });
@@ -1431,7 +1431,7 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
       <ShareModal
         isOpen={showShareModal}
         onClose={() => setShowShareModal(false)}
-        title={`${companyName} Placement Papers, Drive Syllabus & Solutions 2026`}
+        title={`${companyName} Placement Papers, Drive Syllabus & Solutions`}
         description={`Master ${companyName} campus recruitment with real memory-based OA questions, interview transcripts, and round patterns on MockFolder.`}
         companyLogoUrl={currentCompanyStoreItem.logoUrl}
         companyName={companyName}

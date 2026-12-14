@@ -136,7 +136,6 @@ export function buildInterviewExperiencesHtml(companyName, expList, prepBlueprin
       `<span class="inline-block rounded-md border px-2 py-0.5 text-xs font-semibold ${verdictBadge}">${escapeHtml(exp.verdict)}</span>`,
       `<span class="inline-block rounded-md border border-slate-200 dark:border-[#2E2E2E] bg-slate-100 dark:bg-[#1C1C1C] px-2 py-0.5 text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(exp.driveType)}</span>`,
       `<span class="inline-block rounded-md border border-slate-200 dark:border-[#2E2E2E] bg-slate-100 dark:bg-[#1C1C1C] px-2 py-0.5 text-xs font-medium text-slate-700 dark:text-slate-300">Difficulty: ${escapeHtml(exp.difficulty)}</span>`,
-      `<span class="inline-block rounded-md border border-slate-200 dark:border-[#2E2E2E] bg-slate-100 dark:bg-[#1C1C1C] px-2 py-0.5 text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(exp.cycle)}</span>`,
       `</div>`,
       `<h3>Loop Report ${num} — ${escapeHtml(exp.trackLabel)}</h3>`,
       `<p><strong>Loop Context &amp; Screening Bar:</strong> ${formatTextWithInlineCode(exp.overview)}</p>`,

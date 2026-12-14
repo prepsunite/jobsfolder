@@ -751,9 +751,11 @@ function ExperiencesInteractiveView({
                     <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold ${difficultyBadgeStyle(exp.difficulty)}`}>
                       {exp.difficulty}
                     </span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded border border-slate-200 dark:border-[#2E2E2E] bg-slate-50 dark:bg-[#1C1C1C] text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
-                      {exp.cycle}
-                    </span>
+                    {exp.cycle && !/\b202[0-9]\b/.test(exp.cycle) && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded border border-slate-200 dark:border-[#2E2E2E] bg-slate-50 dark:bg-[#1C1C1C] text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
+                        {exp.cycle}
+                      </span>
+                    )}
                   </div>
 
                   <button

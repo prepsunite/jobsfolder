@@ -1,7 +1,7 @@
 export const BATCH_5_PATTERNS = [
   {
     slug: 'pwc',
-    badge: 'PwC AC & Digital Assessment 2026',
+    badge: 'PwC AC & Digital Assessment',
     title: 'PwC India (Acceleration Centers & Advisory) — Recruitment Process & Exam Pattern',
     overview:
       'PwC India and PwC Acceleration Centers (ACs) recruit engineering and management graduates into Digital Engineering, Cloud, Cybersecurity, Data & Analytics, and Risk Advisory practices through multi-section online tests on HirePro, Mettl, or SHL.',
@@ -55,7 +55,7 @@ export const BATCH_5_PATTERNS = [
   },
   {
     slug: 'kpmg',
-    badge: 'KPMG & KGS Campus Drive 2026',
+    badge: 'KPMG & KGS Campus Drive',
     title: 'KPMG India & KGS — Campus Placement Pattern, Syllabus & Interview Guide',
     overview:
       'KPMG India and KPMG Global Services (KGS) hire B.Tech, M.Tech, and commerce graduates into Technology Consulting, Cyber, Cloud, Risk Analytics, and Deal Advisory through HirePro, SHL, or AMCAT online assessments.',
@@ -109,7 +109,7 @@ export const BATCH_5_PATTERNS = [
   },
   {
     slug: 'epam-systems',
-    badge: 'EPAM Junior Engineer 2026',
+    badge: 'EPAM Junior Engineer',
     title: 'EPAM Systems India — Online Coding Assessment & Technical Hiring Pattern',
     overview:
       'EPAM Systems India recruits Junior Software Engineers and Test Automation Engineers via HackerRank, DoSelect, MyAnatomy, or CoCubes tests known for clean engineering benchmarks across OOPs, Java/Python internals, and 2–3 DSA problems.',
@@ -161,7 +161,7 @@ export const BATCH_5_PATTERNS = [
   },
   {
     slug: 'publicis-sapient',
-    badge: 'Publicis Sapient ASDE 2026',
+    badge: 'Publicis Sapient ASDE',
     title: 'Publicis Sapient — ASDE Online Assessment & Interview Pattern',
     overview:
       'Publicis Sapient hires Associate Software Development Engineers (ASDE) for digital commerce, cloud, and platform engineering teams primarily through HackerRank assessments combining algorithmic coding with core CS and aptitude MCQs.',
@@ -212,7 +212,7 @@ export const BATCH_5_PATTERNS = [
   },
   {
     slug: 'morgan-stanley',
-    badge: 'Morgan Stanley Tech Analyst 2026',
+    badge: 'Morgan Stanley Tech Analyst',
     title: 'Morgan Stanley India — Technology Analyst OA Pattern (MCQs, Debugging & Coding)',
     overview:
       'Morgan Stanley hires Technology Analysts and Summer Analysts across its Mumbai and Bengaluru engineering centers through a distinctive 3-part assessment featuring Core CS/Aptitude MCQs, timed Code Debugging, and Algorithmic Coding on HackerRank, SHL, or Mettl.',
@@ -264,7 +264,7 @@ export const BATCH_5_PATTERNS = [
   },
   {
     slug: 'de-shaw',
-    badge: 'D. E. Shaw HackerRank OA 2026',
+    badge: 'D. E. Shaw HackerRank OA',
     title: 'D. E. Shaw India — SDE Intern & Full-Time Online Assessment Pattern',
     overview:
       'D. E. Shaw conducts one of the toughest quantitative-software Online Assessments in India on HackerRank, featuring narrative-rich algorithmic coding problems with strict per-problem lock-out timers that do not roll unused time forward.',
@@ -317,7 +317,7 @@ export const BATCH_5_PATTERNS = [
   },
   {
     slug: 'phonepe',
-    badge: 'PhonePe FinTech SDE OA 2026',
+    badge: 'PhonePe FinTech SDE OA',
     title: 'PhonePe — SDE Campus Online Assessment, Pattern & Interview Guide',
     overview:
       'PhonePe screens campus and early-career Software Engineers through high-bar assessments on HackerRank, DoSelect, or CodeSignal emphasizing high-scale fintech algorithmic efficiency, SQL/DBMS integrity, and OS concurrency.',
@@ -368,7 +368,7 @@ export const BATCH_5_PATTERNS = [
   },
   {
     slug: 'swiggy',
-    badge: 'Swiggy SDE-1 & Logistics OA 2026',
+    badge: 'Swiggy SDE-1 & Logistics OA',
     title: 'Swiggy — Online Assessment Pattern, Coding Themes & Interview Process',
     overview:
       'Swiggy assesses SDE-1 and intern candidates on HackerRank using hyperlocal logistics-inspired algorithmic challenges (rider dispatch, restaurant batching, delivery graphs, interval scheduling) often paired with SQL and Core CS checks.',
@@ -419,7 +419,7 @@ export const BATCH_5_PATTERNS = [
   },
   {
     slug: 'freshworks',
-    badge: 'Freshworks SaaS Engineer OA 2026',
+    badge: 'Freshworks SaaS Engineer OA',
     title: 'Freshworks — Campus Placement Exam Pattern, Coding & LLD Guide',
     overview:
       'Freshworks recruits fresher Software Engineers for its enterprise SaaS suite (Freshdesk, Freshservice, Freshsales) via HackerRank or Mettl tests emphasizing DSA problem solving, SQL/DBMS queries, and clean object-oriented design.',
@@ -469,7 +469,7 @@ export const BATCH_5_PATTERNS = [
   },
   {
     slug: 'mu-sigma',
-    badge: 'Mu Sigma MuApt Pattern 2026',
+    badge: 'Mu Sigma MuApt Pattern',
     title: 'Mu Sigma — MuApt Trainee Decision Scientist Pattern & Selection Process',
     overview:
       'Mu Sigma screens Trainee Decision Scientist applicants using MuApt (Mu Sigma Aptitude and Personality Test) on HirePro, CoCubes, or DoSelect, prioritizing analytical problem framing, data interpretation, basic pseudocode, and behavioral consistency over heavy competitive coding.',
@@ -521,7 +521,7 @@ export const BATCH_5_PATTERNS = [
   },
   {
     slug: 'texas-instruments',
-    badge: 'TI Campus Assessment 2026',
+    badge: 'TI Campus Assessment',
     title: 'Texas Instruments India — Embedded Software, Digital & Analog Placement Pattern',
     overview:
       'Texas Instruments India conducts highly specialized campus tests via HirePro or WeCP consisting of a Common Aptitude block plus up to two chosen technical domain tracks (Embedded Software, Digital Design, or Analog Design), featuring negative marking to reward deep conceptual rigor.',
@@ -574,7 +574,7 @@ export const BATCH_5_PATTERNS = [
   },
   {
     slug: 'bosch',
-    badge: 'Bosch BGSW Recruitment 2026',
+    badge: 'Bosch BGSW Recruitment',
     title: 'Bosch (BGSW India) — Fresher Online Assessment, Syllabus & Interview Pattern',
     overview:
       'Bosch Global Software Technologies (BGSW) conducts proctored campus assessments on HirePro, AMCAT, or SHL targeting CSE/IT and ECE/EEE graduates for Automotive Software, ADAS, EV Mobility, Cloud, and Embedded Systems roles.',
