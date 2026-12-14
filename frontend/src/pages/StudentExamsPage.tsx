@@ -135,7 +135,7 @@ export default function StudentExamsPage() {
   const [modalInitialCompanySlug, setModalInitialCompanySlug] = useState<string | null>(null);
   const [companyMockSearch, setCompanyMockSearch] = useState('');
   const [companyClusterFilter, setCompanyClusterFilter] = useState<'ALL' | CompanyBlueprintCluster>('ALL');
-  const [isCompanyPickerOpen, setIsCompanyPickerOpen] = useState<boolean>(true);
+  const [isCompanyPickerOpen, setIsCompanyPickerOpen] = useState<boolean>(false);
   const [showAllCompanyBlueprints, setShowAllCompanyBlueprints] = useState<boolean>(false);
   const [inspectingCompanyBp, setInspectingCompanyBp] = useState<{ slug: string; bp: MockExamTemplate } | null>(null);
   const [isCreatePublicModalOpen, setIsCreatePublicModalOpen] = useState(false);
@@ -669,7 +669,12 @@ export default function StudentExamsPage() {
 
       {/* ── WRITE MOCK BY COMPANY (BLUEPRINT CATALOG) ── */}
       <div className="rounded-2xl border border-slate-300 dark:border-[#24262c] bg-white dark:bg-[#131417] p-5 shadow-sm space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={() => setIsCompanyPickerOpen(prev => !prev)}
+          aria-expanded={isCompanyPickerOpen}
+          className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer group focus:outline-hidden"
+        >
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FD4A32]/10 text-[#FD4A32] text-[10px] font-display font-bold uppercase tracking-wider">
               <Layers className="w-3 h-3" />
@@ -682,15 +687,11 @@ export default function StudentExamsPage() {
               Select any target company to inspect its exact rounds or generate a timed mock matching its official test blueprint.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsCompanyPickerOpen(prev => !prev)}
-            className="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#27292e] bg-slate-50 hover:bg-slate-100 dark:bg-transparent dark:hover:bg-[#1c1d22] text-xs font-bold text-gray-700 dark:text-gray-300 transition-colors cursor-pointer shrink-0 shadow-2xs"
-          >
+          <span className="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#27292e] bg-slate-50 group-hover:bg-slate-100 dark:bg-transparent dark:group-hover:bg-[#1c1d22] text-xs font-bold text-gray-700 dark:text-gray-300 transition-colors shrink-0 shadow-2xs">
             <span>{isCompanyPickerOpen ? 'Collapse Catalog' : `Browse ${COMPANY_BLUEPRINT_META.length} Blueprints`}</span>
             {isCompanyPickerOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-        </div>
+          </span>
+        </button>
 
         {isCompanyPickerOpen && (
           <div className="space-y-4 pt-1 border-t border-slate-200 dark:border-[#22242a]">
