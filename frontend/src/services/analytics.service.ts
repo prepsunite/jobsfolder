@@ -68,6 +68,13 @@ function getLocalDateStr(): string {
   return `${y}-${m}-${d}`;
 }
 
+function sanitizePathForTelemetry(rawPath: string): string {
+  const raw = String(rawPath || '/').trim();
+  if (!raw) return '/';
+  const withoutQuery = raw.split('?')[0].split('#')[0];
+  return (withoutQuery.startsWith('/') ? withoutQuery : `/${withoutQuery}`).slice(0, 200);
+}
+
 class AnalyticsService {
   private posthogInitialized = false;
   private consentStatus: ConsentStatus = 'pending';
@@ -188,10 +195,10 @@ class AnalyticsService {
   }
 
   trackRouteVisit(pathname: string, search = ''): void {
-    const fullPath = `${pathname || '/'}${search || ''}`;
-    const nextModule = resolveModuleFromRoute(pathname, search);
+    const cleanPath = sanitizePathForTelemetry(pathname || '/');
+    const nextModule = resolveModuleFromRoute(cleanPath, search);
 
-    if (this.currentPath === fullPath && this.visitIncrementBuffer > 0) {
+    if (this.currentPath === cleanPath && this.visitIncrementBuffer > 0) {
       return;
     }
 
@@ -202,14 +209,14 @@ class AnalyticsService {
 
     const isNewModule = this.currentModule !== nextModule || this.visitIncrementBuffer === 0;
     this.currentModule = nextModule;
-    this.currentPath = fullPath;
+    this.currentPath = cleanPath;
     this.lastInteractionAt = Date.now();
 
     if (isNewModule) {
       this.visitIncrementBuffer += 1;
     }
 
-    // Save local resume target for productive learning modules
+    // Save local resume target for productive learning modules (path only, never sensitive query tokens)
     if (
       typeof window !== 'undefined' &&
       !['landing', 'auth', 'dashboard', 'profile', 'settings', 'admin', 'tpo_portal', 'about_contact_policy'].includes(nextModule)
@@ -219,7 +226,7 @@ class AnalyticsService {
           RESUME_TARGET_STORAGE_KEY,
           JSON.stringify({
             moduleId: nextModule,
-            lastPath: fullPath,
+            lastPath: cleanPath,
             updatedAt: new Date().toISOString(),
           })
         );
@@ -228,9 +235,9 @@ class AnalyticsService {
 
     if (this.posthogInitialized && this.consentStatus === 'accepted') {
       posthog.capture('$pageview', {
-        $current_url: typeof window !== 'undefined' ? window.location.href : fullPath,
+        $current_url: cleanPath,
         module_id: nextModule,
-        pathname,
+        pathname: cleanPath,
       });
     }
   }
@@ -263,8 +270,8 @@ class AnalyticsService {
   async flush(_reason: string): Promise<void> {
     if (typeof window === 'undefined') return;
 
-    // Under DPDP Act 2023, skip tracking completely if user explicitly declined
-    if (this.consentStatus === 'declined') {
+    // Under DPDP Act 2023, skip tracking completely if user explicitly declined or withdrew
+    if (this.consentStatus === 'declined' || this.consentStatus === 'withdrawn') {
       this.activeSecondsBuffer = 0;
       this.visitIncrementBuffer = 0;
       this.actionIncrementBuffer = 0;

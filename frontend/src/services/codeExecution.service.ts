@@ -421,16 +421,11 @@ export const codeExecutionService = {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 30000);
 
-    const apiKey = typeof import.meta !== 'undefined' &&
-      (import.meta.env?.VITE_CODE_EXECUTION_API_KEY || import.meta.env?.VITE_JUDGE0_API_KEY || import.meta.env?.VITE_RAPIDAPI_KEY);
+    // Browser direct fallback must NEVER carry build-time compiler API credentials
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     };
-    if (apiKey) {
-      headers['X-Auth-Token'] = apiKey;
-      headers['X-RapidAPI-Key'] = apiKey;
-    }
 
     try {
       const res = await fetch(this.getDirectJudge0Url(), {
@@ -1099,17 +1094,25 @@ export const codeExecutionService = {
                 : `${data.passedCount}/${data.totalCount} Test Cases Passed`),
         };
       }
-      console.warn(`[codeExecutionService] /api/execute-code proxy returned ${response.status}. Using direct Judge0 fallback.`);
-    } catch (proxyErr) {
-      console.warn('[codeExecutionService] /api/execute-code proxy unreachable. Using direct Judge0 fallback:', proxyErr);
+      if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 413 || response.status === 429) {
+        const errBody = await response.json().catch(() => ({}));
+        throw new Error(errBody?.error || `Execution rejected by server (${response.status}).`);
+      }
+      console.warn(`[codeExecutionService] /api/execute-code proxy returned ${response.status}.`);
+    } catch (proxyErr: any) {
+      if (proxyErr?.message?.includes('Execution rejected')) {
+        throw proxyErr;
+      }
+      console.warn('[codeExecutionService] /api/execute-code proxy unreachable:', proxyErr);
     }
 
-    // Direct fallback execution
-    if (testCases && testCases.length > 0) {
+    // Direct fallback only for non-hidden public practice test cases (never when hidden cases exist)
+    const hasHiddenCases = Array.isArray(testCases) && testCases.some(tc => Boolean(tc?.is_hidden));
+    if (testCases && testCases.length > 0 && !hasHiddenCases) {
       return await this.runTestCasesDirect(language, sourceCode, testCases);
     }
 
-    throw new Error('Compiler engine unreachable and no test cases available for fallback.');
+    throw new Error('Server compiler gateway unavailable for protected test evaluation.');
   },
 
   /**

@@ -25,6 +25,24 @@ async function getRawBody(readable) {
 
 const cleanEnv = (val) => (val ? String(val).trim().replace(/^["']|["']$/g, '').trim() : '');
 
+const TERMINAL_REVOKED_STATES = new Set(['REVOKED', 'REFUNDED', 'DISPUTED', 'CHARGEBACK', 'CANCELLED']);
+
+function isMissingRpcError(err) {
+  if (!err) return false;
+  const code = String(err.code || '');
+  const msg = String(err.message || '');
+  return code === '42883' || msg.includes('does not exist') || msg.includes('could not find the function');
+}
+
+export function resolveWebhookEventId(reqHeaders, rawBuffer, event) {
+  const headerId = String(reqHeaders?.['x-razorpay-event-id'] || reqHeaders?.['X-Razorpay-Event-Id'] || '').trim();
+  if (headerId) return headerId;
+  if (event?.event_id) return String(event.event_id).trim();
+  if (event?.id) return String(event.id).trim();
+  // Deterministic content hash fallback (never random/timestamp so duplicate deliveries collide properly)
+  return `sha256_${crypto.createHash('sha256').update(rawBuffer).digest('hex')}`;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).send('Method not allowed');
@@ -74,7 +92,7 @@ export default async function handler(req, res) {
     }
 
     const eventType = event?.event;
-    const eventId = event?.event_id || event?.id || `evt_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    const eventId = resolveWebhookEventId(req.headers, rawBuffer, event);
 
     // Initialize Supabase Admin Client
     const supabaseUrl = cleanEnv(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL);
@@ -89,7 +107,8 @@ export default async function handler(req, res) {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    // 1. Webhook Deduplication & Idempotency Store [P1-01]
+    // 1. Webhook Deduplication & Idempotency Store [S07]
+    let insertedDedupRow = false;
     const { error: dedupError } = await supabaseAdmin.from('webhook_events').insert([
       {
         event_id: eventId,
@@ -100,13 +119,21 @@ export default async function handler(req, res) {
     ]);
 
     if (dedupError) {
-      // Error code 23505 indicates unique constraint violation (duplicate event_id)
       if (dedupError.code === '23505' || dedupError.message?.includes('duplicate key')) {
         console.log(`[api/webhook] Duplicate event ${eventId} already processed. Returning 200 OK.`);
         return res.status(200).send('OK');
       }
-      console.warn(`[api/webhook] Non-fatal dedup insert warning:`, dedupError.message);
+      console.error('[api/webhook] Failed to record webhook event receipt:', dedupError.message);
+      return res.status(500).send('Webhook receipt persistence failed');
     }
+    insertedDedupRow = true;
+
+    const releaseDedupForRetry = async () => {
+      if (!insertedDedupRow) return;
+      try {
+        await supabaseAdmin.from('webhook_events').delete().eq('event_id', eventId);
+      } catch {}
+    };
 
     // 2. Process Events
     if (eventType === 'payment.captured') {
@@ -119,53 +146,98 @@ export default async function handler(req, res) {
 
         if (orderId && userEmail) {
           // Attempt authoritative fulfillment via RPC [P0-01, P1-02]
-          const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc('fulfill_payment_order', {
+          const { error: rpcError } = await supabaseAdmin.rpc('fulfill_payment_order', {
             p_order_id: orderId,
             p_payment_id: paymentId,
             p_user_email: userEmail,
           });
 
           if (rpcError) {
-            console.error('[api/webhook] fulfill_payment_order RPC error:', rpcError.message);
-            // Fallback: direct table updates if RPC is pending migration
-            // 🛡️ Concurrency Guard: Check if transaction was already fulfilled by client verify
+            if (!isMissingRpcError(rpcError)) {
+              // Business/security rejection from ledger RPC: NEVER fall back to weaker payment.notes!
+              console.error('[api/webhook] fulfill_payment_order RPC rejected:', rpcError.message);
+              await releaseDedupForRetry();
+              return res.status(409).send('Order fulfillment rejected');
+            }
+
+            // Fallback strictly when RPC is not yet deployed: still verify authoritative payment_orders ledger
+            const { data: orderRecord, error: orderFetchErr } = await supabaseAdmin
+              .from('payment_orders')
+              .select('*')
+              .eq('order_id', orderId)
+              .maybeSingle();
+
+            if (orderFetchErr || !orderRecord) {
+              console.error('[api/webhook] Authoritative payment_order not found:', orderId, orderFetchErr?.message);
+              await releaseDedupForRetry();
+              return res.status(500).send('Order ledger lookup failed');
+            }
+
+            if (TERMINAL_REVOKED_STATES.has(String(orderRecord.status || '').toUpperCase().trim())) {
+              return res.status(200).send('OK');
+            }
+
             const { data: existingTx } = await supabaseAdmin
               .from('transactions')
-              .select('id, payment_id')
+              .select('id, payment_id, status')
               .eq('payment_id', paymentId)
               .maybeSingle();
 
             if (existingTx) {
-              console.log(`[api/webhook] Transaction ${paymentId} already recorded. Skipping duplicate fulfillment.`);
+              console.log(`[api/webhook] Transaction ${paymentId} already recorded (${existingTx.status}). Skipping.`);
               return res.status(200).send('OK');
             }
 
-            const { itemType = 'SINGLE_PAPER', examId } = payment.notes || {};
-            const amount = payment.amount ? payment.amount / 100 : 59;
-            const normalizedItemType = itemType.toUpperCase();
+            const normalizedItemType = String(orderRecord.item_type || '').toUpperCase().trim();
+            const amount = Number(orderRecord.amount_inr || 0);
+            const examId = orderRecord.exam_id || null;
+            const ledgerEmail = String(orderRecord.user_email || userEmail).toLowerCase().trim();
 
-            await supabaseAdmin.from('transactions').upsert(
+            if (!normalizedItemType || !Number.isFinite(amount) || amount <= 0) {
+              await releaseDedupForRetry();
+              return res.status(400).send('Invalid order ledger metadata');
+            }
+
+            const { data: lockedOrder, error: orderUpErr } = await supabaseAdmin
+              .from('payment_orders')
+              .update({ status: 'PAID', payment_id: paymentId, updated_at: new Date().toISOString() })
+              .eq('order_id', orderId)
+              .not('status', 'in', '("REVOKED","REFUNDED","DISPUTED","CHARGEBACK","CANCELLED")')
+              .select('order_id')
+              .maybeSingle();
+
+            if (orderUpErr || !lockedOrder) {
+              await releaseDedupForRetry();
+              return res.status(409).send('Order state transition rejected');
+            }
+
+            const { error: txErr } = await supabaseAdmin.from('transactions').upsert(
               [
                 {
-                  user_email: userEmail,
+                  user_email: ledgerEmail,
                   payment_id: paymentId,
                   order_id: orderId,
                   amount,
                   currency: 'INR',
                   status: 'SUCCESS',
                   item_type: normalizedItemType,
-                  exam_id: examId || null,
+                  exam_id: examId,
                 },
               ],
               { onConflict: 'payment_id' }
             );
+            if (txErr) {
+              console.error('[api/webhook] Transaction upsert failed:', txErr.message);
+              await releaseDedupForRetry();
+              return res.status(500).send('Transaction write failed');
+            }
 
             if ((normalizedItemType === 'SINGLE_PAPER' || normalizedItemType === 'SINGLE') && examId) {
               const paperExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-              await supabaseAdmin.from('user_paper_purchases').upsert(
+              const { error: paperErr } = await supabaseAdmin.from('user_paper_purchases').upsert(
                 [
                   {
-                    user_email: userEmail,
+                    user_email: ledgerEmail,
                     exam_id: examId,
                     payment_id: paymentId,
                     amount_paid: amount,
@@ -174,6 +246,11 @@ export default async function handler(req, res) {
                 ],
                 { onConflict: 'payment_id' }
               );
+              if (paperErr) {
+                console.error('[api/webhook] Paper purchase upsert failed:', paperErr.message);
+                await releaseDedupForRetry();
+                return res.status(500).send('Paper entitlement write failed');
+              }
             } else {
               let days = 30;
               let planName = 'MockFolder Pro (5 Mock Exams/mo)';
@@ -206,7 +283,7 @@ export default async function handler(req, res) {
               const { data: existingSub } = await supabaseAdmin
                 .from('user_subscriptions')
                 .select('expires_at')
-                .eq('user_email', userEmail)
+                .eq('user_email', ledgerEmail)
                 .eq('status', 'ACTIVE')
                 .gt('expires_at', new Date().toISOString())
                 .order('expires_at', { ascending: false })
@@ -219,10 +296,10 @@ export default async function handler(req, res) {
               }
 
               const expiresAt = new Date(baseTime + days * 24 * 60 * 60 * 1000).toISOString();
-              await supabaseAdmin.from('user_subscriptions').upsert(
+              const { error: subErr } = await supabaseAdmin.from('user_subscriptions').upsert(
                 [
                   {
-                    user_email: userEmail,
+                    user_email: ledgerEmail,
                     plan_name: planName,
                     payment_id: paymentId,
                     status: 'ACTIVE',
@@ -231,6 +308,11 @@ export default async function handler(req, res) {
                 ],
                 { onConflict: 'payment_id' }
               );
+              if (subErr) {
+                console.error('[api/webhook] Subscription upsert failed:', subErr.message);
+                await releaseDedupForRetry();
+                return res.status(500).send('Subscription write failed');
+              }
             }
           } else {
             console.log(`[api/webhook] Successfully fulfilled order ${orderId} via RPC for ${userEmail}`);
@@ -238,7 +320,7 @@ export default async function handler(req, res) {
         }
       }
     } else if (eventType === 'refund.processed' || eventType === 'refund.created') {
-      // 3. Handle Refunds [P1-03]
+      // 3. Handle Refunds [P1-03, S07]
       const refund = event.payload?.refund?.entity;
       const paymentId = refund?.payment_id || event.payload?.payment?.entity?.id;
 
@@ -250,24 +332,28 @@ export default async function handler(req, res) {
         });
 
         if (revokeError) {
-          console.warn('[api/webhook] revoke_payment_entitlement RPC error:', revokeError.message);
-          // Fallback revocation
-          await supabaseAdmin
-            .from('user_subscriptions')
-            .update({ status: 'REVOKED', expires_at: new Date().toISOString() })
-            .eq('payment_id', paymentId);
-          await supabaseAdmin
-            .from('user_paper_purchases')
-            .update({ expires_at: new Date().toISOString() })
-            .eq('payment_id', paymentId);
-          await supabaseAdmin
-            .from('transactions')
-            .update({ status: 'REFUNDED' })
-            .eq('payment_id', paymentId);
+          if (!isMissingRpcError(revokeError)) {
+            console.error('[api/webhook] revoke_payment_entitlement RPC error:', revokeError.message);
+            await releaseDedupForRetry();
+            return res.status(500).send('Refund revocation failed');
+          }
+          // Fallback revocation: verify every update succeeds before returning 200 OK
+          const nowIso = new Date().toISOString();
+          const [{ error: sErr }, { error: pErr }, { error: tErr }, { error: oErr }] = await Promise.all([
+            supabaseAdmin.from('user_subscriptions').update({ status: 'REVOKED', expires_at: nowIso }).eq('payment_id', paymentId),
+            supabaseAdmin.from('user_paper_purchases').update({ expires_at: nowIso }).eq('payment_id', paymentId),
+            supabaseAdmin.from('transactions').update({ status: 'REFUNDED' }).eq('payment_id', paymentId),
+            supabaseAdmin.from('payment_orders').update({ status: 'REFUNDED', updated_at: nowIso }).eq('payment_id', paymentId),
+          ]);
+          if (sErr || pErr || tErr || oErr) {
+            console.error('[api/webhook] Partial refund revocation failure:', { sErr, pErr, tErr, oErr });
+            await releaseDedupForRetry();
+            return res.status(500).send('Partial refund revocation failed');
+          }
         }
       }
     } else if (eventType === 'payment.dispute.created' || eventType === 'dispute.created') {
-      // 4. Handle Disputes / Chargebacks [P1-03]
+      // 4. Handle Disputes / Chargebacks [P1-03, S07]
       const dispute = event.payload?.dispute?.entity;
       const paymentId = dispute?.payment_id;
 
@@ -279,19 +365,23 @@ export default async function handler(req, res) {
         });
 
         if (revokeError) {
-          console.warn('[api/webhook] Dispute revoke RPC error:', revokeError.message);
-          await supabaseAdmin
-            .from('user_subscriptions')
-            .update({ status: 'REVOKED', expires_at: new Date().toISOString() })
-            .eq('payment_id', paymentId);
-          await supabaseAdmin
-            .from('user_paper_purchases')
-            .update({ expires_at: new Date().toISOString() })
-            .eq('payment_id', paymentId);
-          await supabaseAdmin
-            .from('transactions')
-            .update({ status: 'DISPUTED' })
-            .eq('payment_id', paymentId);
+          if (!isMissingRpcError(revokeError)) {
+            console.error('[api/webhook] Dispute revoke RPC error:', revokeError.message);
+            await releaseDedupForRetry();
+            return res.status(500).send('Dispute revocation failed');
+          }
+          const nowIso = new Date().toISOString();
+          const [{ error: sErr }, { error: pErr }, { error: tErr }, { error: oErr }] = await Promise.all([
+            supabaseAdmin.from('user_subscriptions').update({ status: 'REVOKED', expires_at: nowIso }).eq('payment_id', paymentId),
+            supabaseAdmin.from('user_paper_purchases').update({ expires_at: nowIso }).eq('payment_id', paymentId),
+            supabaseAdmin.from('transactions').update({ status: 'DISPUTED' }).eq('payment_id', paymentId),
+            supabaseAdmin.from('payment_orders').update({ status: 'DISPUTED', updated_at: nowIso }).eq('payment_id', paymentId),
+          ]);
+          if (sErr || pErr || tErr || oErr) {
+            console.error('[api/webhook] Partial dispute revocation failure:', { sErr, pErr, tErr, oErr });
+            await releaseDedupForRetry();
+            return res.status(500).send('Partial dispute revocation failed');
+          }
         }
       }
     }

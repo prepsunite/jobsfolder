@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { adminService } from '@/services/admin.service';
@@ -54,6 +54,82 @@ import {
 import { useToast } from '@/contexts/ToastContext';
 import AdminBlueprintManager from '@/components/admin/AdminBlueprintManager';
 import AdminQuestionBankPage from '@/pages/AdminQuestionBankPage';
+
+function ProtectedSupportAttachment({ rawUrl }: { rawUrl: string }) {
+  const [resolvedUrl, setResolvedUrl] = useState<string | null>(
+    rawUrl.startsWith('/api/upload-support-attachment') ? null : rawUrl
+  );
+  const [loadErr, setLoadErr] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!rawUrl.startsWith('/api/upload-support-attachment')) {
+      setResolvedUrl(rawUrl);
+      return;
+    }
+    (async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const token = session?.access_token;
+        if (!token) {
+          if (active) setLoadErr(true);
+          return;
+        }
+        const res = await fetch(rawUrl, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) {
+          if (active) setLoadErr(true);
+          return;
+        }
+        const data = await res.json();
+        if (active && data?.signedUrl) {
+          setResolvedUrl(data.signedUrl);
+        } else if (active) {
+          setLoadErr(true);
+        }
+      } catch {
+        if (active) setLoadErr(true);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [rawUrl]);
+
+  if (loadErr) {
+    return (
+      <span className="text-[11px] text-rose-500 font-medium">
+        Protected attachment could not be loaded (expired or unauthorized).
+      </span>
+    );
+  }
+  if (!resolvedUrl) {
+    return (
+      <span className="text-[11px] text-gray-500 font-medium">
+        Authorizing protected attachment...
+      </span>
+    );
+  }
+
+  return (
+    <a
+      href={resolvedUrl}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-block group relative rounded-md overflow-hidden border border-[#E9ECEF] dark:border-[#2E2E2E] hover:border-[#FD4A32] transition-colors"
+    >
+      <img
+        src={resolvedUrl}
+        alt="Attachment"
+        className="max-h-56 rounded object-contain bg-black/5 dark:bg-white/5"
+      />
+      <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-black/80 text-white flex items-center gap-1 group-hover:bg-[#FD4A32] group-hover:text-black transition-colors">
+        View Full Image ↗
+      </span>
+    </a>
+  );
+}
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
@@ -1585,8 +1661,8 @@ export default function AdminDashboardPage() {
                       Message Content:
                     </span>
                     {(() => {
-                      const urlMatch = msg.message.match(/https?:\/\/[^\s]+(?:\/public_assets\/[^\s]+|\.png|\.jpg|\.jpeg|\.webp|\.gif)/i);
-                      const cleanText = urlMatch ? msg.message.replace(/📷 Attached Screenshot(?: \/ Proof)?:\s*https?:\/\/[^\s]+/i, '').trim() : msg.message;
+                      const urlMatch = msg.message.match(/(?:\/api\/upload-support-attachment\?path=[^\s]+|https?:\/\/[^\s]+(?:\/public_assets\/[^\s]+|\.png|\.jpg|\.jpeg|\.webp|\.gif))/i);
+                      const cleanText = urlMatch ? msg.message.replace(/📷 Attached Screenshot(?: \/ Proof)?:\s*(?:\/api\/upload-support-attachment\?path=[^\s]+|https?:\/\/[^\s]+)/i, '').trim() : msg.message;
                       return (
                         <div className="space-y-2">
                           <p className="text-xs text-[#121417] dark:text-[#FFFFFF] font-sans whitespace-pre-wrap leading-relaxed">
@@ -1597,21 +1673,7 @@ export default function AdminDashboardPage() {
                               <span className="text-[9px] font-display font-bold text-[#FD4A32] block uppercase tracking-wider mb-1">
                                 Attached Screenshot / Evidence:
                               </span>
-                              <a
-                                href={urlMatch[0]}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-block group relative rounded-md overflow-hidden border border-[#E9ECEF] dark:border-[#2E2E2E] hover:border-[#FD4A32] transition-colors"
-                              >
-                                <img
-                                  src={urlMatch[0]}
-                                  alt="Attachment"
-                                  className="max-h-56 rounded object-contain bg-black/5 dark:bg-white/5"
-                                />
-                                <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-black/80 text-white flex items-center gap-1 group-hover:bg-[#FD4A32] group-hover:text-black transition-colors">
-                                  View Full Image ↗
-                                </span>
-                              </a>
+                              <ProtectedSupportAttachment rawUrl={urlMatch[0]} />
                             </div>
                           )}
                         </div>

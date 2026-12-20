@@ -243,6 +243,7 @@ export default function MockExamEssayWorkspace({
           <div className="flex-1 p-4 flex flex-col min-h-0">
             <textarea
               ref={textareaRef}
+              data-exam-authorized-editor="true"
               value={text}
               onChange={(e) => handleChange(e.target.value)}
               onPaste={handlePaste}

@@ -10,6 +10,31 @@ function getCompanyBaseline(slug) {
   return 75 + (Math.abs(hash) % 120);
 }
 
+function sanitizeAnonClientId(raw) {
+  const clean = String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '')
+    .slice(0, 64);
+  return clean || null;
+}
+
+async function resolveVerifiedEmailFromRequest(req, supabaseAdmin) {
+  const authHeader = req.headers.authorization || req.headers.Authorization;
+  if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
+    return null;
+  }
+  const token = authHeader.slice(7).trim();
+  if (!token) return null;
+  try {
+    const { data, error } = await supabaseAdmin.auth.getUser(token);
+    if (!error && data?.user?.email) {
+      return data.user.email.toLowerCase().trim();
+    }
+  } catch {}
+  return null;
+}
+
 export default async function handler(req, res) {
   // CORS & Security headers
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -26,12 +51,12 @@ export default async function handler(req, res) {
   });
 
   // ========================================================
-  // GET: Fetch Global Company Likes + Current User's Likes
+  // GET: Fetch Global Company Likes + Authenticated User's Likes
   // ========================================================
   if (req.method === 'GET') {
     try {
-      const userEmail = req.query.userEmail ? String(req.query.userEmail).toLowerCase().trim() : null;
-      const clientIdentifier = req.query.clientIdentifier ? String(req.query.clientIdentifier).toLowerCase().trim() : null;
+      // Never trust userEmail or arbitrary clientIdentifier query params for private reads [S08]
+      const verifiedEmail = await resolveVerifiedEmailFromRequest(req, supabaseAdmin);
 
       // 1. Fetch all companies to build global counts
       const { data: comps } = await supabaseAdmin
@@ -39,7 +64,7 @@ export default async function handler(req, res) {
         .select('slug')
         .eq('is_deleted', false);
 
-      // 2. Fetch all company_like bookmarks
+      // 2. Fetch all company_like bookmarks (aggregates only)
       const { data: companyBookmarks } = await supabaseAdmin
         .from('user_bookmarks')
         .select('item_id')
@@ -55,22 +80,18 @@ export default async function handler(req, res) {
         companyLikes[c.slug] = getCompanyBaseline(c.slug) + (companyCounts[c.slug] || 0);
       }
 
-      // 3. If user identifiers provided, fetch what THIS user has liked
+      // 3. Return personal liked lists strictly for JWT-verified user
       const userLiked = {
         companies: [],
         exams: [],
         experiences: [],
       };
 
-      const searchEmails = [];
-      if (userEmail) searchEmails.push(userEmail);
-      if (clientIdentifier) searchEmails.push(`${clientIdentifier}@jobsfolder.user`);
-
-      if (searchEmails.length > 0) {
+      if (verifiedEmail) {
         const { data: userLikes } = await supabaseAdmin
           .from('user_bookmarks')
           .select('item_type, item_id')
-          .in('user_email', searchEmails)
+          .eq('user_email', verifiedEmail)
           .in('item_type', ['company_like', 'exam_like', 'experience_like']);
 
         for (const row of (userLikes || [])) {
@@ -92,22 +113,58 @@ export default async function handler(req, res) {
   }
 
   // ========================================================
-  // POST: Atomic Toggle Like with Postgres & User Bookmarks
+  // POST: Idempotent Toggle Like (JWT-verified account or isolated anon key)
   // ========================================================
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    const { itemType, itemId, delta = 1, clientIdentifier, userEmail } = req.body || {};
+    const { itemType, itemId, delta = 1, clientIdentifier } = req.body || {};
 
     if (!itemType || !itemId) {
       return res.status(400).json({ error: 'Missing itemType or itemId' });
     }
 
     const voteDelta = Number(delta) < 0 ? -1 : 1;
-    const identifier = (userEmail || clientIdentifier || 'anon_client').toLowerCase().trim();
-    const formattedEmail = identifier.includes('@') ? identifier : `${identifier}@jobsfolder.user`;
+    // Never trust req.body.userEmail; derive authenticated identity strictly from JWT [S08]
+    const verifiedEmail = await resolveVerifiedEmailFromRequest(req, supabaseAdmin);
+    const anonId = !verifiedEmail ? sanitizeAnonClientId(clientIdentifier) : null;
+    if (!verifiedEmail && !anonId) {
+      return res.status(401).json({ error: 'Authentication or valid anonymous reaction ID required.' });
+    }
+    const bookmarkIdentity = verifiedEmail || `anon_${anonId}@anon.jobsfolder.local`;
+
+    // Helper: perform idempotent state change on user_bookmarks and report whether state actually flipped
+    const applyBookmarkState = async (bookmarkType, targetId, wantLike) => {
+      const { data: existing } = await supabaseAdmin
+        .from('user_bookmarks')
+        .select('id')
+        .eq('user_email', bookmarkIdentity)
+        .eq('item_type', bookmarkType)
+        .eq('item_id', targetId)
+        .maybeSingle();
+
+      if (wantLike) {
+        if (existing) return { changed: false, isLiked: true };
+        const { error: insErr } = await supabaseAdmin.from('user_bookmarks').insert({
+          item_type: bookmarkType,
+          item_id: targetId,
+          user_email: bookmarkIdentity,
+        });
+        if (insErr && insErr.code !== '23505') throw insErr;
+        return { changed: !insErr, isLiked: true };
+      }
+
+      if (!existing) return { changed: false, isLiked: false };
+      const { error: delErr } = await supabaseAdmin.from('user_bookmarks').delete().match({
+        item_type: bookmarkType,
+        item_id: targetId,
+        user_email: bookmarkIdentity,
+      });
+      if (delErr) throw delErr;
+      return { changed: true, isLiked: false };
+    };
 
     // 1. EXPERIENCES
     if (itemType === 'experience') {
@@ -121,45 +178,30 @@ export default async function handler(req, res) {
         return res.status(404).json({ error: 'Experience not found' });
       }
 
-      const newUpvotes = Math.max(0, (exp.upvotes || 0) + voteDelta);
+      const { changed, isLiked } = await applyBookmarkState('experience_like', String(itemId), voteDelta > 0);
+      let finalUpvotes = exp.upvotes || 0;
 
-      // Persist user-level like in user_bookmarks
-      if (voteDelta > 0) {
-        await supabaseAdmin.from('user_bookmarks').upsert(
-          {
-            item_type: 'experience_like',
-            item_id: String(itemId),
-            user_email: formattedEmail,
-          },
-          { onConflict: 'user_email,item_type,item_id' }
-        );
-      } else {
-        await supabaseAdmin.from('user_bookmarks').delete().match({
-          item_type: 'experience_like',
-          item_id: String(itemId),
-          user_email: formattedEmail,
-        });
-      }
+      if (changed) {
+        const { data: updatedExp, error: updateErr } = await supabaseAdmin
+          .from('experiences')
+          .update({ upvotes: Math.max(0, finalUpvotes + voteDelta) })
+          .eq('id', itemId)
+          .select('id, upvotes')
+          .single();
 
-      // Update experience upvotes using service-role client
-      const { data: updatedExp, error: updateErr } = await supabaseAdmin
-        .from('experiences')
-        .update({ upvotes: newUpvotes })
-        .eq('id', itemId)
-        .select('id, upvotes')
-        .single();
-
-      if (updateErr) {
-        console.error('[api/toggle-like] Experience update error:', updateErr);
-        return res.status(500).json({ error: updateErr.message });
+        if (updateErr) {
+          console.error('[api/toggle-like] Experience update error:', updateErr);
+          return res.status(500).json({ error: updateErr.message });
+        }
+        finalUpvotes = updatedExp.upvotes;
       }
 
       return res.status(200).json({
         success: true,
         itemType: 'experience',
         itemId,
-        upvotes: updatedExp.upvotes,
-        isLiked: voteDelta > 0,
+        upvotes: finalUpvotes,
+        isLiked,
       });
     }
 
@@ -175,67 +217,37 @@ export default async function handler(req, res) {
         return res.status(404).json({ error: 'Exam not found' });
       }
 
-      const newUpvotes = Math.max(0, (exam.upvotes || 0) + voteDelta);
+      const { changed, isLiked } = await applyBookmarkState('exam_like', String(itemId), voteDelta > 0);
+      let finalUpvotes = exam.upvotes || 0;
 
-      // Persist user-level like in user_bookmarks
-      if (voteDelta > 0) {
-        await supabaseAdmin.from('user_bookmarks').upsert(
-          {
-            item_type: 'exam_like',
-            item_id: String(itemId),
-            user_email: formattedEmail,
-          },
-          { onConflict: 'user_email,item_type,item_id' }
-        );
-      } else {
-        await supabaseAdmin.from('user_bookmarks').delete().match({
-          item_type: 'exam_like',
-          item_id: String(itemId),
-          user_email: formattedEmail,
-        });
-      }
+      if (changed) {
+        const { data: updatedExam, error: examUpdateErr } = await supabaseAdmin
+          .from('exams')
+          .update({ upvotes: Math.max(0, finalUpvotes + voteDelta) })
+          .eq('id', itemId)
+          .select('id, upvotes')
+          .single();
 
-      const { data: updatedExam, error: examUpdateErr } = await supabaseAdmin
-        .from('exams')
-        .update({ upvotes: newUpvotes })
-        .eq('id', itemId)
-        .select('id, upvotes')
-        .single();
-
-      if (examUpdateErr) {
-        console.error('[api/toggle-like] Exam update error:', examUpdateErr);
-        return res.status(500).json({ error: examUpdateErr.message });
+        if (examUpdateErr) {
+          console.error('[api/toggle-like] Exam update error:', examUpdateErr);
+          return res.status(500).json({ error: examUpdateErr.message });
+        }
+        finalUpvotes = updatedExam.upvotes;
       }
 
       return res.status(200).json({
         success: true,
         itemType: 'exam',
         itemId,
-        upvotes: updatedExam.upvotes,
-        isLiked: voteDelta > 0,
+        upvotes: finalUpvotes,
+        isLiked,
       });
     }
 
     // 3. COMPANIES
     if (itemType === 'company') {
-      const companySlug = itemId.toLowerCase().trim();
-
-      if (voteDelta > 0) {
-        await supabaseAdmin.from('user_bookmarks').upsert(
-          {
-            item_type: 'company_like',
-            item_id: companySlug,
-            user_email: formattedEmail,
-          },
-          { onConflict: 'user_email,item_type,item_id' }
-        );
-      } else {
-        await supabaseAdmin.from('user_bookmarks').delete().match({
-          item_type: 'company_like',
-          item_id: companySlug,
-          user_email: formattedEmail,
-        });
-      }
+      const companySlug = String(itemId).toLowerCase().trim();
+      const { isLiked } = await applyBookmarkState('company_like', companySlug, voteDelta > 0);
 
       // Live count of company likes from database
       const { count: liveLikes } = await supabaseAdmin
@@ -251,7 +263,7 @@ export default async function handler(req, res) {
         itemType: 'company',
         itemId: companySlug,
         upvotes: totalUpvotes,
-        isLiked: voteDelta > 0,
+        isLiked,
       });
     }
 

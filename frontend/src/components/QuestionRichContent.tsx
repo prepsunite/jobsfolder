@@ -39,8 +39,13 @@ const DOMPURIFY_CONFIG = {
 function sanitizeRichHtml(html: string): string {
   if (!html) return '';
   if (typeof window === 'undefined') {
-    // Basic fallback for server environments
-    return html.replace(/<script\b[\s\S]*?(?:<\/script>|$)/gi, '').replace(/[\s\/>]on[a-zA-Z]+\s*=\s*(?:'[^']*'|"[^"]*"|[^\s>]+)/gi, ' ');
+    // Fail-closed HTML escaping in non-browser environments rather than regex tag stripping
+    return String(html)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
   return String(DOMPurify.sanitize(html, DOMPURIFY_CONFIG as any));
 }

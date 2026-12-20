@@ -1,15 +1,52 @@
 import { createClient } from '@supabase/supabase-js';
 import {
   assignSectionQuestionSubset,
+  computeReviewReleaseState,
   extractPasscodeMarker,
   hashPasscodePin,
+  hashPasscodePinKeyed,
+  isTabSwitchLimitExceeded,
   normalizePasscodePin,
   parseCorrectAnswerIndex,
   sanitizeExamQuestionRow,
   sanitizeMockExamRecord,
   stripPasscodeMarker,
   verifyCodingVerdict,
+  verifyPasscodePinHash,
 } from './_examSecurity.js';
+
+// Shared per-instance passcode failure budget (complemented by DB table when migrated)
+const PASSCODE_FAIL_WINDOW_MS = 15 * 60 * 1000;
+const MAX_PASSCODE_FAILURES = 5;
+const passcodeFailBuckets = new Map();
+
+function getLocalPasscodeBudgetStatus(key) {
+  const rec = passcodeFailBuckets.get(key);
+  if (!rec) return { blocked: false, count: 0 };
+  if (Date.now() - rec.windowStart > PASSCODE_FAIL_WINDOW_MS) {
+    passcodeFailBuckets.delete(key);
+    return { blocked: false, count: 0 };
+  }
+  return {
+    blocked: rec.count >= MAX_PASSCODE_FAILURES,
+    count: rec.count,
+    retryAfterSec: Math.max(1, Math.ceil((PASSCODE_FAIL_WINDOW_MS - (Date.now() - rec.windowStart)) / 1000)),
+  };
+}
+
+function recordLocalPasscodeAttempt(key, success) {
+  if (success) {
+    passcodeFailBuckets.delete(key);
+    return;
+  }
+  const now = Date.now();
+  const prev = passcodeFailBuckets.get(key);
+  if (!prev || now - prev.windowStart > PASSCODE_FAIL_WINDOW_MS) {
+    passcodeFailBuckets.set(key, { count: 1, windowStart: now });
+  } else {
+    prev.count += 1;
+  }
+}
 import { poolSectionQuestionsServer } from './_examPooling.js';
 import {
   evaluateEssayResponse,
@@ -373,62 +410,59 @@ export default async function handler(req, res) {
 
   async function storeExamPasscodeSecret(examIdValue, rawPin) {
     const cleanPin = normalizePasscodePin(rawPin);
-    const pinHash = hashPasscodePin(cleanPin);
+    const pinHash = hashPasscodePinKeyed(cleanPin);
     if (!examIdValue) return;
 
-    // 1. Store in mock_exam_secrets when migrated
-    try {
-      if (!cleanPin) {
-        await supabaseAdmin.from('mock_exam_secrets').delete().eq('exam_id', examIdValue);
-      } else {
-        await supabaseAdmin.from('mock_exam_secrets').upsert(
+    // 1. Store strictly keyed verifier (never plaintext) in mock_exam_secrets via service role
+    if (!cleanPin) {
+      const { error: delSecretErr } = await supabaseService
+        .from('mock_exam_secrets')
+        .delete()
+        .eq('exam_id', examIdValue);
+      if (delSecretErr) {
+        throw new Error(`Failed to clear exam passcode secret: ${delSecretErr.message}`);
+      }
+    } else {
+      const { error: upsertSecretErr } = await supabaseService
+        .from('mock_exam_secrets')
+        .upsert(
           {
             exam_id: examIdValue,
-            access_passcode: cleanPin,
+            access_passcode: null,
             access_passcode_hash: pinHash,
             updated_at: new Date().toISOString(),
           },
           { onConflict: 'exam_id' }
         );
+      if (upsertSecretErr) {
+        throw new Error(`Failed to persist exam passcode secret: ${upsertSecretErr.message}`);
       }
-    } catch {}
+    }
 
-    // 2. Fallback server-only storage (admin-only contact_messages) for pre-migration compatibility
+    // 2. Retire any legacy contact_messages passcode rows without writing new ones
     try {
-      await supabaseAdmin
+      await supabaseService
         .from('contact_messages')
         .update({ status: 'DELETED' })
         .eq('subject', `B2B_PASSCODE:${examIdValue}`);
-
-      if (cleanPin) {
-        await supabaseAdmin.from('contact_messages').insert({
-          name: `Passcode: ${examIdValue}`,
-          email: userEmail || 'system@prepunite.com',
-          subject: `B2B_PASSCODE:${examIdValue}`,
-          message: JSON.stringify({ examId: examIdValue, pinHash, pinUpper: cleanPin }),
-          status: 'ACTIVE',
-        });
-      }
     } catch {}
 
-    // 3. Keep mock_exams flags in sync if columns exist and strip any legacy marker from instructions
-    try {
-      const { data: ex } = await supabaseAdmin
-        .from('mock_exams')
-        .select('instructions')
-        .eq('id', examIdValue)
-        .maybeSingle();
-      const cleanedInstructions = stripPasscodeMarker(ex?.instructions || '');
-      const updatePayload = {
-        instructions: cleanedInstructions,
-        enable_passcode_lock: Boolean(cleanPin),
-        access_passcode_hash: cleanPin ? pinHash : null,
-      };
-      const { error: upErr } = await supabaseAdmin.from('mock_exams').update(updatePayload).eq('id', examIdValue);
-      if (upErr) {
-        await supabaseAdmin.from('mock_exams').update({ instructions: cleanedInstructions }).eq('id', examIdValue);
-      }
-    } catch {}
+    // 3. Keep mock_exams flags in sync and strip any legacy marker from instructions
+    const { data: ex } = await supabaseService
+      .from('mock_exams')
+      .select('instructions')
+      .eq('id', examIdValue)
+      .maybeSingle();
+    const cleanedInstructions = stripPasscodeMarker(ex?.instructions || '');
+    const updatePayload = {
+      instructions: cleanedInstructions,
+      enable_passcode_lock: Boolean(cleanPin),
+      access_passcode_hash: cleanPin ? pinHash : null,
+    };
+    const { error: upErr } = await supabaseService.from('mock_exams').update(updatePayload).eq('id', examIdValue);
+    if (upErr) {
+      throw new Error(`Failed to update exam passcode lock metadata: ${upErr.message}`);
+    }
   }
 
   async function resolveExamPasscodeState(examIdValue, examRow = null) {
@@ -436,7 +470,7 @@ export default async function handler(req, res) {
     let expectedPlain = normalizePasscodePin(examRow?.access_passcode || '');
 
     try {
-      const { data: secretRow } = await supabaseAdmin
+      const { data: secretRow } = await supabaseService
         .from('mock_exam_secrets')
         .select('access_passcode, access_passcode_hash')
         .eq('exam_id', examIdValue)
@@ -446,24 +480,6 @@ export default async function handler(req, res) {
         if (secretRow.access_passcode) expectedPlain = normalizePasscodePin(secretRow.access_passcode);
       }
     } catch {}
-
-    if (!expectedHash && !expectedPlain) {
-      try {
-        const { data: msg } = await supabaseAdmin
-          .from('contact_messages')
-          .select('message')
-          .eq('subject', `B2B_PASSCODE:${examIdValue}`)
-          .eq('status', 'ACTIVE')
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (msg?.message) {
-          const parsed = JSON.parse(msg.message);
-          if (parsed?.pinHash) expectedHash = parsed.pinHash;
-          if (parsed?.pinUpper) expectedPlain = normalizePasscodePin(parsed.pinUpper);
-        }
-      } catch {}
-    }
 
     if (!expectedPlain && examRow?.instructions) {
       const legacyPin = extractPasscodeMarker(examRow.instructions);
@@ -477,15 +493,75 @@ export default async function handler(req, res) {
     return { hasLock, expectedHash, expectedPlain };
   }
 
+  async function checkSharedPasscodeBudget(examIdValue) {
+    const actor = user.id || userEmail || 'anon';
+    const localKey = `${examIdValue}:${actor}`;
+    const localStatus = getLocalPasscodeBudgetStatus(localKey);
+    if (localStatus.blocked) return localStatus;
+
+    try {
+      const windowCutoff = new Date(Date.now() - PASSCODE_FAIL_WINDOW_MS).toISOString();
+      const { data: row } = await supabaseService
+        .from('exam_passcode_attempts')
+        .select('failed_count, window_started_at')
+        .eq('exam_id', String(examIdValue))
+        .eq('actor_key', String(actor))
+        .gte('window_started_at', windowCutoff)
+        .maybeSingle();
+      if (row && Number(row.failed_count || 0) >= MAX_PASSCODE_FAILURES) {
+        const startMs = new Date(row.window_started_at).getTime();
+        const retryAfterSec = Math.max(1, Math.ceil((PASSCODE_FAIL_WINDOW_MS - (Date.now() - startMs)) / 1000));
+        return { blocked: true, count: Number(row.failed_count), retryAfterSec };
+      }
+    } catch {}
+    return { blocked: false, count: localStatus.count };
+  }
+
+  async function recordSharedPasscodeOutcome(examIdValue, success) {
+    const actor = user.id || userEmail || 'anon';
+    const localKey = `${examIdValue}:${actor}`;
+    recordLocalPasscodeAttempt(localKey, success);
+
+    try {
+      if (success) {
+        await supabaseService
+          .from('exam_passcode_attempts')
+          .delete()
+          .eq('exam_id', String(examIdValue))
+          .eq('actor_key', String(actor));
+      } else {
+        await supabaseService.rpc('record_exam_passcode_failure', {
+          p_exam_id: String(examIdValue),
+          p_actor_key: String(actor),
+        });
+      }
+    } catch {}
+  }
+
   async function verifyExamPasscodeServer(examIdValue, candidatePin, examRow = null) {
     const state = await resolveExamPasscodeState(examIdValue, examRow);
     if (!state.hasLock) return { locked: false, valid: true };
+
+    const budget = await checkSharedPasscodeBudget(examIdValue);
+    if (budget.blocked) {
+      return {
+        locked: true,
+        valid: false,
+        rateLimited: true,
+        retryAfterSec: budget.retryAfterSec,
+      };
+    }
+
     const cleanInput = normalizePasscodePin(candidatePin);
-    if (!cleanInput) return { locked: true, valid: false };
-    const inputHash = hashPasscodePin(cleanInput);
+    if (!cleanInput) {
+      return { locked: true, valid: false };
+    }
+
     const valid =
-      (state.expectedHash && inputHash === state.expectedHash) ||
+      (state.expectedHash && verifyPasscodePinHash(cleanInput, state.expectedHash)) ||
       (state.expectedPlain && cleanInput === state.expectedPlain);
+
+    await recordSharedPasscodeOutcome(examIdValue, Boolean(valid));
     return { locked: true, valid: Boolean(valid) };
   }
 
@@ -501,19 +577,6 @@ export default async function handler(req, res) {
           .in('exam_id', ids);
         for (const r of secRows || []) {
           if (r?.exam_id) secretIds.add(r.exam_id);
-        }
-      } catch {}
-
-      try {
-        const subjects = ids.map((id) => `B2B_PASSCODE:${id}`);
-        const { data: msgs } = await supabaseService
-          .from('contact_messages')
-          .select('subject')
-          .in('subject', subjects)
-          .eq('status', 'ACTIVE');
-        for (const m of msgs || []) {
-          const eid = String(m?.subject || '').replace(/^B2B_PASSCODE:/, '');
-          if (eid) secretIds.add(eid);
         }
       } catch {}
     }
@@ -544,22 +607,6 @@ export default async function handler(req, res) {
         foundExam = { ...dbExam, sections: dbSections || [] };
       }
     } catch {}
-
-    if (!foundExam) {
-      try {
-        const { data: msgs } = await supabaseService
-          .from('contact_messages')
-          .select('message')
-          .like('subject', `B2B_EXAM:%:${examIdValue}`)
-          .neq('status', 'DELETED')
-          .order('created_at', { ascending: false })
-          .limit(1);
-        if (msgs?.[0]?.message) {
-          const parsed = JSON.parse(msgs[0].message);
-          if (parsed && !parsed.is_deleted) foundExam = parsed;
-        }
-      } catch {}
-    }
 
     return foundExam;
   }
@@ -862,7 +909,7 @@ export default async function handler(req, res) {
   async function upsertExamAndSectionsWithCompat(examPayload, pinSecret) {
     const cleanInstructions = stripPasscodeMarker(examPayload.instructions || '');
     const cleanPin = normalizePasscodePin(pinSecret || extractPasscodeMarker(examPayload.instructions || ''));
-    const pinHash = hashPasscodePin(cleanPin);
+    const pinHash = hashPasscodePinKeyed(cleanPin);
     const fullRow = {
       id: examPayload.id,
       college_id: examPayload.college_id,
@@ -891,14 +938,17 @@ export default async function handler(req, res) {
       target_batch_year: examPayload.target_batch_year || null,
     };
 
-    const { error: exErr } = await supabaseAdmin.from('mock_exams').upsert(fullRow, { onConflict: 'id' });
+    const { error: exErr } = await supabaseService.from('mock_exams').upsert(fullRow, { onConflict: 'id' });
     if (exErr) {
       // Fallback for un-migrated schema lacking extended columns
       const legacyRow = { ...fullRow };
       delete legacyRow.enable_sectional_lock;
       delete legacyRow.enable_passcode_lock;
       delete legacyRow.access_passcode_hash;
-      await supabaseAdmin.from('mock_exams').upsert(legacyRow, { onConflict: 'id' });
+      const { error: legErr } = await supabaseService.from('mock_exams').upsert(legacyRow, { onConflict: 'id' });
+      if (legErr) {
+        throw new Error(`Failed to persist mock exam: ${legErr.message}`);
+      }
     }
 
     if (Array.isArray(examPayload.sections) && examPayload.sections.length > 0) {
@@ -918,7 +968,7 @@ export default async function handler(req, res) {
         question_ids: s.question_ids || [],
         topic_ids: s.topic_ids || [],
       }));
-      const { error: secErr } = await supabaseAdmin.from('mock_exam_sections').upsert(fullSections, { onConflict: 'id' });
+      const { error: secErr } = await supabaseService.from('mock_exam_sections').upsert(fullSections, { onConflict: 'id' });
       if (secErr) {
         const legacySections = fullSections.map((s) => ({
           id: s.id,
@@ -931,61 +981,91 @@ export default async function handler(req, res) {
           question_ids: s.question_ids,
           topic_ids: s.topic_ids,
         }));
-        await supabaseAdmin.from('mock_exam_sections').upsert(legacySections, { onConflict: 'id' });
+        const { error: legSecErr } = await supabaseService.from('mock_exam_sections').upsert(legacySections, { onConflict: 'id' });
+        if (legSecErr) {
+          throw new Error(`Failed to persist mock exam sections: ${legSecErr.message}`);
+        }
       }
     }
 
     await storeExamPasscodeSecret(examPayload.id, cleanPin);
   }
 
-  // DELETE: Terminate and permanently purge mock exam
+  // DELETE: Terminate and permanently purge mock exam (canonical exam/college resolution required)
   if (req.method === 'DELETE') {
-    const examId = req.query.examId || req.body?.examId;
-    const targetCollegeId = req.query.collegeId || req.body?.collegeId;
+    const examId = String(req.query.examId || req.body?.examId || '').trim();
 
     if (!examId) {
       return res.status(400).json({ error: 'Missing examId parameter' });
     }
 
-    const { data: existingExam } = await supabaseService
+    const { data: existingExam, error: exFetchErr } = await supabaseService
       .from('mock_exams')
       .select('id, college_id, title, created_by')
       .eq('id', examId)
       .maybeSingle();
 
-    const examCollegeId = existingExam?.college_id || targetCollegeId;
+    if (exFetchErr) {
+      return res.status(500).json({ error: `Failed to resolve assessment ownership: ${exFetchErr.message}` });
+    }
+    if (!existingExam || !existingExam.college_id) {
+      return res.status(404).json({ error: 'Assessment not found.' });
+    }
+
+    const canonicalExamId = existingExam.id;
+    const canonicalCollegeId = existingExam.college_id;
 
     const isAuthorized =
       isSuperAdmin ||
-      (existingExam?.created_by === user.id) ||
-      (await isTpoForCollege(examCollegeId));
+      (existingExam.created_by === user.id) ||
+      (await isTpoForCollege(canonicalCollegeId));
 
     if (!isAuthorized) {
       return res.status(403).json({ error: 'Forbidden: You do not have permission to terminate assessments for this college.' });
     }
 
-    await supabaseService.from('student_exam_attempts').delete().eq('mock_exam_id', examId);
-    await supabaseService.from('mock_exam_sections').delete().eq('mock_exam_id', examId);
-    try {
-      await supabaseService.from('mock_exam_secrets').delete().eq('exam_id', examId);
-    } catch {}
-    try {
-      await supabaseService.from('topic_questions').delete().eq('exam_id', examId);
-    } catch {}
-    const { error: delExamErr } = await supabaseService.from('mock_exams').delete().eq('id', examId);
-    if (delExamErr) {
-      await supabaseService.from('mock_exams').update({ is_deleted: true, is_active: false }).eq('id', examId);
+    const { error: attDelErr } = await supabaseService
+      .from('student_exam_attempts')
+      .delete()
+      .eq('mock_exam_id', canonicalExamId);
+    if (attDelErr) {
+      return res.status(500).json({ error: `Failed to delete attempts: ${attDelErr.message}` });
     }
+    const { error: secDelErr } = await supabaseService
+      .from('mock_exam_sections')
+      .delete()
+      .eq('mock_exam_id', canonicalExamId);
+    if (secDelErr) {
+      return res.status(500).json({ error: `Failed to delete sections: ${secDelErr.message}` });
+    }
+    await supabaseService.from('mock_exam_secrets').delete().eq('exam_id', canonicalExamId);
     try {
-      await supabaseService.from('contact_messages').delete().ilike('subject', `%${examId}%`);
-      await supabaseService.from('contact_messages').update({ status: 'DELETED' }).ilike('subject', `%${examId}%`);
+      await supabaseService.from('topic_questions').delete().eq('exam_id', canonicalExamId);
+    } catch {}
+    const { error: delExamErr } = await supabaseService.from('mock_exams').delete().eq('id', canonicalExamId);
+    if (delExamErr) {
+      const { error: softErr } = await supabaseService
+        .from('mock_exams')
+        .update({ is_deleted: true, is_active: false })
+        .eq('id', canonicalExamId);
+      if (softErr) {
+        return res.status(500).json({ error: `Failed to remove assessment: ${softErr.message}` });
+      }
+    }
+    // Exact typed subject cleanup only (never broad substring %examId% matching)
+    try {
+      const exactSubjects = [
+        `B2B_PASSCODE:${canonicalExamId}`,
+        `B2B_EXAM:${canonicalCollegeId}:${canonicalExamId}`,
+      ];
+      await supabaseService.from('contact_messages').delete().in('subject', exactSubjects);
     } catch {}
 
     return res.status(200).json({
       success: true,
       message: 'Mock exam and all related attempts, scores, and question sections have been permanently terminated.',
-      examId,
-      title: existingExam?.title,
+      examId: canonicalExamId,
+      title: existingExam.title,
     });
   }
 
@@ -1030,35 +1110,27 @@ export default async function handler(req, res) {
 
       try {
         let targetCollegeId = collegeId;
+        let canonicalExam = null;
         if (examId) {
-          let foundCollegeId = null;
-          const { data: ex } = await supabaseAdmin
+          const { data: ex, error: exErr } = await supabaseService
             .from('mock_exams')
-            .select('college_id')
+            .select('id, college_id')
             .eq('id', examId)
             .maybeSingle();
-          if (ex?.college_id) {
-            foundCollegeId = ex.college_id;
-          } else {
-            // Check contact_messages cloud backup
-            const { data: cloudExam } = await supabaseAdmin
-              .from('contact_messages')
-              .select('subject')
-              .like('subject', `B2B_EXAM:%:${examId}`)
-              .limit(1)
-              .maybeSingle();
-            if (cloudExam?.subject) {
-              const parts = cloudExam.subject.split(':');
-              if (parts.length >= 2) foundCollegeId = parts[1];
-            }
+          if (exErr) {
+            return res.status(500).json({ error: `Failed to resolve exam ownership: ${exErr.message}` });
           }
-
-          if (foundCollegeId) {
-            if (collegeId && collegeId !== foundCollegeId) {
+          if (!ex || !ex.college_id) {
+            return res.status(404).json({ error: 'Assessment not found.' });
+          }
+          if (collegeId && String(collegeId) !== String(ex.college_id)) {
+            const allowedCids = await resolveTargetCollegeIds(ex.college_id);
+            if (!allowedCids.includes(String(collegeId))) {
               return res.status(403).json({ error: 'Exam and college mismatch' });
             }
-            targetCollegeId = foundCollegeId;
           }
+          canonicalExam = ex;
+          targetCollegeId = ex.college_id;
         }
 
         const canAccess =
@@ -1075,8 +1147,11 @@ export default async function handler(req, res) {
           .select(ATTEMPT_PROJECTION)
           .order('total_score', { ascending: false });
 
-        if (examId) {
-          query = query.eq('mock_exam_id', examId);
+        if (canonicalExam) {
+          const allowedExamCids = await resolveTargetCollegeIds(canonicalExam.college_id);
+          query = query
+            .eq('mock_exam_id', canonicalExam.id)
+            .in('college_id', allowedExamCids);
         } else if (collegeId) {
           const targetCids = await resolveTargetCollegeIds(collegeId);
           const { data: collegeExams } = await supabaseService
@@ -1206,13 +1281,20 @@ export default async function handler(req, res) {
       const dbAssigned =
         Array.isArray(callerAttempt?.assigned_question_ids) && callerAttempt.assigned_question_ids.length > 0
           ? callerAttempt.assigned_question_ids
-          : Array.isArray(callerAttempt?.responses?.__server_meta?.assigned_question_ids)
+          : Array.isArray(callerAttempt?.responses?.__server_meta?.assigned_question_ids) &&
+              callerAttempt.responses.__server_meta.assigned_question_ids.length > 0
             ? callerAttempt.responses.__server_meta.assigned_question_ids
             : null;
 
+      if (!access.isPrivileged && (!callerAttempt || !dbAssigned || dbAssigned.length === 0)) {
+        return res.status(403).json({
+          error: 'Exam question assignment not initialized. Launch the assessment via Start Assessment first.',
+        });
+      }
+
       const questions = await loadExamQuestionsFromDb(foundExam, {
         includeSolutions: false,
-        allowedIds: !access.isPrivileged && dbAssigned ? dbAssigned : null,
+        allowedIds: !access.isPrivileged ? dbAssigned : null,
       });
 
       return res.status(200).json({
@@ -1223,7 +1305,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // Action: Server-Locked Attempt Review Loader (enforces submission + end_time window)
+    // Action: Server-Locked Attempt Review Loader (enforces submission + end_time + release flag + assignment)
     if (action === 'review-attempt') {
       const attemptId = req.query.attemptId;
       if (!attemptId) {
@@ -1255,27 +1337,38 @@ export default async function handler(req, res) {
       }
 
       const examObj = await loadExamWithSections(attRow.mock_exam_id);
-      const cidUpper = String(examObj?.college_id || attRow.college_id || '').trim().toUpperCase();
-      const isSelfPractice = cidUpper === 'SELF' || cidUpper === 'INDIVIDUAL';
-      const startMs = examObj?.start_time ? new Date(examObj.start_time).getTime() : null;
-      const explicitEndMs = examObj?.end_time ? new Date(examObj.end_time).getTime() : null;
-      const durationMs = Math.max(1, Number(examObj?.duration_minutes || 90)) * 60 * 1000;
-      const effectiveEndMs =
-        explicitEndMs && Number.isFinite(explicitEndMs)
-          ? explicitEndMs
-          : startMs && Number.isFinite(startMs)
-            ? startMs + durationMs
-            : null;
-      const isWindowLive =
-        !isPrivileged &&
-        !isSelfPractice &&
-        Boolean(examObj) &&
-        Boolean(effectiveEndMs) &&
-        Date.now() < effectiveEndMs;
+      const releaseState = computeReviewReleaseState(examObj, {
+        isPrivileged,
+        fallbackCollegeId: attRow.college_id,
+      });
+      const { isSelfPractice, effectiveEndMs, isWindowLive, solutionsWithheldByFlag, canReleaseSolutions } =
+        releaseState;
 
       const isAnswerSheetArchived = Boolean(attRow.responses?.__answer_sheet_pruned);
       const retentionDays = Number(attRow.responses?.__retention_days) || (isSelfPractice ? 30 : 90);
       const cleanAttempt = sanitizeAttemptForResponse(attRow);
+      if (!canReleaseSolutions && cleanAttempt?.responses && typeof cleanAttempt.responses === 'object') {
+        const redactedResponses = {};
+        for (const [qKey, val] of Object.entries(cleanAttempt.responses)) {
+          if (qKey.startsWith('__')) {
+            redactedResponses[qKey] = val;
+            continue;
+          }
+          if (val && typeof val === 'object') {
+            const copy = { ...val };
+            delete copy.is_correct;
+            delete copy.marks_earned;
+            delete copy.essay_feedback;
+            delete copy.correct_answer;
+            delete copy.correct_option_index;
+            redactedResponses[qKey] = copy;
+          } else {
+            redactedResponses[qKey] = val;
+          }
+        }
+        cleanAttempt.responses = redactedResponses;
+      }
+
       const cleanExam = examObj
         ? (await hydrateLockFlagsAndSanitizeExams([examObj], isPrivileged ? new Set([examObj.id]) : new Set()))[0]
         : null;
@@ -1284,6 +1377,7 @@ export default async function handler(req, res) {
         return res.status(200).json({
           success: true,
           isWindowLive: false,
+          solutionsWithheld: !canReleaseSolutions,
           isAnswerSheetArchived: true,
           archivedAt: attRow.responses?.__pruned_at || null,
           retentionDays,
@@ -1295,10 +1389,12 @@ export default async function handler(req, res) {
         });
       }
 
-      if (isWindowLive) {
+      if (!canReleaseSolutions) {
         return res.status(200).json({
           success: true,
-          isWindowLive: true,
+          isWindowLive,
+          solutionsWithheld: true,
+          withheldReason: isWindowLive ? 'window_live' : solutionsWithheldByFlag ? 'organizer_withheld' : 'restricted',
           examEndTime: effectiveEndMs ? new Date(effectiveEndMs).toISOString() : null,
           serverNowMs: Date.now(),
           attempt: cleanAttempt,
@@ -1307,21 +1403,35 @@ export default async function handler(req, res) {
         });
       }
 
-      const baseAssigned = Array.isArray(cleanAttempt.assigned_question_ids)
-        ? cleanAttempt.assigned_question_ids
-        : null;
-      const answeredIds = Object.keys(cleanAttempt.responses || {}).filter((k) => !k.startsWith('__'));
-      const allowedIds = baseAssigned && baseAssigned.length > 0
-        ? Array.from(new Set([...baseAssigned, ...answeredIds]))
-        : null;
+      const baseAssigned =
+        Array.isArray(cleanAttempt.assigned_question_ids) && cleanAttempt.assigned_question_ids.length > 0
+          ? cleanAttempt.assigned_question_ids
+          : null;
+
+      if (!isPrivileged && !baseAssigned) {
+        return res.status(200).json({
+          success: true,
+          isWindowLive: false,
+          solutionsWithheld: false,
+          examEndTime: effectiveEndMs ? new Date(effectiveEndMs).toISOString() : null,
+          serverNowMs: Date.now(),
+          attempt: cleanAttempt,
+          exam: cleanExam,
+          questions: [],
+        });
+      }
 
       const questions = examObj
-        ? await loadExamQuestionsFromDb(examObj, { includeSolutions: true, allowedIds })
+        ? await loadExamQuestionsFromDb(examObj, {
+            includeSolutions: true,
+            allowedIds: isPrivileged ? baseAssigned : baseAssigned,
+          })
         : [];
 
       return res.status(200).json({
         success: true,
         isWindowLive: false,
+        solutionsWithheld: false,
         examEndTime: effectiveEndMs ? new Date(effectiveEndMs).toISOString() : null,
         serverNowMs: Date.now(),
         attempt: cleanAttempt,
@@ -1408,39 +1518,7 @@ export default async function handler(req, res) {
         // Table not migrated yet, continue to cloud fallback
       }
 
-      // 2. Multi-device cloud sync fallback from contact_messages
-      try {
-        let msgQuery = supabaseAdmin
-          .from('contact_messages')
-          .select('message, subject, status')
-          .neq('status', 'DELETED')
-          .order('created_at', { ascending: false });
-
-        if (collegeId) {
-          const cidUpper = String(collegeId).trim().toUpperCase();
-          if (cidUpper === 'SELF' || cidUpper === 'INDIVIDUAL') {
-            msgQuery = msgQuery.like('subject', `B2B_EXAM:SELF:${userEmail}:%`);
-          } else {
-            const queryCids = await resolveTargetCollegeIds(collegeId);
-            msgQuery = msgQuery.or(queryCids.map(cid => `subject.like.B2B_EXAM:${cid}:%`).join(','));
-          }
-        } else if (examId) {
-          msgQuery = msgQuery.like('subject', `B2B_EXAM:%:${examId}`);
-        }
-
-        const { data: msgs } = await msgQuery;
-        if (msgs && msgs.length > 0) {
-          for (const m of msgs) {
-            try {
-              const parsed = JSON.parse(m.message);
-              if (parsed && parsed.id && !seenIds.has(parsed.id) && !parsed.is_deleted) {
-                seenIds.add(parsed.id);
-                exams.push(parsed);
-              }
-            } catch {}
-          }
-        }
-      } catch {}
+      // Legacy contact_messages B2B_EXAM fallback removed to prevent untrusted record injection.
 
       const privilegedIds = new Set();
       if (examId && exams.length > 0) {
@@ -1592,27 +1670,35 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, templateId });
       }
 
-      // Action 0c: Terminate / Delete Mock Exam & Cascade Purge Data
+      // Action 0c: Terminate / Delete Mock Exam & Cascade Purge Data (canonical ownership required)
       if (action === 'terminate-exam') {
-        const { examId, collegeId: targetCollegeId } = req.body || {};
+        const examId = String(req.body?.examId || '').trim();
         if (!examId) {
           return res.status(400).json({ error: 'Missing examId parameter' });
         }
 
-        // Verify exam exists
-        const { data: existingExam } = await supabaseService
+        // Resolve canonical exam & college first; stop on DB error or missing record
+        const { data: existingExam, error: exFetchErr } = await supabaseService
           .from('mock_exams')
           .select('id, college_id, title, created_by')
           .eq('id', examId)
           .maybeSingle();
 
-        const examCollegeId = existingExam?.college_id || targetCollegeId;
+        if (exFetchErr) {
+          return res.status(500).json({ error: `Failed to resolve assessment ownership: ${exFetchErr.message}` });
+        }
+        if (!existingExam || !existingExam.college_id) {
+          return res.status(404).json({ error: 'Assessment not found.' });
+        }
 
-        // Verify authorization
+        const canonicalExamId = existingExam.id;
+        const canonicalCollegeId = existingExam.college_id;
+
+        // Verify authorization strictly against canonical exam owner/college
         const isAuthorized =
           isSuperAdmin ||
-          (existingExam?.created_by === user.id) ||
-          (await isTpoForCollege(examCollegeId));
+          (existingExam.created_by === user.id) ||
+          (await isTpoForCollege(canonicalCollegeId));
 
         if (!isAuthorized) {
           return res.status(403).json({ error: 'Forbidden: You do not have permission to terminate assessments for this college.' });
@@ -1622,59 +1708,63 @@ export default async function handler(req, res) {
         const { error: attErr } = await supabaseService
           .from('student_exam_attempts')
           .delete()
-          .eq('mock_exam_id', examId);
-        if (attErr) console.warn('[terminate-exam] Notice deleting attempts:', attErr.message);
+          .eq('mock_exam_id', canonicalExamId);
+        if (attErr) {
+          return res.status(500).json({ error: `Failed to delete attempts: ${attErr.message}` });
+        }
 
         // 2. Delete sections
         const { error: secErr } = await supabaseService
           .from('mock_exam_sections')
           .delete()
-          .eq('mock_exam_id', examId);
-        if (secErr) console.warn('[terminate-exam] Notice deleting sections:', secErr.message);
+          .eq('mock_exam_id', canonicalExamId);
+        if (secErr) {
+          return res.status(500).json({ error: `Failed to delete sections: ${secErr.message}` });
+        }
 
-        try {
-          await supabaseService.from('mock_exam_secrets').delete().eq('exam_id', examId);
-        } catch {}
+        await supabaseService.from('mock_exam_secrets').delete().eq('exam_id', canonicalExamId);
 
-        // 3. Delete any custom questions in topic_questions with exam_id = examId
+        // 3. Delete any custom questions in topic_questions with exam_id = canonicalExamId
         try {
           await supabaseService
             .from('topic_questions')
             .delete()
-            .eq('exam_id', examId);
+            .eq('exam_id', canonicalExamId);
         } catch {}
 
         // 4. Delete the mock exam itself
         const { error: delExamErr } = await supabaseService
           .from('mock_exams')
           .delete()
-          .eq('id', examId);
+          .eq('id', canonicalExamId);
 
         if (delExamErr) {
-          console.warn('[terminate-exam] Hard delete failed, falling back to soft delete:', delExamErr.message);
-          await supabaseService
+          const { error: softErr } = await supabaseService
             .from('mock_exams')
             .update({ is_deleted: true, is_active: false })
-            .eq('id', examId);
+            .eq('id', canonicalExamId);
+          if (softErr) {
+            return res.status(500).json({ error: `Failed to remove assessment: ${softErr.message}` });
+          }
         }
 
-        // 5. Delete any backup contact_messages
+        // 5. Exact typed subject cleanup only (never broad substring %examId% matching)
         try {
+          const exactSubjects = [
+            `B2B_PASSCODE:${canonicalExamId}`,
+            `B2B_EXAM:${canonicalCollegeId}:${canonicalExamId}`,
+          ];
           await supabaseService
             .from('contact_messages')
             .delete()
-            .ilike('subject', `%${examId}%`);
-          await supabaseService
-            .from('contact_messages')
-            .update({ status: 'DELETED' })
-            .ilike('subject', `%${examId}%`);
+            .in('subject', exactSubjects);
         } catch {}
 
         return res.status(200).json({
           success: true,
           message: 'Mock exam and all related attempts, scores, and question sections have been permanently terminated.',
-          examId,
-          title: existingExam?.title,
+          examId: canonicalExamId,
+          title: existingExam.title,
         });
       }
 
@@ -1742,6 +1832,15 @@ export default async function handler(req, res) {
           return res.status(403).json({ error: access.reason || 'Forbidden' });
         }
         const check = await verifyExamPasscodeServer(targetExamId, passcode, existingExam);
+        if (check.rateLimited) {
+          return res.status(429).json({
+            success: false,
+            locked: true,
+            valid: false,
+            retryAfterSec: check.retryAfterSec,
+            error: `Too many incorrect PIN attempts. Wait ${check.retryAfterSec}s before trying again.`,
+          });
+        }
         return res.status(check.valid ? 200 : 403).json({
           success: check.valid,
           locked: check.locked,
@@ -1792,8 +1891,11 @@ export default async function handler(req, res) {
           finalStatus = 'TIMED_OUT';
         } else if (
           statusOverride === 'TERMINATED_MALPRACTICE' ||
-          (examObj.enable_tab_switch_detection !== false &&
-            effectiveTabSwitches >= Number(examObj.max_tab_switches_allowed || 3))
+          isTabSwitchLimitExceeded(
+            effectiveTabSwitches,
+            examObj.max_tab_switches_allowed,
+            examObj.enable_tab_switch_detection
+          )
         ) {
           finalStatus = 'TERMINATED_MALPRACTICE';
         } else if (statusOverride === 'TIMED_OUT') {
@@ -2259,9 +2361,20 @@ export default async function handler(req, res) {
             }
           }
           const cleanExisting = isAlreadyDone ? resolvedExisting : sanitizeAttemptForResponse(resolvedExisting);
+          const existingAssigned =
+            Array.isArray(cleanExisting.assigned_question_ids) && cleanExisting.assigned_question_ids.length > 0
+              ? cleanExisting.assigned_question_ids
+              : null;
+
+          if (!access.isPrivileged && !existingAssigned) {
+            return res.status(403).json({
+              error: 'Exam question assignment missing for this attempt. Contact your TPO or restart a fresh attempt.',
+            });
+          }
+
           const questions = await loadExamQuestionsFromDb(targetExam, {
             includeSolutions: false,
-            allowedIds: cleanExisting.assigned_question_ids || null,
+            allowedIds: access.isPrivileged ? existingAssigned : existingAssigned,
           });
           return res.status(200).json({
             success: true,
@@ -2285,6 +2398,11 @@ export default async function handler(req, res) {
             return res.status(403).json({ error: 'Assessment window has concluded.' });
           }
           const passCheck = await verifyExamPasscodeServer(targetExamId, candidatePasscode, targetExam);
+          if (passCheck.rateLimited) {
+            return res.status(429).json({
+              error: `Too many incorrect PIN attempts. Wait ${passCheck.retryAfterSec}s before trying again.`,
+            });
+          }
           if (!passCheck.valid) {
             return res.status(403).json({ error: 'Passcode verification required to launch this examination.' });
           }
@@ -2473,9 +2591,11 @@ export default async function handler(req, res) {
           await supabaseService.from('student_exam_attempts').update(patch).eq('id', attemptId);
         }
 
-        const maxAllowedTabs = Number(targetExam?.max_tab_switches_allowed ?? 3);
-        const tabLimitExceeded =
-          targetExam?.enable_tab_switch_detection !== false && finalTabSwitches >= maxAllowedTabs;
+        const tabLimitExceeded = isTabSwitchLimitExceeded(
+          finalTabSwitches,
+          targetExam?.max_tab_switches_allowed,
+          targetExam?.enable_tab_switch_detection
+        );
         const isExpired = nowMs >= deadlineMs;
 
         if ((isExpired || tabLimitExceeded) && targetExam) {
@@ -2577,8 +2697,11 @@ export default async function handler(req, res) {
           finalStatus = 'TIMED_OUT';
         } else if (
           attempt.status === 'TERMINATED_MALPRACTICE' ||
-          (examObj.enable_tab_switch_detection !== false &&
-            effectiveTabSwitches >= Number(examObj.max_tab_switches_allowed || 3))
+          isTabSwitchLimitExceeded(
+            effectiveTabSwitches,
+            examObj.max_tab_switches_allowed,
+            examObj.enable_tab_switch_detection
+          )
         ) {
           finalStatus = 'TERMINATED_MALPRACTICE';
         } else if (attempt.status === 'TIMED_OUT') {
@@ -3008,7 +3131,14 @@ export default async function handler(req, res) {
         const pooledSections = [];
         for (let idx = 0; idx < rawSections.length; idx++) {
           const sec = rawSections[idx] || {};
-          const serveCount = Math.max(1, Number(sec.question_count) || 10);
+          const rawQuota = sec.question_count ?? sec.serve_count;
+          const parsedQuota = Number(rawQuota);
+          if (!Number.isInteger(parsedQuota) || parsedQuota < 1) {
+            return res.status(400).json({
+              error: `Section "${sec.name || `Section ${idx + 1}`}": question_count must be a positive integer (>= 1).`,
+            });
+          }
+          const serveCount = parsedQuota;
           const poolTargetCount = Math.max(serveCount, Number(sec.pool_size) || serveCount * 2);
           const existingIds = Array.isArray(sec.question_ids) ? sec.question_ids.filter(Boolean) : [];
           if (existingIds.length > 0) {
@@ -3069,6 +3199,22 @@ export default async function handler(req, res) {
         cleanExamPayload.sections = req.body.sections;
       }
 
+      if (!Array.isArray(cleanExamPayload.sections) || cleanExamPayload.sections.length === 0) {
+        return res.status(400).json({ error: 'Assessment must include at least one section.' });
+      }
+
+      // Validate every section quota is a positive integer before defaults or persistence
+      for (let idx = 0; idx < cleanExamPayload.sections.length; idx++) {
+        const s = cleanExamPayload.sections[idx] || {};
+        const rawQuota = s.serve_count ?? s.question_count;
+        const parsedQuota = Number(rawQuota);
+        if (!Number.isInteger(parsedQuota) || parsedQuota < 1) {
+          return res.status(400).json({
+            error: `Section "${s.name || `Section ${idx + 1}`}": question_count must be a positive integer (>= 1).`,
+          });
+        }
+      }
+
       // Server auto-pool safety net for any section with empty question_ids
       if (Array.isArray(cleanExamPayload.sections) && cleanExamPayload.sections.length > 0) {
         const usedIds = new Set();
@@ -3076,7 +3222,7 @@ export default async function handler(req, res) {
         for (let idx = 0; idx < cleanExamPayload.sections.length; idx++) {
           const s = cleanExamPayload.sections[idx];
           if (!Array.isArray(s.question_ids) || s.question_ids.length === 0) {
-            const serveCount = Math.max(1, Number(s.serve_count || s.question_count) || 10);
+            const serveCount = Number(s.serve_count ?? s.question_count);
             const resPool = await poolSectionQuestionsServer(supabaseService, s, serveCount * 2, usedIds, serveCount);
             if (!resPool.questionIds || resPool.questionIds.length === 0) {
               return res.status(400).json({
@@ -3130,25 +3276,7 @@ export default async function handler(req, res) {
         }
       }
 
-      // 1. Cloud multi-device persistence via contact_messages (PIN stripped)
-      try {
-        const contactSubject =
-          collegeIdUpper === 'SELF' || collegeIdUpper === 'INDIVIDUAL'
-            ? `B2B_EXAM:SELF:${userEmail}:${cleanExamPayload.id}`
-            : `B2B_EXAM:${cleanExamPayload.college_id}:${cleanExamPayload.id}`;
-
-        await supabaseAdmin.from('contact_messages').insert({
-          name: `Exam: ${cleanExamPayload.title || 'Campus Placement Drive'}`,
-          email: userEmail || 'tpo@prepunite.com',
-          subject: contactSubject,
-          message: JSON.stringify(cleanExamPayload),
-          status: 'ACTIVE',
-        });
-      } catch (msgErr) {
-        console.warn('[api/campus-exams] Notice saving to contact_messages:', msgErr);
-      }
-
-      // 2. Insert into relational mock_exams & mock_exam_sections (schema-compat fallback included)
+      // Persist strictly in relational mock_exams, mock_exam_sections, and mock_exam_secrets (no contact_messages backup)
       await upsertExamAndSectionsWithCompat(cleanExamPayload, cleanExamPayload.enable_passcode_lock ? rawPinInput : '');
 
       return res.status(200).json({

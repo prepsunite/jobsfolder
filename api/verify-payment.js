@@ -167,8 +167,38 @@ export default async function handler(req, res) {
       });
     }
 
-    // 🛡️ Concurrency Guard: If webhook or previous call already fulfilled this order, return success
-    if (orderRecord.status === 'PAID' && orderRecord.payment_id === razorpay_payment_id) {
+    // Terminal / Revoked Order Guard [S06]: Never reactivate refunded, disputed, or revoked orders
+    const TERMINAL_REVOKED_STATES = new Set(['REVOKED', 'REFUNDED', 'DISPUTED', 'CHARGEBACK', 'CANCELLED']);
+    const orderStatusUpper = String(orderRecord.status || '').toUpperCase().trim();
+    if (TERMINAL_REVOKED_STATES.has(orderStatusUpper)) {
+      return res.status(409).json({
+        success: false,
+        error: `Order is in terminal state (${orderStatusUpper}) and cannot be reactivated automatically.`,
+      });
+    }
+
+    const { data: existingTx } = await supabaseAdmin
+      .from('transactions')
+      .select('status, payment_id')
+      .eq('payment_id', razorpay_payment_id)
+      .maybeSingle();
+
+    if (existingTx && TERMINAL_REVOKED_STATES.has(String(existingTx.status || '').toUpperCase().trim())) {
+      return res.status(409).json({
+        success: false,
+        error: `Payment ${razorpay_payment_id} was already ${existingTx.status} and cannot restore access.`,
+      });
+    }
+
+    if (orderRecord.currency && String(orderRecord.currency).toUpperCase().trim() !== 'INR') {
+      return res.status(400).json({
+        success: false,
+        error: 'Unsupported order currency.',
+      });
+    }
+
+    // Concurrency Guard: If webhook or previous call already fulfilled this order, return success
+    if (orderStatusUpper === 'PAID' && orderRecord.payment_id === razorpay_payment_id) {
       return res.status(200).json({
         success: true,
         isUnlocked: true,
@@ -177,12 +207,42 @@ export default async function handler(req, res) {
       });
     }
 
-    const authoritativeItemType = orderRecord.item_type.toUpperCase().trim();
-    const authoritativeAmount = orderRecord.amount_inr;
+    if (orderStatusUpper === 'PAID' && orderRecord.payment_id && orderRecord.payment_id !== razorpay_payment_id) {
+      return res.status(409).json({
+        success: false,
+        error: 'Order was already fulfilled with a different payment identifier.',
+      });
+    }
+
+    const authoritativeItemType = String(orderRecord.item_type || '').toUpperCase().trim();
+    const authoritativeAmount = Number(orderRecord.amount_inr || 0);
     const authoritativeExamId = orderRecord.exam_id;
 
+    if (!authoritativeItemType || !Number.isFinite(authoritativeAmount) || authoritativeAmount <= 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'Order metadata in ledger is incomplete.',
+      });
+    }
+
+    // Atomic conditional state transition: only transition non-terminal orders to PAID
+    const { data: updatedOrder, error: orderUpErr } = await supabaseAdmin
+      .from('payment_orders')
+      .update({ status: 'PAID', payment_id: razorpay_payment_id, updated_at: new Date().toISOString() })
+      .eq('order_id', razorpay_order_id)
+      .not('status', 'in', '("REVOKED","REFUNDED","DISPUTED","CHARGEBACK","CANCELLED")')
+      .select('order_id, status')
+      .maybeSingle();
+
+    if (orderUpErr || !updatedOrder) {
+      return res.status(409).json({
+        success: false,
+        error: orderUpErr?.message || 'Order state transition rejected (already revoked or modified).',
+      });
+    }
+
     // Log Transaction (Idempotent by payment_id)
-    await supabaseAdmin.from('transactions').upsert(
+    const { error: txErr } = await supabaseAdmin.from('transactions').upsert(
       [
         {
           user_email: verifiedEmail,
@@ -197,17 +257,15 @@ export default async function handler(req, res) {
       ],
       { onConflict: 'payment_id' }
     );
-
-    // Update payment_orders status
-    await supabaseAdmin
-      .from('payment_orders')
-      .update({ status: 'PAID', payment_id: razorpay_payment_id, updated_at: new Date().toISOString() })
-      .eq('order_id', razorpay_order_id);
+    if (txErr) {
+      console.error('[api/verify-payment] Transaction ledger write failed:', txErr.message);
+      return res.status(500).json({ success: false, error: 'Failed to record payment transaction.' });
+    }
 
     // Grant Entitlement based strictly on ledger's authoritativeItemType
     if (authoritativeItemType === 'SINGLE_PAPER' || authoritativeItemType === 'SINGLE') {
       const paperExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-      await supabaseAdmin.from('user_paper_purchases').upsert(
+      const { error: paperErr } = await supabaseAdmin.from('user_paper_purchases').upsert(
         [
           {
             user_email: verifiedEmail,
@@ -219,6 +277,10 @@ export default async function handler(req, res) {
         ],
         { onConflict: 'payment_id' }
       );
+      if (paperErr) {
+        console.error('[api/verify-payment] Paper entitlement write failed:', paperErr.message);
+        return res.status(500).json({ success: false, error: 'Failed to grant paper access.' });
+      }
     } else {
       let days = 30;
       let planName = 'MockFolder Pro (5 Mock Exams/mo)';
@@ -273,7 +335,7 @@ export default async function handler(req, res) {
       }
 
       const expiresAt = new Date(baseTime + days * 24 * 60 * 60 * 1000).toISOString();
-      await supabaseAdmin.from('user_subscriptions').upsert(
+      const { error: subErr } = await supabaseAdmin.from('user_subscriptions').upsert(
         [
           {
             user_email: verifiedEmail,
@@ -285,6 +347,10 @@ export default async function handler(req, res) {
         ],
         { onConflict: 'payment_id' }
       );
+      if (subErr) {
+        console.error('[api/verify-payment] Subscription write failed:', subErr.message);
+        return res.status(500).json({ success: false, error: 'Failed to activate subscription.' });
+      }
     }
 
     return res.status(200).json({

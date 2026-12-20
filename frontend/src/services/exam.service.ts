@@ -68,17 +68,24 @@ const parseCompHidden = (c: CompanyVisibilityCheck): boolean => {
 };
 
 export const parsePaperTabs = (rawTabs: any): any[] => {
-  if (!rawTabs) return [];
-  if (Array.isArray(rawTabs)) return rawTabs;
-  if (typeof rawTabs === 'string') {
+  let arr: any[] = [];
+  if (Array.isArray(rawTabs)) {
+    arr = rawTabs;
+  } else if (typeof rawTabs === 'string') {
     try {
       const parsed = JSON.parse(rawTabs);
-      return Array.isArray(parsed) ? parsed : [];
+      arr = Array.isArray(parsed) ? parsed : [];
     } catch {
-      return [];
+      arr = [];
     }
   }
-  return [];
+  return arr
+    .filter((tab) => tab && tab.is_deleted !== true && tab.isDeleted !== true)
+    .map((tab) => ({
+      ...tab,
+      isFree: tab.isFree === true || tab.is_free === true,
+      is_free: tab.isFree === true || tab.is_free === true,
+    }));
 };
 
 /**
@@ -251,9 +258,12 @@ export const examService = {
 
   getAllExams: async (includeHidden = false): Promise<ExamWithCompany[]> => {
     try {
+      const selectFields = includeHidden
+        ? 'id, company_slug, company_id, name, badge, content, old_papers, price, is_public_exam, upvotes, google_doc_embed_url, google_doc_edit_url, is_deleted, paper_tabs, companies(id, slug, name, logo_url, industry, about_company, description, is_deleted)'
+        : 'id, company_slug, company_id, name, badge, content, old_papers, price, is_public_exam, upvotes, google_doc_embed_url, google_doc_edit_url, is_deleted, companies(id, slug, name, logo_url, industry, about_company, description, is_deleted)';
       let query = supabase
         .from('exams')
-        .select('id, company_slug, company_id, name, badge, content, old_papers, price, is_public_exam, upvotes, google_doc_embed_url, google_doc_edit_url, is_deleted, paper_tabs, companies(id, slug, name, logo_url, industry, about_company, description, is_deleted)')
+        .select(selectFields)
         .eq('is_deleted', false);
 
       // 🛡️ SECURITY: Filter hidden/draft exams at the PostgreSQL engine level so drafts are not transmitted over the wire

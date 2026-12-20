@@ -71,6 +71,28 @@ function sanitizeActorKey(raw) {
   return clean || null;
 }
 
+export function sanitizeAnalyticsPath(rawPath) {
+  if (typeof rawPath !== 'string') return null;
+  const trimmed = rawPath.trim();
+  if (!trimmed) return null;
+  try {
+    // Parse relative or absolute URLs safely and keep ONLY pathname (strip query tokens/emails and hashes)
+    const parsed = new URL(trimmed, 'https://prepunite.local');
+    const cleanPath = (parsed.pathname || '/').replace(/\/+/g, '/');
+    if (!cleanPath.startsWith('/')) return null;
+    // Redact obvious email-like or token-like path segments
+    const safeSegments = cleanPath.split('/').map((seg) => {
+      if (!seg) return '';
+      if (seg.includes('@')) return '[redacted]';
+      return seg.slice(0, 80);
+    });
+    return safeSegments.join('/').slice(0, 200) || '/';
+  } catch {
+    const noQuery = trimmed.split('?')[0].split('#')[0];
+    return noQuery.startsWith('/') ? noQuery.slice(0, 200) : null;
+  }
+}
+
 function getIstDateString() {
   try {
     return new Intl.DateTimeFormat('en-CA', {
@@ -136,8 +158,8 @@ export default async function handler(req, res) {
       }
     }
 
-    // DPDP Act 2023 compliance: never store identified usage if user declined consent
-    if (authUser && consentStatus === 'declined') {
+    // DPDP Act 2023 compliance: never store identified usage if user declined or withdrew consent
+    if (authUser && (consentStatus === 'declined' || consentStatus === 'withdrawn')) {
       return res.status(200).json({ ok: true, skipped: 'consent_declined' });
     }
 
@@ -158,7 +180,7 @@ export default async function handler(req, res) {
     const activeSeconds = clampInt(body.activeSeconds, 0, 300);
     const visitIncrement = clampInt(body.visitIncrement, 0, 20);
     const actionIncrement = clampInt(body.actionIncrement, 0, 100);
-    const lastPath = typeof body.lastPath === 'string' ? body.lastPath.slice(0, 300) : null;
+    const lastPath = sanitizeAnalyticsPath(body.lastPath);
 
     if (moduleId && ALLOWED_MODULES.has(moduleId) && (activeSeconds > 0 || visitIncrement > 0 || actionIncrement > 0)) {
       const { error: upsertErr } = await supabaseAdmin.rpc('upsert_module_usage', {
@@ -196,7 +218,7 @@ export default async function handler(req, res) {
         p_utm_medium: attr.utmMedium ? String(attr.utmMedium).slice(0, 100) : null,
         p_utm_campaign: attr.utmCampaign ? String(attr.utmCampaign).slice(0, 150) : null,
         p_referrer_host: attr.referrerHost ? String(attr.referrerHost).slice(0, 150) : null,
-        p_landing_path: attr.landingPath ? String(attr.landingPath).slice(0, 300) : null,
+        p_landing_path: sanitizeAnalyticsPath(attr.landingPath),
       });
       if (attrErr && !String(attrErr.message || '').includes('does not exist')) {
         console.warn('[api/track-usage] attribution warning:', attrErr.message);

@@ -73,20 +73,15 @@ class LikeStore {
     }
   }
 
-  async fetchLikesSummary(userEmail?: string): Promise<void> {
+  async fetchLikesSummary(_userEmail?: string): Promise<void> {
     try {
-      const clientId = this.getClientId();
-      let email = userEmail;
-      if (!email) {
-        const { data: { session } } = await supabase.auth.getSession();
-        email = session?.user?.email;
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: Record<string, string> = {};
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
       }
 
-      const params = new URLSearchParams();
-      if (email) params.set('userEmail', email);
-      if (clientId) params.set('clientIdentifier', clientId);
-
-      const res = await fetch(`/api/toggle-like?${params.toString()}`);
+      const res = await fetch('/api/toggle-like', { headers });
       if (!res.ok) return;
 
       const data = await res.json();
@@ -297,20 +292,22 @@ class LikeStore {
   ): Promise<void> {
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const userEmail = session?.user?.email;
       const clientIdentifier = this.getClientId();
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+      }
 
       const response = await fetch('/api/toggle-like', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify({
           itemType,
           itemId,
           delta: isLiked ? 1 : -1,
-          clientIdentifier,
-          userEmail,
+          ...(session?.access_token ? {} : { clientIdentifier }),
         }),
       });
 

@@ -269,8 +269,7 @@ export function isWithinAuthorizedExamEditor(target: EventTarget | null): boolea
 
   return Boolean(
     el.closest('.monaco-editor') ||
-      el.tagName === 'TEXTAREA' ||
-      el.tagName === 'INPUT'
+      el.closest('[data-exam-authorized-editor="true"]')
   );
 }
 

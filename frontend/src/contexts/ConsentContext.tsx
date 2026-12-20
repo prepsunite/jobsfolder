@@ -13,7 +13,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 
-export type ConsentStatus = 'pending' | 'accepted' | 'declined';
+export type ConsentStatus = 'pending' | 'accepted' | 'declined' | 'withdrawn';
 
 export interface ConsentRecord {
   status: ConsentStatus;
@@ -35,91 +35,147 @@ interface ConsentContextType {
 const CONSENT_STORAGE_KEY = 'jf_dpdp_consent';
 export const CURRENT_POLICY_VERSION = '2.0'; // Bump this when privacy policy changes
 
+function getUserConsentKey(userId: string): string {
+  return `${CONSENT_STORAGE_KEY}:uid:${userId}`;
+}
+
+function readConsentRecord(key: string): ConsentRecord | null {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed: ConsentRecord = JSON.parse(raw);
+    if (!parsed || parsed.version !== CURRENT_POLICY_VERSION) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 const ConsentContext = createContext<ConsentContextType | undefined>(undefined);
 
 export const ConsentProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [record, setRecord] = useState<ConsentRecord | null>(null);
+  const [activeUserId, setActiveUserId] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
 
-  // Load persisted consent record on mount
+  // Load persisted consent record on mount (prefer active user key when authenticated)
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(CONSENT_STORAGE_KEY);
-      if (raw) {
-        const parsed: ConsentRecord = JSON.parse(raw);
-        // If policy version changed, reset to pending so new notice is shown
-        if (parsed.version !== CURRENT_POLICY_VERSION) {
-          setRecord(null);
+    let mounted = true;
+    const init = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const uid = session?.user?.id || null;
+        if (!mounted) return;
+        setActiveUserId(uid);
+        if (uid) {
+          setRecord(readConsentRecord(getUserConsentKey(uid)));
         } else {
-          setRecord(parsed);
+          setRecord(readConsentRecord(CONSENT_STORAGE_KEY));
         }
+      } catch {
+        if (mounted) setRecord(readConsentRecord(CONSENT_STORAGE_KEY));
+      } finally {
+        if (mounted) setInitialized(true);
       }
-    } catch {
-      // Malformed storage — treat as pending
-      setRecord(null);
-    } finally {
-      setInitialized(true);
-    }
+    };
+    void init();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   // Synchronize consent with Supabase when an authenticated session is active
   useEffect(() => {
     const syncSessionConsent = async (userId: string) => {
       try {
-        const raw = localStorage.getItem(CONSENT_STORAGE_KEY);
-        const localRecord: ConsentRecord | null = raw ? JSON.parse(raw) : null;
+        setActiveUserId(userId);
+        const userKey = getUserConsentKey(userId);
+        const userRecord = readConsentRecord(userKey);
+        const guestRecord = readConsentRecord(CONSENT_STORAGE_KEY);
 
-        if (localRecord && (localRecord.status === 'accepted' || localRecord.status === 'declined')) {
-          // Sync local consent proof to server
+        // Always read authoritative server state first so one user's guest choice never overrides another user's DB choice
+        const { data: profileRow } = await supabase
+          .from('profiles')
+          .select('consent_status, consent_accepted_at')
+          .eq('id', userId)
+          .maybeSingle();
+
+        const dbStatus = profileRow?.consent_status as ConsentStatus | undefined;
+
+        if (userRecord && (userRecord.status === 'accepted' || userRecord.status === 'declined' || userRecord.status === 'withdrawn')) {
+          setRecord(userRecord);
+          if (dbStatus !== userRecord.status) {
+            const { error } = await supabase.rpc('update_user_dpdp_consent', {
+              p_status: userRecord.status,
+              p_accepted_at: userRecord.status === 'accepted' ? userRecord.timestamp : null,
+            });
+            if (error) {
+              await supabase
+                .from('profiles')
+                .update({
+                  consent_status: userRecord.status,
+                  consent_accepted_at: userRecord.status === 'accepted' ? userRecord.timestamp : null,
+                })
+                .eq('id', userId);
+            }
+          }
+          return;
+        }
+
+        if (dbStatus && dbStatus !== 'pending') {
+          const synced: ConsentRecord = {
+            status: dbStatus,
+            timestamp: profileRow?.consent_accepted_at || new Date().toISOString(),
+            version: CURRENT_POLICY_VERSION,
+          };
+          try {
+            localStorage.setItem(userKey, JSON.stringify(synced));
+          } catch {}
+          setRecord(synced);
+          return;
+        }
+
+        // Only adopt guest consent if this user's DB record is still pending/unset
+        if (guestRecord && (guestRecord.status === 'accepted' || guestRecord.status === 'declined' || guestRecord.status === 'withdrawn')) {
+          try {
+            localStorage.setItem(userKey, JSON.stringify(guestRecord));
+            localStorage.removeItem(CONSENT_STORAGE_KEY);
+          } catch {}
+          setRecord(guestRecord);
           const { error } = await supabase.rpc('update_user_dpdp_consent', {
-            p_status: localRecord.status,
-            p_version: localRecord.version || CURRENT_POLICY_VERSION,
+            p_status: guestRecord.status,
+            p_accepted_at: guestRecord.status === 'accepted' ? guestRecord.timestamp : null,
           });
-
           if (error) {
-            // Fallback direct table update
             await supabase
               .from('profiles')
               .update({
-                consent_status: localRecord.status,
-                consent_accepted_at: localRecord.status === 'accepted' ? localRecord.timestamp : null,
+                consent_status: guestRecord.status,
+                consent_accepted_at: guestRecord.status === 'accepted' ? guestRecord.timestamp : null,
               })
               .eq('id', userId);
           }
-        } else {
-          // Check if remote DB profile already has accepted consent from another session
-          const { data } = await supabase
-            .from('profiles')
-            .select('consent_status, consent_accepted_at')
-            .eq('id', userId)
-            .maybeSingle();
-
-          if (data?.consent_status && data.consent_status !== 'pending') {
-            const synced: ConsentRecord = {
-              status: data.consent_status as ConsentStatus,
-              timestamp: data.consent_accepted_at || new Date().toISOString(),
-              version: CURRENT_POLICY_VERSION,
-            };
-            localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(synced));
-            setRecord(synced);
-          }
+          return;
         }
+
+        setRecord(null);
       } catch (err) {
         console.warn('[ConsentContext] Session sync notice:', err);
       }
     };
 
-    // Check initial user session
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user?.id) {
         syncSessionConsent(session.user.id);
       }
     });
 
-    // Listen to live auth transitions (e.g. guest signs in after clicking banner)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user?.id && (event === 'SIGNED_IN' || event === 'USER_UPDATED')) {
         syncSessionConsent(session.user.id);
+      } else if (event === 'SIGNED_OUT') {
+        setActiveUserId(null);
+        setRecord(readConsentRecord(CONSENT_STORAGE_KEY));
       }
     });
 
@@ -134,17 +190,27 @@ export const ConsentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       timestamp: new Date().toISOString(),
       version: CURRENT_POLICY_VERSION,
     };
-    // Always write to localStorage first (works even before sign-in)
-    localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(r));
+
+    let targetUid = activeUserId;
+    if (!targetUid) {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        targetUid = user?.id || null;
+      } catch {}
+    }
+
+    const storageKey = targetUid ? getUserConsentKey(targetUid) : CONSENT_STORAGE_KEY;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(r));
+    } catch {}
     setRecord(r);
 
     // Also write to Supabase profiles table as server-side proof of consent
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user?.id) {
+      if (targetUid) {
         const { error } = await supabase.rpc('update_user_dpdp_consent', {
           p_status: status,
-          p_version: CURRENT_POLICY_VERSION,
+          p_accepted_at: status === 'accepted' ? r.timestamp : null,
         });
 
         if (error) {
@@ -154,7 +220,7 @@ export const ConsentProvider: React.FC<{ children: React.ReactNode }> = ({ child
               consent_status: status,
               consent_accepted_at: status === 'accepted' ? r.timestamp : null,
             })
-            .eq('id', user.id);
+            .eq('id', targetUid);
         }
       }
     } catch (err) {
@@ -166,12 +232,14 @@ export const ConsentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const acceptConsent = () => persist('accepted');
   const declineConsent = () => persist('declined');
 
-  // Withdrawal: same as declining — stops all non-essential processing (DPDP §6)
-  const withdrawConsent = () => persist('declined');
+  // Withdrawal: records explicit 'withdrawn' state (DPDP §6)
+  const withdrawConsent = () => persist('withdrawn');
 
   // Force a fresh consent prompt (used when policy version bumps)
   const resetConsent = () => {
-    localStorage.removeItem(CONSENT_STORAGE_KEY);
+    try {
+      localStorage.removeItem(activeUserId ? getUserConsentKey(activeUserId) : CONSENT_STORAGE_KEY);
+    } catch {}
     setRecord(null);
   };
 

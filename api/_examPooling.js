@@ -676,8 +676,24 @@ export async function poolSectionQuestionsServer(
       }
     }
     if (mappedTopics.size === 0) {
-      if (sec?.category?.startsWith('mcq-')) mappedTopics.add(sec.category);
-      else if (nameLower.includes('pseudocode') || nameLower.includes('pseudo-code')) {
+      const cleanCat = String(sec?.category || '').trim().toLowerCase();
+      const hasExplicitTopics = topicIds.length > 0;
+      const isGenericTechCat =
+        !cleanCat ||
+        cleanCat === 'all' ||
+        cleanCat === 'technical-mcqs' ||
+        cleanCat === 'technical-aptitude' ||
+        cleanCat === 'tech-aptitude';
+
+      if (cleanCat.startsWith('mcq-')) {
+        mappedTopics.add(sec.category);
+      } else if (hasExplicitTopics) {
+        // Explicit topics were requested but none mapped to valid technical/aptitude topics -> fail closed
+        return { questionIds, isCodingSection: false, isSqlSection: false, isEssaySection: false, isTechnicalMcq: isExplicitTechMcq };
+      } else if (!isGenericTechCat) {
+        // Explicit unknown category -> fail closed instead of expanding to all CS topics
+        return { questionIds, isCodingSection: false, isSqlSection: false, isEssaySection: false, isTechnicalMcq: isExplicitTechMcq };
+      } else if (nameLower.includes('pseudocode') || nameLower.includes('pseudo-code')) {
         ['mcq-pseudo-code', 'mcq-data-structures', 'mcq-c-programming', 'mcq-cpp-programming'].forEach((t) =>
           mappedTopics.add(t)
         );

@@ -53,45 +53,64 @@ export default async function handler(req, res) {
       hasAccess = !!accessGranted;
     }
 
-    // 3. Fetch Paper Tab Nodes from Database (with fallback to exams.paper_tabs)
+    // 3. Verify exam exists and is not deleted before exposing any paper tabs [S09]
+    const { data: examData, error: examLookupErr } = await supabaseAdmin
+      .from('exams')
+      .select('id, paper_tabs, is_deleted')
+      .eq('id', examId)
+      .or('is_deleted.is.null,is_deleted.eq.false')
+      .maybeSingle();
+
+    if (examLookupErr) {
+      if (String(examLookupErr.code || '') === '22P02') {
+        return res.status(404).json({ error: 'Paper not found.' });
+      }
+      console.error('[api/get-papers] Exam lookup failed:', examLookupErr.message);
+      return res.status(500).json({ error: 'Failed to verify paper availability.' });
+    }
+    if (!examData) {
+      return res.status(404).json({ error: 'Paper not found.' });
+    }
+
+    // 4. Fetch non-deleted Paper Tab Nodes from Database
     let rawNodes = [];
-    const { data: nodes, error } = await supabaseAdmin
+    const { data: nodes, error: nodesError } = await supabaseAdmin
       .from('paper_tab_nodes')
-      .select('*')
+      .select('id, exam_id, title, emoji, content, parent_id, sort_order, is_free, is_deleted')
       .eq('exam_id', examId)
+      .or('is_deleted.is.null,is_deleted.eq.false')
       .order('sort_order', { ascending: true });
 
-    if (!error && nodes && nodes.length > 0) {
-      rawNodes = nodes;
-    } else {
-      // Fallback: Check if exam has paper_tabs stored directly as JSON column
-      const { data: examData } = await supabaseAdmin
-        .from('exams')
-        .select('paper_tabs')
-        .eq('id', examId)
-        .maybeSingle();
+    if (nodesError) {
+      console.error('[api/get-papers] paper_tab_nodes lookup failed:', nodesError.message);
+      return res.status(500).json({ error: 'Failed to load paper tabs.' });
+    }
 
-      if (examData?.paper_tabs && Array.isArray(examData.paper_tabs)) {
-        rawNodes = examData.paper_tabs.map((tab, idx) => ({
+    if (nodes && nodes.length > 0) {
+      rawNodes = nodes;
+    } else if (examData.paper_tabs && Array.isArray(examData.paper_tabs)) {
+      // Legacy fallback: default missing access metadata to private (false), never free-by-position
+      rawNodes = examData.paper_tabs
+        .filter((tab) => tab && tab.is_deleted !== true && tab.isDeleted !== true)
+        .map((tab, idx) => ({
           id: tab.id || `tab-${idx}`,
           exam_id: examId,
           title: tab.title,
           emoji: tab.emoji || '📄',
           content: tab.content || '',
-          parent_id: tab.parentId || null,
+          parent_id: tab.parentId || tab.parent_id || null,
           sort_order: idx,
-          is_free: idx === 0,
+          is_free: tab.is_free === true || tab.isFree === true,
         }));
-      }
     }
 
-    // 4. Security Payload Redaction: If unpaid and not free, set content: null
+    // 5. Security Payload Redaction: Default missing access metadata to private; strip content when locked
     const sanitizedNodes = rawNodes.map((node) => {
       const isFreeTab = node.is_free === true || node.isFree === true;
       if (!hasAccess && !isFreeTab) {
-        return { ...node, content: null }; // 🔒 Zero text/HTML shipped to client!
+        return { ...node, is_free: false, content: null };
       }
-      return node;
+      return { ...node, is_free: isFreeTab };
     });
 
     return res.status(200).json({

@@ -1,4 +1,17 @@
+import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
+
+const SUPPORT_BUCKET = 'support_attachments';
+const SIGNED_URL_EXPIRY_SEC = 300; // 5 minutes
+const OPAQUE_SUPPORT_PATH_RE = /^support\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|jpeg|webp|gif)$/i;
+
+const MIME_TO_EXT = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
 
 const ALLOWED_MIME_TYPES = [
   'image/png',
@@ -79,6 +92,75 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.setHeader('Pragma', 'no-cache');
 
+  if (req.method === 'GET') {
+    try {
+      const rawPath = typeof req.query?.path === 'string' ? req.query.path.trim() : '';
+      if (!OPAQUE_SUPPORT_PATH_RE.test(rawPath)) {
+        return res.status(400).json({ error: 'Invalid support attachment path.' });
+      }
+
+      const authHeader = req.headers.authorization || req.headers.Authorization;
+      if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ error: 'Authentication required to access support attachments.' });
+      }
+      const token = authHeader.substring(7).trim();
+
+      const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+      const supabaseServiceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '').trim();
+      if (!supabaseUrl || !supabaseServiceKey) {
+        return res.status(500).json({ error: 'Server database storage credentials missing.' });
+      }
+
+      const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+
+      const { data: { user }, error: authErr } = await supabaseAdmin.auth.getUser(token);
+      if (authErr || !user?.id) {
+        return res.status(401).json({ error: 'Invalid or expired authentication session.' });
+      }
+
+      const { data: prof } = await supabaseAdmin
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .maybeSingle();
+      const isAdmin = String(prof?.role || '').toLowerCase() === 'admin';
+
+      let isOwner = false;
+      if (!isAdmin) {
+        try {
+          const { data: ownerRow } = await supabaseAdmin
+            .from('support_attachment_owners')
+            .select('owner_user_id')
+            .eq('storage_path', rawPath)
+            .maybeSingle();
+          isOwner = Boolean(ownerRow?.owner_user_id && ownerRow.owner_user_id === user.id);
+        } catch {}
+      }
+
+      if (!isAdmin && !isOwner) {
+        return res.status(403).json({ error: 'Forbidden: You are not authorized to view this support attachment.' });
+      }
+
+      const { data: signedData, error: signErr } = await supabaseAdmin.storage
+        .from(SUPPORT_BUCKET)
+        .createSignedUrl(rawPath, SIGNED_URL_EXPIRY_SEC);
+
+      if (signErr || !signedData?.signedUrl) {
+        return res.status(404).json({ error: 'Support attachment unavailable or expired.' });
+      }
+
+      return res.status(200).json({
+        success: true,
+        signedUrl: signedData.signedUrl,
+        expiresIn: SIGNED_URL_EXPIRY_SEC,
+      });
+    } catch (err) {
+      return res.status(500).json({ error: err?.message || 'Failed to authorize support attachment access.' });
+    }
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
@@ -154,13 +236,13 @@ export default async function handler(req, res) {
       });
     }
 
-    // Isolate storage path: Authenticated users get their own folder; anon goes to quarantined folder
+    // Store in private support bucket under an opaque UUID path (no user ID or filename exposed)
     const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_').substring(0, 80);
-    const folderPrefix = authenticatedUserId ? `support/user_${authenticatedUserId}` : `support/anon`;
-    const storagePath = `${folderPrefix}/${Date.now()}_${Math.random().toString(36).substring(2, 8)}_${safeName}`;
+    const ext = MIME_TO_EXT[normalizedMime] || 'png';
+    const storagePath = `support/${crypto.randomUUID()}.${ext}`;
 
     const { error: uploadError } = await supabaseAdmin.storage
-      .from('public_assets')
+      .from(SUPPORT_BUCKET)
       .upload(storagePath, buffer, {
         contentType: normalizedMime,
         upsert: false,
@@ -171,13 +253,20 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'Failed to upload attachment to storage.', detail: uploadError.message });
     }
 
-    const { data: { publicUrl } } = supabaseAdmin.storage
-      .from('public_assets')
-      .getPublicUrl(storagePath);
+    if (authenticatedUserId) {
+      try {
+        await supabaseAdmin.from('support_attachment_owners').insert({
+          storage_path: storagePath,
+          owner_user_id: authenticatedUserId,
+        });
+      } catch {}
+    }
 
+    const protectedRef = `/api/upload-support-attachment?path=${encodeURIComponent(storagePath)}`;
     return res.status(200).json({
       success: true,
-      url: publicUrl,
+      url: protectedRef,
+      path: storagePath,
       fileName: safeName,
     });
   } catch (err) {

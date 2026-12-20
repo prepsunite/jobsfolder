@@ -4,7 +4,7 @@ import { dataStore } from '@/services/dataStore';
 import { progressService } from '@/services/progress.service';
 import { technicalService } from '@/services/technical.service';
 import { interviewService } from '@/services/interview.service';
-import { tpoService } from '@/services/tpo.service';
+import { tpoService, clearTpoLocalSessionCaches } from '@/services/tpo.service';
 
 export type UserRole = 'GUEST' | 'USER' | 'ADMIN' | 'TPO_ADMIN';
 
@@ -138,6 +138,8 @@ export const clearLocalUserSessionState = () => {
     localStorage.removeItem('jobsfolder_purchased_exam_ids');
     localStorage.removeItem('jobsfolder_purchased_exam_records');
     localStorage.removeItem('jobsfolder_user_subscription');
+    localStorage.removeItem('prepunite_last_resume_target');
+    clearTpoLocalSessionCaches();
   } catch (e) {
     console.warn('[clearLocalUserSessionState] error:', e);
   }
@@ -602,6 +604,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const appRole = appMeta.role;
 
       if (email && lastSyncedUserId !== su.id) {
+        try {
+          const prevCachedEmail = localStorage.getItem('prepunite_user_email');
+          if (
+            (lastSyncedUserId !== null && lastSyncedUserId !== su.id) ||
+            (prevCachedEmail && prevCachedEmail.trim().toLowerCase() !== email.trim().toLowerCase())
+          ) {
+            clearLocalUserSessionState();
+          }
+        } catch {}
         lastSyncedUserId = su.id;
         syncPromise = (async () => {
           try {

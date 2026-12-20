@@ -840,7 +840,14 @@ export default function MockExamTestPage() {
       .then(questions => {
         const map: Record<string, any> = {};
         (questions || []).forEach(q => {
-          const enriched = q.isCodingProblem || q.id?.startsWith('lc-') ? enrichCodingProblemForExam(q) : q;
+          const rawEnriched = q.isCodingProblem || q.id?.startsWith('lc-') ? enrichCodingProblemForExam(q) : q;
+          // S10: Live exam UI must NEVER retain hidden test cases from client-bundled seed datasets
+          const visibleSamplesOnly = Array.isArray(rawEnriched.test_cases)
+            ? rawEnriched.test_cases.filter((tc: any) => !tc?.is_hidden)
+            : [];
+          const enriched = rawEnriched.isCodingProblem
+            ? { ...rawEnriched, test_cases: visibleSamplesOnly, testCases: visibleSamplesOnly }
+            : rawEnriched;
           let se = enriched.structured_explanation;
           if (typeof se === 'string') {
             try { se = JSON.parse(se); } catch {}
@@ -1551,7 +1558,7 @@ export default function MockExamTestPage() {
         setWarningMessage('You switched away from the examination screen or minimized the window. This incident has been logged.');
       }
 
-      if (nextCount >= maxAllowed) {
+      if (nextCount >= Math.max(1, maxAllowed)) {
         handleFinalSubmitRef.current('TERMINATED_MALPRACTICE');
       } else {
         setShowWarningModal(true);
@@ -2452,6 +2459,7 @@ export default function MockExamTestPage() {
                   <div>
                     <input
                       type="text"
+                      data-exam-authorized-editor="true"
                       maxLength={8}
                       value={enteredPasscode}
                       onChange={e => {
@@ -3451,7 +3459,13 @@ export default function MockExamTestPage() {
                             tpoService.getQuestionsForExam(allQ).then(qs => {
                               const map: Record<string, any> = {};
                               qs.forEach(q => {
-                                const enriched = q.isCodingProblem || q.id?.startsWith('lc-') ? enrichCodingProblemForExam(q) : q;
+                                const rawEnriched = q.isCodingProblem || q.id?.startsWith('lc-') ? enrichCodingProblemForExam(q) : q;
+                                const visibleSamplesOnly = Array.isArray(rawEnriched.test_cases)
+                                  ? rawEnriched.test_cases.filter((tc: any) => !tc?.is_hidden)
+                                  : [];
+                                const enriched = rawEnriched.isCodingProblem
+                                  ? { ...rawEnriched, test_cases: visibleSamplesOnly, testCases: visibleSamplesOnly }
+                                  : rawEnriched;
                                 let stmt = enriched.statement || enriched.question || '';
                                 const snippet = enriched.code_snippet || enriched.codeSnippet;
                                 if (snippet && typeof snippet === 'string' && snippet.trim() && !stmt.includes('```') && !stmt.includes(snippet.trim())) {

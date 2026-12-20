@@ -29,10 +29,53 @@ export function normalizePasscodePin(pin) {
   return String(pin || '').trim().toUpperCase();
 }
 
+export function getPasscodeHmacKey(secretOverride) {
+  const raw =
+    secretOverride ||
+    process.env.EXAM_PASSCODE_SECRET ||
+    process.env.EXAM_VERDICT_SECRET ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    '';
+  if (!raw) return null;
+  return crypto
+    .createHmac('sha256', 'prepunite-exam-passcode-hmac-v1')
+    .update(String(raw), 'utf8')
+    .digest();
+}
+
 export function hashPasscodePin(pin) {
   const clean = normalizePasscodePin(pin);
   if (!clean) return '';
   return crypto.createHash('sha256').update(clean, 'utf8').digest('hex');
+}
+
+export function hashPasscodePinKeyed(pin, secretOverride) {
+  const clean = normalizePasscodePin(pin);
+  if (!clean) return '';
+  const key = getPasscodeHmacKey(secretOverride);
+  if (!key) return hashPasscodePin(clean);
+  const mac = crypto.createHmac('sha256', key).update(clean, 'utf8').digest('hex');
+  return `hmac-v1:${mac}`;
+}
+
+export function verifyPasscodePinHash(candidatePin, storedHash, secretOverride) {
+  const clean = normalizePasscodePin(candidatePin);
+  const expected = String(storedHash || '').trim();
+  if (!clean || !expected) return false;
+
+  if (expected.startsWith('hmac-v1:')) {
+    const key = getPasscodeHmacKey(secretOverride);
+    if (!key) return false;
+    const expectedHex = expected.slice('hmac-v1:'.length);
+    const actualHex = crypto.createHmac('sha256', key).update(clean, 'utf8').digest('hex');
+    if (expectedHex.length !== actualHex.length) return false;
+    return crypto.timingSafeEqual(Buffer.from(actualHex, 'utf8'), Buffer.from(expectedHex, 'utf8'));
+  }
+
+  // Legacy unkeyed SHA-256 fallback for pre-migration records
+  const legacyActual = hashPasscodePin(clean);
+  if (legacyActual.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(legacyActual, 'utf8'), Buffer.from(expected, 'utf8'));
 }
 
 export function extractPasscodeMarker(instructions) {
@@ -229,32 +272,75 @@ export function assignSectionQuestionSubset(orderedIds, metaById, serveCount, se
   const picked = [];
   for (const blk of orderedBlocks) {
     if (picked.length >= targetCount) break;
-    // Keep entire passage block intact whenever at least one slot remains
+    // Keep entire passage block intact; skip oversized blocks rather than slicing them
     if (blk.length > 1 && picked.length + blk.length <= targetCount) {
       picked.push(...blk);
-    } else if (blk.length > 1 && picked.length === 0) {
-      picked.push(...blk.slice(0, targetCount));
     } else if (blk.length === 1) {
       picked.push(blk[0]);
     }
   }
 
-  // Top up if passage blocks left remaining slots unfilled
+  // Top up only with solo questions or complete passage blocks that fit remaining slots
   if (picked.length < targetCount) {
     const pickedSet = new Set(picked);
     for (const blk of orderedBlocks) {
-      for (const id of blk) {
-        if (picked.length >= targetCount) break;
-        if (!pickedSet.has(id)) {
-          picked.push(id);
-          pickedSet.add(id);
-        }
-      }
       if (picked.length >= targetCount) break;
+      const remaining = blk.filter((id) => !pickedSet.has(id));
+      if (remaining.length === 0) continue;
+      if (blk.length > 1 && picked.length + remaining.length > targetCount) {
+        continue;
+      }
+      for (const id of remaining) {
+        if (picked.length >= targetCount) break;
+        picked.push(id);
+        pickedSet.add(id);
+      }
     }
   }
 
   return picked;
+}
+
+export function isTabSwitchLimitExceeded(tabSwitchCount, maxAllowedRaw, enableTabSwitchDetection = true) {
+  if (enableTabSwitchDetection === false) return false;
+  const switches = Number(tabSwitchCount || 0);
+  if (!Number.isFinite(switches) || switches <= 0) return false;
+  const parsedMax = Number(maxAllowedRaw ?? 3);
+  const maxAllowed = Number.isFinite(parsedMax) ? Math.max(0, Math.trunc(parsedMax)) : 3;
+  // Zero-tolerance (0) allows zero switches, so the 1st switch terminates; positive N terminates on Nth switch
+  return switches >= Math.max(1, maxAllowed);
+}
+
+export function computeReviewReleaseState(examObj, { isPrivileged = false, nowMs = Date.now(), fallbackCollegeId = '' } = {}) {
+  const cidUpper = String(examObj?.college_id || fallbackCollegeId || '').trim().toUpperCase();
+  const isSelfPractice = cidUpper === 'SELF' || cidUpper === 'INDIVIDUAL';
+  const startMs = examObj?.start_time ? new Date(examObj.start_time).getTime() : null;
+  const explicitEndMs = examObj?.end_time ? new Date(examObj.end_time).getTime() : null;
+  const durationMs = Math.max(1, Number(examObj?.duration_minutes || 90)) * 60 * 1000;
+  const effectiveEndMs =
+    explicitEndMs && Number.isFinite(explicitEndMs)
+      ? explicitEndMs
+      : startMs && Number.isFinite(startMs)
+        ? startMs + durationMs
+        : null;
+
+  const isWindowLive =
+    !isPrivileged &&
+    !isSelfPractice &&
+    Boolean(examObj) &&
+    Boolean(effectiveEndMs) &&
+    nowMs < effectiveEndMs;
+
+  const solutionsWithheldByFlag = !isPrivileged && examObj?.show_results_immediately === false;
+  const canReleaseSolutions = !isWindowLive && !solutionsWithheldByFlag;
+
+  return {
+    isSelfPractice,
+    effectiveEndMs,
+    isWindowLive,
+    solutionsWithheldByFlag,
+    canReleaseSolutions,
+  };
 }
 
 export function parseCorrectAnswerIndex(raw) {

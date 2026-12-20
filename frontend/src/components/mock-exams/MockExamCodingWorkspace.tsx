@@ -323,12 +323,10 @@ export default function MockExamCodingWorkspace({
     if (isSqlProblem) {
       const sqlSuite = getSqlPracticeTestCases(question.id, explicitCases || []);
       if (sqlSuite) {
-        const flattened = [
-          ...(sqlSuite.sampleCases || []).map((tc: any) => ({ ...tc, is_hidden: false })),
-          ...(sqlSuite.hiddenCases || []).map((tc: any) => ({ ...tc, is_hidden: true })),
-        ];
-        if (flattened.length > 0) {
-          return flattened.map((tc: any) => ({
+        // S10: Live exam UI only displays sample cases; hidden SQL grading runs strictly on server
+        const samples = (sqlSuite.sampleCases || []).map((tc: any) => ({ ...tc, is_hidden: false }));
+        if (samples.length > 0) {
+          return samples.map((tc: any) => ({
             ...tc,
             input: String(tc.input || ''),
             expected_output: String(tc.expected_output || tc.output || ''),
@@ -337,12 +335,14 @@ export default function MockExamCodingWorkspace({
         }
       }
       if (explicitCases && explicitCases.length > 0) {
-        return explicitCases.map((tc: any) => ({
-          ...tc,
-          input: String(tc.input || ''),
-          expected_output: String(tc.expected_output || tc.output || ''),
-          output: String(tc.output || tc.expected_output || ''),
-        }));
+        return explicitCases
+          .filter((tc: any) => !tc?.is_hidden)
+          .map((tc: any) => ({
+            ...tc,
+            input: String(tc.input || ''),
+            expected_output: String(tc.expected_output || tc.output || ''),
+            output: String(tc.output || tc.expected_output || ''),
+          }));
       }
       const sIn = question.sample_input || question.sampleInput;
       const sOut = question.sample_output || question.sampleOutput;
@@ -351,35 +351,30 @@ export default function MockExamCodingWorkspace({
         : [];
     }
 
-    if (explicitCases && explicitCases.length >= 4) {
-      return explicitCases.map((tc: any) => ({
-        ...tc,
-        input: normalizeStdin(tc.input),
-        expected_output: tc.expected_output || tc.output || '',
-        output: tc.output || tc.expected_output || '',
-      }));
-    }
-
-    // Curated dataset for Campus DSA problems (has up to 8 verified test cases)
-    if (question.id) {
-      const fallback = getCampusDsaExamProblem(question.id, question);
-      if (fallback && fallback.testCases && fallback.testCases.length > 0) {
-        return fallback.testCases.map((tc: any) => ({
+    if (explicitCases && explicitCases.length > 0) {
+      return explicitCases
+        .filter((tc: any) => !tc?.is_hidden)
+        .map((tc: any) => ({
           ...tc,
           input: normalizeStdin(tc.input),
           expected_output: tc.expected_output || tc.output || '',
           output: tc.output || tc.expected_output || '',
         }));
-      }
     }
 
-    if (explicitCases && explicitCases.length > 0) {
-      return explicitCases.map((tc: any) => ({
-        ...tc,
-        input: normalizeStdin(tc.input),
-        expected_output: tc.expected_output || tc.output || '',
-        output: tc.output || tc.expected_output || '',
-      }));
+    // S10: Only use visible sample cases from curated dataset in exam workspace (never hidden cases)
+    if (question.id) {
+      const fallback = getCampusDsaExamProblem(question.id, question);
+      if (fallback && fallback.testCases && fallback.testCases.length > 0) {
+        return fallback.testCases
+          .filter((tc: any) => !tc?.is_hidden)
+          .map((tc: any) => ({
+            ...tc,
+            input: normalizeStdin(tc.input),
+            expected_output: tc.expected_output || tc.output || '',
+            output: tc.output || tc.expected_output || '',
+          }));
+      }
     }
 
     const sampleCases: TestCaseItem[] = [];

@@ -1,8 +1,89 @@
 import { createClient } from '@supabase/supabase-js';
+import { Worker } from 'node:worker_threads';
 import { signCodingVerdict } from './_examSecurity.js';
 
 const MAX_SOURCE_CODE_BYTES = 65536; // 64 KB cap
 const MAX_CUSTOM_STDIN_BYTES = 16384; // 16 KB cap
+const MAX_SQL_CASES = 20;
+const MAX_SQL_SETUP_BYTES = 32768; // 32 KB
+const MAX_SQL_ROWS = 500;
+const MAX_SQL_RESULT_BYTES = 262144; // 256 KB
+const MAX_SQL_CASE_TIMEOUT_MS = 1000;
+const MAX_SQL_TOTAL_MS = 2500;
+
+const SQL_WORKER_CODE = `
+const { parentPort, workerData } = require('node:worker_threads');
+const { DatabaseSync } = require('node:sqlite');
+const { setupSql, cleanExec, maxRows, maxBytes } = workerData;
+let db = null;
+try {
+  db = new DatabaseSync(':memory:');
+  if (setupSql && setupSql.trim()) {
+    db.exec(setupSql);
+  }
+  const stmt = db.prepare(cleanExec);
+  const cols = stmt.columns().map((c) => c.name);
+  const rows = [];
+  let approxBytes = cols.join(',').length;
+  for (const objRow of stmt.iterate()) {
+    if (rows.length >= maxRows) {
+      throw new Error('Result exceeds maximum row limit (' + maxRows + ' rows).');
+    }
+    const rowArr = cols.map((c) => objRow[c]);
+    approxBytes += JSON.stringify(rowArr).length;
+    if (approxBytes > maxBytes) {
+      throw new Error('Result exceeds maximum byte limit (' + maxBytes + ' bytes).');
+    }
+    rows.push(rowArr);
+  }
+  parentPort.postMessage({ ok: true, cols, rows });
+} catch (err) {
+  parentPort.postMessage({ ok: false, error: err && err.message ? String(err.message) : 'SQL execution failed.' });
+} finally {
+  if (db) {
+    try { db.close(); } catch {}
+  }
+}
+`;
+
+export function runSqlInIsolatedWorker({ setupSql, cleanExec, timeoutMs = MAX_SQL_CASE_TIMEOUT_MS }) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const worker = new Worker(SQL_WORKER_CODE, {
+      eval: true,
+      workerData: {
+        setupSql,
+        cleanExec,
+        maxRows: MAX_SQL_ROWS,
+        maxBytes: MAX_SQL_RESULT_BYTES,
+      },
+      resourceLimits: {
+        maxOldGenerationSizeMb: 64,
+        maxYoungGenerationSizeMb: 16,
+      },
+    });
+
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      worker.terminate().catch(() => {});
+      resolve(result);
+    };
+
+    const timer = setTimeout(() => {
+      finish({ ok: false, timedOut: true, error: `SQL execution timed out (> ${timeoutMs}ms).` });
+    }, timeoutMs);
+
+    worker.once('message', (msg) => finish(msg));
+    worker.once('error', (err) => finish({ ok: false, error: err?.message || 'SQL worker error.' }));
+    worker.once('exit', (code) => {
+      if (!settled) {
+        finish({ ok: false, error: `SQL worker terminated unexpectedly (code ${code}).` });
+      }
+    });
+  });
+}
 
 // Judge0 Standard Language IDs
 const JUDGE0_LANGUAGE_IDS = {
@@ -23,7 +104,7 @@ const USER_COOLDOWN_MS = 3000; // 3 seconds between runs per user
 // Primary: your own private Judge0 server (set JUDGE0_URL in Vercel env vars).
 // Secondary: RapidAPI hosted Judge0 (set RAPIDAPI_JUDGE0_URL + RAPIDAPI_KEY).
 // Tertiary: Public community edition (free, rate-limited, last resort).
-function buildJudge0HostChain() {
+export function buildJudge0HostChain({ allowPublicFailover = true } = {}) {
   const hosts = [];
 
   // 1. Private dedicated server (Phase 2 upgrade: compiler.prepunite.com)
@@ -48,14 +129,16 @@ function buildJudge0HostChain() {
     });
   }
 
-  // 3. Public CE fallback (always last — always available but rate-limited)
-  hosts.push({
-    url: 'https://ce.judge0.com',
-    authToken: process.env.JUDGE0_API_KEY || null,
-    rapidApiKey: null,
-    rapidApiHost: null,
-    label: 'public-ce',
-  });
+  // 3. Public CE fallback (strictly unauthenticated and prohibited for graded/hidden-case work)
+  if (allowPublicFailover) {
+    hosts.push({
+      url: 'https://ce.judge0.com',
+      authToken: null,
+      rapidApiKey: null,
+      rapidApiHost: null,
+      label: 'public-ce',
+    });
+  }
 
   return hosts;
 }
@@ -203,10 +286,19 @@ async function executeOnHost(host, stdinText, sourceCode, langId) {
     'Accept': 'application/json',
   };
 
-  if (host.authToken) {
+  let hostOrigin = '';
+  try {
+    hostOrigin = new URL(host.url).origin;
+  } catch {
+    throw new Error(`[${host.label}] Invalid compiler host URL.`);
+  }
+
+  // Bind credentials strictly to their intended private/RapidAPI origins; never send tokens to ce.judge0.com
+  const isPublicCe = hostOrigin === 'https://ce.judge0.com' || host.label === 'public-ce';
+  if (!isPublicCe && host.label === 'private' && host.authToken) {
     headers['X-Auth-Token'] = host.authToken;
   }
-  if (host.rapidApiKey) {
+  if (!isPublicCe && host.label === 'rapidapi' && host.rapidApiKey) {
     headers['X-RapidAPI-Key'] = host.rapidApiKey;
     headers['X-RapidAPI-Host'] = host.rapidApiHost;
   }
@@ -506,23 +598,78 @@ async function executeSqlTestCasesServer({
   let overallStatus = 'ACCEPTED';
   let maxRuntimeMs = 0;
 
-  for (let i = 0; i < testCases.length; i++) {
-    const tc = testCases[i] || {};
+  const limitedCases = testCases.slice(0, MAX_SQL_CASES);
+  const runStartMs = Date.now();
+
+  for (let i = 0; i < limitedCases.length; i++) {
+    const tc = limitedCases[i] || {};
     const isHidden = Boolean(tc.is_hidden);
     const setupSql = String(tc.input || '');
     const expectedJson = String(tc.expected_output || tc.output || tc.expectedOutput || tc.expected || '').trim();
     const t0 = Date.now();
-    let db = null;
+
+    if (Date.now() - runStartMs > MAX_SQL_TOTAL_MS) {
+      if (overallStatus === 'ACCEPTED') overallStatus = 'TIME_LIMIT_EXCEEDED';
+      evaluatedCases.push({
+        caseIndex: i + 1,
+        isHidden,
+        status: 'TIME_LIMIT_EXCEEDED',
+        passed: false,
+        error: 'Total SQL execution budget exceeded.',
+        timeMs: 0,
+      });
+      continue;
+    }
+
+    if (Buffer.byteLength(setupSql, 'utf8') > MAX_SQL_SETUP_BYTES) {
+      if (overallStatus === 'ACCEPTED') overallStatus = 'RUNTIME_ERROR';
+      evaluatedCases.push({
+        caseIndex: i + 1,
+        isHidden,
+        status: 'RUNTIME_ERROR',
+        passed: false,
+        error: isHidden ? 'SQL fixture exceeds size limit.' : 'SQL setup fixture exceeds 32 KB limit.',
+        timeMs: 0,
+      });
+      continue;
+    }
 
     try {
-      db = new DatabaseSync(':memory:');
-      if (setupSql.trim()) db.exec(setupSql);
-      const stmt = db.prepare(cleanExec);
-      const cols = stmt.columns().map((c) => c.name);
-      const objRows = stmt.all();
-      const rows = objRows.map((r) => cols.map((c) => r[c]));
+      const workerRes = await runSqlInIsolatedWorker({
+        setupSql,
+        cleanExec,
+        timeoutMs: MAX_SQL_CASE_TIMEOUT_MS,
+      });
       const timeMs = Date.now() - t0;
       maxRuntimeMs = Math.max(maxRuntimeMs, timeMs);
+
+      if (!workerRes.ok) {
+        if (workerRes.timedOut) {
+          if (overallStatus === 'ACCEPTED') overallStatus = 'TIME_LIMIT_EXCEEDED';
+          evaluatedCases.push({
+            caseIndex: i + 1,
+            isHidden,
+            status: 'TIME_LIMIT_EXCEEDED',
+            passed: false,
+            error: isHidden ? 'Query timed out on hidden test case.' : workerRes.error,
+            timeMs,
+          });
+        } else {
+          if (overallStatus === 'ACCEPTED') overallStatus = 'RUNTIME_ERROR';
+          evaluatedCases.push({
+            caseIndex: i + 1,
+            isHidden,
+            status: 'RUNTIME_ERROR',
+            passed: false,
+            error: isHidden ? 'SQL error on hidden test case.' : workerRes.error,
+            timeMs,
+          });
+        }
+        continue;
+      }
+
+      const cols = workerRes.cols || [];
+      const rows = workerRes.rows || [];
 
       const actualJson = JSON.stringify({ columns: cols, rows });
       let ok = true;
@@ -570,9 +717,7 @@ async function executeSqlTestCasesServer({
         timeMs: Date.now() - t0,
       });
     } finally {
-      try {
-        db?.close();
-      } catch {}
+      // Worker thread closes its own in-memory SQLite handle
     }
   }
 
@@ -634,9 +779,13 @@ export async function executeProblemAgainstDb({
 }) {
   const langKey = String(language || 'python').toLowerCase().trim();
   const langId = JUDGE0_LANGUAGE_IDS[langKey] || 71;
-  const hosts = buildJudge0HostChain();
+  const isGradedOrExam = Boolean(attemptId || examMode);
+  const hosts = buildJudge0HostChain({ allowPublicFailover: !isGradedOrExam });
 
   if (customStdin !== undefined && !problemId && (!clientTestCases || clientTestCases.length === 0)) {
+    if (hosts.length === 0) {
+      throw new Error('No approved private compiler gateway is configured for exam execution.');
+    }
     const customRes = await executeJudge0WithFallback(String(customStdin), sourceCode, langId, hosts);
     return {
       isCustom: true,
@@ -653,7 +802,18 @@ export async function executeProblemAgainstDb({
     // Authoritative Postgres test cases ONLY when problemId is provided (ignores clientTestCases)
     testCases = await resolveServerTestCases(supabaseAdmin, problemId);
   }
-  if (testCases.length === 0 && !problemId && !attemptId && !examMode && Array.isArray(clientTestCases)) {
+  if (langKey === 'sql' && !problemId) {
+    return {
+      status: 'COMPILATION_ERROR',
+      passedCount: 0,
+      totalCount: 0,
+      isAllPassed: false,
+      compileError: 'Server SQL evaluation requires a valid server-owned problemId. Untrusted setup SQL is rejected.',
+      cases: [],
+      verdictToken: null,
+    };
+  }
+  if (testCases.length === 0 && !problemId && !attemptId && !examMode && langKey !== 'sql' && Array.isArray(clientTestCases)) {
     testCases = clientTestCases.slice(0, 15);
   }
 
@@ -682,7 +842,17 @@ export async function executeProblemAgainstDb({
     });
   }
 
-  const executeOne = (stdinText) => executeJudge0WithFallback(stdinText, sourceCode, langId, hosts);
+  const hasHiddenCases = testCases.some((tc) => Boolean(tc?.is_hidden));
+  const effectiveHosts =
+    isGradedOrExam || hasHiddenCases
+      ? buildJudge0HostChain({ allowPublicFailover: false })
+      : hosts;
+
+  if (effectiveHosts.length === 0) {
+    throw new Error('No approved private compiler gateway is configured for graded or hidden-test execution.');
+  }
+
+  const executeOne = (stdinText) => executeJudge0WithFallback(stdinText, sourceCode, langId, effectiveHosts);
   const firstSettled = (await Promise.allSettled([executeOne(normalizeStdin(testCases[0]?.input || ''))]))[0];
   const firstRunRes = settledToRunRes(firstSettled, testCases[0]?.input || '');
   const isCompileError =
@@ -768,6 +938,22 @@ export async function executeProblemAgainstDb({
         status: 'RUNTIME_ERROR',
         passed: false,
         error: isHidden ? 'Runtime error on hidden test case.' : (runRes.stderr || 'Runtime error.'),
+        timeMs: runRes.timeMs,
+      });
+      continue;
+    }
+
+    // Check 07: Require explicit Judge0 Accepted status (3) before comparing stdout
+    if (runRes.statusId !== 3) {
+      if (overallStatus === 'ACCEPTED') overallStatus = 'RUNTIME_ERROR';
+      evaluatedCases.push({
+        caseIndex: i + 1,
+        isHidden,
+        status: 'RUNTIME_ERROR',
+        passed: false,
+        error: isHidden
+          ? 'Execution failed on hidden test case.'
+          : (runRes.stderr || runRes.statusDesc || `Unexpected judge status (${runRes.statusId}).`),
         timeMs: runRes.timeMs,
       });
       continue;
@@ -945,6 +1131,11 @@ export default async function handler(req, res) {
     }
     if ((attemptId || examMode) && !problemId) {
       return res.status(400).json({ error: 'Problem identifier is required for exam execution.' });
+    }
+    if (String(language || '').toLowerCase().trim() === 'sql' && !problemId) {
+      return res.status(400).json({
+        error: 'SQL execution requires a server-owned problemId. Practice SQL runs in your browser.',
+      });
     }
 
     const result = await executeProblemAgainstDb({

@@ -16,6 +16,7 @@ export interface TopicInventoryItem {
   target: number; // 500
   percentage: number;
   status: 'NEEDS_QUESTIONS' | 'HALF_STOCKED' | 'FULLY_STOCKED';
+  incomplete?: boolean;
 }
 
 export interface BankMcqInput {
@@ -62,43 +63,68 @@ export const questionBankService = {
   // ---------------------------------------------------------------------------
 
   /**
-   * F18: Safely parse and validate a test_cases value.
-   * Accepts an array or a JSON string; preserves input, output, is_hidden, and explanation.
-   * Never throws — returns an empty array for completely invalid input.
+   * F18: Validate and normalize a test_cases value.
+   * Requires both input and output/expected_output to be strings (preserving valid empty strings).
+   * When strict=true, throws row-level validation errors for malformed inputs.
    */
-  _parseTestCases(raw: unknown): { input: string; output: string; expected_output: string; is_hidden: boolean; explanation?: string }[] {
-    try {
-      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-      if (!Array.isArray(parsed)) {
-        console.warn('[questionBankService._parseTestCases] test_cases is not an array, skipping:', typeof parsed);
+  _parseTestCases(
+    raw: unknown,
+    options: { strict?: boolean } = {}
+  ): { input: string; output: string; expected_output: string; is_hidden: boolean; explanation?: string }[] {
+    const { strict = false } = options;
+    let parsed: unknown = raw;
+    if (typeof raw === 'string') {
+      try {
+        parsed = JSON.parse(raw);
+      } catch (e: any) {
+        if (strict) {
+          throw new Error(`Invalid test_cases JSON: ${e?.message || 'parse failed'}`);
+        }
+        console.warn('[questionBankService._parseTestCases] Failed to parse test_cases JSON:', e);
         return [];
       }
-      const valid: { input: string; output: string; expected_output: string; is_hidden: boolean; explanation?: string }[] = [];
-      for (const tc of parsed) {
-        if (!tc || typeof tc !== 'object') continue;
-        const inp = tc.input !== undefined && tc.input !== null ? String(tc.input) : '';
-        const out = tc.expected_output !== undefined && tc.expected_output !== null
-          ? String(tc.expected_output)
-          : tc.output !== undefined && tc.output !== null
-            ? String(tc.output)
-            : '';
-        if (!inp && !out) {
-          console.warn('[questionBankService._parseTestCases] Skipping empty test case:', tc);
-          continue;
-        }
-        valid.push({
-          input: inp,
-          output: out,
-          expected_output: out,
-          is_hidden: Boolean(tc.is_hidden),
-          explanation: tc.explanation ? String(tc.explanation) : undefined,
-        });
+    }
+
+    if (!Array.isArray(parsed)) {
+      if (strict) {
+        throw new Error('test_cases must be an array of { input, output } objects.');
       }
-      return valid;
-    } catch (e) {
-      console.warn('[questionBankService._parseTestCases] Failed to parse test_cases:', e);
+      console.warn('[questionBankService._parseTestCases] test_cases is not an array, skipping:', typeof parsed);
       return [];
     }
+
+    const valid: { input: string; output: string; expected_output: string; is_hidden: boolean; explanation?: string }[] = [];
+    for (let idx = 0; idx < parsed.length; idx++) {
+      const tc = parsed[idx] as any;
+      if (!tc || typeof tc !== 'object' || Array.isArray(tc)) {
+        if (strict) {
+          throw new Error(`Test case #${idx + 1}: must be an object with string input and output fields.`);
+        }
+        continue;
+      }
+      const hasStringInput = typeof tc.input === 'string';
+      const outRaw = tc.expected_output !== undefined ? tc.expected_output : tc.output;
+      const hasStringOutput = typeof outRaw === 'string';
+
+      if (!hasStringInput || !hasStringOutput) {
+        if (strict) {
+          throw new Error(
+            `Test case #${idx + 1}: both "input" and "output"/"expected_output" must be strings.`
+          );
+        }
+        console.warn(`[questionBankService._parseTestCases] Skipping test case #${idx + 1} with non-string input/output`);
+        continue;
+      }
+
+      valid.push({
+        input: tc.input,
+        output: outRaw,
+        expected_output: outRaw,
+        is_hidden: Boolean(tc.is_hidden),
+        explanation: typeof tc.explanation === 'string' && tc.explanation ? tc.explanation : undefined,
+      });
+    }
+    return valid;
   },
 
   /**
@@ -129,18 +155,25 @@ export const questionBankService = {
         });
       }
 
-      // PostgREST limits queries to 1000 rows by default. Paginate in 1000-row blocks to capture all questions.
+      // PostgREST limits queries to 1000 rows by default. Paginate in deterministic order to capture all questions.
       const countMap: Record<string, number> = {};
       const PAGE_SIZE = 1000;
       let page = 0;
+      let aptIncomplete = false;
       while (true) {
         const { data: batch, error } = await supabase
           .from('topic_questions')
           .select('topic_id')
           .or('is_deleted.is.null,is_deleted.eq.false')
+          .order('id', { ascending: true })
           .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
 
-        if (error || !batch || batch.length === 0) break;
+        if (error) {
+          console.warn('[questionBankService] topic_questions page error:', error.message);
+          aptIncomplete = true;
+          break;
+        }
+        if (!batch || batch.length === 0) break;
         batch.forEach(row => {
           if (row.topic_id) {
             countMap[row.topic_id] = (countMap[row.topic_id] || 0) + 1;
@@ -168,6 +201,7 @@ export const questionBankService = {
           target,
           percentage,
           status,
+          ...(aptIncomplete ? { incomplete: true } : {}),
         });
       });
     } catch (e) {
@@ -180,6 +214,7 @@ export const questionBankService = {
       const techCountMap: Record<string, number> = {};
       const PAGE_SIZE = 1000;
       let page = 0;
+      let techIncomplete = false;
       while (true) {
         const { data: techBatch, error: techErr } = await supabase
           .from('technical_mcqs')
@@ -188,7 +223,11 @@ export const questionBankService = {
           .order('id', { ascending: true })
           .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
 
-        if (techErr) { console.warn('[questionBankService] technical_mcqs page error:', techErr.message); break; }
+        if (techErr) {
+          console.warn('[questionBankService] technical_mcqs page error:', techErr.message);
+          techIncomplete = true;
+          break;
+        }
         if (!techBatch || techBatch.length === 0) break;
         techBatch.forEach(r => {
           if (r.topic_id) {
@@ -217,6 +256,7 @@ export const questionBankService = {
           target,
           percentage,
           status,
+          ...(techIncomplete ? { incomplete: true } : {}),
         });
       });
     } catch (e) {
@@ -229,6 +269,7 @@ export const questionBankService = {
       const codingCountMap: Record<string, number> = {};
       const PAGE_SIZE = 1000;
       let page = 0;
+      let codingIncomplete = false;
       while (true) {
         const { data: codingBatch, error: codingErr } = await supabase
           .from('technical_problems')
@@ -237,7 +278,11 @@ export const questionBankService = {
           .order('id', { ascending: true })
           .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
 
-        if (codingErr) { console.warn('[questionBankService] technical_problems page error:', codingErr.message); break; }
+        if (codingErr) {
+          console.warn('[questionBankService] technical_problems page error:', codingErr.message);
+          codingIncomplete = true;
+          break;
+        }
         if (!codingBatch || codingBatch.length === 0) break;
         codingBatch.forEach(r => {
           if (r.category) {
@@ -278,6 +323,7 @@ export const questionBankService = {
           target,
           percentage,
           status,
+          ...(codingIncomplete ? { incomplete: true } : {}),
         });
       });
 
@@ -302,6 +348,7 @@ export const questionBankService = {
             target,
             percentage,
             status: count >= 500 ? 'FULLY_STOCKED' : count >= 100 ? 'HALF_STOCKED' : 'NEEDS_QUESTIONS',
+            ...(codingIncomplete ? { incomplete: true } : {}),
           });
         }
       });
@@ -522,8 +569,8 @@ export const questionBankService = {
         sample_input: input.sample_input || '',
         sample_output: input.sample_output || '',
         explanation: input.explanation || '',
-        // F18: validate test_cases shape before persisting
-        test_cases: this._parseTestCases(input.test_cases),
+        // F18: strictly validate test_cases shape before persisting
+        test_cases: this._parseTestCases(input.test_cases ?? [], { strict: true }),
         solutions: input.solutions || {},
         company_tags: input.company_tags || ['TCS', 'Accenture', 'Amazon'],
         is_deleted: false,
@@ -556,7 +603,7 @@ export const questionBankService = {
     if (updates.sample_output !== undefined) payload.sample_output = updates.sample_output;
     if (updates.explanation !== undefined) payload.explanation = updates.explanation;
     if (updates.test_cases !== undefined) {
-      payload.test_cases = this._parseTestCases(updates.test_cases);
+      payload.test_cases = this._parseTestCases(updates.test_cases, { strict: true });
     }
     if (updates.solutions !== undefined) payload.solutions = updates.solutions;
     if (updates.company_tags !== undefined) payload.company_tags = updates.company_tags;
@@ -832,22 +879,22 @@ export const questionBankService = {
    * Returns true only when the update succeeds.
    */
   async deleteQuestion(id: string, isCoding?: boolean): Promise<boolean> {
-    // 1. Guard against referential invalidation: check if question is referenced in active mock exams
-    try {
-      const { data: activeSections } = await supabase
-        .from('mock_exam_sections')
-        .select('id, mock_exam_id, name')
-        .contains('question_ids', [id]);
+    // 1. Guard against referential invalidation: require successful check before soft-deleting
+    const { data: activeSections, error: refCheckError } = await supabase
+      .from('mock_exam_sections')
+      .select('id, mock_exam_id, name')
+      .contains('question_ids', [id]);
 
-      if (activeSections && activeSections.length > 0) {
-        throw new Error(
-          `Cannot delete question "${id}": It is currently assigned to ${activeSections.length} mock exam section(s). Please remove it from active exams first to prevent test runner corruption.`
-        );
-      }
-    } catch (checkErr: any) {
-      if (checkErr.message?.includes('Cannot delete question')) {
-        throw checkErr;
-      }
+    if (refCheckError) {
+      throw new Error(
+        `Cannot delete question "${id}": Failed to verify active exam references (${refCheckError.message}).`
+      );
+    }
+
+    if (activeSections && activeSections.length > 0) {
+      throw new Error(
+        `Cannot delete question "${id}": It is currently assigned to ${activeSections.length} mock exam section(s). Please remove it from active exams first to prevent test runner corruption.`
+      );
     }
 
     const table = isCoding || id.startsWith('custom-p150-')

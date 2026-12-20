@@ -865,16 +865,12 @@ async function poolQuestionsForExamSection(
                   .sort((a, b) => (a.question_number || 0) - (b.question_number || 0))
                   .filter(q => !usedQuestionIds.has(q.id));
                 if (sortedBlock.length === 0) continue;
-                if (addedForGroup === 0 || (addedForGroup + sortedBlock.length <= maxForGroup && questionIds.length + sortedBlock.length <= neededCount)) {
-                  if (questionIds.length === 0 || questionIds.length + sortedBlock.length <= neededCount) {
-                    sortedBlock.forEach(q => {
-                      usedQuestionIds.add(q.id);
-                      questionIds.push(q.id);
-                    });
-                    addedForGroup += sortedBlock.length;
-                  } else {
-                    extraPassages.push(sortedBlock);
-                  }
+                if (questionIds.length + sortedBlock.length <= neededCount && (addedForGroup === 0 || addedForGroup + sortedBlock.length <= maxForGroup)) {
+                  sortedBlock.forEach(q => {
+                    usedQuestionIds.add(q.id);
+                    questionIds.push(q.id);
+                  });
+                  addedForGroup += sortedBlock.length;
                 } else {
                   extraPassages.push(sortedBlock);
                 }
@@ -1163,7 +1159,9 @@ function getLocalAttempts(examId?: string, userEmail?: string): StudentExamAttem
           if (cleanUser) {
             const ae = (a.student_email || '').trim().toLowerCase();
             const ai = (a.student_id || '').trim().toLowerCase();
-            if (ae && ae !== cleanUser && ai !== cleanUser) return false;
+            // Reject records with unknown ownership or mismatched owner
+            if (!ae && !ai) return false;
+            if (ae !== cleanUser && ai !== cleanUser) return false;
           }
           return true;
         });
@@ -1171,6 +1169,33 @@ function getLocalAttempts(examId?: string, userEmail?: string): StudentExamAttem
     }
   } catch {}
   return [];
+}
+
+export function clearTpoLocalSessionCaches() {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const prefixes = [
+      STORAGE_KEYS_TPO.STUDENTS,
+      STORAGE_KEYS_TPO.BATCHES,
+      STORAGE_KEYS_TPO.EXAMS,
+      STORAGE_KEYS_TPO.SELF_EXAMS,
+      STORAGE_KEYS_TPO.STUDENT_ENTITLEMENTS,
+      STORAGE_KEYS_TPO.ATTEMPTS,
+      STORAGE_KEYS_TPO.COLLEGES,
+      STORAGE_KEYS_TPO.TPO_AUTH,
+      STORAGE_KEYS_TPO.TEMPLATES,
+    ];
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && prefixes.some(p => k === p || k.startsWith(`${p}_`))) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k);
+    }
+  } catch {}
 }
 
 function saveLocalAttempt(attempt: StudentExamAttempt) {
@@ -5292,6 +5317,18 @@ export const tpoService = {
       random_sampling?: boolean;
     }[]
   ): Promise<MockExam> {
+    if (!Array.isArray(sectionConfigs) || sectionConfigs.length === 0) {
+      throw new Error('Assessment must include at least one section.');
+    }
+    for (let idx = 0; idx < sectionConfigs.length; idx++) {
+      const qCount = Number(sectionConfigs[idx]?.question_count);
+      if (!Number.isInteger(qCount) || qCount < 1) {
+        throw new Error(
+          `Section "${sectionConfigs[idx]?.name || `Section ${idx + 1}`}": question_count must be a positive integer (>= 1).`
+        );
+      }
+    }
+
     const examId = `exam-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
     const usedQuestionIds = new Set<string>();
     const sections: MockExamSection[] = [];
@@ -5302,7 +5339,7 @@ export const tpoService = {
 
     for (let idx = 0; idx < sectionConfigs.length; idx++) {
       const sec = sectionConfigs[idx];
-      const serveCount = Math.max(1, sec.question_count || 10);
+      const serveCount = Number(sec.question_count);
       const sp = serverPooled?.[idx];
       if (sp && Array.isArray(sp.question_ids) && sp.question_ids.length > 0) {
         const actualServeCount = Math.min(serveCount, sp.question_ids.length);
@@ -5556,7 +5593,6 @@ export const tpoService = {
           ...baseExamRow,
           enable_sectional_lock: Boolean(examData.enable_sectional_lock),
           enable_passcode_lock: Boolean(examData.enable_passcode_lock),
-          ...(rawPasscodeForApi ? { access_passcode_hash: await sha256Text(rawPasscodeForApi) } : {}),
         };
 
         let { error: examErr } = await supabase.from('mock_exams').upsert([extendedExamRow]).select().single();
@@ -5681,17 +5717,6 @@ export const tpoService = {
           await supabase.from('mock_exam_sections').upsert(coreSecRows);
         }
       }
-
-      // Also backup to contact_messages
-      try {
-        await supabase.from('contact_messages').insert({
-          name: `Campus Exam: ${exam.title}`,
-          email: 'system-exam-backup@prepunite.internal',
-          subject: `B2B_EXAM:${canonicalCollegeId}:${exam.id}`,
-          message: JSON.stringify(exam),
-          status: 'ACTIVE',
-        });
-      } catch {}
 
       return !examErr;
     } catch {
@@ -7045,9 +7070,15 @@ export const tpoService = {
             continue;
           }
 
-          const isCorrect = correctAns !== undefined
-            ? Number(resp.selected_option) === Number(correctAns)
-            : Boolean(resp?.is_correct);
+          const expectedIdx = (() => {
+            if (typeof correctAns === 'number' && Number.isFinite(correctAns)) return Math.trunc(correctAns);
+            const clean = String(correctAns).trim().toUpperCase();
+            if (/^-?\d+$/.test(clean)) return parseInt(clean, 10);
+            if (/^[A-F]$/.test(clean)) return clean.charCodeAt(0) - 65;
+            return -1;
+          })();
+
+          const isCorrect = expectedIdx >= 0 && Number(resp.selected_option) === expectedIdx;
 
           if (isCorrect) {
             secScore += marksPerQ;
@@ -7115,9 +7146,9 @@ export const tpoService = {
     const finalMaxScore = maxPossibleScore > 0 ? maxPossibleScore : (exam.total_marks || 100);
     const percentage = finalMaxScore > 0 ? Math.round((totalScore / finalMaxScore) * 1000) / 10 : 0;
 
-    const maxAllowedSwitches = exam.max_tab_switches_allowed ?? 3;
+    const maxAllowedSwitches = Math.max(0, Math.trunc(Number(exam.max_tab_switches_allowed ?? 3)));
     const isMalpractice = statusOverride === 'TERMINATED_MALPRACTICE' ||
-      (exam.enable_tab_switch_detection && tabSwitchCount >= maxAllowedSwitches);
+      (exam.enable_tab_switch_detection && tabSwitchCount > 0 && tabSwitchCount >= Math.max(1, maxAllowedSwitches));
 
     // If disqualified for malpractice, candidate CANNOT pass regardless of percentage score
     const passed = !isMalpractice && percentage >= (exam.passing_percentage || 40);
