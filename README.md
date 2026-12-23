@@ -86,6 +86,15 @@ npm install
 
 # Start development server
 npm run dev
+
+# Type-check and build for production
+npm run build
+
+# Run Oxlint checks
+npm run lint
+
+# Preview the production build locally
+npm run preview
 ```
 
 ---
