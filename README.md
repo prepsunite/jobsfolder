@@ -20,12 +20,22 @@ PrepUnite/
 │   │   ├── services/      # Supabase data services & RPC callers
 │   │   └── utils/         # questionParser, treeUtils
 ├── api/               # Vercel Serverless Functions (Node.js)
-│   ├── create-order.js    # Razorpay order generation with strict validation
-│   ├── verify-payment.js  # Server-side HMAC SHA-256 signature verification & Supabase access grant
-│   ├── get-papers.js      # JWT-validated server-side paper delivery
-│   └── webhook.js         # Razorpay payment webhook handler
+│   ├── campus-exams.js               # Campus exam blueprints & attempt endpoints
+│   ├── create-order.js               # Razorpay order generation with strict validation
+│   ├── execute-code.js               # Code execution proxy for coding assessments
+│   ├── get-papers.js                 # JWT-validated server-side paper delivery
+│   ├── leetcode-sync.js              # LeetCode profile & problem sync handler
+│   ├── og-preview.js                 # Dynamic Open Graph preview metadata
+│   ├── toggle-like.js                # Community post/experience like toggle
+│   ├── track-usage.js                # Usage & analytics event tracking
+│   ├── upload-support-attachment.js  # Support ticket attachment upload handler
+│   ├── verify-payment.js             # Server-side HMAC SHA-256 signature verification & Supabase access grant
+│   ├── webhook.js                    # Razorpay payment webhook handler
+│   └── _*.js                         # Shared helpers (_essayPrompts, _examPooling, _examSecurity)
 ├── database/          # SQL migrations & RLS policies
-└── docs/              # Architecture diagrams & API documentation
+├── docker/            # Containerization & local service configs
+├── docs/              # Architecture diagrams & API documentation
+└── scripts/           # Maintenance, sync, and verification scripts
 ```
 
 ### Technology Matrix
