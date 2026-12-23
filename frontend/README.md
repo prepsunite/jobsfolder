@@ -1,15 +1,20 @@
-# React + TypeScript + Vite
+# PrepUnite Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript + Vite frontend for PrepUnite (Jobsfolder).
 
-Currently, two official plugins are available:
+## Scripts
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `npm run dev` — Start the Vite development server with HMR
+- `npm run build` — Run TypeScript project build (`tsc -b`) and bundle with Vite (`vite build`)
+- `npm run lint` — Run Oxlint across the frontend codebase
+- `npm run preview` — Preview the production build locally
 
-## React Compiler
+## Core Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Routing & State**: React Router v7, TanStack Query v5
+- **Auth & Data**: `@supabase/supabase-js`
+- **Styling & UI**: Tailwind CSS, Framer Motion, Lucide React
+- **Editors & Content**: TipTap, Monaco Editor, React Markdown
 
 ## Expanding the Oxlint configuration
 
