@@ -16,6 +16,21 @@ React 19 + TypeScript + Vite frontend for PrepUnite (Jobsfolder).
 - **Styling & UI**: Tailwind CSS, Framer Motion, Lucide React
 - **Editors & Content**: TipTap, Monaco Editor, React Markdown
 
+## Source Structure (`src/`)
+
+- `assets/` — Static images and media assets
+- `components/` — Reusable UI components and modals
+- `constants/` — Centralized configuration and static data
+- `contexts/` — React context providers (`AuthContext`, `ThemeContext`)
+- `features/` — Domain-specific feature modules
+- `hooks/` — Custom React hooks
+- `layouts/` — Page shell, navigation, and footer layouts
+- `lib/` — Shared client instances and library helpers
+- `pages/` — Route-level pages and admin views
+- `services/` — Supabase data services and API callers
+- `types/` — Shared TypeScript types and interfaces
+- `utils/` — Parsing, formatting, and utility helpers
+
 ## Expanding the Oxlint configuration
 
 If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
