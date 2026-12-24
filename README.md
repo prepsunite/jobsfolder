@@ -97,6 +97,19 @@ npm run lint
 npm run preview
 ```
 
+### Verification & Testing
+
+Run targeted verification scripts from the repository root using `tsx`, or run the frontend build and linter:
+
+```bash
+# Run an automated verification script
+npx tsx scripts/test_exam_lifecycle_end_to_end.mjs
+
+# Type-check, build, and lint the frontend from repo root
+npm --prefix frontend run build
+npx --prefix frontend oxlint --quiet
+```
+
 ---
 
 ## 📚 Documentation
