@@ -99,6 +99,16 @@ npm run preview
 
 ---
 
+## 📚 Documentation
+
+Additional technical and compliance documentation is available in `docs/`:
+
+- [Architecture Overview](docs/ARCHITECTURE.md) & [Access Control Architecture](docs/architecture_access_control.md)
+- [API Reference](docs/API.md)
+- [DPDP Internal Policy](docs/DPDP_Internal_Policy.md), [RoPA](docs/DPDP_RoPA.md), [Breach SOP](docs/DPDP_Breach_SOP.md), and [Vendor DPA Register](docs/DPDP_Vendor_DPA_Register.md)
+
+---
+
 ## 📄 License
 
 This project is proprietary. All rights reserved.
