@@ -491,7 +491,7 @@ async function renderJobs(baseUrl, supabase) {
   return { canonicalUrl, title, description, bodyHtml, jsonLd: jobPostings };
 }
 
-export default async function handler(req, res) {
+export async function handleBotRender(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return res.status(405).json({ error: 'Method not allowed' });
   }

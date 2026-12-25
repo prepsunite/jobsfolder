@@ -97,7 +97,7 @@
           "value": ".*(Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Google-Extended).*"
         }
       ],
-      "destination": "/api/bot-render?type=home"
+      "destination": "/api/og-preview?mode=bot&type=home"
     },
     {
       "source": "/companies/:slug",
@@ -108,7 +108,7 @@
           "value": ".*(Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Google-Extended).*"
         }
       ],
-      "destination": "/api/bot-render?type=company&slug=:slug"
+      "destination": "/api/og-preview?mode=bot&type=company&slug=:slug"
     },
     {
       "source": "/aptitude/:category/topic/:topic",
@@ -119,7 +119,7 @@
           "value": ".*(Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Google-Extended).*"
         }
       ],
-      "destination": "/api/bot-render?type=aptitude-topic&category=:category&topic=:topic"
+      "destination": "/api/og-preview?mode=bot&type=aptitude-topic&category=:category&topic=:topic"
     },
     {
       "source": "/technical/solve/:id",
@@ -130,7 +130,7 @@
           "value": ".*(Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Google-Extended).*"
         }
       ],
-      "destination": "/api/bot-render?type=problem&id=:id"
+      "destination": "/api/og-preview?mode=bot&type=problem&id=:id"
     },
     {
       "source": "/jobs",
@@ -141,7 +141,7 @@
           "value": ".*(Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Google-Extended).*"
         }
       ],
-      "destination": "/api/bot-render?type=jobs"
+      "destination": "/api/og-preview?mode=bot&type=jobs"
     },
     {
       "source": "/sitemap.xml",

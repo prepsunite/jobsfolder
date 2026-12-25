@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { handleBotRender } from './_botRender.js';
 
 // Pre-seeded fallback data for instantaneous response without DB lag
 const KNOWN_COMPANIES = {
@@ -95,7 +96,11 @@ function isSafeUrl(urlStr) {
 }
 
 export default async function handler(req, res) {
+  const mode = typeof req.query.mode === 'string' ? req.query.mode : '';
   const type = typeof req.query.type === 'string' ? req.query.type : 'company';
+  if (mode === 'bot' || ['home', 'aptitude-topic', 'problem', 'jobs'].includes(type)) {
+    return handleBotRender(req, res);
+  }
   const rawSlug = typeof req.query.slug === 'string' ? req.query.slug : '';
   const rawId = typeof req.query.id === 'string' ? req.query.id : '';
 
