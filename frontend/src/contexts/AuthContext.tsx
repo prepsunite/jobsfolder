@@ -645,6 +645,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     async function checkInitialSession() {
       try {
+        if (typeof window !== 'undefined' && window.location.hash.includes('mf_google_id_token=')) {
+          const hashParams = new URLSearchParams(window.location.hash.slice(1));
+          const idToken = hashParams.get('mf_google_id_token');
+          const nonce = hashParams.get('mf_google_nonce') || undefined;
+          try {
+            const cleanUrl = window.location.pathname + window.location.search;
+            window.history.replaceState(null, '', cleanUrl);
+          } catch {}
+
+          if (idToken) {
+            const { data: idData, error: idError } = await supabase.auth.signInWithIdToken({
+              provider: 'google',
+              token: idToken,
+              nonce,
+            });
+            if (idError) {
+              console.warn('[AuthProvider] Google ID token sign-in notice:', idError.message);
+            } else if (mounted && idData?.session?.user) {
+              await handleSessionSync(idData.session.user);
+              return;
+            }
+          }
+        }
+
         const { data: { session } } = await supabase.auth.getSession();
         if (mounted && session?.user) {
           await handleSessionSync(session.user);
@@ -712,6 +736,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const safePath = sanitizeRedirectPath(targetPath);
       const redirectUrl = `${origin}${safePath}`;
 
+      // Use first-party mockfolder.com OAuth callback when configured in Vercel
+      try {
+        const checkRes = await fetch('/api/auth/google?mode=check', { cache: 'no-store' });
+        if (checkRes.ok) {
+          const checkJson = await checkRes.json();
+          if (checkJson?.enabled) {
+            window.location.assign(`/api/auth/google?redirectTo=${encodeURIComponent(safePath)}`);
+            return { error: null };
+          }
+        }
+      } catch {
+        // Fallback to standard Supabase OAuth below
+      }
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -745,6 +783,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       const safePath = sanitizeRedirectPath(targetPath);
       const redirectUrl = `${origin}${safePath}`;
+
+      // Use first-party mockfolder.com OAuth callback when configured in Vercel
+      try {
+        const checkRes = await fetch('/api/auth/google?mode=check', { cache: 'no-store' });
+        if (checkRes.ok) {
+          const checkJson = await checkRes.json();
+          if (checkJson?.enabled) {
+            window.location.assign(`/api/auth/google?redirectTo=${encodeURIComponent(safePath)}`);
+            return { error: null };
+          }
+        }
+      } catch {
+        // Fallback to standard Supabase OAuth below
+      }
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'github',
