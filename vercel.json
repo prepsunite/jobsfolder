@@ -145,11 +145,11 @@
     },
     {
       "source": "/api/auth/google",
-      "destination": "/api/google-auth"
+      "destination": "/api/og-preview?oauth=start"
     },
     {
       "source": "/api/auth/google-callback",
-      "destination": "/api/google-callback"
+      "destination": "/api/og-preview?oauth=callback"
     },
     {
       "source": "/sitemap.xml",

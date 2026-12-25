@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { handleBotRender } from './_botRender.js';
+import { handleGoogleAuthStart, handleGoogleAuthCallback } from './_googleAuth.js';
 
 // Pre-seeded fallback data for instantaneous response without DB lag
 const KNOWN_COMPANIES = {
@@ -96,6 +97,8 @@ function isSafeUrl(urlStr) {
 }
 
 export default async function handler(req, res) {
+  if (req.query?.oauth === 'start') return handleGoogleAuthStart(req, res);
+  if (req.query?.oauth === 'callback') return handleGoogleAuthCallback(req, res);
   const mode = typeof req.query.mode === 'string' ? req.query.mode : '';
   const type = typeof req.query.type === 'string' ? req.query.type : 'company';
   if (mode === 'bot' || ['home', 'aptitude-topic', 'problem', 'jobs'].includes(type)) {
