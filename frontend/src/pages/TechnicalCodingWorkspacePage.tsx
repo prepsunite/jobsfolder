@@ -60,6 +60,7 @@ import { analyticsService } from '@/services/analytics.service';
 import audioEffects from '@/utils/audioEffects';
 import { useAuth, GUEST_EMAIL } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
+import { useSeo } from '@/hooks/useSeo';
 import type { ProgrammingProblem } from '@/types/technical';
 
 const MONACO_LANGUAGE_MAP: Record<string, string> = {
@@ -97,6 +98,13 @@ export default function TechnicalCodingWorkspacePage() {
   // Query track problems list to enable Prev/Next navigation
   const activeTrack = problem?.track || 'PROGRAMMING_150';
   const isSqlProblem = activeTrack === 'SQL_PRACTICE';
+
+  useSeo({
+    title: problem ? `${problem.title} (${problem.level}) – Coding Practice` : 'Coding & SQL Practice IDE',
+    description: problem?.description
+      ? problem.description.replace(/\s+/g, ' ').trim().slice(0, 155)
+      : 'Solve campus placement coding and SQL problems in a live Monaco IDE with automated test cases on MockFolder.',
+  });
   const { data: trackProblems = [] } = useQuery<ProgrammingProblem[]>({
     queryKey: [
       activeTrack === 'CAMPUS_DSA'

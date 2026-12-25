@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import LogoLoader from '@/components/LogoLoader';
 import { useToast } from '@/contexts/ToastContext';
+import { useSeo } from '@/hooks/useSeo';
 
 interface ExperienceDbRow {
   id: string;
@@ -47,6 +48,12 @@ interface ExperienceDbRow {
 }
 
 export default function ExperiencesPage() {
+  useSeo({
+    title: 'Campus Interview Experiences & Placement Debriefs',
+    description:
+      'Read real student interview experiences, round-by-round technical and HR questions, and selection verdicts for TCS, Amazon, Accenture, Infosys, and 50+ companies.',
+  });
+
   const { role, user, isGuest } = useAuth();
   const isAdmin = role === 'ADMIN';
   const { toast, confirmModal } = useToast();

@@ -21,8 +21,15 @@ import {
 import { feedbackService } from '@/services/feedback.service';
 import { supabase } from '@/lib/supabase';
 import { rateLimiter, type RateLimitStatus } from '@/utils/rateLimiter';
+import { useSeo } from '@/hooks/useSeo';
 
 export default function ContactPage() {
+  useSeo({
+    title: 'Contact & Support',
+    description:
+      'Get in touch with the MockFolder team for placement paper requests, payment support, or college TPO partnerships.',
+  });
+
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);

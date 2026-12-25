@@ -46,6 +46,7 @@ import { useToast } from '@/contexts/ToastContext';
 import AdSpaceSlot from '@/components/AdSpaceSlot';
 import { useSubscription } from '@/hooks/useSubscription';
 import { getInterviewTopicIcon, ALL_ADMIN_ICONS } from '@/utils/topicIcons';
+import { useSeo } from '@/hooks/useSeo';
 
 const TOPIC_ICON_MAP: Record<string, React.ComponentType<any>> = ALL_ADMIN_ICONS;
 
@@ -167,6 +168,28 @@ export default function InterviewPrepPage() {
     if (!topicParam) return null;
     return topics.find(t => t.id === topicParam) || null;
   }, [topicParam, topics]);
+
+  const interviewSeo = useMemo(() => {
+    const categoryNames: Record<InterviewCategory, string> = {
+      CORE_CS: 'Core CS Interview Questions (OS, DBMS, CN, OOPs)',
+      HR_BEHAVIORAL: 'HR & Behavioral Interview Questions',
+      PROJECT_DEFENSE: 'Project Defense & System Design Interview Prep',
+    };
+    const catLabel = categoryNames[activeCategory] || 'Placement Interview Prep';
+    const topicTitle = activeTopic ? (activeTopic.title || activeTopic.name) : null;
+    return {
+      title: topicTitle ? `${topicTitle} Interview Questions & Answers` : catLabel,
+      description: topicTitle
+        ? `Prepare for ${topicTitle} interview rounds with model answers, follow-up questions, and tips for campus placements on MockFolder.`
+        : `Master ${catLabel} with curated questions and model answers for fresher technical and HR rounds on MockFolder.`,
+    };
+  }, [activeCategory, activeTopic]);
+
+  useSeo({
+    title: interviewSeo.title,
+    description: interviewSeo.description,
+    preserveQueryParams: ['category', 'topic'],
+  });
 
   // Distinct clusters for directory filter pills
   const clusters = useMemo(() => {

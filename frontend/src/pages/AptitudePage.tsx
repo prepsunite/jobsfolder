@@ -8,6 +8,7 @@ import { dataStore } from '@/services/dataStore';
 import { resolveTopicSlug, expandTopicAliases } from '@/services/topicMap';
 import AptitudeStatsWidget from '@/components/AptitudeStatsWidget';
 import { useToast } from '@/contexts/ToastContext';
+import { useSeo } from '@/hooks/useSeo';
 import { getAptitudeTopicIcon, ALL_ADMIN_ICONS } from '@/utils/topicIcons';
 import {
   ChevronRight,
@@ -309,6 +310,11 @@ export default function AptitudePage() {
 
   const currentCategoryInfo = categoryTitles[categorySlug] || categoryTitles['arithmetic-aptitude'];
   const MainIcon = currentCategoryInfo.icon;
+
+  useSeo({
+    title: `${currentCategoryInfo.title} – Topic-Wise Practice Questions`,
+    description: `${currentCategoryInfo.subtitle} Practice solved ${currentCategoryInfo.title.toLowerCase()} questions, formulas, and shortcuts for campus placements on MockFolder.`,
+  });
 
   const rawClusters = Array.from(new Set(currentCategoryTopics.map(t => t.cluster)));
   const clusterList = ['All', ...rawClusters];

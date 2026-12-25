@@ -11,9 +11,16 @@ import {
   Zap,
 } from 'lucide-react';
 import AtmosphericBackground from '@/components/AtmosphericBackground';
+import { useSeo } from '@/hooks/useSeo';
 import '@/hp-styles.css';
 
 export default function AboutPage() {
+  useSeo({
+    title: 'About MockFolder – Placement Intelligence Platform',
+    description:
+      'Learn how MockFolder helps engineering students crack campus placements with memory-reconstructed OA papers, verified solutions, and proctored mock tests.',
+  });
+
   const stats = [
     { num: '1,200+', label: 'Verified OA Questions', sub: 'From actual student test drives' },
     { num: '50+', label: 'Recruitment Hubs', sub: 'TCS, Amazon, Accenture, Infosys & more' },

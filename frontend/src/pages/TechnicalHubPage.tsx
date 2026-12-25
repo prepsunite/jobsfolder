@@ -63,6 +63,7 @@ import type { ProgrammingProblem, TechnicalMcq, TechnicalMcqProgress, ProblemLev
 import { useToast } from '@/contexts/ToastContext';
 import AdSpaceSlot from '@/components/AdSpaceSlot';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useSeo } from '@/hooks/useSeo';
 import { getTechnicalTopicIcon, ALL_ADMIN_ICONS } from '@/utils/topicIcons';
 import { SqlResultTable, SqlSetupTablesView } from '@/components/SqlTableView';
 
@@ -342,6 +343,29 @@ export default function TechnicalHubPage() {
     if (!topicParam) return null;
     return topics.find(t => t.id === topicParam) || null;
   }, [topicParam, topics]);
+
+  const seoMeta = useMemo(() => {
+    const trackNames: Record<TechnicalTrack, string> = {
+      PROGRAMMING_150: 'Programming 150 Coding Sheet',
+      CAMPUS_DSA: 'Campus DSA Placement Roadmap',
+      SQL_PRACTICE: 'SQL Query Practice Lab',
+      TECHNICAL_MCQS: 'Technical & Core CS MCQs',
+    };
+    const trackLabel = trackNames[activeTrack] || 'Technical Placement Hub';
+    const topicTitle = activeTopic ? (activeTopic.title || activeTopic.name) : null;
+    return {
+      title: topicTitle ? `${topicTitle} – ${trackLabel}` : trackLabel,
+      description: topicTitle
+        ? `Practice ${topicTitle} in ${trackLabel} with interactive test cases, multi-language solutions, and complexity analysis on MockFolder.`
+        : `Master ${trackLabel} for campus placements with curated problems, Core CS MCQs, SQL queries, and a live Monaco coding studio on MockFolder.`,
+    };
+  }, [activeTrack, activeTopic]);
+
+  useSeo({
+    title: seoMeta.title,
+    description: seoMeta.description,
+    preserveQueryParams: ['track', 'topic'],
+  });
 
   // Distinct clusters/stages for directory filter
   const stages = useMemo(() => {

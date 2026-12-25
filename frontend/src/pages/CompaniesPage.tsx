@@ -9,8 +9,15 @@ import { likeStore } from '@/services/stores/likeStore';
 
 import { companyService } from '@/services/company.service';
 import { useToast } from '@/contexts/ToastContext';
+import { useSeo } from '@/hooks/useSeo';
 
 export default function CompaniesPage() {
+  useSeo({
+    title: 'Top Campus Recruiting Companies & Placement Drives',
+    description:
+      'Browse 50+ campus placement companies including TCS, Accenture, Infosys, Cognizant, Wipro, and Amazon with exam patterns, syllabi, and solved OA papers.',
+  });
+
   const { role, user } = useAuth();
   const isAdmin = role === 'ADMIN' || isSuperAdminEmail(user?.email);
   const queryClient = useQueryClient();

@@ -8,8 +8,15 @@ import { useAuth } from '@/contexts/AuthContext';
 import { BookOpen, Search, Plus, X, XCircle, Building2 } from 'lucide-react';
 import LogoLoader from '@/components/LogoLoader';
 import { useToast } from '@/contexts/ToastContext';
+import { useSeo } from '@/hooks/useSeo';
 
 export default function QuestionsPage() {
+  useSeo({
+    title: 'Company Exam Papers & Past OA Archives',
+    description:
+      'Explore official previous-year campus placement exam papers, sectional test patterns, and solved online assessment archives across 50+ top recruiters.',
+  });
+
   const { role } = useAuth();
   const isAdmin = role === 'ADMIN';
   const queryClient = useQueryClient();

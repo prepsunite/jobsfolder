@@ -40,6 +40,7 @@ import audioEffects from '@/utils/audioEffects';
 import { useToast } from '@/contexts/ToastContext';
 import AdSpaceSlot from '@/components/AdSpaceSlot';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useSeo } from '@/hooks/useSeo';
 
 export default function TopicQuestionsPage() {
   const { categorySlug = 'arithmetic-aptitude', topicId = 'height-and-distance' } = useParams<{ categorySlug: string; topicId: string }>();
@@ -59,6 +60,11 @@ export default function TopicQuestionsPage() {
     staleTime: 5 * 60 * 1000,
   });
   const topicName = foundTopic?.name || topicId.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+  useSeo({
+    title: `${topicName} Aptitude Questions & Answers`,
+    description: `Practice ${topicName} aptitude questions with step-by-step explanations, formulas, and difficulty filters for TCS NQT, Accenture, Infosys, and campus placements on MockFolder.`,
+  });
 
   // Reactive state for Questions & Filters
   const [questions, setQuestions] = useState<TopicQuestionItem[]>([]);

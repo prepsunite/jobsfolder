@@ -12,6 +12,7 @@
 
 import { ShieldCheck, FileText, RefreshCw, ChevronLeft, Mail } from 'lucide-react';
 import { Link } from 'react-router';
+import { useSeo } from '@/hooks/useSeo';
 
 interface PolicyPageProps {
   type: 'privacy' | 'terms' | 'refund';
@@ -417,6 +418,11 @@ const POLICY_META = {
 export default function PolicyPage({ type }: PolicyPageProps) {
   const meta = POLICY_META[type];
   const Icon = meta.icon;
+
+  useSeo({
+    title: meta.title,
+    description: meta.subtitle,
+  });
 
   return (
     <div className="max-w-4xl mx-auto space-y-5 py-4 animate-fadeIn">

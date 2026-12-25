@@ -17,6 +17,7 @@ import ContentRenderer from '@/components/ContentRenderer';
 import { prepareJobDescriptionMarkdown } from '@/utils/jobDescription';
 import CompanyLogo from '@/components/CompanyLogo';
 import { verifyFresherEligibility, isHighPayingOrPremierJob, toggleHighCtcTags } from '@/utils/jobExperience';
+import { useSeo } from '@/hooks/useSeo';
 export { isHighPayingOrPremierJob };
 import type { JobListing, JobListingFilters, JobType, JobSortOption, WorkModeFilter, AdminJobVote } from '@/types/jobs';
 
@@ -1390,6 +1391,12 @@ function JobAuthModal({ isOpen, onClose, job, action, onGoogleSignIn, isLoading 
 }
 
 export default function JobsPage() {
+  useSeo({
+    title: 'Fresher Tech Jobs & Internships in India (0–1 YOE)',
+    description:
+      'Browse verified fresher software engineering jobs, campus internships, and remote roles (0–1 year experience) across top Indian tech companies and startups on MockFolder.',
+  });
+
   const { toast } = useToast();
   const { user, isAdmin, isAuthenticated, signInWithGoogle } = useAuth();
   const queryClient = useQueryClient();

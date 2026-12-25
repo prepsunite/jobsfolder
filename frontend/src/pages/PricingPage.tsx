@@ -18,10 +18,17 @@ import { supabase } from '@/lib/supabase';
 import { examService, formatExamDisplayName, isExamPaywalled, type ExamWithCompany } from '@/services/exam.service';
 import PaymentResultModal, { type PaymentResultData } from '@/components/PaymentResultModal';
 import AtmosphericBackground from '@/components/AtmosphericBackground';
+import { useSeo } from '@/hooks/useSeo';
 
 type BillingDuration = '1M' | '6M' | '1Y';
 
 export default function PricingPage() {
+  useSeo({
+    title: 'Pricing & Student Passes (₹59 Single Paper · ₹129 Pro)',
+    description:
+      'Unlock authentic company OA papers, step-by-step code solutions, and timed proctored mock exams starting at ₹59 on MockFolder.',
+  });
+
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const urlExamId = searchParams.get('examId');
