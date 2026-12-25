@@ -6,11 +6,14 @@ import {
   hashPasscodePin,
   hashPasscodePinKeyed,
   isTabSwitchLimitExceeded,
+  isTemplateOrEmptyCode,
+  normalizeLanguageKey,
   normalizePasscodePin,
   parseCorrectAnswerIndex,
   sanitizeExamQuestionRow,
   sanitizeMockExamRecord,
   stripPasscodeMarker,
+  stripReservedResponseKeys,
   verifyCodingVerdict,
   verifyPasscodePinHash,
 } from './_examSecurity.js';
@@ -54,6 +57,105 @@ import {
   sanitizeEssayPromptForExam,
 } from './_essayPrompts.js';
 import { executeProblemAgainstDb } from './execute-code.js';
+
+/**
+ * Resolves authoritative response map at submission time:
+ * - Late submissions past deadline + grace must grade strictly from server-autosaved DB state.
+ * - On-time submissions merge server autosaves with sanitized client responses (stripping `__*` keys).
+ */
+export function resolveAuthoritativeResponses(dbResponses, clientResponses, isLatePastGrace) {
+  const safeDb = stripReservedResponseKeys(dbResponses);
+  if (isLatePastGrace) {
+    return safeDb;
+  }
+  const safeClient = stripReservedResponseKeys(clientResponses);
+  return {
+    ...safeDb,
+    ...safeClient,
+  };
+}
+
+/**
+ * Verifies and scores a non-template coding/SQL submission using HMAC verdict token ->
+ * DB submission ledger -> authoritative Judge0/SQLite re-execution.
+ */
+export async function evaluateCodingAttemptResponse({
+  supabaseAdmin,
+  attemptId,
+  startedAt,
+  ownerEmail,
+  problemId,
+  codeSolution,
+  langKey,
+  verdictToken,
+  marksPerQ,
+  executeFn = executeProblemAgainstDb,
+}) {
+  let verifiedPassed = 0;
+  let verifiedTotal = 1;
+
+  const tokenCheck = verifyCodingVerdict(verdictToken, {
+    attemptId,
+    problemId,
+    langKey,
+    sourceCode: codeSolution,
+    userEmail: ownerEmail,
+  });
+
+  if (tokenCheck.valid) {
+    verifiedPassed = tokenCheck.passedCount;
+    verifiedTotal = tokenCheck.totalCount;
+  } else {
+    const { data: subRow } = await supabaseAdmin
+      .from('user_technical_submissions')
+      .select('passed_cases, total_cases')
+      .ilike('user_email', ownerEmail)
+      .eq('problem_id', problemId)
+      .eq('source_code', codeSolution)
+      .gte('created_at', startedAt || new Date(Date.now() - 6 * 3600 * 1000).toISOString())
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (subRow) {
+      verifiedPassed = Math.max(0, Number(subRow.passed_cases || 0));
+      verifiedTotal = Math.max(1, Number(subRow.total_cases || 1));
+    } else {
+      try {
+        const execRes = await executeFn({
+          supabaseAdmin,
+          problemId,
+          language: langKey,
+          sourceCode: codeSolution,
+          userEmail: ownerEmail,
+          attemptId,
+          examMode: true,
+          isSubmit: true,
+        });
+        verifiedPassed = Math.max(0, Number(execRes?.passedCount || 0));
+        verifiedTotal = Math.max(1, Number(execRes?.totalCount || 1));
+      } catch (judgeErr) {
+        console.warn('[api/campus-exams] Coding re-verification fallback error:', judgeErr?.message);
+        verifiedPassed = 0;
+        verifiedTotal = 1;
+      }
+    }
+  }
+
+  const passRatio = Math.min(1, Math.max(0, verifiedPassed / Math.max(1, verifiedTotal)));
+  const isSolved = verifiedTotal > 0 && verifiedPassed === verifiedTotal;
+  const codingMarks = isSolved
+    ? marksPerQ
+    : Math.round(marksPerQ * passRatio * 100) / 100;
+
+  return {
+    verifiedPassed,
+    verifiedTotal,
+    codingMarks,
+    isSolved,
+    langKey,
+  };
+}
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -1913,11 +2015,11 @@ export default async function handler(req, res) {
               : null;
         const assignedSet = serverAssigned ? new Set(serverAssigned) : null;
 
-        const baseResponses = dbAttempt.responses && typeof dbAttempt.responses === 'object' ? dbAttempt.responses : {};
-        const mergedClientResponses = {
-          ...baseResponses,
-          ...(clientResponses && typeof clientResponses === 'object' ? clientResponses : {}),
-        };
+        const mergedClientResponses = resolveAuthoritativeResponses(
+          dbAttempt.responses,
+          clientResponses,
+          false
+        );
 
         const examSections = Array.isArray(examObj.sections) ? examObj.sections : [];
         const allQIds = Array.from(
@@ -2053,82 +2155,40 @@ export default async function handler(req, res) {
                 sec.section_type === 'SQL' ||
                 sec.coding_track === 'SQL_PRACTICE' ||
                 String(qId).startsWith('sql-');
-              if (codeSol.trim()) {
+              const langKey = isSqlProblem ? 'sql' : normalizeLanguageKey(resp?.code_language || 'python');
+              if (!isTemplateOrEmptyCode(codeSol, langKey)) {
                 secAttempted += 1;
                 totalAttempted += 1;
 
-                let verifiedPassed = 0;
-                let verifiedTotal = 1;
-                const langKey = isSqlProblem ? 'sql' : String(resp?.code_language || 'python').toLowerCase();
-
-                const tokenCheck = verifyCodingVerdict(resp?.verdictToken, {
+                const evalRes = await evaluateCodingAttemptResponse({
+                  supabaseAdmin: supabaseService,
                   attemptId: dbAttempt.id,
+                  startedAt: dbAttempt.started_at,
+                  ownerEmail,
                   problemId: qId,
-                  sourceCode: codeSol,
-                  userEmail: ownerEmail,
+                  codeSolution: codeSol,
+                  langKey,
+                  verdictToken: resp?.verdictToken,
+                  marksPerQ,
                 });
 
-                if (tokenCheck.valid) {
-                  verifiedPassed = tokenCheck.passedCount;
-                  verifiedTotal = tokenCheck.totalCount;
-                } else {
-                  const { data: subRow } = await supabaseAdmin
-                    .from('user_technical_submissions')
-                    .select('passed_cases, total_cases')
-                    .ilike('user_email', ownerEmail)
-                    .eq('problem_id', qId)
-                    .eq('source_code', codeSol)
-                    .gte('created_at', dbAttempt.started_at || new Date(Date.now() - 6 * 3600 * 1000).toISOString())
-                    .order('created_at', { ascending: false })
-                    .limit(1)
-                    .maybeSingle();
-
-                  if (subRow) {
-                    verifiedPassed = Math.max(0, Number(subRow.passed_cases || 0));
-                    verifiedTotal = Math.max(1, Number(subRow.total_cases || 1));
-                  } else {
-                    try {
-                      const execRes = await executeProblemAgainstDb({
-                        supabaseAdmin,
-                        problemId: qId,
-                        language: langKey,
-                        sourceCode: codeSol,
-                        userEmail: ownerEmail,
-                        attemptId: dbAttempt.id,
-                        examMode: true,
-                        isSubmit: true,
-                      });
-                      verifiedPassed = Math.max(0, Number(execRes?.passedCount || 0));
-                      verifiedTotal = Math.max(1, Number(execRes?.totalCount || 1));
-                    } catch {
-                      verifiedPassed = 0;
-                      verifiedTotal = 1;
-                    }
-                  }
-                }
-
-                const isAllPassed = verifiedTotal > 0 && verifiedPassed === verifiedTotal;
-                const earned = isAllPassed
-                  ? marksPerQ
-                  : Math.round((verifiedPassed / Math.max(1, verifiedTotal)) * marksPerQ * 100) / 100;
-
-                if (isAllPassed) {
+                if (evalRes.isSolved) {
                   secCorrect += 1;
                   totalCorrect += 1;
                 } else {
                   secIncorrect += 1;
                   totalIncorrect += 1;
                 }
-                secScore += earned;
+                secScore += evalRes.codingMarks;
 
                 gradedResponses[qId] = {
                   question_id: qId,
                   code_solution: codeSol,
-                  code_language: langKey,
-                  test_cases_passed: verifiedPassed,
-                  total_test_cases: verifiedTotal,
-                  is_correct: isAllPassed,
-                  marks_earned: earned,
+                  code_language: evalRes.langKey,
+                  test_cases_passed: evalRes.verifiedPassed,
+                  total_test_cases: evalRes.verifiedTotal,
+                  is_correct: evalRes.isSolved,
+                  marks_earned: evalRes.codingMarks,
                   marked_for_review: markedReview,
                   time_spent_seconds: timeSpent,
                 };
@@ -2692,8 +2752,11 @@ export default async function handler(req, res) {
           mergedEvents.length
         );
 
+        const isLatePastGrace =
+          !isSuperAdmin && Number.isFinite(deadlineMs) && nowMs > deadlineMs + 120_000;
+
         let finalStatus = 'SUBMITTED';
-        if (!isSuperAdmin && nowMs > deadlineMs + 120_000) {
+        if (isLatePastGrace) {
           finalStatus = 'TIMED_OUT';
         } else if (
           attempt.status === 'TERMINATED_MALPRACTICE' ||
@@ -2720,8 +2783,12 @@ export default async function handler(req, res) {
               : null;
         const assignedSet = serverAssigned ? new Set(serverAssigned) : null;
 
-        const clientResponses =
-          attempt.responses && typeof attempt.responses === 'object' ? attempt.responses : {};
+        // Enforce deadline response authority: past deadline + grace, ignore late client payload and grade DB autosaves.
+        const clientResponses = resolveAuthoritativeResponses(
+          dbAttempt.responses,
+          attempt.responses,
+          isLatePastGrace
+        );
 
         // Collect all active question IDs across sections
         const examSections = Array.isArray(examObj.sections) ? examObj.sections : [];
@@ -2854,69 +2921,25 @@ export default async function handler(req, res) {
                 sec.section_type === 'SQL' ||
                 sec.coding_track === 'SQL_PRACTICE' ||
                 String(qId).startsWith('sql-');
-              if (codeSol.trim()) {
+              const langKey = isSqlProblem ? 'sql' : normalizeLanguageKey(resp?.code_language || 'python');
+              if (!isTemplateOrEmptyCode(codeSol, langKey)) {
                 secAttempted += 1;
                 totalAttempted += 1;
 
-                let verifiedPassed = 0;
-                let verifiedTotal = 1;
-                const langKey = isSqlProblem ? 'sql' : String(resp?.code_language || 'python').toLowerCase();
-
-                // 1. Cryptographic HMAC verdict verification
-                const tokenCheck = verifyCodingVerdict(resp?.verdictToken, {
+                const evalRes = await evaluateCodingAttemptResponse({
+                  supabaseAdmin: supabaseService,
                   attemptId: dbAttempt.id,
+                  startedAt: dbAttempt.started_at,
+                  ownerEmail,
                   problemId: qId,
-                  sourceCode: codeSol,
-                  userEmail: ownerEmail,
+                  codeSolution: codeSol,
+                  langKey,
+                  verdictToken: resp?.verdictToken,
+                  marksPerQ,
                 });
 
-                if (tokenCheck.valid) {
-                  verifiedPassed = tokenCheck.passedCount;
-                  verifiedTotal = tokenCheck.totalCount;
-                } else {
-                  // 2. Check immutable server submission ledger for identical code
-                  const { data: subRow } = await supabaseAdmin
-                    .from('user_technical_submissions')
-                    .select('passed_cases, total_cases')
-                    .ilike('user_email', ownerEmail)
-                    .eq('problem_id', qId)
-                    .eq('source_code', codeSol)
-                    .gte('created_at', dbAttempt.started_at || new Date(Date.now() - 6 * 3600 * 1000).toISOString())
-                    .order('created_at', { ascending: false })
-                    .limit(1)
-                    .maybeSingle();
-
-                  if (subRow) {
-                    verifiedPassed = Math.max(0, Number(subRow.passed_cases || 0));
-                    verifiedTotal = Math.max(1, Number(subRow.total_cases || 1));
-                  } else {
-                    // 3. Re-execute on server Judge0 directly against Postgres test cases
-                    try {
-                      const execRes = await executeProblemAgainstDb({
-                        supabaseAdmin,
-                        problemId: qId,
-                        language: langKey,
-                        sourceCode: codeSol,
-                        userEmail: ownerEmail,
-                        attemptId: dbAttempt.id,
-                        examMode: true,
-                        isSubmit: true,
-                      });
-                      verifiedPassed = Math.max(0, Number(execRes?.passedCount || 0));
-                      verifiedTotal = Math.max(1, Number(execRes?.totalCount || 1));
-                    } catch (judgeErr) {
-                      console.warn('[api/campus-exams] Coding re-verification fallback error:', judgeErr?.message);
-                      verifiedPassed = 0;
-                      verifiedTotal = 1;
-                    }
-                  }
-                }
-
-                const passRatio = Math.min(1, Math.max(0, verifiedPassed / Math.max(1, verifiedTotal)));
-                const codingMarks = Math.round(marksPerQ * passRatio * 100) / 100;
-                secScore += codingMarks;
-                const isSolved = passRatio >= 0.8;
-                if (isSolved) {
+                secScore += evalRes.codingMarks;
+                if (evalRes.isSolved) {
                   secCorrect += 1;
                   totalCorrect += 1;
                 } else {
@@ -2926,11 +2949,11 @@ export default async function handler(req, res) {
 
                 gradedResponses[qId] = {
                   code_solution: codeSol,
-                  code_language: langKey,
-                  test_cases_passed: verifiedPassed,
-                  total_test_cases: verifiedTotal,
-                  is_correct: isSolved,
-                  marks_earned: codingMarks,
+                  code_language: evalRes.langKey,
+                  test_cases_passed: evalRes.verifiedPassed,
+                  total_test_cases: evalRes.verifiedTotal,
+                  is_correct: evalRes.isSolved,
+                  marks_earned: evalRes.codingMarks,
                   marked_review: markedReview,
                   time_spent_sec: timeSpent,
                 };

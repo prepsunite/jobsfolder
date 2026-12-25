@@ -1219,7 +1219,7 @@ export default function MockExamTestPage() {
             const qData = questionsMap[qId];
             if (!resp || !qData) return false;
             const hasCode = resp.code_solution && !isTemplateOrEmptyCode(resp.code_solution, resp.code_language);
-            const needsVerdict = !resp.verdictToken && (!resp.total_test_cases || resp.test_cases_passed === 0);
+            const needsVerdict = !resp.verdictToken;
             return hasCode && needsVerdict;
           });
 
@@ -1918,16 +1918,22 @@ export default function MockExamTestPage() {
     language?: string,
     testCasesPassed?: number,
     totalTestCases?: number,
-    verdictToken?: string | null
+    verdictToken?: string | null,
+    targetQuestionId?: string
   ) => {
-    if (!currentQuestionId) return;
+    const qId = targetQuestionId || currentQuestionId;
+    if (!qId || (targetQuestionId && targetQuestionId !== currentQuestionId && testCasesPassed === undefined)) return;
     setResponses(prev => {
-      const existing = prev[currentQuestionId];
+      const existing = prev[qId];
       const hasNewTestResult = testCasesPassed !== undefined;
+      // Guard against stale async test results arriving after the student already edited the code.
+      if (hasNewTestResult && existing?.code_solution !== undefined && existing.code_solution !== codeText) {
+        return prev;
+      }
 
       const updated: Record<string, StudentExamResponse> = {
         ...prev,
-        [currentQuestionId]: {
+        [qId]: {
           selected_option: existing?.selected_option ?? null,
           code_solution: codeText,
           code_language: language || existing?.code_language || 'python',

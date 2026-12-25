@@ -86,7 +86,7 @@ interface MockExamCodingWorkspaceProps {
   negativeMarking: number;
   savedResponse?: StudentExamResponse;
   attemptId?: string;
-  onUpdateCode: (code: string, language: string, testCasesPassed?: number, totalTestCases?: number, verdictToken?: string | null) => void;
+  onUpdateCode: (code: string, language: string, testCasesPassed?: number, totalTestCases?: number, verdictToken?: string | null, targetQuestionId?: string) => void;
   onClearCode: () => void;
   onToggleReview: () => void;
   isMarkedReview: boolean;
@@ -291,9 +291,9 @@ export default function MockExamCodingWorkspace({
         editorRef.current.setValue(newCode);
         isProgrammaticUpdateRef.current = false;
       }
-      onUpdateCode(newCode, newLang);
+      onUpdateCode(newCode, newLang, undefined, undefined, null, question.id);
     } else {
-      onUpdateCode(code, newLang);
+      onUpdateCode(code, newLang, undefined, undefined, null, question.id);
     }
   };
 
@@ -308,7 +308,7 @@ export default function MockExamCodingWorkspace({
       editorRef.current.setValue(template);
       isProgrammaticUpdateRef.current = false;
     }
-    onUpdateCode(template, currentLang, 0, testCases.length);
+    onUpdateCode(template, currentLang, 0, 0, null, question.id);
     setTestResults(null);
   };
 
@@ -429,7 +429,7 @@ export default function MockExamCodingWorkspace({
     runRevisionRef.current += 1;
     setCode(newCode);
     setTestResults(null); // Clear displayed test verdicts immediately on source modification
-    onUpdateCode(newCode, selectedLanguageRef.current);
+    onUpdateCode(newCode, selectedLanguageRef.current, undefined, undefined, null, question.id);
   };
 
   const handleClearCode = () => {
@@ -505,10 +505,14 @@ export default function MockExamCodingWorkspace({
         capturedLang,
         result.passedCount,
         result.totalCount,
-        result.verdictToken || null
+        result.verdictToken || null,
+        capturedQId
       );
     } catch (err: any) {
       console.error('Failed to run code tests:', err);
+      if (runRevisionRef.current !== currentRevision || question.id !== capturedQId) {
+        return;
+      }
       if (isCompilerOverloaded(err)) {
         setCompilerPackedReason(err?.message || 'High compiler queue congestion');
         setIsCompilerPackedModalOpen(true);
@@ -533,7 +537,7 @@ export default function MockExamCodingWorkspace({
       });
       setActiveTestTab(0);
     } finally {
-      if (runRevisionRef.current === currentRevision) {
+      if (runRevisionRef.current === currentRevision && question.id === capturedQId) {
         setIsRunningTests(false);
       }
     }

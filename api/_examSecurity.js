@@ -444,3 +444,169 @@ export function sanitizeExamQuestionRow(row, kind) {
 
   return null;
 }
+
+export const STARTER_TEMPLATES = {
+  sql: `-- Write your read-only SQL query below (SQLite 3 syntax)
+SELECT 
+`,
+  python: `import sys
+
+def solve():
+    # Read input from stdin
+    # lines = sys.stdin.read().split()
+    pass
+
+if __name__ == '__main__':
+    solve()
+`,
+  cpp: `#include <iostream>
+#include <vector>
+#include <string>
+#include <algorithm>
+using namespace std;
+
+int main() {
+    ios_base::sync_with_stdio(false);
+    cin.tie(NULL);
+
+    // Write your solution here
+
+    return 0;
+}
+`,
+  java: `import java.util.*;
+import java.io.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        // Write your solution here
+    }
+}
+`,
+  c: `#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int main() {
+    // Write your solution here
+
+    return 0;
+}
+`,
+};
+
+export function normalizeLanguageKey(lang) {
+  if (!lang) return 'python';
+  const l = String(lang).toLowerCase().trim();
+  if (l.includes('sql')) return 'sql';
+  if (l.includes('python') || l === 'py') return 'python';
+  if (l.includes('cpp') || l.includes('c++')) return 'cpp';
+  if (l.includes('java')) return 'java';
+  if (l === 'c' || l.includes('c11')) return 'c';
+  return 'python';
+}
+
+function normalizeCodeText(code) {
+  return String(code || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+}
+
+function stripCodeCommentsAndWhitespace(code, lang) {
+  if (!code) return '';
+  let cleaned = String(code).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  if (lang === 'python') {
+    cleaned = cleaned.replace(/#.*$/gm, '');
+  } else if (lang === 'sql') {
+    cleaned = cleaned.replace(/\/\*[\s\S]*?\*\//g, '');
+    cleaned = cleaned.replace(/--.*$/gm, '');
+  } else {
+    cleaned = cleaned.replace(/\/\*[\s\S]*?\*\//g, '');
+    cleaned = cleaned.replace(/\/\/.*$/gm, '');
+  }
+  return cleaned.replace(/\s+/g, ' ').trim();
+}
+
+function isStarterForSingleLang(code, lang) {
+  const template = STARTER_TEMPLATES[lang] || '';
+  if (!template) return false;
+  if (normalizeCodeText(code) === normalizeCodeText(template)) return true;
+
+  const strippedUser = stripCodeCommentsAndWhitespace(code, lang);
+  const strippedTemplate = stripCodeCommentsAndWhitespace(template, lang);
+  if (strippedUser === strippedTemplate) return true;
+
+  if (lang === 'python') {
+    const withoutSolve = strippedUser
+      .replace('import sys', '')
+      .replace('def solve(): pass', '')
+      .replace("if __name__ == '__main__': solve()", '')
+      .replace(/["']{3}[\s\S]*?["']{3}/g, '')
+      .trim();
+    if (withoutSolve.length === 0) return true;
+  } else if (lang === 'cpp') {
+    const withoutBoilerplate = strippedUser
+      .replace('#include <iostream>', '')
+      .replace('#include <vector>', '')
+      .replace('#include <string>', '')
+      .replace('#include <algorithm>', '')
+      .replace('using namespace std;', '')
+      .replace('int main() { ios_base::sync_with_stdio(false); cin.tie(NULL); return 0; }', '')
+      .replace('int main() { return 0; }', '')
+      .replace(/[{}\s]/g, '')
+      .trim();
+    if (withoutBoilerplate.length === 0) return true;
+  } else if (lang === 'java') {
+    const withoutBoilerplate = strippedUser
+      .replace('import java.util.*;', '')
+      .replace('import java.io.*;', '')
+      .replace('public class Main { public static void main(String[] args) { Scanner scanner = new Scanner(System.in); } }', '')
+      .replace('public class Main { public static void main(String[] args) { } }', '')
+      .replace(/[{}\s]/g, '')
+      .trim();
+    if (withoutBoilerplate.length === 0) return true;
+  } else if (lang === 'c') {
+    const withoutBoilerplate = strippedUser
+      .replace('#include <stdio.h>', '')
+      .replace('#include <stdlib.h>', '')
+      .replace('#include <string.h>', '')
+      .replace('int main() { return 0; }', '')
+      .replace(/[{}\s]/g, '')
+      .trim();
+    if (withoutBoilerplate.length === 0) return true;
+  } else if (lang === 'sql') {
+    const withoutBoilerplate = strippedUser.replace(/^select\s*;?$/i, '').trim();
+    if (withoutBoilerplate.length === 0) return true;
+  }
+
+  return false;
+}
+
+/**
+ * Returns true when source code is empty, whitespace-only, or untouched starter boilerplate.
+ */
+export function isTemplateOrEmptyCode(code, lang = 'python') {
+  if (!code || typeof code !== 'string') return true;
+  if (code.trim().length === 0) return true;
+  const targetLang = normalizeLanguageKey(lang);
+  if (isStarterForSingleLang(code, targetLang)) return true;
+  for (const k of ['python', 'cpp', 'java', 'c', 'sql']) {
+    if (k !== targetLang && isStarterForSingleLang(code, k)) return true;
+  }
+  return false;
+}
+
+/**
+ * Strips reserved `__*` internal metadata keys from untrusted client response maps.
+ */
+export function stripReservedResponseKeys(rawResponses) {
+  if (!rawResponses || typeof rawResponses !== 'object' || Array.isArray(rawResponses)) {
+    return {};
+  }
+  const clean = {};
+  for (const [k, v] of Object.entries(rawResponses)) {
+    if (typeof k === 'string' && !k.startsWith('__')) {
+      clean[k] = v;
+    }
+  }
+  return clean;
+}

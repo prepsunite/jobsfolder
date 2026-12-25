@@ -25,9 +25,14 @@ import {
   parseCorrectAnswerIndex,
   sanitizeMockExamRecord,
   sanitizeExamQuestionRow,
+  STARTER_TEMPLATES,
+  isTemplateOrEmptyCode,
 } from '../api/_examSecurity.js';
 import executeCodeHandler, { resolveServerTestCases } from '../api/execute-code.js';
-import campusExamsHandler from '../api/campus-exams.js';
+import campusExamsHandler, {
+  evaluateCodingAttemptResponse,
+  resolveAuthoritativeResponses,
+} from '../api/campus-exams.js';
 import { poolSectionQuestionsServer } from '../api/_examPooling.js';
 import {
   getServerNowMs,
@@ -973,6 +978,169 @@ async function main() {
       });
     }
   }
+
+  console.log('\n7. Testing Hardened Server Grading, Deadline Authority & Stale Verdict Guards...');
+
+  check('isTemplateOrEmptyCode detects all language starter templates and allows real code', () => {
+    for (const [lang, tmpl] of Object.entries(STARTER_TEMPLATES)) {
+      assert.strictEqual(isTemplateOrEmptyCode(tmpl, lang), true, `Expected ${lang} template to be treated as empty`);
+    }
+    assert.strictEqual(isTemplateOrEmptyCode('print(42)', 'python'), false);
+    assert.strictEqual(isTemplateOrEmptyCode('SELECT * FROM users;', 'sql'), false);
+  });
+
+  check('resolveAuthoritativeResponses strips __* meta keys and ignores late client payload after grace', () => {
+    const dbResp = { q1: { selected_option: 1 }, __server_meta: { server_deadline_at: '2026-01-01T00:00:00Z' } };
+    const clientResp = {
+      q1: { selected_option: 2 },
+      q2: { selected_option: 3 },
+      __result_summary: { total_score: 999 },
+    };
+
+    const onTime = resolveAuthoritativeResponses(dbResp, clientResp, false);
+    assert.strictEqual(onTime.q1?.selected_option, 2);
+    assert.strictEqual(onTime.q2?.selected_option, 3);
+    assert.strictEqual('__server_meta' in onTime, false);
+    assert.strictEqual('__result_summary' in onTime, false);
+
+    const late = resolveAuthoritativeResponses(dbResp, clientResp, true);
+    assert.strictEqual(late.q1?.selected_option, 1, 'Late submission must keep server-autosaved response');
+    assert.strictEqual(late.q2, undefined, 'Late submission must ignore client-only answers');
+    assert.strictEqual('__server_meta' in late, false);
+  });
+
+  await checkAsync('evaluateCodingAttemptResponse requires 100% pass for isSolved and enforces langKey binding', async () => {
+    const secret = 'test-secret-key';
+    const prevSecret = process.env.EXAM_VERDICT_SECRET;
+    process.env.EXAM_VERDICT_SECRET = secret;
+    try {
+      const tokenPartial = signCodingVerdict(
+        {
+          attemptId: 'att-1',
+          problemId: 'lc-1',
+          langKey: 'python',
+          sourceCode: 'print(1)',
+          passedCount: 4,
+          totalCount: 5,
+          userEmail: 'student@example.com',
+        },
+        secret
+      );
+      const fakeDb = {
+        from: () => ({
+          select: () => ({
+            ilike: () => ({
+              eq: () => ({
+                eq: () => ({
+                  gte: () => ({
+                    order: () => ({
+                      limit: () => ({
+                        maybeSingle: async () => ({ data: null }),
+                      }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        }),
+      };
+
+      // 4/5 passed (80%) -> proportional marks (8/10), but isSolved MUST be false
+      const partialRes = await evaluateCodingAttemptResponse({
+        supabaseAdmin: fakeDb,
+        attemptId: 'att-1',
+        startedAt: new Date().toISOString(),
+        ownerEmail: 'student@example.com',
+        problemId: 'lc-1',
+        codeSolution: 'print(1)',
+        langKey: 'python',
+        verdictToken: tokenPartial,
+        marksPerQ: 10,
+      });
+      assert.strictEqual(partialRes.verifiedPassed, 4);
+      assert.strictEqual(partialRes.verifiedTotal, 5);
+      assert.strictEqual(partialRes.codingMarks, 8);
+      assert.strictEqual(partialRes.isSolved, false, '80% pass ratio must NOT mark isSolved=true');
+
+      // Same token replayed with langKey='cpp' -> must fail token lang check and call executeFn
+      let fallbackCalled = false;
+      const replayRes = await evaluateCodingAttemptResponse({
+        supabaseAdmin: fakeDb,
+        attemptId: 'att-1',
+        startedAt: new Date().toISOString(),
+        ownerEmail: 'student@example.com',
+        problemId: 'lc-1',
+        codeSolution: 'print(1)',
+        langKey: 'cpp',
+        verdictToken: tokenPartial,
+        marksPerQ: 10,
+        executeFn: async () => {
+          fallbackCalled = true;
+          return { passedCount: 5, totalCount: 5 };
+        },
+      });
+      assert.strictEqual(fallbackCalled, true, 'Language mismatch must reject HMAC token and trigger fallback');
+      assert.strictEqual(replayRes.isSolved, true);
+      assert.strictEqual(replayRes.codingMarks, 10);
+    } finally {
+      if (prevSecret === undefined) delete process.env.EXAM_VERDICT_SECRET;
+      else process.env.EXAM_VERDICT_SECRET = prevSecret;
+    }
+  });
+
+  check('Frontend & SQL contracts preserve coding answers on Review and block stale verdicts/MCQ misrouting', () => {
+    const testPageSrc = fs.readFileSync('frontend/src/pages/MockExamTestPage.tsx', 'utf8');
+    const reviewStart = testPageSrc.indexOf('const handleToggleReview = () => {');
+    const reviewEnd = testPageSrc.indexOf('const handleFinalSubmit', reviewStart);
+    const reviewSlice =
+      reviewStart >= 0
+        ? testPageSrc.slice(reviewStart, reviewEnd > reviewStart ? reviewEnd : reviewStart + 800)
+        : '';
+    assert(
+      reviewSlice.includes('...fallback,'),
+      'handleToggleReview must spread ...fallback so code_solution and verdictToken stay intact'
+    );
+    assert(
+      !reviewSlice.includes('code_solution:') && !reviewSlice.includes('verdictToken:'),
+      'handleToggleReview must not overwrite coding fields or verdictToken'
+    );
+    assert(
+      testPageSrc.includes('const needsVerdict = !resp.verdictToken;'),
+      'handleFinalSubmit must require signed verdictToken when code is non-template'
+    );
+
+    const workspaceSrc = fs.readFileSync('frontend/src/components/mock-exams/MockExamCodingWorkspace.tsx', 'utf8');
+    assert(
+      workspaceSrc.includes('onUpdateCode(template, currentLang, 0, 0, null, question.id)'),
+      'handleResetTemplate must reset totalTestCases to 0 and pass question.id'
+    );
+    assert(
+      workspaceSrc.includes('if (runRevisionRef.current !== currentRevision || question.id !== capturedQId) {\n        return;\n      }') ||
+      workspaceSrc.includes('if (runRevisionRef.current !== currentRevision || question.id !== capturedQId) {\r\n        return;\r\n      }'),
+      'handleRunTests catch/try must discard stale question or revision errors'
+    );
+
+    const tpoSrc = fs.readFileSync('frontend/src/services/tpo.service.ts', 'utf8');
+    assert(
+      !tpoSrc.includes('else if (isCodingSection || hasCodeSubmitted)'),
+      'calculateAttemptResult must never route MCQs into coding evaluation via hasCodeSubmitted'
+    );
+    assert(
+      tpoSrc.includes('const isCorrect = Number(resp?.total_test_cases) > 0 && passedTests >= totalTests;'),
+      'calculateAttemptResult must require 100% test pass for coding is_correct'
+    );
+
+    const sqlSrc = fs.readFileSync('database/migrations/HARDEN_SUBMIT_EXAM_ATTEMPT_V2.sql', 'utf8');
+    assert(
+      sqlSrc.includes('v_total_test_cases > 0 AND v_test_cases_passed >= v_total_test_cases'),
+      'submit_exam_attempt_v2 migration must require 100% test pass for v_is_correct'
+    );
+    assert(
+      sqlSrc.includes('v_is_late_past_grace'),
+      'submit_exam_attempt_v2 migration must enforce deadline response authority'
+    );
+  });
 
   console.log('\n==================================================================');
   console.log(`VERDICT: ${failed === 0 ? 'PASS' : 'FAIL'} (${passed} passed, ${failed} failed)`);

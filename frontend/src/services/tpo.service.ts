@@ -6970,7 +6970,12 @@ export const tpoService = {
           (section.section_type === 'CODING' ||
             section.section_type === 'SQL' ||
             section.category === 'coding' ||
-            section.category === 'sql');
+            section.category === 'sql' ||
+            String(qId).startsWith('lc-') ||
+            String(qId).startsWith('p150-') ||
+            String(qId).startsWith('sql-') ||
+            String(qId).startsWith('custom-p150-') ||
+            String(qId).startsWith('custom-programming_'));
         const essayText =
           typeof resp?.essay_text === 'string'
             ? resp.essay_text
@@ -6978,9 +6983,9 @@ export const tpoService = {
               ? resp.selected_text
               : '';
         const hasCodeSubmitted = Boolean(
-          (resp?.code_solution &&
-          !isTemplateOrEmptyCode(resp.code_solution, resp.code_language)) ||
-          Number(resp?.test_cases_passed) > 0
+          isCodingSection &&
+          resp?.code_solution &&
+          !isTemplateOrEmptyCode(resp.code_solution, resp.code_language)
         );
         const hasSelected = resp && resp.selected_option !== null && resp.selected_option !== undefined && (resp.selected_option as unknown) !== '';
 
@@ -7017,19 +7022,19 @@ export const tpoService = {
               is_correct: false,
             };
           }
-        } else if (isCodingSection || hasCodeSubmitted) {
+        } else if (isCodingSection) {
           if (hasCodeSubmitted) {
             secAttempted++;
             totalAttempted++;
-            const totalTests = Number(resp?.total_test_cases) || 1;
-            const passedTests = Number(resp?.test_cases_passed ?? (resp?.is_correct ? totalTests : 0));
+            const totalTests = Math.max(1, Number(resp?.total_test_cases) || 1);
+            const passedTests = Math.max(0, Number(resp?.test_cases_passed ?? 0));
             const passRatio = Math.min(1, Math.max(0, passedTests / totalTests));
-            const isCorrect = passRatio >= 0.8 || Boolean(resp?.is_correct);
+            const isCorrect = Number(resp?.total_test_cases) > 0 && passedTests >= totalTests;
 
             // Award marks strictly proportional to test cases passed (no free credit for empty/failing code)
             const earnedMarks = passRatio > 0 ? Math.round(marksPerQ * passRatio * 100) / 100 : 0;
             secScore += earnedMarks;
-            if (isCorrect || earnedMarks > 0) {
+            if (isCorrect) {
               secCorrect++;
               totalCorrect++;
             } else {
@@ -7039,7 +7044,7 @@ export const tpoService = {
 
             gradedResponses[qId] = {
               ...resp,
-              is_correct: isCorrect || earnedMarks > 0,
+              is_correct: isCorrect,
               test_cases_passed: passedTests,
               total_test_cases: totalTests,
             };
@@ -7048,10 +7053,10 @@ export const tpoService = {
             totalUnattempted++;
             gradedResponses[qId] = {
               ...resp,
-              code_solution: resp?.code_solution || '',
+              code_solution: '',
               is_correct: false,
               test_cases_passed: 0,
-              total_test_cases: Number(resp?.total_test_cases) || 1,
+              total_test_cases: 0,
             };
           }
         } else if (hasSelected) {
