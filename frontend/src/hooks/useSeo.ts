@@ -13,7 +13,7 @@ interface SeoProps {
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>> | null;
 }
 
-const DEFAULT_ORIGIN = 'https://mockfolder.in';
+const DEFAULT_ORIGIN = 'https://mockfolder.com';
 
 function buildCleanCanonicalUrl(
   pathname: string,

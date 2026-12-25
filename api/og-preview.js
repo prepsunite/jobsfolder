@@ -72,12 +72,12 @@ function escapeHtml(str) {
 }
 
 function sanitizeHost(rawHost) {
-  if (!rawHost || typeof rawHost !== 'string') return 'jobsfolder.vercel.app';
+  if (!rawHost || typeof rawHost !== 'string') return 'mockfolder.com';
   const trimmed = rawHost.trim();
   if (/^[a-zA-Z0-9.-]+(?::[0-9]{1,5})?$/.test(trimmed)) {
     return trimmed;
   }
-  return 'jobsfolder.vercel.app';
+  return 'mockfolder.com';
 }
 
 function sanitizeProto(rawProto) {

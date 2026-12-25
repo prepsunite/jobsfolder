@@ -164,7 +164,11 @@ export function generateCohortTelegramBroadcast(
     text += `\n`;
   }
 
-  text += `👉 *View Details & Apply Immediately:* https://jobsfolder.vercel.app/jobs\n`;
+  const jobsUrl =
+    typeof window !== 'undefined' && window.location?.origin
+      ? `${window.location.origin}/jobs`
+      : 'https://mockfolder.com/jobs';
+  text += `👉 *View Details & Apply Immediately:* ${jobsUrl}\n`;
   text += `⚡ *Bookmark & share with your batchmates!*`;
 
   return text;

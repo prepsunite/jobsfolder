@@ -30,7 +30,7 @@ export default function ShareMockExamModal({
 
   if (!isOpen || !exam) return null;
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://mockfolder.in';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://mockfolder.com';
   const candidateUrl = `${origin}/exam/${exam.id}`;
   const isPublic = exam.college_id === 'PUBLIC' || exam.college_id === 'OPEN';
   const resolvedCollege = isPublic ? 'MockFolder National Challenge' : (collegeName || 'Campus Placement Cell');

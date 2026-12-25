@@ -35,7 +35,7 @@ function resolveBaseUrl(req) {
   if (host && /^[a-zA-Z0-9.-]+(?::[0-9]{1,5})?$/.test(host) && !host.startsWith('localhost')) {
     return `${proto}://${host}`;
   }
-  return 'https://mockfolder.in';
+  return 'https://mockfolder.com';
 }
 
 function getSupabaseClient() {

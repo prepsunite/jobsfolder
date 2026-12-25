@@ -121,20 +121,24 @@ function makeAbbr(name: string, slug: string): string {
 }
 
 export default function HomePage() {
-  const homeJsonLd = useMemo(
-    () => [
+  const homeJsonLd = useMemo(() => {
+    const siteOrigin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://mockfolder.com';
+    return [
       {
         '@context': 'https://schema.org',
         '@type': 'Organization',
         name: 'MockFolder',
-        url: 'https://mockfolder.in',
-        logo: 'https://mockfolder.in/og-square.png',
+        url: siteOrigin,
+        logo: `${siteOrigin}/og-square.png`,
       },
       {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
         name: 'MockFolder',
-        url: 'https://mockfolder.in',
+        url: siteOrigin,
       },
       {
         '@context': 'https://schema.org',
@@ -160,9 +164,8 @@ export default function HomePage() {
           },
         })),
       },
-    ],
-    []
-  );
+    ];
+  }, []);
 
   useSeo({
     title: 'MockFolder – Placement Intelligence Operating System',

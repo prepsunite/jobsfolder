@@ -29,4 +29,4 @@ Disallow: /login
 Disallow: /experiences/submit
 Disallow: /api/
 
-Sitemap: https://mockfolder.in/sitemap.xml
+Sitemap: https://mockfolder.com/sitemap.xml
