@@ -542,12 +542,15 @@ async function main() {
       for (const bp of BUILTIN_BLUEPRINTS) {
         for (const sec of bp.sections) {
           let count = 0;
-          if (sec.section_type === 'CODING') {
+          if (sec.section_type === 'CODING' || sec.section_type === 'SQL' || sec.category === 'sql') {
             let q = supabase
               .from('technical_problems')
               .select('id')
               .or('is_deleted.is.null,is_deleted.eq.false')
               .or('is_hidden.is.null,is_hidden.eq.false');
+            if (sec.section_type === 'SQL' || sec.category === 'sql' || sec.coding_track === 'SQL_PRACTICE') {
+              q = q.eq('track', 'SQL_PRACTICE');
+            }
             if (sec.topic_ids?.length) {
               const cats = new Set();
               expandTopicAliases(sec.topic_ids).forEach(t => {
@@ -558,6 +561,8 @@ async function main() {
             }
             const { data } = await q.limit(50);
             count = data?.length || 0;
+          } else if (sec.section_type === 'ESSAY') {
+            count = 1;
           } else if (sec.section_type === 'TECHNICAL_MCQ' || sec.category?.startsWith('mcq-')) {
             let q = supabase
               .from('technical_mcqs')

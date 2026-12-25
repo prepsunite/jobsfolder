@@ -333,8 +333,12 @@ export async function poolSectionQuestionsServer(
       .or('is_deleted.is.null,is_deleted.eq.false')
       .or('is_hidden.is.null,is_hidden.eq.false');
 
-    if (effectiveTrack) {
+    if (isSqlSection) {
+      tpQuery = tpQuery.eq('track', 'SQL_PRACTICE');
+    } else if (effectiveTrack && topicIds.length === 0) {
       tpQuery = tpQuery.eq('track', effectiveTrack);
+    } else {
+      tpQuery = tpQuery.neq('track', 'SQL_PRACTICE');
     }
 
     const { data: allProblems, error: cpErr } = await tpQuery.limit(1000);
