@@ -113,7 +113,7 @@ export default async function handler(req, res) {
   const proto = sanitizeProto(req.headers['x-forwarded-proto']);
   const baseUrl = `${proto}://${host}`;
 
-  const defaultSquareLogo = `${baseUrl}/og-square.png`;
+  const defaultSquareLogo = `${baseUrl}/mockfolder-logo.png`;
   let title = 'MockFolder – Placement Intelligence Operating System';
   let description =
     'Master campus recruitment with authentic memory-based OA papers, solved questions, and real interview experiences across 50+ hiring giants.';

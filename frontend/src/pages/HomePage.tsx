@@ -132,7 +132,7 @@ export default function HomePage() {
         '@type': 'Organization',
         name: 'MockFolder',
         url: siteOrigin,
-        logo: `${siteOrigin}/og-square.png`,
+        logo: `${siteOrigin}/mockfolder-logo.png`,
       },
       {
         '@context': 'https://schema.org',

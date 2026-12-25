@@ -63,7 +63,7 @@ function buildPageHtml({ baseUrl, canonicalUrl, title, description, bodyHtml, js
   const safeTitle = escapeHtml(title);
   const safeDesc = escapeHtml(description);
   const safeCanonical = escapeHtml(canonicalUrl);
-  const ogImg = escapeHtml(`${baseUrl}/og-square.png`);
+  const ogImg = escapeHtml(`${baseUrl}/mockfolder-logo.png`);
 
   return `<!doctype html>
 <html lang="en">
@@ -139,7 +139,7 @@ async function renderHome(baseUrl, supabase) {
       '@type': 'Organization',
       name: 'MockFolder',
       url: baseUrl,
-      logo: `${baseUrl}/og-square.png`,
+      logo: `${baseUrl}/mockfolder-logo.png`,
     },
     {
       '@context': 'https://schema.org',
