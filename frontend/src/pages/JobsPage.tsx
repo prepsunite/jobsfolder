@@ -1247,12 +1247,6 @@ const WORK_MODE_OPTIONS: { label: string; value: WorkModeFilter }[] = [
   { label: '📍 On-site', value: 'ON_SITE' },
 ];
 
-const EXP_OPTIONS: { label: string; value: JobListingFilters['expLevel'] }[] = [
-  { label: 'Experience: All Freshers (0–1 yr)', value: 'ANY' },
-  { label: '🎓 Fresher Only (0 yr / College Grads)', value: 'FRESHER' },
-  { label: '🌱 0–1 yr Early Career', value: '0-2' },
-];
-
 const DOMAIN_OPTIONS: { label: string; value: string }[] = [
   { label: 'Role: All Domains', value: 'ALL' },
   { label: '💻 Software Engineer', value: 'software' },
@@ -1402,7 +1396,6 @@ export default function JobsPage() {
     type: (searchParams.get('type') as JobType | 'ALL') || 'ALL',
     location: searchParams.get('location') || '',
     workMode: (searchParams.get('workMode') as WorkModeFilter) || 'ALL',
-    expLevel: (searchParams.get('expLevel') as JobListingFilters['expLevel']) || 'ANY',
     tag: searchParams.get('tag') || 'ALL',
     search: searchParams.get('search') || '',
     sortBy: (searchParams.get('sortBy') as JobSortOption) || 'RECOMMENDED',
@@ -1616,8 +1609,8 @@ export default function JobsPage() {
         return false;
       }
 
-      // Experience filter
-      if (!expMatchesFilter(job.experience_min, job.experience_max, filters.expLevel, job.title, job.description)) return false;
+      // Strict 0–1 yr fresher eligibility guard
+      if (!expMatchesFilter(job.experience_min, job.experience_max, 'ANY', job.title, job.description)) return false;
 
       // High CTC / Premier Tier Filter
       if (filters.highCtcOnly && !isHighPayingOrPremierJob(job)) {
@@ -1862,7 +1855,6 @@ export default function JobsPage() {
     Boolean(filters.search?.trim()) ||
     Boolean(filters.location?.trim()) ||
     (filters.workMode && filters.workMode !== 'ALL') ||
-    (filters.expLevel && filters.expLevel !== 'ANY') ||
     (filters.tag && filters.tag !== 'ALL') ||
     Boolean(filters.closingSoonOnly) ||
     Boolean(filters.highCtcOnly) ||
@@ -1874,7 +1866,6 @@ export default function JobsPage() {
       type: 'ALL',
       location: '',
       workMode: 'ALL',
-      expLevel: 'ANY',
       tag: 'ALL',
       search: '',
       sortBy: 'RECOMMENDED',
@@ -2000,24 +1991,6 @@ export default function JobsPage() {
               }`}
             >
               {WORK_MODE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3 h-3 opacity-60" />
-          </div>
-
-          {/* Experience Dropdown */}
-          <div className="relative shrink-0">
-            <select
-              value={filters.expLevel || 'ANY'}
-              onChange={(e) => setFilters((f) => ({ ...f, expLevel: e.target.value as JobListingFilters['expLevel'] }))}
-              className={`appearance-none pl-3 pr-7 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                filters.expLevel && filters.expLevel !== 'ANY'
-                  ? 'bg-[#121417] text-white dark:bg-white dark:text-[#121417] border-[#121417] dark:border-white shadow-2xs font-bold'
-                  : 'bg-white dark:bg-[#141414] text-[#495057] dark:text-[#AAAAAA] border-[#E9ECEF] dark:border-[#2A2A2A] hover:border-zinc-400'
-              }`}
-            >
-              {EXP_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
             </select>
