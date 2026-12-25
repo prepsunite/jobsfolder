@@ -144,6 +144,14 @@
       "destination": "/api/og-preview?mode=bot&type=jobs"
     },
     {
+      "source": "/api/auth/google",
+      "destination": "/api/google-auth"
+    },
+    {
+      "source": "/api/auth/google-callback",
+      "destination": "/api/google-callback"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },
