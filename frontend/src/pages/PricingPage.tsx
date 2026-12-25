@@ -774,7 +774,7 @@ export default function PricingPage() {
               </li>
               <li className="flex items-center gap-2">
                 <Check className="w-3.5 h-3.5 text-[#FD4A32] shrink-0" />
-                <span>Sectional readiness scorecards & percentile rank</span>
+                <span>Sectional readiness scorecards &amp; detailed answer keys</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="w-3.5 h-3.5 text-[#FD4A32] shrink-0" />
@@ -860,7 +860,7 @@ export default function PricingPage() {
                   <td className="py-3 px-4 font-medium text-[#121417] dark:text-white">Day-1 Readiness Scorecards</td>
                   <td className="py-3 px-4 text-center text-[#868E96]">—</td>
                   <td className="py-3 px-4 text-center">Standard Sectional</td>
-                  <td className="py-3 px-4 text-center font-bold text-[#121417] dark:text-white">Advanced + Percentile Rank</td>
+                  <td className="py-3 px-4 text-center font-bold text-[#121417] dark:text-white">Sectional + Full Answer Sheets</td>
                 </tr>
                 <tr>
                   <td className="py-3 px-4 font-medium text-[#121417] dark:text-white">100% Ad-Free Experience</td>
