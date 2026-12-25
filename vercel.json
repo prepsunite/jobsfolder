@@ -89,6 +89,61 @@
       "destination": "/api/og-preview?type=exam&id=:id"
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Google-Extended).*"
+        }
+      ],
+      "destination": "/api/bot-render?type=home"
+    },
+    {
+      "source": "/companies/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Google-Extended).*"
+        }
+      ],
+      "destination": "/api/bot-render?type=company&slug=:slug"
+    },
+    {
+      "source": "/aptitude/:category/topic/:topic",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Google-Extended).*"
+        }
+      ],
+      "destination": "/api/bot-render?type=aptitude-topic&category=:category&topic=:topic"
+    },
+    {
+      "source": "/technical/solve/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Google-Extended).*"
+        }
+      ],
+      "destination": "/api/bot-render?type=problem&id=:id"
+    },
+    {
+      "source": "/jobs",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Google-Extended).*"
+        }
+      ],
+      "destination": "/api/bot-render?type=jobs"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },

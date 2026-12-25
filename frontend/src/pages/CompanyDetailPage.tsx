@@ -134,6 +134,28 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
     title: `${companyName} Placement Papers, Drive Syllabus & Solutions`,
     description: `Master ${companyName} campus recruitment with real memory-based OA questions, interview transcripts, and round patterns on MockFolder.`,
     image: currentCompanyStoreItem.logoUrl || '/og-image.png',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: `What is the ${companyName} campus placement exam pattern?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: currentCompanyStoreItem.description || `${companyName} conducts campus recruitment drives with aptitude, technical, and coding rounds.`,
+          },
+        },
+        {
+          '@type': 'Question',
+          name: `Where can I practice ${companyName} previous year OA papers and coding questions?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: `Explore ${companyName} placement drive patterns, sectional weightages, and memory-reconstructed OA papers on MockFolder.`,
+          },
+        },
+      ],
+    },
   });
 
   const [selectedExamId, setSelectedExamId] = useState<string>('');

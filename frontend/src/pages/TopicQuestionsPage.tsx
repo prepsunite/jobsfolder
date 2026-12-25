@@ -68,6 +68,19 @@ export default function TopicQuestionsPage() {
     title: pageFromUrl > 1 ? `${topicName} Aptitude Questions & Answers (Page ${pageFromUrl})` : `${topicName} Aptitude Questions & Answers`,
     description: `Practice ${topicName} aptitude questions with step-by-step explanations, formulas, and difficulty filters for TCS NQT, Accenture, Infosys, and campus placements on MockFolder.`,
     preserveQueryParams: ['page'],
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Quiz',
+      name: `${topicName} Aptitude Practice`,
+      description:
+        foundTopic?.description ||
+        `Practice ${topicName} aptitude questions with explanations and formulas on MockFolder.`,
+      educationalAlignment: {
+        '@type': 'AlignmentObject',
+        alignmentType: 'educationalSubject',
+        targetName: topicName,
+      },
+    },
   });
 
   // Reactive state for Questions & Filters

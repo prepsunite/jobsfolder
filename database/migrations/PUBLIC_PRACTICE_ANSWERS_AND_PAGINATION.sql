@@ -45,8 +45,8 @@ BEGIN
       'difficulty_level', COALESCE(tq.difficulty_level, 2),
       'is_hidden', COALESCE(tq.is_hidden, false),
       'created_at', tq.created_at,
-      'sample_input', tq.sample_input,
-      'sample_output', tq.sample_output,
+      'sample_input', (to_jsonb(tq) ->> 'sample_input'),
+      'sample_output', (to_jsonb(tq) ->> 'sample_output'),
       'passage', CASE
         WHEN tq.structured_explanation IS NOT NULL AND jsonb_typeof(to_jsonb(tq.structured_explanation)) = 'object'
           THEN (to_jsonb(tq.structured_explanation) ->> 'passage')

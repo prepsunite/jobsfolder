@@ -121,10 +121,54 @@ function makeAbbr(name: string, slug: string): string {
 }
 
 export default function HomePage() {
+  const homeJsonLd = useMemo(
+    () => [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: 'MockFolder',
+        url: 'https://mockfolder.in',
+        logo: 'https://mockfolder.in/og-square.png',
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'MockFolder',
+        url: 'https://mockfolder.in',
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareApplication',
+        name: 'MockFolder Placement Intelligence',
+        applicationCategory: 'EducationalApplication',
+        operatingSystem: 'Web',
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'INR',
+        },
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: FAQS.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a,
+          },
+        })),
+      },
+    ],
+    []
+  );
+
   useSeo({
     title: 'MockFolder – Placement Intelligence Operating System',
     description:
       'Prepare for campus placements with real company OA papers, proctored blueprint mock exams, a built-in Coding & DSA IDE, aptitude tracks, interview prep, and active fresher jobs.',
+    jsonLd: homeJsonLd,
   });
 
   const [activeFilter, setActiveFilter] = useState<'ALL' | 'IT / Service' | 'Product'>('ALL');

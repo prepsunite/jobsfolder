@@ -1391,12 +1391,6 @@ function JobAuthModal({ isOpen, onClose, job, action, onGoogleSignIn, isLoading 
 }
 
 export default function JobsPage() {
-  useSeo({
-    title: 'Fresher Tech Jobs & Internships in India (0–1 YOE)',
-    description:
-      'Browse verified fresher software engineering jobs, campus internships, and remote roles (0–1 year experience) across top Indian tech companies and startups on MockFolder.',
-  });
-
   const { toast } = useToast();
   const { user, isAdmin, isAuthenticated, signInWithGoogle } = useAuth();
   const queryClient = useQueryClient();
@@ -1666,6 +1660,50 @@ export default function JobsPage() {
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
   }, [listings, filters, savedOnly, bookmarkedIds, isEffectiveAdmin, adminReviewFilter, adminVotes]);
+
+  const jobsJsonLd = useMemo(
+    () =>
+      filtered.slice(0, 20).map((job) => {
+        const isRemote = /remote|wfh|work from home/i.test(job.location || '');
+        const schema: Record<string, unknown> = {
+          '@context': 'https://schema.org',
+          '@type': 'JobPosting',
+          title: job.title,
+          description: (job.description || `${job.title} at ${job.company_name} (${job.location})`)
+            .replace(/[#*_`>\[\]]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 500),
+          datePosted: job.created_at ? new Date(job.created_at).toISOString().split('T')[0] : undefined,
+          validThrough: job.deadline ? new Date(job.deadline).toISOString() : undefined,
+          employmentType: job.type === 'INTERNSHIP' ? 'INTERN' : 'FULL_TIME',
+          hiringOrganization: {
+            '@type': 'Organization',
+            name: job.company_name,
+          },
+          jobLocation: {
+            '@type': 'Place',
+            address: {
+              '@type': 'PostalAddress',
+              addressLocality: job.location || 'India',
+              addressCountry: 'IN',
+            },
+          },
+        };
+        if (isRemote) {
+          schema.jobLocationType = 'TELECOMMUTE';
+        }
+        return schema;
+      }),
+    [filtered]
+  );
+
+  useSeo({
+    title: 'Fresher Tech Jobs & Internships in India (0–1 YOE)',
+    description:
+      'Browse verified fresher software engineering jobs, campus internships, and remote roles (0–1 year experience) across top Indian tech companies and startups on MockFolder.',
+    jsonLd: jobsJsonLd.length > 0 ? jobsJsonLd : null,
+  });
 
   // Selected Job Object
   const selectedJob = useMemo(() => {

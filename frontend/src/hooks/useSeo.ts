@@ -9,6 +9,8 @@ interface SeoProps {
   /** Query parameter names that define distinct canonical content (e.g. ['track', 'topic']). All other params (utm_*, ref, etc.) are stripped. */
   preserveQueryParams?: string[];
   noIndex?: boolean;
+  /** Optional JSON-LD structured data object or graph injected into <head> */
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>> | null;
 }
 
 const DEFAULT_ORIGIN = 'https://mockfolder.in';
@@ -60,9 +62,11 @@ export function useSeo({
   url,
   preserveQueryParams,
   noIndex = false,
+  jsonLd = null,
 }: SeoProps) {
   const location = useLocation();
   const preserveKey = preserveQueryParams?.join(',') || '';
+  const jsonLdString = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : '';
 
   useEffect(() => {
     const prevTitle = document.title;
@@ -128,8 +132,22 @@ export function useSeo({
       setMeta('name', 'twitter:image', fullImg);
     }
 
+    const JSONLD_ID = 'mockfolder-jsonld';
+    let ldEl = document.getElementById(JSONLD_ID) as HTMLScriptElement | null;
+    if (jsonLdString) {
+      if (!ldEl) {
+        ldEl = document.createElement('script');
+        ldEl.id = JSONLD_ID;
+        ldEl.type = 'application/ld+json';
+        document.head.appendChild(ldEl);
+      }
+      ldEl.textContent = jsonLdString;
+    } else if (ldEl) {
+      ldEl.remove();
+    }
+
     return () => {
       document.title = prevTitle;
     };
-  }, [title, description, image, url, location.pathname, location.search, preserveKey, noIndex]);
+  }, [title, description, image, url, location.pathname, location.search, preserveKey, noIndex, jsonLdString]);
 }
