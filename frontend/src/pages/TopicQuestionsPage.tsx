@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, Link } from 'react-router';
+import { useParams, Link, useSearchParams } from 'react-router';
 import {
   ChevronLeft,
   ChevronRight,
@@ -61,9 +61,13 @@ export default function TopicQuestionsPage() {
   });
   const topicName = foundTopic?.name || topicId.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pageFromUrl = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+
   useSeo({
-    title: `${topicName} Aptitude Questions & Answers`,
+    title: pageFromUrl > 1 ? `${topicName} Aptitude Questions & Answers (Page ${pageFromUrl})` : `${topicName} Aptitude Questions & Answers`,
     description: `Practice ${topicName} aptitude questions with step-by-step explanations, formulas, and difficulty filters for TCS NQT, Accenture, Infosys, and campus placements on MockFolder.`,
+    preserveQueryParams: ['page'],
   });
 
   // Reactive state for Questions & Filters
@@ -126,13 +130,39 @@ export default function TopicQuestionsPage() {
   const [bulkJsonInput, setBulkJsonInput] = useState('');
   const [bulkImportResult, setBulkImportResult] = useState<ImportReport | null>(null);
 
-  // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
+  // Pagination State (URL-synced via ?page=N)
+  const [currentPage, setCurrentPage] = useState<number>(pageFromUrl);
   const QUESTIONS_PER_PAGE = 10;
   const listTopRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    setCurrentPage(pageFromUrl);
+  }, [pageFromUrl]);
+
+  const buildPageHref = useCallback(
+    (pageNum: number) => {
+      const next = new URLSearchParams(searchParams);
+      if (pageNum <= 1) {
+        next.delete('page');
+      } else {
+        next.set('page', String(pageNum));
+      }
+      const qs = next.toString();
+      return qs ? `?${qs}` : `/aptitude/${categorySlug}/topic/${topicId}`;
+    },
+    [searchParams, categorySlug, topicId]
+  );
+
   const handlePageChange = (newPage: number) => {
-    setCurrentPage(newPage);
+    const safePage = Math.max(1, newPage);
+    setCurrentPage(safePage);
+    const next = new URLSearchParams(searchParams);
+    if (safePage <= 1) {
+      next.delete('page');
+    } else {
+      next.set('page', String(safePage));
+    }
+    setSearchParams(next, { replace: false });
     if (listTopRef.current) {
       const yOffset = -24; // Slight padding above the filter bar
       const elementPosition = listTopRef.current.getBoundingClientRect().top;
@@ -153,40 +183,48 @@ export default function TopicQuestionsPage() {
       const aliasVariants = expandTopicAliases([topicId]);
       let data: any[] | null = null;
 
-      // 1. Prefer safe non-answer RPC for candidates/guests (works cleanly once RLS locks raw table)
+      // 1. Prefer safe non-answer RPC for candidates/guests (paginated beyond 60 so all questions are reachable)
       if (!isAdmin) {
         try {
-          const { data: rpcData, error: rpcErr } = await supabase.rpc('get_practice_topic_questions', {
-            p_topic_ids: aliasVariants,
-            p_difficulty: 'ALL',
-            p_limit: 60,
-            p_offset: 0,
-          });
-          if (!rpcErr && Array.isArray(rpcData) && rpcData.length > 0) {
-            data = rpcData;
+          const collectedRpc: any[] = [];
+          const PAGE_SIZE = 100;
+          for (let pageIdx = 0; pageIdx < 10; pageIdx++) {
+            const { data: rpcData, error: rpcErr } = await supabase.rpc('get_practice_topic_questions', {
+              p_topic_ids: aliasVariants,
+              p_difficulty: 'ALL',
+              p_limit: PAGE_SIZE,
+              p_offset: pageIdx * PAGE_SIZE,
+            });
+            if (rpcErr || !Array.isArray(rpcData) || rpcData.length === 0) break;
+            collectedRpc.push(...rpcData);
+            if (rpcData.length < PAGE_SIZE) break;
+          }
+          if (collectedRpc.length > 0) {
+            data = collectedRpc;
           }
         } catch {}
       }
 
-      // 2. Fallback to direct query for admins or pre-migration environments
+      // 2. Fallback to direct query for admins or pre-migration environments (paginated beyond 60)
       if (!data) {
-        let query = supabase
-          .from('topic_questions')
-          .select('*')
-          .in('topic_id', aliasVariants)
-          .or('is_deleted.is.null,is_deleted.eq.false');
+        const collectedDirect: any[] = [];
+        const DIRECT_PAGE_SIZE = 1000;
+        for (let pageIdx = 0; pageIdx < 5; pageIdx++) {
+          const { data: directData, error } = await supabase
+            .from('topic_questions')
+            .select('*')
+            .in('topic_id', aliasVariants)
+            .or('is_deleted.is.null,is_deleted.eq.false')
+            .order('question_number', { ascending: true, nullsFirst: false })
+            .order('created_at', { ascending: true })
+            .range(pageIdx * DIRECT_PAGE_SIZE, (pageIdx + 1) * DIRECT_PAGE_SIZE - 1);
 
-        // For regular students, practice up to 60 questions per topic
-        if (!isAdmin) {
-          query = query.limit(60);
+          if (error) throw error;
+          if (!directData || directData.length === 0) break;
+          collectedDirect.push(...directData);
+          if (directData.length < DIRECT_PAGE_SIZE) break;
         }
-
-        const { data: directData, error } = await query
-          .order('question_number', { ascending: true, nullsFirst: false })
-          .order('created_at', { ascending: true });
-
-        if (error) throw error;
-        data = directData;
+        data = collectedDirect;
       }
 
       if (data) {
@@ -299,10 +337,6 @@ export default function TopicQuestionsPage() {
     if (resolvedCorrect) {
       isCorrect = optionKey.trim().toUpperCase() === String(resolvedCorrect).trim().toUpperCase();
     } else {
-      if (!user?.email || user.email === GUEST_EMAIL) {
-        toast.error('Please sign in to verify answers and track practice progress.');
-        return;
-      }
       try {
         const { data: rpcRes, error: rpcErr } = await supabase.rpc('verify_practice_question_answer', {
           p_question_id: q.id,
@@ -322,7 +356,12 @@ export default function TopicQuestionsPage() {
           resolvedCorrect = optionKey.trim().toUpperCase() === 'A' ? 'B' : 'A';
         }
       } catch (err: any) {
-        toast.error(err?.message || 'Unable to verify answer right now.');
+        const msg = String(err?.message || '');
+        if (msg.toLowerCase().includes('authentication required') || err?.code === '42501') {
+          toast.error('Please sign in to verify answers and track practice progress.');
+        } else {
+          toast.error(msg || 'Unable to verify answer right now.');
+        }
         return;
       }
     }
@@ -366,10 +405,6 @@ export default function TopicQuestionsPage() {
     if (nextState) {
       const target = questions.find(item => item.id === qId);
       if (target && !target.correctAnswer) {
-        if (!user?.email || user.email === GUEST_EMAIL) {
-          toast.error('Please sign in to view answers and detailed solutions.');
-          return;
-        }
         try {
           const { data: rpcRes, error: rpcErr } = await supabase.rpc('verify_practice_question_answer', {
             p_question_id: qId,
@@ -383,7 +418,12 @@ export default function TopicQuestionsPage() {
           }
           applyVerifiedDetails(qId, rpcRes);
         } catch (err: any) {
-          toast.error(err?.message || 'Unable to unlock solution.');
+          const msg = String(err?.message || '');
+          if (msg.toLowerCase().includes('authentication required') || err?.code === '42501') {
+            toast.error('Please sign in to view answers and detailed solutions.');
+          } else {
+            toast.error(msg || 'Unable to unlock solution.');
+          }
           return;
         }
       }
@@ -862,6 +902,12 @@ export default function TopicQuestionsPage() {
   });
 
   const totalPages = Math.ceil(filteredQuestions.length / QUESTIONS_PER_PAGE);
+
+  useEffect(() => {
+    if (questions.length > 0 && totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [questions.length, totalPages, currentPage]);
 
   const getDifficultyBadge = (diff?: string, diffLevel?: number) => {
     let resolvedDiff = diff;
@@ -1517,24 +1563,42 @@ export default function TopicQuestionsPage() {
       {filteredQuestions.length > QUESTIONS_PER_PAGE && (
         <div className="flex justify-center items-center mt-10 mb-12 gap-2">
           {/* Previous Button */}
-          <button
-            onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
-            disabled={currentPage === 1}
-            className="flex items-center justify-center w-9 h-9 rounded-full border border-[#E9ECEF] dark:border-[#242424] bg-white dark:bg-[#141414] text-[#868E96] dark:text-[#555555] hover:text-[#121417] dark:hover:text-[#FFFFFF] hover:border-[#121417] dark:hover:border-[#555555] disabled:opacity-30 disabled:pointer-events-none transition-all shadow-xs"
-            aria-label="Previous Page"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
+          {currentPage > 1 ? (
+            <Link
+              to={buildPageHref(currentPage - 1)}
+              onClick={(e) => {
+                e.preventDefault();
+                handlePageChange(currentPage - 1);
+              }}
+              className="flex items-center justify-center w-9 h-9 rounded-full border border-[#E9ECEF] dark:border-[#242424] bg-white dark:bg-[#141414] text-[#868E96] dark:text-[#555555] hover:text-[#121417] dark:hover:text-[#FFFFFF] hover:border-[#121417] dark:hover:border-[#555555] transition-all shadow-xs"
+              aria-label="Previous Page"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </Link>
+          ) : (
+            <span
+              className="flex items-center justify-center w-9 h-9 rounded-full border border-[#E9ECEF] dark:border-[#242424] bg-white dark:bg-[#141414] text-[#868E96] dark:text-[#555555] opacity-30 pointer-events-none transition-all shadow-xs"
+              aria-disabled="true"
+              aria-label="Previous Page"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </span>
+          )}
 
           {/* Page Numbers */}
           <div className="flex items-center gap-1.5 px-2">
-            {Array.from({ length: Math.ceil(filteredQuestions.length / QUESTIONS_PER_PAGE) }).map((_, i) => {
+            {Array.from({ length: totalPages }).map((_, i) => {
               const page = i + 1;
               const isActive = currentPage === page;
               return (
-                <button
+                <Link
                   key={page}
-                  onClick={() => handlePageChange(page)}
+                  to={buildPageHref(page)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handlePageChange(page);
+                  }}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`flex items-center justify-center min-w-[36px] h-[36px] px-2 rounded-full font-display font-bold text-xs transition-all ${
                     isActive
                       ? 'bg-[#FD4A32] text-white shadow-md shadow-[#FD4A32]/20 scale-105'
@@ -1542,20 +1606,33 @@ export default function TopicQuestionsPage() {
                   }`}
                 >
                   {page}
-                </button>
+                </Link>
               );
             })}
           </div>
 
           {/* Next Button */}
-          <button
-            onClick={() => handlePageChange(Math.min(Math.ceil(filteredQuestions.length / QUESTIONS_PER_PAGE), currentPage + 1))}
-            disabled={currentPage === Math.ceil(filteredQuestions.length / QUESTIONS_PER_PAGE)}
-            className="flex items-center justify-center w-9 h-9 rounded-full border border-[#E9ECEF] dark:border-[#242424] bg-white dark:bg-[#141414] text-[#868E96] dark:text-[#555555] hover:text-[#121417] dark:hover:text-[#FFFFFF] hover:border-[#121417] dark:hover:border-[#555555] disabled:opacity-30 disabled:pointer-events-none transition-all shadow-xs"
-            aria-label="Next Page"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+          {currentPage < totalPages ? (
+            <Link
+              to={buildPageHref(currentPage + 1)}
+              onClick={(e) => {
+                e.preventDefault();
+                handlePageChange(currentPage + 1);
+              }}
+              className="flex items-center justify-center w-9 h-9 rounded-full border border-[#E9ECEF] dark:border-[#242424] bg-white dark:bg-[#141414] text-[#868E96] dark:text-[#555555] hover:text-[#121417] dark:hover:text-[#FFFFFF] hover:border-[#121417] dark:hover:border-[#555555] transition-all shadow-xs"
+              aria-label="Next Page"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </Link>
+          ) : (
+            <span
+              className="flex items-center justify-center w-9 h-9 rounded-full border border-[#E9ECEF] dark:border-[#242424] bg-white dark:bg-[#141414] text-[#868E96] dark:text-[#555555] opacity-30 pointer-events-none transition-all shadow-xs"
+              aria-disabled="true"
+              aria-label="Next Page"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </span>
+          )}
         </div>
       )}
         </div>
