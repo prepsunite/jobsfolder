@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useAuth, isSuperAdminEmail } from '@/contexts/AuthContext';
 import { ShieldAlert } from 'lucide-react';
@@ -17,6 +17,19 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 }) => {
   const { user, role, isAuthenticated, isAdmin, isTpoAdmin, isLoading } = useAuth();
   const location = useLocation();
+
+  useEffect(() => {
+    let el = document.querySelector('meta[name="robots"]');
+    if (!el) {
+      el = document.createElement('meta');
+      el.setAttribute('name', 'robots');
+      document.head.appendChild(el);
+    }
+    el.setAttribute('content', 'noindex, nofollow');
+    return () => {
+      el?.setAttribute('content', 'index, follow');
+    };
+  }, [location.pathname]);
 
   const isEffectiveAdmin = isAdmin || isSuperAdminEmail(user?.email);
 

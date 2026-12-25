@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { useConsent } from '@/contexts/ConsentContext';
+import { useSeo } from '@/hooks/useSeo';
 import LoadingScreen from '@/components/LoadingScreen';
 import {
   ShieldCheck,
@@ -16,6 +17,12 @@ import {
 } from 'lucide-react';
 
 export default function LoginPage() {
+  useSeo({
+    title: 'Sign In',
+    description: 'Sign in to MockFolder to access your placement dashboard, mock exams, and progress.',
+    noIndex: true,
+  });
+
   const {
     user,
     role,

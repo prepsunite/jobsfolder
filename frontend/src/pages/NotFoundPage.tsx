@@ -1,7 +1,14 @@
 import { Link } from 'react-router';
+import { useSeo } from '@/hooks/useSeo';
 import { Compass, Home, Building2, BookOpen } from 'lucide-react';
 
 export default function NotFoundPage() {
+  useSeo({
+    title: 'Page Not Found',
+    description: 'The requested page could not be found on MockFolder.',
+    noIndex: true,
+  });
+
   return (
     <div className="min-h-[75vh] flex flex-col items-center justify-center p-6 text-center animate-fadeIn">
       <div className="max-w-md w-full p-8 rounded-2xl bg-[#F8F9FA] dark:bg-[#141414] border border-[#E9ECEF] dark:border-[#242424] shadow-sm space-y-6">

@@ -4,17 +4,29 @@ Allow: /companies
 Allow: /questions
 Allow: /experiences
 Allow: /aptitude
+Allow: /technical
+Allow: /interview-prep
+Allow: /jobs
 Allow: /pricing
 Allow: /about
 Allow: /contact
 Allow: /privacy-policy
 Allow: /terms-and-conditions
 Allow: /refund-policy
+Allow: /api/sitemap
 
 Disallow: /admin
 Disallow: /admin/
+Disallow: /tpo
+Disallow: /tpo/
+Disallow: /dashboard
 Disallow: /profile
 Disallow: /profile/
+Disallow: /settings
+Disallow: /student/
+Disallow: /exam/
+Disallow: /login
+Disallow: /experiences/submit
 Disallow: /api/
 
 Sitemap: https://mockfolder.in/sitemap.xml
