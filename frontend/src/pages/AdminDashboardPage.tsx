@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { adminService } from '@/services/admin.service';
+import { adminService, type AdminUserStudyStats } from '@/services/admin.service';
+import { getModuleLabel } from '@/utils/moduleTaxonomy';
 import { companyService } from '@/services/company.service';
 import { examService } from '@/services/exam.service';
 import { questionService } from '@/services/question.service';
@@ -273,6 +274,15 @@ export default function AdminDashboardPage() {
     enabled: isAdmin,
     staleTime: 0,
   });
+
+  const { data: userStudySummary } = useQuery({
+    queryKey: ['admin-user-study-summary'],
+    queryFn: adminService.getUserStudySummary,
+    enabled: isAdmin,
+    staleTime: 30_000,
+  });
+
+  const [userSortBy, setUserSortBy] = useState<'recent' | 'study7d' | 'studyTotal'>('recent');
 
   // --- React Query: Live Transactions from Supabase ---
   const { data: allTransactionsList = [] } = useQuery({
@@ -2098,18 +2108,88 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* SubTab 1: Registered Users */}
-          {usersSubTab === 'users' && (
+          {usersSubTab === 'users' && (() => {
+            const getStatsForUser = (u: any): AdminUserStudyStats | null => {
+              if (!userStudySummary) return null;
+              const byId = u?.id ? userStudySummary.byUserId[String(u.id)] : undefined;
+              if (byId) return byId;
+              const emailKey = u?.email ? String(u.email).trim().toLowerCase() : '';
+              return emailKey ? userStudySummary.byEmail[emailKey] || null : null;
+            };
+
+            const formatStudyDuration = (seconds: number): string => {
+              const s = Math.max(0, Math.round(seconds || 0));
+              if (s === 0) return '0m';
+              if (s < 60) return `${s}s`;
+              const totalMins = Math.floor(s / 60);
+              const hrs = Math.floor(totalMins / 60);
+              const remMins = totalMins % 60;
+              return hrs > 0 ? `${hrs}h ${remMins}m` : `${totalMins}m`;
+            };
+
+            const sortedUsers = [...registeredUsersList].sort((a: any, b: any) => {
+              if (userSortBy === 'study7d') {
+                const sa = getStatsForUser(a)?.weeklySeconds || 0;
+                const sb = getStatsForUser(b)?.weeklySeconds || 0;
+                if (sb !== sa) return sb - sa;
+              } else if (userSortBy === 'studyTotal') {
+                const sa = getStatsForUser(a)?.totalSeconds || 0;
+                const sb = getStatsForUser(b)?.totalSeconds || 0;
+                if (sb !== sa) return sb - sa;
+              }
+              return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+            });
+
+            const active7dUsersCount = registeredUsersList.filter(
+              (u: any) => (getStatsForUser(u)?.weeklySeconds || 0) > 0
+            ).length;
+            const total7dStudySeconds = registeredUsersList.reduce(
+              (sum: number, u: any) => sum + (getStatsForUser(u)?.weeklySeconds || 0),
+              0
+            );
+
+            return (
             <div className="bg-[#ffffff] dark:bg-[#1e1f22] border border-[#E9ECEF] dark:border-[#2b2d31] rounded-[28px] p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="font-display font-bold text-sm text-[#1f1b17] dark:text-[#e3e3e3]">
-                  All Authenticated Users ({registeredUsersList.length})
-                </span>
-                <span className="text-[11px] text-[#747878] dark:text-[#a6adbb]">
-                  Synced from Supabase database
-                </span>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <span className="font-display font-bold text-sm text-[#1f1b17] dark:text-[#e3e3e3]">
+                    All Authenticated Users ({registeredUsersList.length})
+                  </span>
+                  <div className="text-[11px] text-[#747878] dark:text-[#a6adbb] flex flex-wrap items-center gap-2">
+                    <span>Synced from Supabase database</span>
+                    <span>•</span>
+                    <span className="font-semibold text-[#1f1b17] dark:text-[#e3e3e3]">
+                      {active7dUsersCount} active (7d)
+                    </span>
+                    <span>•</span>
+                    <span className="font-semibold text-[#FD4A32]">
+                      {formatStudyDuration(total7dStudySeconds)} total study (7d)
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 bg-[#F8F9FA] dark:bg-[#141517] p-1 rounded-full border border-[#E9ECEF] dark:border-[#2b2d31] self-start sm:self-auto">
+                  {([
+                    { id: 'recent', label: 'Newest' },
+                    { id: 'study7d', label: 'Top 7d Time' },
+                    { id: 'studyTotal', label: 'All-Time' },
+                  ] as const).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setUserSortBy(opt.id)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                        userSortBy === opt.id
+                          ? 'bg-[#FD4A32] text-white'
+                          : 'text-[#747878] dark:text-[#a6adbb] hover:text-[#1f1b17] dark:hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {registeredUsersList.length === 0 ? (
+              {sortedUsers.length === 0 ? (
                 <div className="p-8 text-center text-xs text-[#747878] dark:text-[#a6adbb]">
                   No registered users found yet.
                 </div>
@@ -2121,15 +2201,20 @@ export default function AdminDashboardPage() {
                         <th className="pb-3 px-3">User</th>
                         <th className="pb-3 px-3">Email</th>
                         <th className="pb-3 px-3">Role</th>
+                        <th className="pb-3 px-3">Study Time (7d)</th>
+                        <th className="pb-3 px-3">Last Active / Focus</th>
                         <th className="pb-3 px-3">Registered On</th>
                         <th className="pb-3 px-3">User ID</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E9ECEF] dark:divide-[#2b2d31]">
-                      {registeredUsersList.map((u: any) => {
+                      {sortedUsers.map((u: any) => {
                         const tpoInfo = tpoService.findTpoAuthByEmail(u.email);
                         const isTpo = Boolean(tpoInfo) || Boolean(u.is_tpo_admin) || u.role === 'TPO_ADMIN' || u.role === 'tpo';
                         const isSuper = isSuperAdminEmail(u.email) && !isTpo;
+                        const stats = getStatsForUser(u);
+                        const weeklySec = stats?.weeklySeconds || 0;
+                        const totalSec = stats?.totalSeconds || 0;
 
                         return (
                           <tr key={u.id} className="hover:bg-[#F8F9FA]/40 dark:hover:bg-[#141517]/40 transition-colors">
@@ -2159,6 +2244,42 @@ export default function AdminDashboardPage() {
                                 </span>
                               )}
                             </td>
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <div className="flex flex-col">
+                                <span
+                                  className={`inline-flex items-center gap-1 font-bold text-xs ${
+                                    weeklySec > 0
+                                      ? 'text-emerald-600 dark:text-emerald-400'
+                                      : 'text-[#747878] dark:text-[#a6adbb]'
+                                  }`}
+                                >
+                                  <Clock className="w-3 h-3 shrink-0" />
+                                  {formatStudyDuration(weeklySec)}
+                                </span>
+                                {totalSec > weeklySec && (
+                                  <span className="text-[10px] text-[#747878] dark:text-[#a6adbb]">
+                                    Total: {formatStudyDuration(totalSec)}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              {stats?.lastActiveDate ? (
+                                <div className="flex flex-col">
+                                  <span className="text-xs font-medium text-[#1f1b17] dark:text-[#e3e3e3]">
+                                    {new Date(`${stats.lastActiveDate}T00:00:00`).toLocaleDateString()}
+                                    {stats.currentStreak > 0 ? ` • 🔥 ${stats.currentStreak}d` : ''}
+                                  </span>
+                                  {stats.topModuleId && (
+                                    <span className="text-[10px] text-[#747878] dark:text-[#a6adbb]">
+                                      {getModuleLabel(stats.topModuleId)}
+                                    </span>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-[11px] text-[#747878] dark:text-[#a6adbb]">—</span>
+                              )}
+                            </td>
                             <td className="py-3.5 px-3 text-[#747878] dark:text-[#a6adbb]">
                               {u.created_at ? new Date(u.created_at).toLocaleDateString() : 'N/A'}
                             </td>
@@ -2171,7 +2292,8 @@ export default function AdminDashboardPage() {
                 </div>
               )}
             </div>
-          )}
+            );
+          })()}
 
           {/* SubTab 2: Payment Transactions */}
           {usersSubTab === 'transactions' && (

@@ -4,6 +4,29 @@ import { auditService } from '@/services/audit.service';
 import type { AdminDashboardStats } from '@/types/admin';
 import type { AdminRetentionMetrics, AdminCommerceAnalytics, AdminDeepAnalytics } from '@/types/analytics';
 
+export interface AdminUserStudyStats {
+  weeklySeconds: number;
+  totalSeconds: number;
+  lastActiveDate: string | null;
+  topModuleId: string | null;
+  currentStreak: number;
+}
+
+export interface AdminUserStudySummary {
+  byUserId: Record<string, AdminUserStudyStats>;
+  byEmail: Record<string, AdminUserStudyStats>;
+}
+
+function getIstDateDaysAgo(daysAgo: number): string {
+  const istNowMs = Date.now() - daysAgo * 86_400_000;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(istNowMs));
+}
+
 export const adminService = {
   getDashboardStats: async (): Promise<AdminDashboardStats> => {
     try {
@@ -134,5 +157,125 @@ export const adminService = {
     });
     if (error) throw error;
     return (data as AdminDeepAnalytics) || null;
+  },
+
+  getUserStudySummary: async (): Promise<AdminUserStudySummary> => {
+    const sevenDaysAgoIst = getIstDateDaysAgo(7);
+    const nonStudyModules = new Set(['landing', 'auth', 'dashboard', 'profile', 'settings', 'admin', 'tpo_portal']);
+
+    const [usageRes, streakRes] = await Promise.all([
+      supabase
+        .from('user_module_daily_usage')
+        .select('user_id, user_email, usage_date, active_seconds, module_id')
+        .or('user_id.not.is.null,user_email.not.is.null')
+        .order('usage_date', { ascending: false })
+        .limit(10000),
+      supabase
+        .from('user_daily_streaks')
+        .select('user_id, user_email, current_streak, last_active_date')
+        .limit(5000),
+    ]);
+
+    if (usageRes.error) throw usageRes.error;
+
+    type Accum = AdminUserStudyStats & {
+      moduleSeconds: Record<string, number>;
+      studyModuleSeconds: Record<string, number>;
+    };
+
+    const accByKey = new Map<string, Accum>();
+    const emailToPrimaryKey = new Map<string, string>();
+
+    const ensureAccum = (primaryKey: string): Accum => {
+      let entry = accByKey.get(primaryKey);
+      if (!entry) {
+        entry = {
+          weeklySeconds: 0,
+          totalSeconds: 0,
+          lastActiveDate: null,
+          topModuleId: null,
+          currentStreak: 0,
+          moduleSeconds: {},
+          studyModuleSeconds: {},
+        };
+        accByKey.set(primaryKey, entry);
+      }
+      return entry;
+    };
+
+    for (const row of usageRes.data || []) {
+      const uid = row.user_id ? String(row.user_id) : '';
+      const email = row.user_email ? String(row.user_email).trim().toLowerCase() : '';
+      const key = uid ? `id:${uid}` : email ? `email:${email}` : '';
+      if (!key) continue;
+
+      if (uid && email && !emailToPrimaryKey.has(email)) {
+        emailToPrimaryKey.set(email, key);
+      }
+
+      const acc = ensureAccum(key);
+      const sec = Math.max(0, Number(row.active_seconds) || 0);
+      const dateStr = row.usage_date ? String(row.usage_date) : '';
+      const mod = row.module_id ? String(row.module_id) : '';
+
+      acc.totalSeconds += sec;
+      if (dateStr && dateStr >= sevenDaysAgoIst) {
+        acc.weeklySeconds += sec;
+      }
+      if (dateStr && (!acc.lastActiveDate || dateStr > acc.lastActiveDate)) {
+        acc.lastActiveDate = dateStr;
+      }
+      if (mod && sec > 0) {
+        acc.moduleSeconds[mod] = (acc.moduleSeconds[mod] || 0) + sec;
+        if (!nonStudyModules.has(mod)) {
+          acc.studyModuleSeconds[mod] = (acc.studyModuleSeconds[mod] || 0) + sec;
+        }
+      }
+    }
+
+    for (const sRow of streakRes.data || []) {
+      const uid = sRow.user_id ? String(sRow.user_id) : '';
+      const email = sRow.user_email ? String(sRow.user_email).trim().toLowerCase() : '';
+      const key = uid ? `id:${uid}` : email ? emailToPrimaryKey.get(email) || `email:${email}` : '';
+      if (!key) continue;
+      const acc = ensureAccum(key);
+      acc.currentStreak = Math.max(acc.currentStreak, Number(sRow.current_streak) || 0);
+      const lastD = sRow.last_active_date ? String(sRow.last_active_date) : '';
+      if (lastD && (!acc.lastActiveDate || lastD > acc.lastActiveDate)) {
+        acc.lastActiveDate = lastD;
+      }
+    }
+
+    const byUserId: Record<string, AdminUserStudyStats> = {};
+    const byEmail: Record<string, AdminUserStudyStats> = {};
+
+    const finalize = (acc: Accum): AdminUserStudyStats => {
+      const studyEntries = Object.entries(acc.studyModuleSeconds);
+      const pool = studyEntries.length > 0 ? studyEntries : Object.entries(acc.moduleSeconds);
+      pool.sort((a, b) => b[1] - a[1]);
+      return {
+        weeklySeconds: acc.weeklySeconds,
+        totalSeconds: acc.totalSeconds,
+        lastActiveDate: acc.lastActiveDate,
+        topModuleId: pool[0]?.[0] || null,
+        currentStreak: acc.currentStreak,
+      };
+    };
+
+    for (const [key, acc] of accByKey.entries()) {
+      const stats = finalize(acc);
+      if (key.startsWith('id:')) {
+        byUserId[key.slice(3)] = stats;
+      } else if (key.startsWith('email:')) {
+        byEmail[key.slice(6)] = stats;
+      }
+    }
+    for (const [email, key] of emailToPrimaryKey.entries()) {
+      if (!byEmail[email] && key.startsWith('id:') && byUserId[key.slice(3)]) {
+        byEmail[email] = byUserId[key.slice(3)];
+      }
+    }
+
+    return { byUserId, byEmail };
   },
 };
