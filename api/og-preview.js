@@ -125,9 +125,12 @@ export default async function handler(req, res) {
   let imageWidth = '400';
   let imageHeight = '400';
 
-  // 1. Company Route Preview (/companies/:slug)
+  // 1. Company Route Preview (/companies/:slug and /companies/:slug/oldpapers)
   if (type === 'company' && normalizedSlug) {
-    pageUrl = `${baseUrl}/companies/${encodeURIComponent(normalizedSlug)}`;
+    const isOldPapersTab = String(req.query.tab || '').toLowerCase() === 'oldpapers';
+    pageUrl = isOldPapersTab
+      ? `${baseUrl}/companies/${encodeURIComponent(normalizedSlug)}/oldpapers`
+      : `${baseUrl}/companies/${encodeURIComponent(normalizedSlug)}`;
 
     let company = Object.prototype.hasOwnProperty.call(KNOWN_COMPANIES, normalizedSlug)
       ? KNOWN_COMPANIES[normalizedSlug]

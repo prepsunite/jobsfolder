@@ -131,31 +131,43 @@ export default function CompanyDetailPage({ isOldPapersRoute }: CompanyDetailPag
   const companyName = currentCompanyStoreItem.name;
 
   useSeo({
-    title: `${companyName} Placement Papers, Drive Syllabus & Solutions`,
-    description: `Master ${companyName} campus recruitment with real memory-based OA questions, interview transcripts, and round patterns on MockFolder.`,
+    title: isDirectOldPapersUrl
+      ? `${companyName} Old Papers & Previous Year Questions with Solutions`
+      : `${companyName} Old Papers, Placement Syllabus & Previous Year Questions`,
+    description: isDirectOldPapersUrl
+      ? `Practice ${companyName} old papers, memory-based previous year OA questions, coding problems, and step-by-step solutions on MockFolder.`
+      : `Master ${companyName} campus recruitment with ${companyName} old papers, previous year OA questions, interview transcripts, and round patterns on MockFolder.`,
     image: currentCompanyStoreItem.logoUrl || '/og-image.png',
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: [
-        {
-          '@type': 'Question',
-          name: `What is the ${companyName} campus placement exam pattern?`,
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: currentCompanyStoreItem.description || `${companyName} conducts campus recruitment drives with aptitude, technical, and coding rounds.`,
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: `${companyName} Old Papers & Previous Year Assessment Questions`,
+        description: `Solved ${companyName} previous year OA papers, aptitude sections, and coding problems on MockFolder.`,
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: `What is the ${companyName} campus placement exam pattern?`,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: currentCompanyStoreItem.description || `${companyName} conducts campus recruitment drives with aptitude, technical, and coding rounds.`,
+            },
           },
-        },
-        {
-          '@type': 'Question',
-          name: `Where can I practice ${companyName} previous year OA papers and coding questions?`,
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: `Explore ${companyName} placement drive patterns, sectional weightages, and memory-reconstructed OA papers on MockFolder.`,
+          {
+            '@type': 'Question',
+            name: `Where can I practice ${companyName} old papers and previous year OA questions?`,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: `Explore ${companyName} old papers, placement drive patterns, sectional weightages, and memory-reconstructed OA archives on MockFolder.`,
+            },
           },
-        },
-      ],
-    },
+        ],
+      },
+    ],
   });
 
   const [selectedExamId, setSelectedExamId] = useState<string>('');

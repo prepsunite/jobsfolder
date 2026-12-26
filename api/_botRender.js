@@ -180,23 +180,27 @@ async function renderHome(baseUrl, supabase) {
   return { canonicalUrl: `${baseUrl}/`, title, description, bodyHtml, jsonLd };
 }
 
-async function renderCompany(baseUrl, supabase, slug) {
+async function renderCompany(baseUrl, supabase, slug, tab = 'overview') {
   const cleanSlug = String(slug || '').toLowerCase().trim().replace(/[^a-z0-9_-]/g, '');
-  const canonicalUrl = `${baseUrl}/companies/${encodeURIComponent(cleanSlug)}`;
+  const isOldPapersView = String(tab || '').toLowerCase() === 'oldpapers';
+  const overviewUrl = `${baseUrl}/companies/${encodeURIComponent(cleanSlug)}`;
+  const oldPapersUrl = `${overviewUrl}/oldpapers`;
+  const canonicalUrl = isOldPapersView ? oldPapersUrl : overviewUrl;
 
   let company = null;
   let exams = [];
+  let paperNodes = [];
 
   if (supabase && cleanSlug) {
     const [compRes, examRes] = await Promise.all([
       supabase
         .from('companies')
-        .select('name, slug, description, industry, headquarters, is_hidden, is_deleted')
+        .select('name, slug, description, industry, headquarters, about_company, is_hidden, is_deleted')
         .eq('slug', cleanSlug)
         .limit(5),
       supabase
         .from('exams')
-        .select('name, badge, content, is_deleted')
+        .select('id, name, badge, content, is_deleted')
         .eq('company_slug', cleanSlug)
         .limit(10),
     ]);
@@ -207,53 +211,110 @@ async function renderCompany(baseUrl, supabase, slug) {
     exams = Array.isArray(examRes.data)
       ? examRes.data.filter((e) => e.is_deleted !== true).slice(0, 5)
       : [];
+
+    const examIds = exams.map((e) => e.id).filter(Boolean);
+    if (examIds.length > 0) {
+      const { data: nodesData } = await supabase
+        .from('paper_tab_nodes')
+        .select('exam_id, title, is_free, content, is_deleted')
+        .in('exam_id', examIds)
+        .or('is_deleted.is.null,is_deleted.eq.false')
+        .order('sort_order', { ascending: true })
+        .limit(60);
+      if (Array.isArray(nodesData)) {
+        paperNodes = nodesData;
+      }
+    }
   }
 
   const rawName = company?.name || cleanSlug.toUpperCase() || 'Company';
   const name = rawName === rawName.toLowerCase()
     ? rawName.replace(/\b\w/g, (c) => c.toUpperCase())
     : rawName;
-  const title = `${name} Placement Papers, Drive Syllabus & Solutions – MockFolder`;
-  const description =
-    company?.description ||
-    `Master ${name} campus recruitment with real memory-based OA questions, round patterns, and interview transcripts on MockFolder.`;
+  const title = isOldPapersView
+    ? `${name} Old Papers & Previous Year Questions with Solutions – MockFolder`
+    : `${name} Old Papers, Placement Syllabus & Previous Year Questions – MockFolder`;
+  const description = isOldPapersView
+    ? `Download and practice ${name} old papers, memory-based previous year OA questions, coding problems, and step-by-step solutions on MockFolder.`
+    : company?.description ||
+      `Master ${name} campus recruitment with ${name} old papers, memory-based previous year OA questions, round patterns, and interview transcripts on MockFolder.`;
+
+  const paperTitlesList = paperNodes
+    .map((n) => String(n?.title || '').trim())
+    .filter(Boolean)
+    .slice(0, 30);
+
+  const freeSampleHtml = paperNodes
+    .filter((n) => n?.is_free === true && n?.content)
+    .slice(0, 3)
+    .map((n) => {
+      const safePreview = sanitizePublicHtmlFragment(String(n.content || '')).slice(0, 4000);
+      return `<section style="margin-top:20px;"><h3>Free Preview: ${escapeHtml(n.title)}</h3>${safePreview}</section>`;
+    })
+    .join('');
+
+  const archiveListHtml = paperTitlesList.length > 0
+    ? `<section style="margin-top:24px;"><h2>Available ${escapeHtml(name)} Old Papers &amp; Shift Sets</h2><ul>${paperTitlesList.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul></section>`
+    : '';
 
   const examsHtml = exams
     .map((ex) => {
       const safeContent = sanitizePublicHtmlFragment(ex.content || '');
-      return `<section style="margin-top:24px;"><h2>${escapeHtml(ex.name)}</h2>${safeContent}</section>`;
+      return `<section style="margin-top:24px;"><h2>${escapeHtml(ex.name)} – Syllabus &amp; Pattern</h2>${safeContent}</section>`;
     })
     .join('');
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: `What is the ${name} campus placement exam pattern?`,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: stripTags(exams[0]?.content || description).slice(0, 600),
-        },
+  const aboutCompanyHtml = company?.about_company
+    ? `<section style="margin-top:20px;">${sanitizePublicHtmlFragment(company.about_company)}</section>`
+    : '';
+
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: `${name} Old Papers & Previous Year Assessment Questions`,
+      url: canonicalUrl,
+      description,
+      isPartOf: {
+        '@type': 'WebSite',
+        name: 'MockFolder',
+        url: baseUrl,
       },
-      {
-        '@type': 'Question',
-        name: `Where can I practice ${name} previous year OA papers and coding questions?`,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: `You can review the ${name} test syllabus, round pattern, and memory-reconstructed OA archives on MockFolder at ${canonicalUrl}.`,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: `Where can I find ${name} old papers and previous year OA questions?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: `Explore ${name} previous year old papers, section-wise exam patterns, aptitude questions, and coding problems on MockFolder at ${oldPapersUrl}.`,
+          },
         },
-      },
-    ],
-  };
+        {
+          '@type': 'Question',
+          name: `What is the ${name} campus placement exam pattern and syllabus?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: stripTags(exams[0]?.content || description).slice(0, 600),
+          },
+        },
+      ],
+    },
+  ];
 
   const bodyHtml = `
     <article>
-      <h1>${escapeHtml(name)} Campus Recruitment &amp; Placement Papers</h1>
+      <h1>${escapeHtml(name)} ${isOldPapersView ? 'Old Papers &amp; Previous Year Questions' : 'Previous Year Old Papers, Pattern &amp; Syllabus'}</h1>
       <p>${escapeHtml(description)}</p>
       ${company?.industry ? `<p><strong>Industry:</strong> ${escapeHtml(company.industry)}</p>` : ''}
+      <p><a href="${escapeHtml(oldPapersUrl)}">Browse ${escapeHtml(name)} Old Papers Archive</a> · <a href="${escapeHtml(overviewUrl)}">${escapeHtml(name)} Exam Syllabus</a></p>
+      ${archiveListHtml}
+      ${freeSampleHtml}
       ${examsHtml || '<p>Explore exam patterns, round details, and placement preparation tracks on MockFolder.</p>'}
+      ${aboutCompanyHtml}
     </article>
   `;
 
@@ -503,7 +564,7 @@ export async function handleBotRender(req, res) {
   try {
     let rendered;
     if (type === 'company') {
-      rendered = await renderCompany(baseUrl, supabase, req.query.slug);
+      rendered = await renderCompany(baseUrl, supabase, req.query.slug, req.query.tab);
     } else if (type === 'aptitude-topic') {
       rendered = await renderAptitudeTopic(
         baseUrl,

@@ -83,8 +83,15 @@ export function buildSitemapXml(origin, { companies = [], topics = [], problems 
 
   for (const c of companies) {
     if (!c?.slug) continue;
+    const encodedSlug = encodeURIComponent(String(c.slug).trim());
     pushEntry({
-      loc: `${origin}/companies/${encodeURIComponent(String(c.slug).trim())}`,
+      loc: `${origin}/companies/${encodedSlug}`,
+      lastmod: formatLastMod(c.updated_at),
+      changefreq: 'weekly',
+      priority: '0.9',
+    });
+    pushEntry({
+      loc: `${origin}/companies/${encodedSlug}/oldpapers`,
       lastmod: formatLastMod(c.updated_at),
       changefreq: 'weekly',
       priority: '0.8',

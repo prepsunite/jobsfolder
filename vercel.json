@@ -56,6 +56,17 @@
   ],
   "rewrites": [
     {
+      "source": "/companies/:slug/oldpapers",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|TelegramBot|Discordbot|Slackbot|Slack-ImgProxy|SkypeUriPreview|Google-Structured-Data-Testing-Tool).*"
+        }
+      ],
+      "destination": "/api/og-preview?type=company&tab=oldpapers&slug=:slug"
+    },
+    {
       "source": "/companies/:slug",
       "has": [
         {
@@ -109,6 +120,17 @@
         }
       ],
       "destination": "/api/og-preview?mode=bot&type=home"
+    },
+    {
+      "source": "/companies/:slug/oldpapers",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Google-Extended).*"
+        }
+      ],
+      "destination": "/api/og-preview?mode=bot&type=company&tab=oldpapers&slug=:slug"
     },
     {
       "source": "/companies/:slug",
