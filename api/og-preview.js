@@ -116,7 +116,7 @@ export default async function handler(req, res) {
   const proto = sanitizeProto(req.headers['x-forwarded-proto']);
   const baseUrl = `${proto}://${host}`;
 
-  const defaultSquareLogo = `${baseUrl}/mockfolder-logo.png`;
+  const defaultSquareLogo = `${baseUrl}/og-logo.png`;
   let title = 'MockFolder – Placement Intelligence Operating System';
   let description =
     'Master campus recruitment with authentic memory-based OA papers, solved questions, and real interview experiences across 50+ hiring giants.';
@@ -231,6 +231,79 @@ export default async function handler(req, res) {
     imageUrl = defaultSquareLogo;
   }
 
+  // 4. Job Listing Route Preview (/jobs and /jobs?jobId=...)
+  else if (type === 'job') {
+    const rawJobId = typeof req.query.jobId === 'string' ? req.query.jobId : rawId;
+    const normalizedJobId = rawJobId.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    pageUrl = normalizedJobId
+      ? `${baseUrl}/jobs?jobId=${encodeURIComponent(normalizedJobId)}`
+      : `${baseUrl}/jobs`;
+    title = 'Fresher Tech Jobs & Internships (0–1 YOE) – MockFolder';
+    description =
+      'Browse verified fresher software engineering jobs, campus internships, and remote roles across top tech companies on MockFolder.';
+    imageUrl = defaultSquareLogo;
+
+    if (normalizedJobId) {
+      try {
+        const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+        const supabaseAnonKey =
+          process.env.SUPABASE_ANON_KEY ||
+          process.env.VITE_SUPABASE_ANON_KEY;
+
+        if (supabaseUrl && supabaseAnonKey) {
+          const supabase = createClient(supabaseUrl, supabaseAnonKey);
+          const { data: job } = await supabase
+            .from('job_listings')
+            .select('id, title, company_name, company_logo_url, type, location, experience_min, experience_max, stipend_or_salary, description')
+            .eq('id', normalizedJobId)
+            .eq('is_active', true)
+            .limit(1)
+            .maybeSingle();
+
+          if (job) {
+            const roleType = job.type === 'INTERNSHIP' ? 'Internship' : 'Job';
+            title = `${job.title} at ${job.company_name} (${roleType}) – MockFolder`;
+
+            const expMin = Number.isFinite(Number(job.experience_min)) ? Number(job.experience_min) : 0;
+            const expMax = job.experience_max !== null && job.experience_max !== undefined ? Number(job.experience_max) : null;
+            const expText =
+              expMin === 0 && (expMax === null || expMax <= 1)
+                ? 'Fresher (0–1 YOE)'
+                : expMax !== null
+                  ? `${expMin}–${expMax} YOE`
+                  : `${expMin}+ YOE`;
+
+            const cleanDesc = String(job.description || '')
+              .replace(/<[^>]+>/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            const snippet = cleanDesc.length > 140 ? `${cleanDesc.slice(0, 137)}...` : cleanDesc;
+            const metaParts = [job.location, expText, job.stipend_or_salary].filter(Boolean);
+            description = snippet
+              ? `${metaParts.join(' • ')} — ${snippet}`
+              : `${metaParts.join(' • ')} | Apply via MockFolder`;
+
+            if (job.company_logo_url && (isSafeUrl(job.company_logo_url) || job.company_logo_url.startsWith('/'))) {
+              imageUrl = job.company_logo_url;
+            } else if (job.company_name) {
+              const { data: comp } = await supabase
+                .from('companies')
+                .select('logo_url')
+                .ilike('name', job.company_name.trim())
+                .limit(1)
+                .maybeSingle();
+              if (comp?.logo_url) {
+                imageUrl = comp.logo_url;
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('[og-preview] Job query notice:', err.message);
+      }
+    }
+  }
+
   // Ensure image URL is absolute and validated
   if (imageUrl.startsWith('/')) {
     imageUrl = `${baseUrl}${imageUrl}`;
@@ -265,13 +338,10 @@ export default async function handler(req, res) {
     <meta property="og:description" content="${safeDesc}" />
     <meta property="og:image" content="${safeImageUrl}" />
     <meta property="og:image:secure_url" content="${safeImageUrl}" />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="${imageWidth}" />
-    <meta property="og:image:height" content="${imageHeight}" />
     <meta property="og:image:alt" content="${safeTitle}" />
 
     <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
     <meta name="twitter:site" content="@mockfolder" />
     <meta name="twitter:creator" content="@mockfolder" />
     <meta name="twitter:title" content="${safeTitle}" />
