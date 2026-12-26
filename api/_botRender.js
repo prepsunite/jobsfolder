@@ -74,6 +74,11 @@ function buildPageHtml({ baseUrl, canonicalUrl, title, description, bodyHtml, js
     <meta name="description" content="${safeDesc}" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="${safeCanonical}" />
+    <link rel="icon" type="image/png" sizes="192x192" href="${escapeHtml(baseUrl)}/favicon-192.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="${escapeHtml(baseUrl)}/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="${escapeHtml(baseUrl)}/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="${escapeHtml(baseUrl)}/favicon-192.png" />
+    <link rel="shortcut icon" href="${escapeHtml(baseUrl)}/favicon.ico" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MockFolder" />
     <meta property="og:url" content="${safeCanonical}" />
