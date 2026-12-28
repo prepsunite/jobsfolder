@@ -110,6 +110,11 @@ npm --prefix frontend run build
 npx --prefix frontend oxlint --quiet
 ```
 
+### Database & Local Services
+
+- **SQL Migrations & RLS**: Schema definitions, Row-Level Security policies, and Supabase RPC functions live in `database/`.
+- **Docker**: Local service definitions are configured in `docker/docker-compose.yml`.
+
 ---
 
 ## 📚 Documentation
