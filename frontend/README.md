@@ -9,6 +9,14 @@ React 19 + TypeScript + Vite frontend for PrepUnite (Jobsfolder).
 - `npm run lint` — Run Oxlint across the frontend codebase
 - `npm run preview` — Preview the production build locally
 
+## Environment
+
+Create `frontend/.env` with the required public client keys:
+
+- `VITE_SUPABASE_URL` — Supabase project URL
+- `VITE_SUPABASE_ANON_KEY` — Supabase anonymous/public key
+- `VITE_RAZORPAY_KEY_ID` — Razorpay public Key ID for checkout
+
 ## Core Stack
 
 - **Routing & State**: React Router v7, TanStack Query v5
