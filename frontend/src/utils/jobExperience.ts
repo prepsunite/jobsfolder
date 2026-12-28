@@ -296,3 +296,41 @@ export function getJobPackageScore(
 
   return isHighPayingOrPremierJob(job) ? 18 : 0;
 }
+
+const MASS_HIRING_COMPANY_PATTERN =
+  /\b(tcs|tata consultancy(?:\s+services)?|infosys|wipro|accenture|cognizant|capgemini|hcltech|hcl\s+technologies|tech\s+mahindra|ltimindtree|lti\s*mindtree|hexaware|persistent(?:\s+systems)?|mphasis|kpit|tata\s+elxsi|globallogic|ltts|l&t\s+technology\s+services|happiest\s+minds|coforge|birlasoft|cgi|dxc(?:\s+technology)?|thoughtworks|nagarro|epam|zensar|cyient|sonata(?:\s+software)?|virtusa|ust(?:\s+global)?|deloitte|kpmg|pwc|ibm|ernst\s*&\s*young)\b/i;
+
+const MASS_HIRING_PHRASE_PATTERN =
+  /\b(mass\s*hir(?:ing|e)|mass\s*recruit(?:er|ment)|bulk\s*hir(?:ing|e)|pan[- ]india\s*(?:campus|fresher)?\s*drive|off[- ]campus\s*(?:hiring|drive)|mega\s*(?:hiring|drive)|nqt\b|genc\b)\b/i;
+
+/**
+ * Determines whether a job belongs to mass-hiring / campus bulk recruitment drives
+ * (IT services giants, explicit Mass Hiring/Recruiter tags, or off-campus bulk drives).
+ */
+export function isMassHiringJob(
+  job: { company_name?: string; title?: string; description?: string | null; tags?: string[] } | null | undefined
+): boolean {
+  if (!job) return false;
+
+  const tagsLower = (job.tags || []).map((t) => (t || '').toLowerCase().trim());
+  if (tagsLower.some((t) => t === 'non-mass' || t === 'standard hiring')) {
+    return false;
+  }
+  if (
+    tagsLower.some(
+      (t) =>
+        t.includes('mass hiring') ||
+        t.includes('mass recruiter') ||
+        t.includes('bulk hiring') ||
+        t === 'it services'
+    )
+  ) {
+    return true;
+  }
+
+  if (MASS_HIRING_COMPANY_PATTERN.test(job.company_name || '')) {
+    return true;
+  }
+
+  return MASS_HIRING_PHRASE_PATTERN.test(`${job.title || ''} ${job.description || ''}`);
+}

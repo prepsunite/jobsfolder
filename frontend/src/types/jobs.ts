@@ -35,6 +35,7 @@ export interface JobListingFilters {
   sortBy?: JobSortOption;
   closingSoonOnly?: boolean;
   highCtcOnly?: boolean;
+  massHiringOnly?: boolean;
 }
 
 export type JobReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';

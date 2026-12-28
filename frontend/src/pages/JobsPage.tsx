@@ -16,7 +16,7 @@ import { useAuth, isSuperAdminEmail } from '@/contexts/AuthContext';
 import ContentRenderer from '@/components/ContentRenderer';
 import { prepareJobDescriptionMarkdown } from '@/utils/jobDescription';
 import CompanyLogo from '@/components/CompanyLogo';
-import { verifyFresherEligibility, isHighPayingOrPremierJob, toggleHighCtcTags } from '@/utils/jobExperience';
+import { verifyFresherEligibility, isHighPayingOrPremierJob, isMassHiringJob, toggleHighCtcTags } from '@/utils/jobExperience';
 import { useSeo } from '@/hooks/useSeo';
 export { isHighPayingOrPremierJob };
 import type { JobListing, JobListingFilters, JobType, JobSortOption, WorkModeFilter, AdminJobVote } from '@/types/jobs';
@@ -558,6 +558,7 @@ function JobCard({
   const relativeTime = useMemo(() => getRelativeTime(job.created_at), [job.created_at]);
   const deadline = useMemo(() => getDeadlineInfo(job.deadline), [job.deadline]);
   const isHighPay = useMemo(() => isHighPayingOrPremierJob(job), [job]);
+  const isMassHiring = useMemo(() => isMassHiringJob(job), [job]);
 
   return (
     <div
@@ -624,6 +625,12 @@ function JobCard({
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-400/20 to-orange-400/20 text-amber-800 dark:text-amber-300 border border-amber-400/40 shadow-2xs">
                     <Sparkles className="w-2.5 h-2.5 text-amber-500 fill-amber-500" />
                     High CTC
+                  </span>
+                )}
+                {isMassHiring && (
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-400/35">
+                    <Building2 className="w-2.5 h-2.5" />
+                    Mass Hiring
                   </span>
                 )}
               </div>
@@ -799,6 +806,7 @@ function JobDetailPane({
   const { toast } = useToast();
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const isHighPay = useMemo(() => isHighPayingOrPremierJob(job), [job]);
+  const isMassHiring = useMemo(() => isMassHiringJob(job), [job]);
   const expCheck = useMemo(
     () =>
       verifyFresherEligibility({
@@ -826,7 +834,7 @@ function JobDetailPane({
         'indeed', 'linkedin', 'glassdoor', 'jobboard', 'jobspy', 'jobicy',
         'freshers', 'fresher', '0-1 yoe', '0-1', '0-2 yoe', '1-2 yoe',
         'remote wfh', 'remote', 'india', 'pan-india', 'lead', 'telegram',
-        'product giant', 'unicorn', 'it services', 'mass recruiter', 'fintech',
+        'product giant', 'unicorn', 'it services', 'mass recruiter', 'mass hiring', 'fintech',
         'imported feed', 'active now', 'recent', 'off-campus', 'on-campus',
         'fresher 2024/2025', 'fresher 2025/2026', 'class of 2024 / 2025 / 2026 / 2027',
         'high ctc', 'premier ctc', 'standard ctc',
@@ -857,7 +865,7 @@ function JobDetailPane({
       {/* Sticky Header Top Bar */}
       <div className="shrink-0 px-5 py-3.5 bg-white dark:bg-[#141414] border-b border-[#E9ECEF] dark:border-[#242424] flex items-center justify-between gap-3 z-10">
         {/* Left: deadline badge only (no fake "active" status) */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {deadline ? (
             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${deadline.color}`}>
               {deadline.label}
@@ -865,6 +873,12 @@ function JobDetailPane({
           ) : (
             <span className="text-[11px] text-[#868E96]">
               {relativeTime ? `Posted ${relativeTime}` : 'Job Listing'}
+            </span>
+          )}
+          {isMassHiring && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-400/35">
+              <Building2 className="w-2.5 h-2.5" />
+              Mass Hiring
             </span>
           )}
         </div>
@@ -1400,6 +1414,8 @@ export default function JobsPage() {
     search: searchParams.get('search') || '',
     sortBy: (searchParams.get('sortBy') as JobSortOption) || 'RECOMMENDED',
     closingSoonOnly: searchParams.get('closingSoon') === 'true',
+    highCtcOnly: searchParams.get('highCtc') === 'true',
+    massHiringOnly: searchParams.get('massHiring') === 'true',
   }));
 
   const [savedOnly, setSavedOnly] = useState(false);
@@ -1614,6 +1630,11 @@ export default function JobsPage() {
 
       // High CTC / Premier Tier Filter
       if (filters.highCtcOnly && !isHighPayingOrPremierJob(job)) {
+        return false;
+      }
+
+      // Mass Hiring / Bulk Campus Drive Filter
+      if (filters.massHiringOnly && !isMassHiringJob(job)) {
         return false;
       }
 
@@ -1858,6 +1879,7 @@ export default function JobsPage() {
     (filters.tag && filters.tag !== 'ALL') ||
     Boolean(filters.closingSoonOnly) ||
     Boolean(filters.highCtcOnly) ||
+    Boolean(filters.massHiringOnly) ||
     savedOnly ||
     (isEffectiveAdmin && adminReviewFilter !== 'ALL');
 
@@ -1871,6 +1893,7 @@ export default function JobsPage() {
       sortBy: 'RECOMMENDED',
       closingSoonOnly: false,
       highCtcOnly: false,
+      massHiringOnly: false,
     });
     setSavedOnly(false);
     setAdminReviewFilter('ALL');
@@ -2027,6 +2050,20 @@ export default function JobsPage() {
           >
             <Sparkles className={`w-3.5 h-3.5 ${filters.highCtcOnly ? 'text-white' : 'text-amber-500 fill-amber-500'}`} />
             <span>High CTC (₹20L+)</span>
+          </button>
+
+          {/* Mass Hiring / Campus Drive Filter */}
+          <button
+            type="button"
+            onClick={() => setFilters((f) => ({ ...f, massHiringOnly: !f.massHiringOnly }))}
+            className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+              filters.massHiringOnly
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs font-bold'
+                : 'bg-white dark:bg-[#141414] text-[#495057] dark:text-[#AAAAAA] border-[#E9ECEF] dark:border-[#2A2A2A] hover:border-indigo-400'
+            }`}
+          >
+            <Building2 className={`w-3.5 h-3.5 ${filters.massHiringOnly ? 'text-white' : 'text-indigo-500'}`} />
+            <span>Mass Hiring</span>
           </button>
 
           {/* Closing Soon Toggle */}

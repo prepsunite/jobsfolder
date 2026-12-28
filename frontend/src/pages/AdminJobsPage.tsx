@@ -18,7 +18,7 @@ import ContentRenderer from '@/components/ContentRenderer';
 import { prepareJobDescriptionMarkdown, generateStructuredJobDescription } from '@/utils/jobDescription';
 import CompanyLogo from '@/components/CompanyLogo';
 import { auditJobRecord, getJobCohortLabel, generateCohortTelegramBroadcast } from '@/utils/jobAudit';
-import { verifyFresherEligibility, isHighPayingOrPremierJob, toggleHighCtcTags, stripHighCtcMarkerTags } from '@/utils/jobExperience';
+import { verifyFresherEligibility, isHighPayingOrPremierJob, isMassHiringJob, toggleHighCtcTags, stripHighCtcMarkerTags } from '@/utils/jobExperience';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -1446,12 +1446,7 @@ export default function AdminJobsPage() {
         /razorpay|cred|groww|meesho|zepto|swiggy|inmobi|postman|hasura|harness|dream11|phonepe|ola|oyo|delhivery|urban company|nykaa|zerodha|pine labs|upstox|sharechat|bharatpe|blinkit|dailyhunt|pocket fm|devrev|glean|sarvam|krutrim|yellow|gupshup|druva|browserstack|freshworks|zoho|lenskart|ather|juspay|cashfree|setu|slice|jupiter|fi money|niyo|policybazaar|acko|digit|khatabook|porter|zetwerk|moglix|udaan|licious|blackbuck/i.test(l.company_name)
       );
     } else if (leadCategory === 'IT_SERVICES') {
-      list = list.filter((l) =>
-        l.source.includes('IT Services') ||
-        l.tags.includes('IT Services') ||
-        l.tags.includes('Mass Recruiter') ||
-        /tcs|infosys|wipro|accenture|cognizant|capgemini|hcltech|tech mahindra|ltimindtree|hexaware|persistent|mphasis|kpit|tata elxsi|globallogic|ltts|happiest minds|coforge|birlasoft|cgi|dxc|thoughtworks|nagarro|epam|zensar|cyient|sonata/i.test(l.company_name)
-      );
+      list = list.filter((l) => l.source.includes('IT Services') || isMassHiringJob(l));
     } else if (leadCategory === 'FINTECH') {
       list = list.filter((l) =>
         l.source.includes('FinTech') ||
