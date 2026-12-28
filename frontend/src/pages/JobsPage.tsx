@@ -2107,11 +2107,8 @@ export default function JobsPage() {
           )}
         </div>
 
-        {/* Right Side: Results Count & Sort Dropdown */}
-        <div className="flex items-center justify-between lg:justify-end gap-3 shrink-0 pt-1 lg:pt-0">
-          <span className="text-xs text-[#868E96]">
-            <strong className="text-[#121417] dark:text-white font-bold">{filtered.length}</strong> {filtered.length === 1 ? 'opportunity' : 'opportunities'}
-          </span>
+        {/* Right Side: Sort Dropdown */}
+        <div className="flex items-center justify-end gap-3 shrink-0 pt-1 lg:pt-0">
           <div className="flex items-center gap-1.5">
             <span className="text-[11px] font-semibold text-[#868E96] whitespace-nowrap">Sort:</span>
             <div className="relative">
