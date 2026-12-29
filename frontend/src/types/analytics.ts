@@ -174,3 +174,27 @@ export interface AdminDeepAnalytics {
   jobs_intel: JobsDemandIntel;
   tech_friction: TechFrictionIntel;
 }
+
+export interface GuestJobSessionRow {
+  actor_key: string;
+  channel: string;
+  utm_source: string | null;
+  utm_campaign: string | null;
+  referrer_host: string | null;
+  landing_path: string;
+  is_guest: boolean;
+  converted_signup: boolean;
+  jobs_active_seconds: number;
+  total_active_seconds: number;
+  jobs_visits: number;
+  listings_opened: number;
+  auth_gates_hit: number;
+  last_job_company: string | null;
+  last_job_title: string | null;
+  last_seen_at: string;
+}
+
+export interface GuestJobsFunnelAnalytics {
+  window_days: number;
+  sessions: GuestJobSessionRow[];
+}

@@ -1,8 +1,16 @@
 import { supabase } from '@/lib/supabase';
 import { dataStore } from '@/services/dataStore';
 import { auditService } from '@/services/audit.service';
-import type { AdminDashboardStats } from '@/types/admin';
-import type { AdminRetentionMetrics, AdminCommerceAnalytics, AdminDeepAnalytics } from '@/types/analytics';
+import type {
+  AdminDashboardStats,
+} from '@/types/admin';
+import type {
+  AdminRetentionMetrics,
+  AdminCommerceAnalytics,
+  AdminDeepAnalytics,
+  GuestJobSessionRow,
+  GuestJobsFunnelAnalytics,
+} from '@/types/analytics';
 
 export interface AdminUserStudyStats {
   weeklySeconds: number;
@@ -277,5 +285,144 @@ export const adminService = {
     }
 
     return { byUserId, byEmail };
+  },
+
+  getGuestJobsFunnelAnalytics: async (daysBack = 30): Promise<GuestJobsFunnelAnalytics> => {
+    const startDateIst = getIstDateDaysAgo(Math.max(0, daysBack - 1));
+    const startIso = new Date(Date.now() - daysBack * 86_400_000).toISOString();
+
+    const [attrRes, usageRes, eventsRes] = await Promise.all([
+      supabase
+        .from('user_acquisition_attribution')
+        .select('actor_key, user_id, channel, utm_source, utm_campaign, referrer_host, landing_path, first_seen_at, updated_at')
+        .gte('updated_at', startIso)
+        .order('updated_at', { ascending: false })
+        .limit(3000),
+      supabase
+        .from('user_module_daily_usage')
+        .select('actor_key, user_id, is_authenticated, module_id, active_seconds, visit_count, last_path, usage_date, updated_at')
+        .gte('usage_date', startDateIst)
+        .order('updated_at', { ascending: false })
+        .limit(5000),
+      supabase
+        .from('product_milestone_events')
+        .select('actor_key, user_id, event_name, metadata, created_at')
+        .eq('module_id', 'jobs_board')
+        .in('event_name', ['job_viewed', 'jobs_auth_gate_shown', 'job_apply_clicked', 'job_saved'])
+        .gte('created_at', startIso)
+        .order('created_at', { ascending: false })
+        .limit(5000),
+    ]);
+
+    if (attrRes.error) throw attrRes.error;
+    if (usageRes.error) throw usageRes.error;
+    if (eventsRes.error) throw eventsRes.error;
+
+    const map = new Map<string, GuestJobSessionRow & { touchedJobs: boolean }>();
+
+    const ensure = (actorKey: string): GuestJobSessionRow & { touchedJobs: boolean } => {
+      let row = map.get(actorKey);
+      if (!row) {
+        row = {
+          actor_key: actorKey,
+          channel: 'direct',
+          utm_source: null,
+          utm_campaign: null,
+          referrer_host: null,
+          landing_path: '/',
+          is_guest: actorKey.startsWith('anon:'),
+          converted_signup: false,
+          jobs_active_seconds: 0,
+          total_active_seconds: 0,
+          jobs_visits: 0,
+          listings_opened: 0,
+          auth_gates_hit: 0,
+          last_job_company: null,
+          last_job_title: null,
+          last_seen_at: '',
+          touchedJobs: false,
+        };
+        map.set(actorKey, row);
+      }
+      return row;
+    };
+
+    for (const a of attrRes.data || []) {
+      const key = String(a.actor_key || '');
+      if (!key) continue;
+      const r = ensure(key);
+      r.channel = String(a.channel || 'direct');
+      r.utm_source = a.utm_source || null;
+      r.utm_campaign = a.utm_campaign || null;
+      r.referrer_host = a.referrer_host || null;
+      r.landing_path = String(a.landing_path || '/');
+      if (a.user_id) {
+        r.converted_signup = true;
+        r.is_guest = false;
+      }
+      if (r.landing_path.startsWith('/jobs')) {
+        r.touchedJobs = true;
+      }
+      const ts = String(a.updated_at || a.first_seen_at || '');
+      if (ts && (!r.last_seen_at || ts > r.last_seen_at)) {
+        r.last_seen_at = ts;
+      }
+    }
+
+    for (const u of usageRes.data || []) {
+      const key = String(u.actor_key || '');
+      if (!key) continue;
+      const r = ensure(key);
+      const sec = Math.max(0, Number(u.active_seconds) || 0);
+      r.total_active_seconds += sec;
+      if (u.is_authenticated || u.user_id) {
+        r.is_guest = false;
+        if (key.startsWith('anon:')) r.converted_signup = true;
+      }
+      if (u.module_id === 'jobs_board') {
+        r.touchedJobs = true;
+        r.jobs_active_seconds += sec;
+        r.jobs_visits += Math.max(0, Number(u.visit_count) || 0);
+      }
+      const ts = String(u.updated_at || u.usage_date || '');
+      if (ts && (!r.last_seen_at || ts > r.last_seen_at)) {
+        r.last_seen_at = ts;
+      }
+    }
+
+    for (const e of eventsRes.data || []) {
+      const key = String(e.actor_key || '');
+      if (!key) continue;
+      const r = ensure(key);
+      r.touchedJobs = true;
+      if (e.user_id) {
+        r.is_guest = false;
+        if (key.startsWith('anon:')) r.converted_signup = true;
+      }
+      if (e.event_name === 'job_viewed') {
+        r.listings_opened += 1;
+        if (!r.last_job_title && e.metadata && typeof e.metadata === 'object') {
+          const meta = e.metadata as Record<string, unknown>;
+          r.last_job_company = meta.company ? String(meta.company) : null;
+          r.last_job_title = meta.title ? String(meta.title) : null;
+        }
+      } else if (e.event_name === 'jobs_auth_gate_shown') {
+        r.auth_gates_hit += 1;
+      }
+      const ts = String(e.created_at || '');
+      if (ts && (!r.last_seen_at || ts > r.last_seen_at)) {
+        r.last_seen_at = ts;
+      }
+    }
+
+    const sessions = Array.from(map.values())
+      .filter((s) => s.touchedJobs || s.channel === 'instagram')
+      .map(({ touchedJobs: _ignored, ...rest }) => rest)
+      .sort((a, b) => (b.last_seen_at || '').localeCompare(a.last_seen_at || ''));
+
+    return {
+      window_days: daysBack,
+      sessions,
+    };
   },
 };

@@ -17,7 +17,7 @@ export function classifyAttributionChannel(params: {
   if (utm) {
     if (utm.includes('telegram') || utm === 'tg') return 'telegram';
     if (utm.includes('whatsapp') || utm === 'wa') return 'whatsapp';
-    if (utm.includes('instagram') || utm === 'ig') return 'instagram';
+    if (utm.includes('instagram') || utm === 'ig' || utm === 'insta') return 'instagram';
     if (utm.includes('linkedin')) return 'linkedin';
     if (utm.includes('youtube') || utm === 'yt') return 'youtube';
     if (utm.includes('google')) return 'google';
@@ -31,7 +31,7 @@ export function classifyAttributionChannel(params: {
   if (host.includes('t.me') || host.includes('telegram')) return 'telegram';
   if (host.includes('wa.me') || host.includes('whatsapp')) return 'whatsapp';
   if (host.includes('linkedin.')) return 'linkedin';
-  if (host.includes('instagram.')) return 'instagram';
+  if (host.includes('instagram.') || host === 'ig.me') return 'instagram';
   if (host.includes('youtube.') || host.includes('youtu.be')) return 'youtube';
   if (host.includes('github.')) return 'github';
   if (host.includes('vercel.app') || host.includes('mockfolder') || host.includes('prepunite')) return 'direct';
@@ -75,18 +75,26 @@ export function extractAttributionFromUrl(params: {
 export function getOrCaptureFirstTouchAttribution(): FirstTouchAttribution | null {
   if (typeof window === 'undefined') return null;
   try {
-    const existingRaw = localStorage.getItem(ATTRIBUTION_STORAGE_KEY);
-    if (existingRaw) {
-      const parsed = JSON.parse(existingRaw);
-      if (parsed?.channel) return parsed as FirstTouchAttribution;
-    }
-
     const captured = extractAttributionFromUrl({
       pathname: window.location.pathname,
       search: window.location.search,
       referrer: document.referrer,
       currentHost: window.location.hostname,
     });
+
+    const existingRaw = localStorage.getItem(ATTRIBUTION_STORAGE_KEY);
+    if (existingRaw) {
+      const parsed = JSON.parse(existingRaw);
+      if (parsed?.channel) {
+        // If first touch was generic 'direct' and visitor now arrived via an explicit link (e.g. Instagram), upgrade it.
+        if (parsed.channel === 'direct' && captured.channel !== 'direct') {
+          localStorage.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(captured));
+          return captured;
+        }
+        return parsed as FirstTouchAttribution;
+      }
+    }
+
     localStorage.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(captured));
     return captured;
   } catch {

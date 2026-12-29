@@ -41,7 +41,7 @@ interface PendingMilestoneEvent {
 const ANON_SESSION_STORAGE_KEY = 'prepunite_anon_telemetry_id';
 const RESUME_TARGET_STORAGE_KEY = 'prepunite_last_resume_target';
 const IDLE_TIMEOUT_MS = 90_000;
-const HEARTBEAT_FLUSH_SECONDS = 60;
+const HEARTBEAT_FLUSH_SECONDS = 20;
 const MIN_FLUSH_SECONDS = 3;
 
 function getOrCreateAnonSessionId(): string {
@@ -91,6 +91,7 @@ class AnalyticsService {
 
   private lastInteractionAt = Date.now();
   private tickTimer: ReturnType<typeof setInterval> | null = null;
+  private fastFlushTimer: ReturnType<typeof setTimeout> | null = null;
   private started = false;
   private identifiedUserId: string | null = null;
   private attributionSyncedKey: string | null = null;
@@ -194,6 +195,15 @@ class AnalyticsService {
     }
   }
 
+  private scheduleFastFlush(reason: string, delayMs = 1200): void {
+    if (typeof window === 'undefined') return;
+    if (this.fastFlushTimer) return;
+    this.fastFlushTimer = setTimeout(() => {
+      this.fastFlushTimer = null;
+      void this.flush(reason);
+    }, delayMs);
+  }
+
   trackRouteVisit(pathname: string, search = ''): void {
     const cleanPath = sanitizePathForTelemetry(pathname || '/');
     const nextModule = resolveModuleFromRoute(cleanPath, search);
@@ -214,6 +224,10 @@ class AnalyticsService {
 
     if (isNewModule) {
       this.visitIncrementBuffer += 1;
+      // Ensure short guest sessions (e.g. Instagram in-app browser) capture visit + attribution promptly
+      if (nextModule === 'jobs_board' || !this.userId) {
+        this.scheduleFastFlush('initial_visit', 1500);
+      }
     }
 
     // Save local resume target for productive learning modules (path only, never sensitive query tokens)
@@ -264,10 +278,18 @@ class AnalyticsService {
 
     if (this.pendingEvents.length >= 5) {
       void this.flush('milestone_batch');
+    } else if (
+      eventName === 'job_viewed' ||
+      eventName === 'jobs_auth_gate_shown' ||
+      eventName === 'job_apply_clicked' ||
+      eventName === 'job_saved' ||
+      eventName === 'exam_started'
+    ) {
+      this.scheduleFastFlush('milestone_fast', 1000);
     }
   }
 
-  async flush(_reason: string): Promise<void> {
+  async flush(reason: string): Promise<void> {
     if (typeof window === 'undefined') return;
 
     // Under DPDP Act 2023, skip tracking completely if user explicitly declined or withdrew
@@ -302,9 +324,12 @@ class AnalyticsService {
     }
 
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const accessToken =
-        this.consentStatus === 'accepted' ? (sessionData?.session?.access_token || null) : null;
+      const isUrgentUnload = reason === 'pagehide' || reason === 'visibility_hidden';
+      let accessToken: string | null = null;
+      if (this.consentStatus === 'accepted' && this.userId && !isUrgentUnload) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        accessToken = sessionData?.session?.access_token || null;
+      }
 
       const syncScopeKey = this.userId ? `uid:${this.userId}` : 'anon';
       const attribution =
@@ -328,6 +353,12 @@ class AnalyticsService {
         events,
       };
 
+      const bodyJson = JSON.stringify(payload);
+      if (isUrgentUnload && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+        const sent = navigator.sendBeacon('/api/track-usage', new Blob([bodyJson], { type: 'application/json' }));
+        if (sent) return;
+      }
+
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (accessToken) {
         headers.Authorization = `Bearer ${accessToken}`;
@@ -336,7 +367,7 @@ class AnalyticsService {
       await fetch('/api/track-usage', {
         method: 'POST',
         headers,
-        body: JSON.stringify(payload),
+        body: bodyJson,
         keepalive: true,
       });
     } catch {
