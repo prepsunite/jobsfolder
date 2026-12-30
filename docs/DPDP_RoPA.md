@@ -17,7 +17,7 @@
 | **Business Type** | EdTech / Placement Intelligence Platform |
 | **Grievance Officer** | MockFolder Compliance Team |
 | **Contact Email** | prepsunite@gmail.com |
-| **Platform URL** | jobsfolder.vercel.app |
+| **Platform URL** | https://mockfolder.com |
 | **Database Region** | ap-southeast-1 (Singapore, Supabase) |
 | **Governing Law** | Republic of India — DPDP Act, 2023 |
 

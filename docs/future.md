@@ -47,10 +47,10 @@ This updates Google's consent screen header and logo with **$0 cost**:
    * **App name**: `MockFolder` *(or `PrepUnite`)*
    * **User support email**: `mockfolder@gmail.com` *(or `prepsunite@gmail.com`)*
    * **App logo**: Upload [`frontend/public/favicon-192.png`](file:///d:/Side%20projects/Prepunite/frontend/public/favicon-192.png) (`192×192`, `30 KB`) or [`frontend/public/mockfolder-logo.png`](file:///d:/Side%20projects/Prepunite/frontend/public/mockfolder-logo.png) (`930×930`, `469 KB`).
-   * **Application home page**: `https://jobsfolder.vercel.app`
-   * **Application privacy policy link**: `https://jobsfolder.vercel.app/privacy-policy`
-   * **Application terms of service link**: `https://jobsfolder.vercel.app/terms-and-conditions`
-   * **Authorized domains**: `vercel.app`, `supabase.co` *(plus your custom domain when attached)*
+   * **Application home page**: `https://mockfolder.com`
+   * **Application privacy policy link**: `https://mockfolder.com/privacy-policy`
+   * **Application terms of service link**: `https://mockfolder.com/terms-and-conditions`
+   * **Authorized domains**: `mockfolder.com`, `supabase.co`
    * **Developer contact information**: `mockfolder@gmail.com`
 4. Under **Audience / Publishing Status**: click **Publish App** so it moves from **Testing** to **In Production**.
    * *Note*: Standard scopes (`openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`) are non-sensitive and do not require Google verification review.
@@ -126,7 +126,7 @@ Candidate Browser              Vercel Serverless                   Supabase Post
 Connecting webhooks guarantees **students who pay via mobile UPI and close the tab before redirecting still get unlocked automatically**:
 1. Log into **[Razorpay Dashboard](https://dashboard.razorpay.com/)** $\to$ **Account & Settings** $\to$ **Webhooks**.
 2. Click **Add New Webhook**:
-   * **Webhook URL**: `https://jobsfolder.vercel.app/api/webhook`
+   * **Webhook URL**: `https://mockfolder.com/api/webhook`
    * **Secret**: Generate a strong 32+ character random string (no spaces/newlines).
    * **Active Events**:
      * `payment.captured`
