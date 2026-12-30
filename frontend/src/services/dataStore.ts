@@ -67,6 +67,7 @@ export interface ExamItem {
   content: string; // The full markdown text containing syllabus, pattern (About Exam)
   oldPapers?: string; // Markdown text for Old Papers tab
   paperTabs?: DocTabNode[]; // Sub-tabs tree for Old Papers (Aptitude, Coding, Interview, etc.)
+  paperTabsRedacted?: boolean; // True when public list omits paper_tabs for DRM protection
   googleDocEmbedUrl?: string;
   googleDocEditUrl?: string;
   price?: number;

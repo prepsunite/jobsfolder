@@ -157,22 +157,45 @@ export const formatExamDisplayName = (exam: {
 export const isExamPaywalled = (exam: Partial<ExamWithCompany> | Partial<ExamItem> | any): boolean => {
   if (!exam) return false;
 
-  // 1. Soft-deleted check
-  if (exam.is_deleted === true || exam.isDeleted === true) return false;
+  // 1. Soft-deleted or hidden check
+  if (
+    exam.is_deleted === true ||
+    exam.isDeleted === true ||
+    exam.isHidden === true ||
+    exam.is_hidden === true ||
+    exam.isCompanyHidden === true
+  ) {
+    return false;
+  }
 
   // 2. Explicit public/free exam flag
   if (exam.is_public_exam === true || exam.isPublicExam === true) return false;
 
   // 3. Explicitly ₹0 price check
-  if (exam.price !== undefined && Number(exam.price) === 0) return false;
+  if (exam.price !== undefined && exam.price !== null && Number(exam.price) === 0) return false;
 
-  // 4. Tab content check: never sell an empty exam archive with no papers/tabs
+  // 4. Tab content check: inspect node-level free/locked flags when tabs are loaded
   const tabs = parsePaperTabs(exam.paperTabs || exam.paper_tabs);
-  if (!tabs || !Array.isArray(tabs) || tabs.length === 0) return false;
+  if (Array.isArray(tabs) && tabs.length > 0) {
+    // Must contain at least one locked (paid) node.
+    // If all nodes have isFree === true, the exam is 100% free practice.
+    return hasLockedPaperNodes(tabs);
+  }
 
-  // 5. Must contain at least one locked (paid) node.
-  // If all nodes have isFree === true, the exam is 100% free practice.
-  return hasLockedPaperNodes(tabs);
+  // 5. Public catalog listings (getAllExams) intentionally omit paper_tabs for DRM security.
+  // In that redacted case, rely on non-empty archive markers so active paid passes stay listed.
+  if (exam.paperTabsRedacted === true) {
+    const hasArchiveContent = Boolean(
+      (exam.oldPapers || exam.old_papers || '').trim() ||
+        exam.googleDocEmbedUrl ||
+        exam.google_doc_embed_url ||
+        (exam.content || '').trim()
+    );
+    return hasArchiveContent;
+  }
+
+  // Never sell an empty exam archive with no papers/tabs when unredacted tabs were checked
+  return false;
 };
 
 export const examService = {
@@ -307,6 +330,7 @@ export const examService = {
             oldPapers: e.old_papers || '',
             price: e.price ? Number(e.price) : 99,
             paperTabs: parsePaperTabs(e.paper_tabs || []),
+            paperTabsRedacted: !includeHidden,
             googleDocEmbedUrl: e.google_doc_embed_url,
             googleDocEditUrl: e.google_doc_edit_url,
             isPublicExam: e.is_public_exam ?? false,
